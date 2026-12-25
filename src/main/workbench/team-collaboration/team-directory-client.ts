@@ -1,16 +1,7 @@
-import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { saveDirectory, type DirectoryWrite } from './team-directory-write'
 import { withSpan, type ActiveSpan } from '../../observability/tracer'
 import { isWelinkRateLimitCooldownActive } from '../reporting/welink-cli-pacing'
-import {
-  listFolder,
-  removeReportFile,
-  WelinkReportError,
-  type WelinkRoute,
-  uploadOneboxFile
-} from '../reporting/welink-onebox-client'
+import { WelinkReportError, type WelinkRoute } from '../reporting/welink-onebox-client'
 import {
   findTeamDirectoryFileViaSearch,
   getOneboxFileInfo
@@ -18,19 +9,15 @@ import {
 import {
   downloadTeamDirectoryFile,
   findTeamDirectoryFileByListing,
-  hasTeamFile,
-  mergeTeamMembers,
-  resolveTeamFolder
+  mergeTeamMembers
 } from './team-directory-parse'
 import {
   type TeamDirectoryReadResult,
   directorySnapshots,
   snapshotKey,
   toReadResult,
-  cacheWrittenDirectory,
   DIRECTORY_FRESH_TTL_MS,
   DIRECTORY_STALE_TTL_MS,
-  findCachedBwFolderId,
   invalidateCachedTeamSpace,
   readCachedTeamEntry,
   writeCachedTeamEntry,
@@ -39,7 +26,6 @@ import {
 import {
   currentAccount,
   checkedRoster,
-  prepareRosterWrite,
   selectRoster,
   resetMemberSessionsForTests
 } from './team-member-session'
@@ -325,8 +311,16 @@ async function readSavedDirectory(
     null
 
   if (knownFileId) {
+    const pathChanged = new Error('团队目录文件已变化，请重新核对。')
     try {
       const info = await getOneboxFileInfo(route, spaceId, knownFileId, { signal })
+      if (
+        info.id !== knownFileId ||
+        info.name !== 'team.json' ||
+        (knownFolderId && info.parent && info.parent !== knownFolderId)
+      ) {
+        throw pathChanged
+      }
       if (info.md5 && persisted?.fileMd5 && info.md5 === persisted.fileMd5) {
         return {
           directory: {
@@ -349,10 +343,18 @@ async function readSavedDirectory(
       return {
         ...downloaded,
         bwFolderId: info.parent ?? knownFolderId,
-        fileMd5: info.md5 ?? downloaded.fileMd5
+        fileMd5: downloaded.fileMd5
       }
     } catch (error) {
-      if (signal?.aborted) {
+      if (
+        signal?.aborted ||
+        (error !== pathChanged &&
+          !(
+            error instanceof WelinkReportError &&
+            (error.category === 'cli-incompatible' ||
+              error.detail.includes('This file does not exist.'))
+          ))
+      ) {
         throw error
       }
       if (epochAtStart === spaceEpochs.get(spaceId)) {
@@ -403,19 +405,13 @@ async function readSavedDirectory(
   return {
     ...saved,
     bwFolderId: searched.folderId ?? knownFolderId,
-    fileMd5: searched.md5 ?? saved.fileMd5
+    fileMd5: saved.fileMd5
   }
 }
 
-const pendingDirectoryWrites = new Map<string, Promise<{ fileId: string }>>()
+const pendingDirectoryWrites = new Map<string, ReturnType<typeof saveDirectory>>()
 
-export function writeTeamDirectory(args: {
-  route: WelinkRoute
-  directory: TeamDirectory
-  userDataPath?: string
-  /** The team.json the draft was read from; `null` means no file existed. Omit to skip the check. */
-  baseFileId?: string | null
-}): Promise<{ fileId: string }> {
+export function writeTeamDirectory(args: DirectoryWrite) {
   const spaceId = args.directory.team_space_id
   const previous = pendingDirectoryWrites.get(spaceId)
   const write = Promise.resolve(previous)
@@ -424,7 +420,7 @@ export function writeTeamDirectory(args: {
       withSpan('workbench.team.writeDirectory', async (span) => {
         span.setAttribute('spaceId', args.directory.team_space_id)
         try {
-          return await performWriteTeamDirectory(args)
+          return await saveDirectory(args, () => invalidateTeamDirectorySnapshot(spaceId))
         } catch (error) {
           failTeamSpan(span, error)
           throw error
@@ -439,77 +435,6 @@ export function writeTeamDirectory(args: {
   }
   void write.then(clear, clear)
   return write
-}
-
-async function performWriteTeamDirectory(args: {
-  route: WelinkRoute
-  directory: TeamDirectory
-  userDataPath?: string
-  baseFileId?: string | null
-}): Promise<{ fileId: string }> {
-  const spaceId = args.directory.team_space_id
-  const { existing, remoteHosts } = await prepareRosterWrite(args)
-  const root = await mkdtemp(join(tmpdir(), 'bw-team-directory-write-'))
-  const path = join(root, 'team.json')
-  try {
-    const serialized = `${JSON.stringify({ ...args.directory, hosts: remoteHosts }, null, 2)}\n`
-    const writtenMd5 = createHash('md5').update(serialized, 'utf8').digest('hex')
-    await writeFile(path, serialized, 'utf8')
-
-    // Reuse cached BW folder ID and list it once, avoiding double root folder-list calls.
-    let folderId =
-      teamFileCache.get(spaceId)?.bwFolderId ??
-      (await findCachedBwFolderId(args.userDataPath, spaceId))
-    let previous: { id: string; name: string } | null = null
-    if (folderId) {
-      try {
-        const listing = await listFolder(args.route, spaceId, folderId, hasTeamFile)
-        previous = listing.files.find((entry) => entry.name === 'team.json') ?? null
-      } catch {
-        folderId = null
-      }
-    }
-    if (!folderId) {
-      folderId = await resolveTeamFolder(args.route, spaceId)
-      const listing = await listFolder(args.route, spaceId, folderId, hasTeamFile)
-      previous = listing.files.find((entry) => entry.name === 'team.json') ?? null
-    }
-
-    if (args.baseFileId !== undefined && (previous?.id ?? null) !== args.baseFileId) {
-      invalidateTeamDirectorySnapshot(spaceId, args.userDataPath)
-      throw new Error(
-        '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。'
-      )
-    }
-    const fileId = await uploadOneboxFile(args.route, spaceId, folderId, path)
-    try {
-      if (previous && previous.id !== fileId) {
-        await removeReportFile(args.route, spaceId, previous.id)
-      }
-    } finally {
-      invalidateTeamDirectorySnapshot(spaceId)
-    }
-    teamFileCache.set(spaceId, {
-      fileId,
-      bwFolderId: folderId,
-      expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS
-    })
-    await cacheWrittenDirectory(args.userDataPath, args.route, {
-      directory: args.directory,
-      remoteHosts,
-      fileId,
-      bwFolderId: folderId,
-      fileMd5: writtenMd5,
-      currentMemberId: existing.currentMemberId,
-      accountId: existing.accountId,
-      syncedAt: Date.now(),
-      membersSyncedAt: existing.membersSyncedAt,
-      members: existing.members
-    })
-    return { fileId }
-  } finally {
-    await rm(root, { recursive: true, force: true })
-  }
 }
 
 export function _resetTeamDirectoryClientForTests(): void {

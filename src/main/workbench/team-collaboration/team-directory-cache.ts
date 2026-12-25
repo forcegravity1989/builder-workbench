@@ -266,22 +266,6 @@ export async function invalidateCachedTeamSpace(
   }
 }
 
-export async function findCachedBwFolderId(
-  userDataPath: string | undefined,
-  spaceId: string
-): Promise<string | null> {
-  if (!userDataPath) {
-    return null
-  }
-  const cache = await loadCache(userDataPath)
-  for (const [key, entry] of Object.entries(cache.entries)) {
-    if (key.endsWith(`|${spaceId}`) && entry.bwFolderId) {
-      return entry.bwFolderId
-    }
-  }
-  return null
-}
-
 export async function readCachedMemberProfiles(
   userDataPath: string | undefined
 ): Promise<Record<string, PersistedMemberProfile>> {

@@ -59,8 +59,8 @@ export function TeamSettingsDialog({
   const [bindingTeams, setBindingTeams] = useState(false)
   const cached = initialCachedRef.current
   const [directory, setDirectory] = useState<TeamDirectory | null>(cached?.directory ?? null)
-  const [directoryBase, setDirectoryBase] = useState<string | null>(() =>
-    cached ? JSON.stringify(cached.directory) : null
+  const [directoryBase, setDirectoryBase] = useState<TeamDirectory | null>(
+    cached?.directory ?? null
   )
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -87,10 +87,12 @@ export function TeamSettingsDialog({
   const openGenerationRef = useRef(0)
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
-  const directoryFileIdRef = useRef<string | null | undefined>(cached?.fileId)
+  const directoryFileIdRef = useRef<string | null>(cached?.fileId ?? null)
   const directoryRef = useRef<TeamDirectory | null>(directory)
   directoryRef.current = directory
-  const editedLocally = Boolean(directory && JSON.stringify(directory) !== directoryBase)
+  const editedLocally = Boolean(
+    directory && JSON.stringify(directory) !== JSON.stringify(directoryBase)
+  )
   const editedLocallyRef = useRef(editedLocally)
   editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
@@ -254,13 +256,13 @@ export function TeamSettingsDialog({
         return loadedEntry
       }
       // Preserve an active local draft if background SWR revalidation finishes while user is typing.
-      setCurrentMemberId(result.currentMemberId)
       if (!(operation === 'read' && hadVisibleDirectory && editedLocallyRef.current)) {
         if (!hadVisibleDirectory) {
           setFadeDirectoryIn(true)
         }
+        setCurrentMemberId(result.currentMemberId)
         setDirectory(result.directory)
-        setDirectoryBase(JSON.stringify(result.directory))
+        setDirectoryBase(result.directory)
         directoryFileIdRef.current = result.fileId
       }
       if (operation === 'switch') {
@@ -349,7 +351,7 @@ export function TeamSettingsDialog({
         writeDirectoryCache(confirmed.directory, confirmed.fileId, confirmed.currentMemberId)
         setDirectory(confirmed.directory)
         setCurrentMemberId(confirmed.currentMemberId)
-        setDirectoryBase(JSON.stringify(confirmed.directory))
+        setDirectoryBase(confirmed.directory)
         setSelectedProjectIds((previous) => previous.filter((id) => !ids.includes(id)))
         if (!options?.fromSave && !options?.suppressSuccessNotice) {
           syncedNotice.flash(
@@ -372,7 +374,7 @@ export function TeamSettingsDialog({
   })
 
   const saveDirectory = async (): Promise<void> => {
-    if (busy) {
+    if (busy || !directoryBase || !currentMemberId) {
       return
     }
     if (!directory?.team_group_id || !directory.team_space_id) {
@@ -387,17 +389,20 @@ export function TeamSettingsDialog({
       const result = await executeTeamSettingsSave({
         directory,
         baseFileId: directoryFileIdRef.current,
+        baseDirectory: directoryBase,
+        memberId: currentMemberId,
         editedLocally,
         selectedProjectIds,
         availableProjectIds: new Set(availableProjects.map((repo) => repo.id)),
         sharedProjectIds: new Set(manifests.keys()),
-        writeDirectory: (dir, baseId) => window.api.teamCollaboration.writeDirectory(dir, baseId),
+        writeDirectory: (...args) => window.api.teamCollaboration.writeDirectory(...args),
         registerProjects: () => registerProjects({ fromSave: true }),
         onHostWritten: (dir, fileId) => {
           directoryFileIdRef.current = fileId
           writeDirectoryCache(dir, fileId, currentMemberId)
           if (mountedRef.current) {
-            setDirectoryBase(JSON.stringify(dir))
+            setDirectory(dir)
+            setDirectoryBase(dir)
           }
         },
         onNotifyChanged: notifyTeamDirectoryChanged,

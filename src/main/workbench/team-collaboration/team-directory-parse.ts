@@ -2,12 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  createFolder,
-  downloadOneboxFile,
-  listFolder,
-  type WelinkRoute
-} from '../reporting/welink-onebox-client'
+import { downloadOneboxFile, listFolder, type WelinkRoute } from '../reporting/welink-onebox-client'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
@@ -20,16 +15,6 @@ export function hasTeamFolder(found: { folders: { name: string }[] }): boolean {
 
 export function hasTeamFile(found: { files: { name: string }[] }): boolean {
   return found.files.some((file) => file.name === 'team.json')
-}
-
-export async function resolveTeamFolder(
-  route: WelinkRoute,
-  spaceId: string,
-  signal?: AbortSignal
-): Promise<string> {
-  const listing = await listFolder(route, spaceId, '0', hasTeamFolder, { signal })
-  const existing = listing.folders.find((folder) => folder.name === 'BW')
-  return existing?.id ?? createFolder(route, spaceId, '0', 'BW')
 }
 
 export async function findTeamDirectoryFileByListing(
@@ -54,7 +39,7 @@ export async function downloadTeamDirectoryFile(
   spaceId: string,
   fileId: string,
   signal?: AbortSignal
-): Promise<{ directory: TeamDirectory; fileId: string; fileMd5: string }> {
+): Promise<{ directory: TeamDirectory; fileId: string; fileMd5: string; raw: string }> {
   const root = await mkdtemp(join(tmpdir(), 'bw-team-directory-'))
   try {
     await downloadOneboxFile(route, spaceId, fileId, root, { signal })
@@ -67,6 +52,7 @@ export async function downloadTeamDirectoryFile(
     }
     const raw = await readFile(join(root, file), 'utf8')
     return {
+      raw,
       directory: parseTeamDirectoryText(raw, groupId, spaceId),
       fileId,
       fileMd5: createHash('md5').update(raw, 'utf8').digest('hex')

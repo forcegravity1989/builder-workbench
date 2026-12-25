@@ -234,14 +234,15 @@ export async function uploadOneboxFile(
   route: WelinkRoute,
   spaceId: string,
   folderId: string,
-  windowsFilePath: string
+  windowsFilePath: string,
+  options?: { retry: false; deadline?: { at: number; error: unknown } }
 ): Promise<string> {
   const cliPath = route.wslDistro ? toLinuxPath(windowsFilePath) : windowsFilePath
   const { stdout } = await runWelinkCliWithRetry(
     route,
     ['onebox', 'file-upload', '--space-id', spaceId, '--parent', folderId, cliPath],
     WELINK_UPLOAD_TIMEOUT_MS,
-    { createsServerSideState: true }
+    { createsServerSideState: true, ...options }
   )
   const fileId = parseUploadedFileId(stdout)
   if (!fileId) {
@@ -250,7 +251,7 @@ export async function uploadOneboxFile(
   return fileId
 }
 
-async function withTransientRetry<T>(
+export async function withTransientRetry<T>(
   fn: (deadline?: { at: number; error: unknown }) => Promise<T>,
   createsServerSideState: boolean,
   signal?: AbortSignal,
@@ -299,22 +300,23 @@ export function runWelinkCliWithRetry(
   route: WelinkRoute,
   args: string[],
   timeoutMs: number,
-  options?: { createsServerSideState?: boolean; signal?: AbortSignal; retry?: boolean }
+  options?: {
+    createsServerSideState?: boolean
+    signal?: AbortSignal
+    retry?: boolean
+    deadline?: { at: number; error: unknown }
+  }
 ): Promise<{ stdout: string; stderr: string }> {
   const signal = options?.signal
   return withTransientRetry(
-    (deadline) =>
+    (deadline = options?.deadline) =>
       runPacedWelinkTask(
         async () => {
-          const result = !deadline
-            ? await runWelinkCli(route, args, timeoutMs)
-            : await (() => {
-                const remainingMs = deadline.at - Date.now()
-                if (remainingMs <= 0) {
-                  throw deadline.error
-                }
-                return runWelinkCli(route, args, Math.min(timeoutMs, remainingMs))
-              })()
+          const remaining = deadline ? deadline.at - Date.now() : timeoutMs
+          if (deadline && remaining <= 0) {
+            throw deadline.error
+          }
+          const result = await runWelinkCli(route, args, Math.min(timeoutMs, remaining))
           notifyWelinkSuccess()
           return result
         },
@@ -349,7 +351,7 @@ export function parseFirstJsonObject(stdout: string): Record<string, unknown> | 
   }
 }
 
-export type OneboxNode = { id: string; name: string }
+export type OneboxNode = { id: string; name: string; md5?: string }
 
 // Validate server-supplied IDs before reusing them as CLI arguments.
 const SAFE_ONEBOX_ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -409,7 +411,8 @@ export function parseFileListing(json: Record<string, unknown> | null): OneboxNo
         'folder-list returned an invalid file identity'
       )
     }
-    return { id, name }
+    const md5 = typeof record.md5 === 'string' ? record.md5.trim().toLowerCase() : ''
+    return md5 ? { id, name, md5 } : { id, name }
   })
 }
 

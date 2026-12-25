@@ -1,9 +1,6 @@
-import {
-  TEAM_DIRECTORY_MEMBER_NOT_MATCHED,
-  type TeamDirectory
-} from '../../../shared/team-directory'
+import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../../shared/team-directory'
 import type { WelinkRoute } from '../reporting/welink-onebox-client'
-import { readCachedTeamEntry, type PersistedTeamEntry } from './team-directory-cache'
+import type { PersistedTeamEntry } from './team-directory-cache'
 import {
   invalidateCurrentMemberCache,
   queryCurrentMemberId,
@@ -87,32 +84,4 @@ export function selectRoster(args: Request, account: string, signal: AbortSignal
     }
   })
   return result
-}
-
-// Preserve hosts added remotely since the dialog opened, even when they aren't visible yet.
-export async function prepareRosterWrite(args: {
-  route: WelinkRoute
-  directory: TeamDirectory
-  userDataPath?: string
-  baseFileId?: string | null
-}) {
-  const existing = await readCachedTeamEntry(
-    args.userDataPath,
-    args.directory.team_group_id,
-    args.directory.team_space_id
-  )
-  const roster = checkedRoster(existing, await currentAccount(args.route))
-  if (
-    !existing ||
-    !Array.isArray(existing.remoteHosts) ||
-    (args.baseFileId !== undefined && args.baseFileId !== existing.fileId)
-  ) {
-    throw new Error('请重新打开团队设置，核对最新目录后再保存。')
-  }
-  const ids = new Set(roster.members.map((member) => member.member_id))
-  const remoteHosts = [
-    ...args.directory.hosts.filter((host) => ids.has(host.member_id)),
-    ...existing.remoteHosts.filter((host) => !ids.has(host.member_id))
-  ]
-  return { existing, remoteHosts }
 }

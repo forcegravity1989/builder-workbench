@@ -506,13 +506,20 @@ export function registerTeamCollaborationHandlers(store: Store): void {
 
   ipcMain.handle(
     'teamCollaboration:writeDirectory',
-    async (_event, directory: TeamDirectory, baseFileId?: string | null) => {
-      const safeDirectory = requireDirectory(directory)
+    async (
+      _event,
+      directory: TeamDirectory,
+      baseFileId: string | null | undefined,
+      baseDirectory: TeamDirectory,
+      memberId: string
+    ) => {
       return writeTeamDirectory({
+        directory: requireDirectory(directory),
+        baseDirectory: requireDirectory(baseDirectory),
+        memberId: requireText(memberId, 'memberId', 256),
+        baseFileId: typeof baseFileId === 'string' ? baseFileId : null,
         route: await resolveWelinkRoute(),
-        directory: safeDirectory,
-        userDataPath,
-        ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
+        userDataPath
       })
     }
   )
