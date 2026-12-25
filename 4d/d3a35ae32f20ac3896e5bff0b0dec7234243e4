@@ -1,0 +1,32 @@
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 49-50
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 632,1230
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 5,50,52,151-174,177
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 14,38,202,535
+src/main/bots/welink-gateway/welink-delivery.ts
+  h_d0d195a8c70989 3,15-23,43
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  h_d0d195a8c70989 1,62,84
+src/main/bots/welink-gateway/welink-mention-memory.ts
+  h_d0d195a8c70989 1-114
+src/shared/workbench/bot-skill-digests.json
+  h_d0d195a8c70989 23-24
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-7,9
+standard/skills/welink-push/SKILL.md
+  h_d0d195a8c70989 5,19,21,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "4dd3a35ae32f20ac3896e5bff0b0dec7234243e4",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

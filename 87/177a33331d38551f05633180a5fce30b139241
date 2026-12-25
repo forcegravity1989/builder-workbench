@@ -1,0 +1,35 @@
+docs/05-features/project-intake/spec.md
+  s_86e32ef3b85610::t_55b262432be11c 36
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_86e32ef3b85610::t_5d53bc4d37c3d6 17,127,211
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  s_86e32ef3b85610::t_c0409b885fd3e0 46,125,128
+src/renderer/src/workbench/project-remote-key.ts
+  s_86e32ef3b85610::t_e41a1f3fb3fe46 1-12
+src/renderer/src/workbench/project-source-resolution.ts
+  s_86e32ef3b85610::t_06561a8e29a0bd 13,79,81
+src/renderer/src/workbench/project-version-catalog.tsx
+  s_86e32ef3b85610::t_f0d241a09a528e 10,71,78
+src/renderer/src/workbench/version-catalog-source.ts
+  s_86e32ef3b85610::t_4b7e7b58ba0a73 10,41,44,56
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  s_86e32ef3b85610::t_d7cebee80bf4da 2-3,110-145
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_86e32ef3b85610::t_3cc9994a744d06 15,125,131-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "87177a33331d38551f05633180a5fce30b139241",
+  "prompts": {},
+  "sessions": {
+    "s_86e32ef3b85610": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab44-732e-7300-a22d-b0ae6f93f7ef",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

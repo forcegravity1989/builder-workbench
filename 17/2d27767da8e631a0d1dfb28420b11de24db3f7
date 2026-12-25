@@ -1,0 +1,41 @@
+config/nsis/orca-installer-hooks.nsh
+  s_39eff1e98338a0::t_e84130d7071b66 96-112,128-137
+docs/05-features/workbench-release/spec.md
+  s_39eff1e98338a0::t_baf14239fa2185 16-17
+ref/orca-customizations/README.md
+  s_39eff1e98338a0::t_a9bf5a722cbfa4 44
+ref/orca-customizations/behaviors.js
+  s_39eff1e98338a0::t_5df514335f4f1d 291,1059
+ref/orca-customizations/paths.tsv
+  s_39eff1e98338a0::t_e5ad0aca7848f9 79,1275
+ref/upstream.md
+  s_39eff1e98338a0::t_123d48df943116 163
+src/main/updater/lifecycle/updater-automatic-install-hold.test.ts
+  s_64a0a884eb4a42::t_11e54105ec985b 66,82,109,174
+src/main/updater/lifecycle/updater-install-execution.ts
+  s_64a0a884eb4a42::t_47fe8eeeaa8ef0 177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "172d27767da8e631a0d1dfb28420b11de24db3f7",
+  "prompts": {},
+  "sessions": {
+    "s_39eff1e98338a0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cce-7221-7e62-9713-02acbb889468",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_64a0a884eb4a42": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aae3-c3fb-7431-85ef-d1e167485482",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

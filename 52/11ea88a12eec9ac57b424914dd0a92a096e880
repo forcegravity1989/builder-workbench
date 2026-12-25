@@ -1,0 +1,27 @@
+docs/05-features/connectors/spec.md
+  s_39eff1e98338a0::t_cad958837db8c3 23-25
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_39eff1e98338a0::t_bffa9c42d9ebc3 8,150-156,175
+src/main/bots/welink-gateway/welink-commands.ts
+  s_39eff1e98338a0::t_d72a49e00dc843 1-12,27-46,60,63,114-225
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_39eff1e98338a0::t_eb491a83b765ff 219
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_39eff1e98338a0::t_d5792d0314abcf 132,150-167,206-209,239,251-298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "5211ea88a12eec9ac57b424914dd0a92a096e880",
+  "prompts": {},
+  "sessions": {
+    "s_39eff1e98338a0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cce-7221-7e62-9713-02acbb889468",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

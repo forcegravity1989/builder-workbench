@@ -1,0 +1,14 @@
+AGENTS.md
+  h_d0d195a8c70989 65,83-84,116-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "96889bf063ebdda50c16ca1ba2bea37227343392",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

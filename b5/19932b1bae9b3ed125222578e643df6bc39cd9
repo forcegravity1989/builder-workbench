@@ -1,0 +1,25 @@
+docs/05-features/artifact-sharing/spec.md
+  s_cf1bef9d4eb22f::t_39905e7f4727c5 38,75-76
+services/bw-share/src/annotations-store.mjs
+  s_cf1bef9d4eb22f::t_a0fa9f2631e38b 400
+services/bw-share/src/bridge.js
+  s_cf1bef9d4eb22f::t_e2fc78a63c1576 185-187,189,191,193-194,196-201,209,231-235,245
+services/bw-share/src/viewer.html
+  s_cf1bef9d4eb22f::t_c6d534161d7064 879,958-959,1062,1071-1072,1120,1208,1227,1251,1268,1323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "b519932b1bae9b3ed125222578e643df6bc39cd9",
+  "prompts": {},
+  "sessions": {
+    "s_cf1bef9d4eb22f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c71-468a-76d3-96d0-c9d1cd37cbb8",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+src/main/workbench/metrics-runtime.test.ts
+  h_d0d195a8c70989 1,4-7,30,43-45,47-48,50-145,147,149
+src/main/workbench/metrics-runtime.ts
+  h_d0d195a8c70989 108
+src/main/workbench/metrics/metrics-execution-core.test.ts
+  h_d0d195a8c70989 227-247,280-290
+src/main/workbench/metrics/metrics-execution-core.ts
+  h_d0d195a8c70989 22-27,322-324,332-362,364-405
+src/main/workbench/metrics/python-interpreter-resolution.ts
+  h_d0d195a8c70989 1-117
+src/renderer/src/workbench/metrics/metric-failure-guidance.ts
+  h_d0d195a8c70989 30
+src/renderer/src/workbench/overview-zone-series.test.ts
+  h_d0d195a8c70989 103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6319c883774beae74c11b628412dc39e12710a8d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

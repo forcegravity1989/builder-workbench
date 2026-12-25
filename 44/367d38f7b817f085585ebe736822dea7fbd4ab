@@ -1,0 +1,45 @@
+docs/04-design-system/guidance.md
+  s_b786e82755fc23::t_a02037bee3f103 114
+docs/05-features/team-collaboration/spec.md
+  s_1c33c55dfc6763::t_2d08cb539a61b8 180
+ref/orca-customizations/behaviors.js
+  s_b786e82755fc23::t_70265a805ee066 775,1193
+src/main/ipc/team-collaboration.ts
+  s_1c33c55dfc6763::t_90b3ec1524f731 3-4,316,328-347,349-359,361-377,379-439,441-443,445-463,466-474
+src/renderer/src/workbench/TeamHostRefreshMenuItem.tsx
+  s_1c33c55dfc6763::t_6db07eefbf6d64 3-4,6,25-29,32-36,42,44-45,49-54,58-59,65-66,69,75-84
+src/renderer/src/workbench/team-host-labels.ts
+  s_1c33c55dfc6763::t_0f4e4688600ef1 29-36,56-64
+src/renderer/src/workbench/team-hosts.ts
+  s_1c33c55dfc6763::t_68786e82f9c2b7 4,153-155,157,160-162,164-165,176-177,179-182
+src/shared/team-directory.ts
+  s_1c33c55dfc6763::t_16a3733bb59296 6-8
+src/shared/team-host-refresh.test.ts
+  s_1c33c55dfc6763::t_390874ce7903cd 4,38-51
+src/shared/team-host-refresh.ts
+  s_1c33c55dfc6763::t_94b09ac9d5bfde 3-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "44367d38f7b817f085585ebe736822dea7fbd4ab",
+  "prompts": {},
+  "sessions": {
+    "s_1c33c55dfc6763": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6302aaef-9003-43a1-8a12-0eb52f8d84fe",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_b786e82755fc23": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35f0ac1b-6318-4be0-ae5b-c569e8039cbf",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

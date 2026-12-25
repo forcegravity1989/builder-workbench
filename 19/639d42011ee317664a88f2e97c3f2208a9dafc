@@ -1,0 +1,64 @@
+src/shared/settings/default-global-settings.ts
+  s_f4e6ad02fb60be::t_09ebb903a1fef1 156-157
+src/renderer/src/components/settings/browser/browser-search.ts
+  s_f4e6ad02fb60be::t_2b78444087df50 13-14
+  s_f4e6ad02fb60be::t_baaf22c3fd8ba3 261-262
+src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts
+  s_f4e6ad02fb60be::t_17900d4130e17d 141-142
+  s_f4e6ad02fb60be::t_06b61f64857116 144-191
+  s_f4e6ad02fb60be::t_9de83c3d8cb275 122-140,143
+src/shared/settings/global-settings-types.ts
+  s_f4e6ad02fb60be::t_e486985569f401 202-203
+src/renderer/src/lib/browser/documents/file-preview.ts
+  s_f4e6ad02fb60be::t_dfbe8898f93051 233-237,244
+  s_f4e6ad02fb60be::t_3dc18f100ac8a3 198-199
+src/renderer/src/workbench/version-acceptance/open-acceptance-material.ts
+  s_f4e6ad02fb60be::t_cd188dc6993108 58
+  s_f4e6ad02fb60be::t_09e34107191a3d 3
+src/renderer/src/i18n/locales/en.json
+  s_f4e6ad02fb60be::t_b3b041193fbaaf 936-939
+src/renderer/src/components/settings/browser/routing/BrowserLinksInSideTabSetting.tsx
+  s_f4e6ad02fb60be::t_e2fb197d365eef 4,20-21,27-28
+  s_f4e6ad02fb60be::t_d8b4603964dd1d 2-3,5-19,22-26,29-39
+  s_f4e6ad02fb60be::t_ac57ec4d0119a1 1
+  s_f4e6ad02fb60be::t_83d4cedf61c391 40-42
+  s_f4e6ad02fb60be::t_94fa1a980ffd48 43
+src/renderer/src/components/right-sidebar/file-explorer/panel/file-explorer-row-context-menu.tsx
+  s_f4e6ad02fb60be::t_5928fc9521c898 127-130
+  s_f4e6ad02fb60be::t_2a29f8e0144505 29
+src/renderer/src/workbench/quick-links/QuickLinksStatusSegment.tsx
+  s_f4e6ad02fb60be::t_06024f8d7651f9 9
+  s_f4e6ad02fb60be::t_e719e58dd65f92 170-173
+  s_f4e6ad02fb60be::t_8935ed45613149 18,165,179-185,196-198
+  s_f4e6ad02fb60be::t_ede42f1266c19b 265
+src/renderer/src/workbench/browser/open-entry-placement.ts
+  s_f4e6ad02fb60be::t_606042fc8ab4be 69-70
+  s_f4e6ad02fb60be::t_a3dadc8159b7eb 1,3-68,71-87
+  s_f4e6ad02fb60be::t_e6729357886fe5 2
+src/renderer/src/components/settings/browser/BrowserPane.tsx
+  s_f4e6ad02fb60be::t_70497dc5cf7867 137
+  s_f4e6ad02fb60be::t_a9dae435e64c1c 341-344
+  s_f4e6ad02fb60be::t_0a9dab25430098 18
+  s_f4e6ad02fb60be::t_694067366bc498 280-281
+src/renderer/src/components/editor/panel/open-editor-html-preview.ts
+  s_f4e6ad02fb60be::t_89cc04c7092fb5 95-106
+  s_f4e6ad02fb60be::t_2b25175e7b9577 7-8
+src/renderer/src/i18n/locales/zh.json
+  s_f4e6ad02fb60be::t_d48e9524e3fcca 307-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "19639d42011ee317664a88f2e97c3f2208a9dafc",
+  "prompts": {},
+  "sessions": {
+    "s_f4e6ad02fb60be": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60ae3452-5c82-468b-ae67-5f1602201be1",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
