@@ -501,4 +501,75 @@ describe('WeLink P0+P1 team sync architecture', () => {
       expect(startedCommands).toEqual(['im query-group-member'])
     }
   })
+
+  it('warms in-memory snapshot on fresh bind/switch reads and writeTeamDirectory without waiting for background disk flush', async () => {
+    const teamJson = makeTeamJson('1006', '2006', 'initial')
+    mockColdReadCli({ groupId: '1006', spaceId: '2006', teamJson })
+
+    const bound = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir,
+      fresh: true
+    })
+    expect(bound.directory.projects[0]?.name).toBe('initial')
+
+    // Immediate post-bind read (e.g. syncHosts / ProjectWallPage) must hit memory snapshot with 0 CLI calls.
+    execLocalMock.mockReset()
+    const afterBind = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir
+    })
+    expect(afterBind.directory.projects[0]?.name).toBe('initial')
+    expect(execLocalMock).not.toHaveBeenCalled()
+
+    // Write an updated directory, then read immediately without calling flushTeamCacheWritesForTests.
+    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
+      const sub = cliArgs.slice(0, 2).join(' ')
+      if (sub === 'onebox folder-list') {
+        return {
+          stdout: JSON.stringify({
+            files: [{ id: 2, name: 'team.json' }],
+            folders: [],
+            limit: 20,
+            offset: 0,
+            totalCount: 1
+          }),
+          stderr: ''
+        }
+      }
+      if (sub === 'onebox file-upload') {
+        return { stdout: 'Upload completed!\nFile ID: 4\n', stderr: '' }
+      }
+      if (sub === 'onebox file-remove') {
+        return { stdout: 'ok', stderr: '' }
+      }
+      throw new Error(`Unexpected write CLI call: ${cliArgs.join(' ')}`)
+    })
+
+    const updatedDir = {
+      ...bound.directory,
+      projects: [{ repo_id: 'repo-9', name: 'saved-now' }]
+    }
+    await writeTeamDirectory({
+      route: {},
+      directory: updatedDir,
+      userDataPath: userDataDir,
+      baseFileId: '2'
+    })
+
+    execLocalMock.mockReset()
+    const immediateAfterWrite = await readTeamDirectory({
+      route: {},
+      groupId: '1006',
+      spaceId: '2006',
+      userDataPath: userDataDir
+    })
+    expect(immediateAfterWrite.directory.projects[0]?.name).toBe('saved-now')
+    expect(immediateAfterWrite.fileId).toBe('4')
+    expect(execLocalMock).not.toHaveBeenCalled()
+  })
 })
