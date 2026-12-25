@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -47,7 +48,7 @@ export function SkillInstallDialog({
   initialLink?: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const runtimeEnvironments = useAppStore((state) => state.runtimeEnvironments)
+  const { runtimeEnvironments } = useExecutionAccess()
   const runtimeStatus = useRuntimeStatusByEnvironmentId()
   const worktreesByRepo = useAppStore((state) => selectWorktreesByRepo(state))
   const repos = useAppStore((state) => state.repos)

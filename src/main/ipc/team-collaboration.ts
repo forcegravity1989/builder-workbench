@@ -1,4 +1,8 @@
-import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
+import {
+  readTeamHostEnvironmentIds,
+  teamHostGroup,
+  requireTeamMembership
+} from '../workbench/team-collaboration/team-host-environment-ids'
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
 import { normalizeTeamName } from '../../shared/team-name'
 import { sendDirectReview } from '../workbench/review-delivery'
@@ -274,12 +278,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         signal
       })
       if (args.preview === true) {
-        if (result.currentMemberId === null) {
-          throw new Error('暂时无法确认 WeLink 登录身份，请重试。')
-        }
-        if (!result.directory.hosts.some((host) => host.member_id === result.currentMemberId)) {
-          throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-        }
+        requireTeamMembership(result)
         const groupName =
           args.resolveName === true
             ? await resolveMissingTeamGroupName(await resolveWelinkRoute(), groupId, spaceId)
@@ -332,6 +331,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         groupId: string
         spaceId: string
         refresh?: boolean
+        automatic?: boolean
         additionalTeams?: { groupId: string; spaceId: string }[]
         missingNameGroupIds?: string[]
         preloadedDirectories?: {
@@ -381,6 +381,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         }
       }
       const multiTeam = teams.length > 1
+      const fromMenu = args.automatic !== undefined
       const previousBinding = activeBinding
       if (
         !multiTeam &&
@@ -398,24 +399,17 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           return { added: 0, updated: 0, failed: 0 }
         }
         const preloaded = preloadedByKey.get(`${team.groupId}|${team.spaceId}`)
-        if (preloaded) {
-          results.push({ status: 'fulfilled', value: preloaded })
-          continue
-        }
         try {
-          const value = await readTeamDirectory({
-            resolveRoute: resolveWelinkRoute,
-            ...team,
-            userDataPath,
-            refresh: args.refresh === true,
-            signal
-          })
-          if (
-            multiTeam &&
-            !value.directory.hosts.some((host) => host.member_id === value.currentMemberId)
-          ) {
-            throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-          }
+          const value =
+            preloaded ??
+            (await readTeamDirectory({
+              resolveRoute: resolveWelinkRoute,
+              ...team,
+              userDataPath,
+              refresh: args.refresh === true,
+              signal
+            }))
+          requireTeamMembership(value)
           results.push({ status: 'fulfilled', value })
         } catch (reason) {
           results.push({ status: 'rejected', reason })
@@ -425,7 +419,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         return { added: 0, updated: 0, failed: 0 }
       }
       const primary = results[0]
-      if (!multiTeam && primary.status === 'rejected') {
+      if (!multiTeam && !fromMenu && primary.status === 'rejected') {
         throw primary.reason
       }
       if (
@@ -446,8 +440,8 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const failedTeams = results.filter(({ status }) => status === 'rejected').length
       const synced = await syncTeamHosts(hosts, null, {
         userDataPath,
-        preserveOtherHosts: multiTeam,
-        refreshAddresses: args.refresh === true && failedTeams === 0,
+        preserveOtherHosts: multiTeam || failedTeams > 0,
+        refreshAddresses: args.refresh === true && !args.automatic && failedTeams === 0,
         isCurrentBinding: () => activeBinding === previousBinding,
         holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
         invalidateTransport: invalidateRuntimeEnvironmentTransport,
@@ -474,6 +468,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           return true
         }
       })
+      // Resolve each directory against the same post-sync list. A device can be
+      // published in several groups even though sync saves it only once.
+      const environments = await listEnvironments(userDataPath)
+      const groups = results.map((result, index) =>
+        teamHostGroup(teams[index], result, environments)
+      )
       const missingNameSet = new Set(
         Array.isArray(args.missingNameGroupIds)
           ? args.missingNameGroupIds.filter(
@@ -497,6 +497,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       }
       return {
         ...synced,
+        groups,
         ...(failedTeams ? { failedTeams } : {}),
         ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
       }

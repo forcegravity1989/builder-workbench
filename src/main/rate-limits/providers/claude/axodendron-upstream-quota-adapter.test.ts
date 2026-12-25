@@ -105,6 +105,34 @@ describe('axodendron Claude upstream quota adapter', () => {
       reason: 'network'
     })
 
+    account.request.mockResolvedValue({ status: 0, timedOut: true })
+    expect(await resolver({ anthropicBaseUrl: provider.anthropicBaseUrl })).toMatchObject({
+      status: 'error',
+      reason: 'network',
+      message: 'Upstream quota request timed out (35s)'
+    })
+
+    account.request.mockResolvedValue({ status: 0, error: 'net::ERR_CONNECTION_REFUSED' })
+    expect(await resolver({ anthropicBaseUrl: provider.anthropicBaseUrl })).toMatchObject({
+      status: 'error',
+      reason: 'network',
+      message: 'Could not reach provider gateway: net::ERR_CONNECTION_REFUSED'
+    })
+
+    account.request.mockResolvedValue({ status: 429 })
+    expect(await resolver({ anthropicBaseUrl: provider.anthropicBaseUrl })).toMatchObject({
+      status: 'error',
+      reason: 'server',
+      message: 'Upstream quota request rate limited (HTTP 429)'
+    })
+
+    account.request.mockResolvedValue({ status: 502 })
+    expect(await resolver({ anthropicBaseUrl: provider.anthropicBaseUrl })).toMatchObject({
+      status: 'error',
+      reason: 'server',
+      message: 'Provider gateway returned HTTP 502 for upstream quota'
+    })
+
     account.request.mockImplementation(async (path: string) => {
       if (path.endsWith('/upstream-usage')) {
         account.generation.mockReturnValue(8)

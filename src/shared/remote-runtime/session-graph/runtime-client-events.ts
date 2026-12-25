@@ -8,7 +8,10 @@ import type {
 } from '../../worktree/creation/launch-types'
 import type { SshConnectionState } from '../ssh/ssh-types'
 import type { TerminalSideEffectBatch } from '../../terminal/output/terminal-side-effect-facts'
-import type { RuntimeNativeChatLaunchDraftResolution } from './runtime-session-contracts'
+import type {
+  RuntimeAccessMode,
+  RuntimeNativeChatLaunchDraftResolution
+} from './runtime-session-contracts'
 import type { RuntimeNavigationTarget } from './runtime-navigation'
 import type { WorktreeSortOrderUpdate } from '../../worktree/metadata/sort-order-update'
 import type { WorkspaceMetadataSet } from '../../worktree/metadata/workspace-metadata-set'
@@ -109,8 +112,10 @@ export type RuntimeClientEvent =
     }
 
 export type RuntimeClientEventStreamMessage =
+  | { type: 'runtimeAccessChanged' }
   | ({ type: 'ready'; subscriptionId: string } & {
       snapshot?: {
+        accessMode?: RuntimeAccessMode
         nativeChatQueueFollowUps?: boolean
         nativeChatCiResultLines?: boolean
         repos?: unknown[]

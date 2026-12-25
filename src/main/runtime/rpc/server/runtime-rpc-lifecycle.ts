@@ -17,6 +17,7 @@ import {
 } from '../transports/websocket/ws-fallback-port-store'
 import type { DeviceRegistry } from './pairing/device-registry'
 import { effectiveRuntimeAccessMode } from './pairing/device-entry'
+import { isWorkbenchRuntimeLink } from './pairing/workbench-runtime-link-token'
 import { RuntimeAccessSocketTracker } from './runtime-access-socket-tracker'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { E2EEKeypair } from './pairing/e2ee-keypair'
@@ -189,7 +190,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     this.watchMetadataOwnership()
   }
 
-  // Default to loopback until explicit network pairing or a connected network-reach grant; local-only browser grants (STA-2370) and Relay-only phones (#36632) must never trigger reconnect exposure.
+  // Local-only browser grants (STA-2370) and Relay-only phones (#36632) must stay loopback-only.
   protected resolveInitialWebSocketBindHost(): string {
     if (this.pinnedBindHost) {
       return this.pinnedBindHost
@@ -197,11 +198,22 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     if (this.exposeNetworkByDefault) {
       return WS_BIND_HOST_ALL_INTERFACES
     }
-    const hasConnectedNetworkDevice =
-      this.deviceRegistry
-        ?.listDevices()
-        .some((device) => device.lastSeenAt > 0 && device.pairingReach === 'network') ?? false
-    return hasConnectedNetworkDevice ? WS_BIND_HOST_ALL_INTERFACES : WS_BIND_HOST_LOOPBACK
+    const needsNetworkListener = this.deviceRegistry?.listDevices().some((device) => {
+      if (device.pairingReach !== 'network') {
+        return false
+      }
+      if (device.lastSeenAt > 0) {
+        return true
+      }
+      // A published, persistent team link must accept its first connection even after restart.
+      return (
+        device.teamBinding !== undefined &&
+        device.offerExpiresAt === undefined &&
+        effectiveRuntimeAccessMode(device) === 'team-read' &&
+        isWorkbenchRuntimeLink(device)
+      )
+    })
+    return needsNetworkListener ? WS_BIND_HOST_ALL_INTERFACES : WS_BIND_HOST_LOOPBACK
   }
 
   // Share WS construction/wiring between startup and pairing-time rebind.

@@ -6,9 +6,9 @@ export const AXODENDRON_REQUEST_TIMEOUT_MS = 8_000
 export const AXODENDRON_BYOK_REQUEST_TIMEOUT_MS = 35_000
 
 const BYOK_LISTING_PATH = '/api/workspace/byok'
-const CHROMIUM_NET_ERROR_RE = /net::ERR_[A-Z0-9_]{1,64}/u
+const CHROMIUM_NET_ERROR_RE = /\bnet::ERR_[A-Z0-9_]+\b/u
 const SAFE_SYSTEM_ERROR_CODE_RE =
-  /\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN|EPIPE|EACCES|ECONNABORTED|ENETDOWN|ENETRESET|ESOCKETTIMEDOUT|EPROTO|ERR_[A-Z0-9_]{1,64})\b/u
+  /\b(?:ECONNREFUSED|ECONNRESET|ECONNABORTED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|ENETRESET|EACCES|EPIPE|ESOCKETTIMEDOUT|EPROTO|ERR_[A-Z0-9_]+)\b/u
 
 export type AxodendronAccountResponse = {
   status: number
@@ -37,6 +37,10 @@ function readErrorCode(value: unknown): string | undefined {
   return undefined
 }
 
+function readErrorCause(error: Error): unknown {
+  return 'cause' in error ? error.cause : undefined
+}
+
 function formatNetworkErrorDetail(error: unknown): string | undefined {
   if (!(error instanceof Error)) {
     return undefined
@@ -45,7 +49,7 @@ function formatNetworkErrorDetail(error: unknown): string | undefined {
   if (netMatch) {
     return netMatch[0]
   }
-  const cause = 'cause' in error ? error.cause : undefined
+  const cause = readErrorCause(error)
   const directCode = readErrorCode(error) ?? readErrorCode(cause)
   if (directCode) {
     return directCode
