@@ -114,7 +114,7 @@ function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'hos
         id: args.id,
         name: args.manifest.name,
         revision: null,
-        validUntil: Date.now() + 60000,
+        validUntil: 2_000_000_000_000,
         associationKey: 'demo'
       }
       published.set(args.id, row)
