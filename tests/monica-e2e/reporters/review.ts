@@ -81,7 +81,7 @@ function render(test: TestCase, result: TestResult, steps: Step[]) {
   const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。详情见本机 Playwright 报告。`
 
   const [id, ...title] = test.title.split(' · ')
-  return `<article id="case-${html(test.id)}"><header><small>${note('模块')}　<em>${note('改动类型')}</em></small>
+  return `<article id="case-${html(test.id)}"><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
  <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
  <h2>${html(title.join(' · '))}　<small>${html(id)}</small></h2><p class="lead">${note('场景')}</p>
  <aside>改动依据　${note('改动依据')}</aside>
@@ -92,6 +92,7 @@ function render(test: TestCase, result: TestResult, steps: Step[]) {
 
 export default class Review implements Reporter {
   private links: string[] = []
+  private coverage = new Map<string, { label: string; expected: string; links: string[] }>()
   private sections: string[] = []
   private count = 0
   private maxSteps = 0
@@ -104,6 +105,24 @@ export default class Review implements Reporter {
     this.maxSteps = Math.max(this.maxSteps, steps.length)
     this.links.push(`<a href="#case-${html(test.id)}">${html(test.title)}</a>`)
     this.sections.push(render(test, result, steps))
+    for (const note of test.annotations) {
+      if (note.type !== '修改点' || !note.description) {
+        continue
+      }
+      const id = note.description
+      const change = test.annotations.find((a) => a.type === `判据/${id}`)
+      if (!change?.description) {
+        throw new Error(`未找到修改点判据 ${id}`)
+      }
+      const [label, expected] = JSON.parse(change.description) as [string, string]
+      const entry = this.coverage.get(id) ?? { label, expected, links: [] as string[] }
+      const state =
+        result.status === 'passed' ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
+      entry.links.push(
+        `<a href="#case-${html(test.id)}">${html(test.title.split(' · ')[0])} · ${state}</a>`
+      )
+      this.coverage.set(id, entry)
+    }
     if (result.status === 'passed') {
       this.count++
     }
@@ -118,6 +137,12 @@ export default class Review implements Reporter {
       (_, i) =>
         `section>input:nth-of-type(${i + 1}):checked~figure:nth-of-type(${i + 1}){display:grid}`
     ).join('')
+    const coverage = [...this.coverage.values()]
+      .map(
+        ({ label, expected, links }) =>
+          `<p><b>${html(label)}</b>　${html(expected)}<br>${links.join('　')}</p>`
+      )
+      .join('')
     const file = path.join(this.out, 'review.html')
     mkdirSync(this.out, { recursive: true })
     writeFileSync(
@@ -129,6 +154,7 @@ export default class Review implements Reporter {
  <main><header><h1>Monica　工作台真机测试</h1><strong>${this.count} / ${this.sections.length} 通过</strong></header>
  <nav>${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间　${this.links.join('')}</nav>
  ${run.status === 'passed' && this.sections.length ? '' : '<p class="bad">本轮未成功完成，请同时检查运行日志和环境清理结果。</p>'}
+ ${coverage ? `<article class="coverage"><h3>本轮用例关联的修改点</h3><small>结果只对应各用例的验证范围。共用用例在总数中只算一次。</small>${coverage}</article>` : ''}
  ${this.sections.join('')}</main></html>`
     )
     console.log('中文报告', file)

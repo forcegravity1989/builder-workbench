@@ -13,7 +13,14 @@ export async function removeUserDataDirAfterShutdown(userDataDir: string): Promi
     throw new Error('Refusing to remove a directory outside the isolated E2E profile boundary')
   }
   try {
-    await rm(root, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 })
+    // Windows retries recursive rm at each parent of a locked IME log. Use the
+    // existing per-file fallback so nested directories cannot exhaust fixture teardown.
+    await rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: process.platform === 'win32' ? 0 : 4,
+      retryDelay: 250
+    })
   } catch (error) {
     if (process.platform !== 'win32') {
       throw error

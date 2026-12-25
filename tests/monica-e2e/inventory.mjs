@@ -20,7 +20,19 @@ function visit(suite) {
     assert(match && behaviors.has(match[1]), `编号或矩阵来源无效 ${spec.title}`)
     const id = `${match[1]}-${match[2]}`
     assert(!cases.has(id), `用例重复 ${id}`)
-    const entry = { id, title: match[3], file: spec.file }
+    const points = spec.tests[0].annotations
+      .filter((a) => a.type === '修改点')
+      .map((a) => a.description)
+    if (match[1] === 'M039') {
+      assert(points.length, `${id} 缺少修改点`)
+    }
+    assert(new Set(points).size === points.length, `${id} 重复关联修改点`)
+    for (const point of points) {
+      assert(point?.startsWith(`${match[1]}/`), `${id} 修改点编号不符`)
+      const rules = spec.tests[0].annotations.filter((a) => a.type === `判据/${point}`)
+      assert(rules.length === 1 && rules[0].description, `${id} 缺少唯一判据 ${point}`)
+    }
+    const entry = { id, title: match[3], file: spec.file, points }
     for (const key of ['模块', '改动类型', '场景', '改动依据', '环境', '前提', '范围']) {
       const notes = spec.tests[0].annotations.filter((a) => a.type === key)
       assert(notes.length === 1 && notes[0].description?.trim(), `${id} 需填写唯一的${key}`)
@@ -31,13 +43,17 @@ function visit(suite) {
       `${id} 仅支持隔离的本地环境`
     )
     assert(
-      [
-        'Orca 原生改造',
-        'Orca 同步回归修复',
-        'Orca 原生缺陷修复',
-        'Monica 功能扩展',
-        'Monica 独立新增'
-      ].includes(entry.改动类型),
+      entry.改动类型
+        .split('、')
+        .every((type) =>
+          [
+            'Orca 原生改造',
+            'Orca 同步回归修复',
+            'Orca 原生缺陷修复',
+            'Monica 功能扩展',
+            'Monica 独立新增'
+          ].includes(type)
+        ),
       `${id} 改动类型未登记`
     )
     assert(

@@ -67,13 +67,13 @@ const entries=globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line=>{
  const item=display[id]
  const intent=item?.intent??orca
  const points=item?.points??expect
- return {id,group,title,action,expect,env,gap,sources,scenes,orca,intent,points,organized:Boolean(item),text:[line,intent,points].join(' ').toLowerCase()}
+ return {id,group,title,action,expect,env,gap,sources,scenes,orca,intent,points,organized:Boolean(item),changes:item?.changes,text:[line,intent,points,JSON.stringify(item?.changes)].join(' ').toLowerCase()}
 })
 const groups=[...new Set(entries.map(x=>x.group))]
 const envs=[...new Set(entries.flatMap(x=>x.env.split(' / ')))]
 for(const env of envs) $('environment').add(new Option(env,env))
 $('environment').value=''
-$('q').value=''
+$('q').value=new URLSearchParams(location.search).get('q')||''
 $('total').textContent=entries.length
 $('groups').textContent=groups.length
 $('gaps').textContent=entries.filter(x=>x.gap).length
@@ -89,9 +89,12 @@ function row(r){
  const e=escapeHtml
  const identity='<div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code><span class="pill'+(r.env==='桌面'?'':' special')+'">'+e(r.env)+'</span>'+(r.gap?'<span class="pill gap">'+e(r.gap)+'</span>':'')+(!r.organized?'<span class="pill">未整理</span>':'')+'</div></div>'
  const intent='<div class="intent">'+e(r.intent)+'</div>'
- const acceptance='<div class="expected"><div class="points">'+e(r.points)+'</div><p class="operation">操作 · '+e(r.action)+'</p></div>'
+ const changes=Object.values(r.changes||{})
+ const summary=changes.map(c=>'<p><strong>'+e(c.label)+'</strong>　'+e(c.expected)+'</p>').join('')
+ const origins=changes.map(c=>'<p><strong>'+e(c.label)+'</strong> · '+e(c.type)+' · '+e(c.owner)+' 维护 · '+sourceLinks(c.source)+'<br>'+e(c.origin)+'<br>可移除条件 · '+e(c.exit)+'</p>').join('')
+ const acceptance='<div class="expected"><div class="points">'+(summary||e(r.points))+'</div><p class="operation">操作 · '+e(r.action)+'</p></div>'
  const details='<details class="acceptance-details"><summary>完整预期与依据</summary>'
-  +'<p><strong>完整预期</strong> '+e(r.expect)+'</p>'
+  +origins+'<p><strong>完整预期</strong> '+e(r.expect)+'</p>'
   +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p><p>关联场景 · '+e(r.scenes)+'</p>'
   +'<div class="refs">来源 '+sourceLinks(r.sources)+'</div></details>'
  return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'">'+identity+intent+acceptance+details+'</div>'

@@ -167,3 +167,12 @@ footer {
     outline: 3px solid Highlight;
   }
 }
+
+.coverage p {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #dae3e9;
+}
+.coverage a {
+  font-size: 14px;
+}

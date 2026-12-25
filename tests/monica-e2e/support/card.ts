@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import type { Locator, Page } from '@playwright/test'
+import { dismissSetupScriptPrompts } from '../../e2e/workspaces/sidebar/sidebar-setup-prompt'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 
 function git(dir: string, ...args: string[]) {
@@ -7,6 +8,15 @@ function git(dir: string, ...args: string[]) {
 }
 
 export async function prepareWorktree(page: Page, repo: string, title: string) {
+  // A first-run tour can move focus and the card intro can intercept the first hover.
+  await page.evaluate(() => {
+    const state = window.__store!.getState()
+    state.markWorktreeCardsIntroNoticeSeen()
+    state.markWorktreeCardsV2IntroNoticeSeen()
+    state.markContextualToursSeen(['workbench-versions'])
+    state.dismissContextualTour('workbench-versions')
+  })
+  await dismissSetupScriptPrompts(page)
   const tree = git(repo, 'worktree', 'list', '--porcelain')
     .split(/\r?\n\r?\n/)
     .find((block) => block.includes('branch refs/heads/workbench-e2e-secondary'))

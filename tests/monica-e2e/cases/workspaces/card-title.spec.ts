@@ -1,3 +1,4 @@
+import { pointNotes } from '../../support/point-notes'
 import { test, evidence } from '../../support/evidence'
 import { prepareCard } from '../../support/card'
 
@@ -5,15 +6,10 @@ test(
   'M039-01 · 工作树和卡片标题不重复显示',
   {
     annotation: [
-      { type: '模块', description: '工作区与版本侧栏 / 工作树卡片' },
-      { type: '改动类型', description: 'Orca 同步回归修复' },
+      ...pointNotes(['title']),
       {
         type: '场景',
         description: '打开有两棵工作树的项目，侧栏里每棵树只有一张卡片，卡片上的名字只写一次。'
-      },
-      {
-        type: '改动依据',
-        description: '同步 Orca 后曾出现卡片标题重复，防止同一问题再次出现（#1151，f017374）。'
       },
       { type: '环境', description: '本机工作树' },
       {
