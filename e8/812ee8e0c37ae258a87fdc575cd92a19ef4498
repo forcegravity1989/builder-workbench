@@ -1,0 +1,19 @@
+verify-report-1296-1297.html
+  s_992d562a56f805::t_f2127abab1a9d0 1,24,79-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e8812ee8e0c37ae258a87fdc575cd92a19ef4498",
+  "prompts": {},
+  "sessions": {
+    "s_992d562a56f805": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d5990e35-680e-44eb-8ab8-15a03f072252",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
