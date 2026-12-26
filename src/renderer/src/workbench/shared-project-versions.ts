@@ -301,6 +301,55 @@ export function publishLocalProject(data: Loaded, anchorId: string, virtual?: Re
   })
 }
 
+export function useRefreshWorkspaceVersions(workspace?: string) {
+  const addresses = useProjectAddresses()
+  useEffect(() => {
+    if (!workspace) {
+      return
+    }
+    const ids: string[] = JSON.parse(workspace)
+    const anchors = new Set<string>()
+    for (const id of ids) {
+      const anchor = id.startsWith('local:') ? id.slice(6) : addresses.get(id)
+      if (anchor) {
+        anchors.add(anchor)
+      } else {
+        void restoreProjectPreview(id)
+      }
+    }
+    let active = true
+    void import('./managed-project-copy').then(
+      async ({ refreshPublishedVersions, readManagedCopy }) => {
+        for (const anchor of anchors) {
+          if (!active || !(await refreshPublishedVersions(anchor)) || !active) {
+            continue
+          }
+          const state = useAppStore.getState()
+          const folder = state.repos.find(
+            (repo) => repo.id === anchor && getRepoExecutionHostId(repo) === 'local'
+          )
+          const projection = getProjectHostSetupProjectionFromState(state)
+          const manifest =
+            folder &&
+            nativeProjectManifest(folder, state.repos, projection.projects, projection.setups)
+          try {
+            const { record, virtual } = await readManagedCopy(anchor, manifest ?? undefined)
+            const { decode } = await import('./shared-project-data')
+            if (active) {
+              publishLocalProject(decode(record), anchor, virtual)
+            }
+          } catch {
+            // Preserve the last usable catalog if the local copy became unavailable.
+          }
+        }
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [workspace, addresses])
+}
+
 export function useRestoreSharedProjectVersions() {
   const repos = useAppStore((state) => state.repos)
   const addresses = useProjectAddresses()

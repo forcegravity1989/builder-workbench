@@ -13,7 +13,14 @@ import type {
 import type { PublishedProject } from '../../../shared/workbench/team-project'
 import { PROJECT_TOML_REL } from '../../../shared/workbench/project-charter'
 import { MILESTONES_PATH } from '../../../shared/workbench/project-milestones'
-import { archiveMain, git, mainHead, materialCommit, readMain } from './project-material-git'
+import {
+  archiveMain,
+  fastForwardCleanDraft,
+  git,
+  mainHead,
+  materialCommit,
+  readMain
+} from './project-material-git'
 import {
   draftWorkspace,
   readFileDraft,
@@ -231,6 +238,9 @@ export async function syncPublishedProject(
   if (request.keepLocalAt && (revision !== request.keepLocalAt || head !== request.expectedHead)) {
     throw changed()
   }
+  if (request.versionsOnly && !files[manifestPath]) {
+    return snapshot
+  }
   const updates: Record<string, string> = {}
   const conflicts: string[] = []
   const apply: ((next: string) => Promise<void>)[] = []
@@ -240,12 +250,17 @@ export async function syncPublishedProject(
   let metricsConflict = false
   let metricsChanged = false
 
+  const blockedVersions = new Set<string>()
+  const versionRecords = new Map<string, (next: string) => Promise<void>>()
   let listing: ReturnType<ProjectMaterialRuntime['listManagedWorktrees']> | undefined
   let bytes = 0
   for (const [path, remote] of Object.entries(incoming)) {
     bytes += Buffer.byteLength(remote)
     if (bytes > 16 * 1024 * 1024) {
       throw new Error('项目资料超过大小限制。')
+    }
+    if (request.versionsOnly && !path.startsWith('.bw/planning/')) {
+      continue
     }
     if (path === manifestPath) {
       if (remote !== files[path]) {
@@ -257,12 +272,44 @@ export async function syncPublishedProject(
     const track = tracking(repo, project.id, path)
     const base = await track.read()
     const metric = metricPaths.has(path)
-    if (remote === base?.remote && !metric) {
+    if (remote === base?.remote && !metric && !request.versionsOnly) {
       continue
     }
     const local = files[path]
     const scope = scopeFor(request.anchorId, path)
     listing ??= runtime.listManagedWorktrees(`id:${repo.id}`, 10000)
+    if (request.versionsOnly) {
+      // Keep each plan and its acceptance together, including their tracking bases.
+      const version = path.split('/')[2]
+      if (local !== remote && local !== base?.local) {
+        blockedVersions.add(version)
+        continue
+      }
+      await listing
+      try {
+        const workspace = await draftWorkspace(runtime, repo, scope, listing)
+        if (workspace && (await readFileDraft(workspace.root, scope))?.raw !== local) {
+          blockedVersions.add(version)
+          continue
+        }
+        if (remote === base?.remote) {
+          continue
+        }
+        if (local !== remote) {
+          updates[path] = remote
+        }
+        versionRecords.set(path, async (next) => {
+          if (workspace) {
+            await fastForwardCleanDraft(workspace.root, next)
+          }
+          await track.record(remote, remote)
+        })
+      } catch {
+        // An inaccessible old draft must not hide a newly published version.
+        blockedVersions.add(version)
+      }
+      continue
+    }
     const workspace = await draftWorkspace(runtime, repo, scope, listing)
     const draft = workspace && (await readFileDraft(workspace.root, scope))
     if (
@@ -325,6 +372,16 @@ export async function syncPublishedProject(
   check()
   if (conflicts.length && !request.keepLocalAt) {
     return { ...snapshot, conflicts: { paths: conflicts, revision } }
+  }
+  for (const [path, record] of versionRecords) {
+    if (blockedVersions.has(path.split('/')[2])) {
+      delete updates[path]
+    } else {
+      records.push(record)
+    }
+  }
+  if (request.versionsOnly && !records.length) {
+    return snapshot
   }
   await cacheHistory(repo, project, read)
   check()
