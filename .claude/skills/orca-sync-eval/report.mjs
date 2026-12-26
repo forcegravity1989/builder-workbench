@@ -318,9 +318,7 @@ function summarize(stage, scope) {
   }
 }
 const reviews = review({ root, revision, tool, versions, ids, runs, source })
-const hasScope =
-  reviews.priorityOutsidePilot !== null ||
-  (reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0)
+const hasScope = reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0
 const assessments = Object.fromEntries(
   Object.keys(versions).map((stage) => [stage, assessment(reviews, runs, stage)])
 )

@@ -12,6 +12,14 @@ const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, 
 
 function inventoryPlan(since, base) {
   assert(fullSha(since) && fullSha(base), '请给出上次同步合入提交与本轮基线的完整 SHA')
+  // The previous merge may have landed after the last reviewed main commit.
+  // Recover that boundary from the merge itself, never the candidate checklist.
+  const index = execFileSync('git', ['show', `${since}:ref/orca-customizations/README.md`], {
+    cwd: import.meta.dirname,
+    encoding: 'utf8'
+  })
+  const anchor = index.match(/^增量核对起点：`([0-9a-f]{40})`/m)?.[1]
+  assert(anchor && anchor !== since, '上次合入缺少独立的核对终点，先还原历史')
   // Walk the integration history, including unlabelled commits. Compare each
   // merge to its first parent so conflict resolutions are part of the diff.
   const log = execFileSync(
@@ -27,14 +35,15 @@ function inventoryPlan(since, base) {
       '--numstat',
       '-z',
       '--format=commit %H %P%x00%s',
-      `${since}..${base}`,
+      `${anchor}..${base}`,
       '--'
     ],
     { cwd: import.meta.dirname, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   )
   const entries = []
   const records = log.split('\0')
-  let last = since
+  let last = anchor
+  let merged = false
   for (let i = 0; i < records.length; i++) {
     const record = records[i]
     if (!record) {
@@ -48,6 +57,7 @@ function inventoryPlan(since, base) {
         subject.match(/^Merge pull request #(\d+)\b/)?.[1] ?? subject.match(/\(#(\d+)\)$/)?.[1]
       entries.push({
         commit,
+        segment: commit === since ? 'integration' : merged ? 'after' : 'before',
         parent,
         subject,
         merge: others.length > 0,
@@ -55,6 +65,9 @@ function inventoryPlan(since, base) {
         paths: [],
         lines: 0
       })
+      if (commit === since) {
+        merged = true
+      }
       last = commit
     } else {
       const change = record.match(/^\n?(\d+|-)\t(\d+|-)\t([\s\S]+)$/)
@@ -64,7 +77,7 @@ function inventoryPlan(since, base) {
       entry.lines += (Number(change[1]) || 0) + (Number(change[2]) || 0)
     }
   }
-  assert.equal(last, base, '上次同步合入点不在本轮基线的第一父链上')
+  assert(merged && last === base, '核对终点、上次同步合入点与本轮基线必须在连续第一父链上')
 
   const batches = []
   let size = 0
@@ -82,7 +95,7 @@ function inventoryPlan(since, base) {
     batches.at(-1).push(entry)
     size += weight
   }
-  const plan = { since, base, batches }
+  const plan = { anchor, since, base, batches }
   return { ...plan, fingerprint: digest(plan) }
 }
 

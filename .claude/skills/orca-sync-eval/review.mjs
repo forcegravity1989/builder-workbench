@@ -4,6 +4,7 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import { readInventory } from './inventory.mjs'
 import { catalog } from '../orca-sync/scripts/catalog.mjs'
+import { requirements, validateProof } from '../orca-sync/scripts/points.mjs'
 
 const hash = (text) => createHash('sha256').update(text).digest('hex')
 const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
@@ -30,7 +31,7 @@ function readChecklist(root, base, digest, behaviors) {
 }
 
 const text = (s) => typeof s === 'string' && s.trim()
-function readReviews(dir, stage, plan) {
+function readReviews(dir, stage, plan, runs) {
   const file = path.join(dir, `${stage}-results.json`)
   if (!existsSync(file)) {
     return {}
@@ -48,13 +49,17 @@ function readReviews(dir, stage, plan) {
     coverage,
     manual,
     cause,
-    historyBasis
+    historyBasis,
+    proof
   } of response.items) {
     assert(remaining.delete(id) && decisions.includes(verdict), '无效或重复的检视项')
     assert(text(reason) && text(evidence), '缺少检视理由或证据定位')
     assert(['完整实测', '部分实测', '源码快检', '未核'].includes(coverage), `缺少证据范围 ${id}`)
     if (!entries.get(id).verified && verdict === '未发现遗漏') {
       assert(coverage !== '未核' && text(historyBasis), `待梳理项必须补原始依据和核对证据 ${id}`)
+    }
+    if (coverage === '完整实测') {
+      validateProof(entries.get(id), proof, runs[id]?.[stage])
     }
     if (manual) {
       assert(text(manual.reason) && text(manual.action), `上机项须给出原因和具体动作 ${id}`)
@@ -65,7 +70,7 @@ function readReviews(dir, stage, plan) {
     if (cause) {
       assert(['脚本', '环境', '既有缺口', '新增回退', '待定位'].includes(cause), `需分诊 ${id}`)
     }
-    items[id] = { verdict, reason, evidence, coverage, manual, cause, historyBasis }
+    items[id] = { verdict, reason, evidence, coverage, manual, cause, historyBasis, proof }
   }
   return items
 }
@@ -157,7 +162,14 @@ export function review({ root, revision, tool, versions, ids, runs, source }) {
             }
           : { stage: key, status: '未验' }
       })
-      const entry = { ...item, priority, hasCdpCase: caseIds.has(id), hint: hints[id], evidence }
+      const entry = {
+        ...item,
+        requirements: requirements(item),
+        priority,
+        hasCdpCase: caseIds.has(id),
+        hint: hints[id],
+        evidence
+      }
       const { role, limit, images } = route(entry, hints[id]?.kind)
       const key = JSON.stringify([priority, group, role])
       if (!groups.has(key)) {
@@ -189,7 +201,7 @@ export function review({ root, revision, tool, versions, ids, runs, source }) {
     }
     plan.fingerprint = hash(JSON.stringify(plan))
     writes.push({ file: path.join(folder, `${stage}-plan.json`), plan })
-    results[stage] = readReviews(folder, stage, plan)
+    results[stage] = readReviews(folder, stage, plan, runs)
   }
   for (const { file, plan } of writes) {
     writeFileSync(file, JSON.stringify(plan, null, 2))
