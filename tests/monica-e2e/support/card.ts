@@ -104,27 +104,29 @@ export async function prepareCard(page: Page, repo: string) {
 
 // A version row can finish loading above this tree after the pointer lands.
 // Reacquire only the hover target. Never repeat a click that changes the tree.
-export async function hoverActions(card: Locator, button: Locator) {
+export async function hoverActions(card: Locator, ...buttons: Locator[]) {
   const actions = card.locator('[data-worktree-card-quick-actions]')
   await expect(async () => {
     await card.locator('[data-worktree-card-hover-trigger]').hover({ modifiers: [], timeout: 1500 })
     await expect(actions).toHaveCSS('opacity', '1', { timeout: 1500 })
     await expect(actions).toHaveCSS('pointer-events', 'auto', { timeout: 1500 })
-    await button.click({ trial: true, timeout: 1500 })
+    // All targets must be reachable in the same hover, even if the list reflows between probes.
+    for (const button of buttons) {
+      await button.click({ trial: true, timeout: 1500 })
+    }
   }).toPass({ timeout: 10000 })
 }
 
 export async function checkDeleteAction(row: Locator, allowed: boolean) {
   const actions = row.locator('[data-worktree-card-quick-actions]')
   const sleep = actions.getByRole('button', { name: /^(休眠|Sleep)$/i })
-  await hoverActions(row, sleep)
-  await expect(sleep).toBeVisible()
   const scope = allowed ? actions : row
   const button = scope.getByRole('button', { name: /^(删除工作区|Delete workspace)$/i })
+  await hoverActions(row, ...(allowed ? [sleep, button] : [sleep]))
+  await expect(sleep).toBeVisible()
   if (allowed) {
     await expect(button).toBeVisible()
     await expect(button).toHaveCSS('opacity', '1')
-    await button.click({ trial: true })
   } else {
     await expect(button).toHaveCount(0)
   }

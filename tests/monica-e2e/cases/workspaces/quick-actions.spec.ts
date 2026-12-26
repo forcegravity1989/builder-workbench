@@ -1,5 +1,6 @@
 import { pointNotes } from '../../support/point-notes'
 import { test, evidence } from '../../support/evidence'
+import { hoverActions } from '../../support/card'
 import { prepareActions } from '../../support/card-actions'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 
@@ -47,11 +48,10 @@ test(
         '固定、休眠和删除同时可用，时间位置响应快捷操作。',
         card,
         async () => {
-          await workspace.reveal()
           const sleep = actions.getByRole('button', { name: /^(休眠|Sleep)$/i })
+          await hoverActions(card, pin, sleep, remove)
           const labels = []
           for (const button of [pin, sleep, remove]) {
-            await button.click({ trial: true })
             labels.push(await button.getAttribute('aria-label'))
           }
           // 时间仍在布局中，核对时间位置上实际接收鼠标的元素。

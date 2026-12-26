@@ -51,7 +51,6 @@ export async function prepareActions(page: Page, repo: string) {
     title,
     editor,
     group,
-    reveal: () => hoverActions(card, pin),
     showTime,
     checkGroup
   }
