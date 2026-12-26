@@ -25,7 +25,12 @@ import {
   workerDockElsewhereActivitySource
 } from '../../../orchestration/dock/worker-dock-elsewhere-activity'
 import { subscribeWorkerDock } from '../../../orchestration/dock/worker-dock-stream'
-import { stopWorkerAndHelpers } from './worker/worker-stop'
+import {
+  WORKER_DOCK_REPROBE_INTERVAL_MS,
+  peekNextStaleWorkerDockCheckAt,
+  reconcileStaleWorkerDockDispatches
+} from '../../../orchestration/dock/worker-dock-stale-recovery'
+import { stopWorkerFromOwnerDock } from './worker-dock-owner-recovery'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
 import { isPersonCaller } from './access/worker-approval-access'
 import type { RpcContext } from '../../core'
@@ -49,13 +54,16 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
     share: 'not-shared',
     access: { kind: 'localOnly', targets: { party: 'party' } },
     params: WorkerDockRead,
-    handler: (request, { runtime }) => {
+    handler: async (request, { runtime }) => {
       const db = runtime.getOrchestrationDb()
       const source = workerDockSession(request.party)
       if (request.seed && !db.workerDockSources.needsSeed(source)) {
         return { revision: 0, expired: false, identities: [], rows: [], anchor: null }
       }
       if (!request.seed) {
+        if (request.currentOnly) {
+          await reconcileStaleWorkerDockDispatches(db, source, runtime)
+        }
         refreshWorkerDockActivity(db, request.party, runtime)
       }
       // Other chats' counted ready workers are refreshed on every read, seeds included; the copy
@@ -120,7 +128,7 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
         )
       }
       // The worker-stop owner: a repeat joins the stop in flight or finds the worker settled.
-      return stopWorkerAndHelpers(runtime, dispatch, orchestrationMutation)
+      return stopWorkerFromOwnerDock(runtime, dispatch, orchestrationMutation)
     }
   }),
   defineOrchestrationStreamingMethod({
@@ -142,14 +150,47 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
         const key = `worker-dock:${connectionId ?? 'local'}:${++sequence}`
         const close = () => runtime.cleanupSubscription(key)
         const db = runtime.getOrchestrationDb()
+        const source = workerDockSession(party)
+        const baseActivity = workerDockActivitySource(db, party, runtime)
+        let reconcileInFlight: Promise<void> | null = null
+        const activitySource = currentOnly
+          ? {
+              refresh: () => {
+                const now = Date.now()
+                const runtimeId =
+                  typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : null
+                const peek = peekNextStaleWorkerDockCheckAt(db, source, runtimeId, now)
+                if (peek.dueNow && !reconcileInFlight) {
+                  reconcileInFlight = reconcileStaleWorkerDockDispatches(db, source, runtime, now)
+                    .then(() => undefined)
+                    .catch(() => undefined)
+                    .finally(() => {
+                      reconcileInFlight = null
+                    })
+                }
+                const nextCheckAt = peek.dueNow
+                  ? Math.min(
+                      peek.nextCheckAt ?? now + WORKER_DOCK_REPROBE_INTERVAL_MS,
+                      now + WORKER_DOCK_REPROBE_INTERVAL_MS
+                    )
+                  : peek.nextCheckAt
+                const activityExpiry = baseActivity.refresh()
+                if (nextCheckAt === undefined) {
+                  return activityExpiry
+                }
+                return activityExpiry === null ? nextCheckAt : Math.min(activityExpiry, nextCheckAt)
+              },
+              subscribe: baseActivity.subscribe
+            }
+          : baseActivity
         const stop = subscribeWorkerDock(
           db,
           party,
           emit,
-          workerDockActivitySource(db, party, runtime),
+          activitySource,
           includeRows !== false,
           currentOnly,
-          workerDockElsewhereActivitySource(db, workerDockSession(party), runtime)
+          workerDockElsewhereActivitySource(db, source, runtime)
         )
         runtime.registerSubscriptionCleanup(
           key,

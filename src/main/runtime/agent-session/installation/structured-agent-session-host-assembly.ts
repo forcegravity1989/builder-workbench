@@ -130,6 +130,9 @@ export async function installOnJournal(
     ...(deps.onSessionStatusChanged ? { onSessionStatusChanged: deps.onSessionStatusChanged } : {}),
     bindWorkerRuntime: deps.bindWorkerRuntime,
     ...(deps.readWorkerDockPresence ? { readWorkerDockPresence: deps.readWorkerDockPresence } : {}),
+    ...(deps.hasUnsettledWorkerDockDispatches
+      ? { hasUnsettledWorkerDockDispatches: deps.hasUnsettledWorkerDockDispatches }
+      : {}),
     ...(deps.sessionMembershipCurrent
       ? { sessionMembershipCurrent: deps.sessionMembershipCurrent }
       : {}),

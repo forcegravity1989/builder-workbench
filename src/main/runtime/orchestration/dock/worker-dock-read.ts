@@ -24,6 +24,7 @@ import {
   readProviderFailureIdentities,
   readProviderFailureRows
 } from './worker-dock-provider-failures'
+import { isWorkerDockRowOwnerStoppable } from './worker-dock-stale-recovery'
 import { workerDockCurrentRowsSql, workerDockEligibleSql } from '../db/worker-dock-eligibility'
 import { readWorkerDockActivity, workerDockActivityRevision } from './worker-dock-activity'
 import {
@@ -141,9 +142,10 @@ function readWorkerDockOnce(
       current && db.workerDockSources.needsDispatchSeed(source)
         ? db.db
             .prepare(
-              `SELECT dispatch_id FROM worker_dock_facts INDEXED BY worker_dock_source_state_time
-              WHERE source = ? AND state IN ('start_unknown', 'stop_unknown')
-                AND (changed_at IS NULL OR changed_at <= ?)`
+              `SELECT f.dispatch_id FROM worker_dock_facts f INDEXED BY worker_dock_source_state_time
+              WHERE f.source = ? AND f.state IN ('start_unknown', 'stop_unknown')
+                AND (f.changed_at IS NULL OR f.changed_at <= ?)
+                AND EXISTS (SELECT 1 FROM federated_dispatches remote WHERE remote.dispatch_id = f.dispatch_id)`
             )
             .all(source, now - WORKER_DOCK_UNKNOWN_MS)
             .map((row) => String(row.dispatch_id))
@@ -167,7 +169,8 @@ function readWorkerDockOnce(
           const unverified = ready && workerDockReadyUnverified(activity, live)
           const window = unverified
             ? WORKER_DOCK_UNVERIFIED_READY_MS
-            : row.lifecycleState === 'start_unknown' || row.lifecycleState === 'stop_unknown'
+            : !identity.ownerActionsAvailable &&
+                (row.lifecycleState === 'start_unknown' || row.lifecycleState === 'stop_unknown')
               ? WORKER_DOCK_UNKNOWN_MS
               : identity.state === 'failed' || identity.state === 'unexpected'
                 ? WORKER_DOCK_FAILURE_MS
@@ -203,7 +206,7 @@ function readWorkerDockOnce(
       workers.length
         ? db.db
             .prepare(`SELECT f.dispatch_id, f.source, f.changed_at, f.report_id, f.reason,
-      w.start_options, w.created_at, w.last_error, w.state,
+      w.start_options, w.created_at, w.last_error, w.state, w.stage,
       EXISTS(SELECT 1 FROM federated_dispatches remote WHERE remote.dispatch_id = f.dispatch_id) AS remote, d.last_failure, d.progress_note, d.progress_updated_at, COALESCE(t.task_title, t.spec) AS title, t.display_name
       FROM json_each(?) selected CROSS JOIN worker_dock_facts f ON f.dispatch_id = selected.value
       CROSS JOIN worker_dispatches w ON w.dispatch_id = f.dispatch_id
@@ -237,7 +240,10 @@ function readWorkerDockOnce(
             }
           : {}),
         resultId: row.report_id ?? null,
-        stoppable: row.state === 'ready' || row.state === 'start_unknown',
+        stoppable: isWorkerDockRowOwnerStoppable(
+          String(row.state),
+          typeof row.stage === 'string' ? row.stage : undefined
+        ),
         ownerActionsAvailable: row.remote !== 1
       })
     })
