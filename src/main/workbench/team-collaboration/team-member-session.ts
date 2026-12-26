@@ -22,7 +22,15 @@ type Request = {
 }
 
 // One promise per selected group. A failed OneBox read must not discard a successful roster.
-const selections = new Map<string, { session?: string; account: string; result: Promise<Roster> }>()
+const REOPEN_WINDOW_MS = 60_000
+type Selection = {
+  session?: string
+  account: string
+  distro: WelinkRoute['wslDistro']
+  reusableUntil: number
+  result: Promise<Roster>
+}
+const selections = new Map<string, Selection>()
 
 export function resetMemberSessionsForTests(): void {
   selections.clear()
@@ -31,6 +39,12 @@ export function resetMemberSessionsForTests(): void {
 export async function currentAccount(route: WelinkRoute): Promise<string> {
   invalidateCurrentMemberCache()
   const account = await queryCurrentMemberId(route)
+  // A switch detected during a save must also invalidate the previous account's selections.
+  for (const [key, selection] of selections) {
+    if (selection.distro === route.wslDistro && selection.account !== account) {
+      selections.delete(key)
+    }
+  }
   if (!account) {
     throw new Error('暂时无法确认 WeLink 登录身份，请重试。')
   }
@@ -71,17 +85,32 @@ export function selectRoster(args: Request, account: string, signal: AbortSignal
   const previous = selections.get(key)
   if (
     args.memberSessionId &&
-    previous?.session === args.memberSessionId &&
-    previous.account === account
+    previous?.session &&
+    previous.account === account &&
+    (previous.session === args.memberSessionId ||
+      (!args.fresh && Date.now() < previous.reusableUntil))
   ) {
+    previous.session = args.memberSessionId
     return previous.result
   }
   const result = loadRoster(args, account, signal)
-  selections.set(key, { session: args.memberSessionId, account, result })
-  void result.catch(() => {
-    if (selections.get(key)?.result === result) {
-      selections.delete(key)
+  const selection: Selection = {
+    session: args.memberSessionId,
+    account,
+    distro: args.route.wslDistro,
+    reusableUntil: 0,
+    result
+  }
+  selections.set(key, selection)
+  void result.then(
+    (roster) => {
+      selection.reusableUntil = roster.membersSyncedAt + REOPEN_WINDOW_MS
+    },
+    () => {
+      if (selections.get(key) === selection) {
+        selections.delete(key)
+      }
     }
-  })
+  )
   return result
 }
