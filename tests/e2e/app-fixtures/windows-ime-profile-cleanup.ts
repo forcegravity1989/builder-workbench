@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, rmSync, rmdirSync, unlinkSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -34,7 +34,12 @@ function removeProfileKeepingLockedHelperFiles(root: string): void {
     let retained = false
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const file = path.join(directory, entry.name)
-      if (entry.isDirectory() && !entry.isSymbolicLink()) {
+      // Windows may add an INetCache directory junction. Remove only the link.
+      if (entry.isSymbolicLink()) {
+        unlinkSync(file)
+        continue
+      }
+      if (entry.isDirectory()) {
         retained = remove(file) || retained
         continue
       }
@@ -49,7 +54,9 @@ function removeProfileKeepingLockedHelperFiles(root: string): void {
           (/^home\/AppData\/LocalLow\/SogouPY\/(?:LOG\/APP\/SGTool_\d+\.log|logs\/SGTool\/\d+\/log\.txt)$/i.test(
             relative
           ) ||
-            /^home\/AppData\/Roaming\/Tencent\/beacon\/bc_0WIN[A-Z0-9]+_\d{2}\.db$/i.test(relative))
+            /^home\/AppData\/Roaming\/Tencent\/beacon\/bc_0WIN[A-Z0-9]+_\d{2}\.db(?:-shm|-wal)?$/i.test(
+              relative
+            ))
         ) {
           retained = true
         } else {
