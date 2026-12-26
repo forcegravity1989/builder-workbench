@@ -132,6 +132,13 @@ describe('bots made from Workbench templates', () => {
     const directory = join(root, bot.folder, 'skills')
     expect((await readdir(directory)).sort()).toEqual([...skills].sort())
     const push = await readFile(join(directory, 'welink-push', 'SKILL.md'), 'utf8')
+    // The gateway returns { success: false, error } on HTTP 409. Preserve the body.
+    expect(push.match(/\.PostAsync\(/g)).toHaveLength(1)
+    expect(push).not.toMatch(/Invoke-RestMethod|EnsureSuccessStatusCode/)
+    expect(push).toContain('$known -ccontains $result.error')
+    expect(push).toContain("'MEDIA_PENDING'")
+    expect(push).toContain("'MEDIA_SUBMITTED_MENTION_UNCONFIRMED'")
+    expect(push).toContain("$code = 'UNKNOWN'")
     for (const cue of [
       '无 CLI',
       '无匹配',

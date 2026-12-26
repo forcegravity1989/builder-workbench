@@ -2,7 +2,7 @@
 name: welink-push
 description: 用户要求向 WeLink 群或助手私聊主动通知、结构化 @ 群成员、唤起同群助手、发送图片、文件、视频或图文、跨群推送、定时或长任务完成后发送结果时使用。默认以当前 Monica 助手身份发送。
 metadata:
-  version: 0.4.2
+  version: 0.4.3
 ---
 
 # 主动推送（welink-push）
@@ -50,8 +50,36 @@ if ($probe.StatusCode -ne 204 -or $probe.Headers['X-Monica-Push'] -notcontains '
 $payload = @{ assistant = $assistantName; groupId = $targetGroupId; text = $message }
 if ($mentions) { $payload.atAccountList = @($mentions) }
 $body = $payload | ConvertTo-Json -Compress
-$result = Invoke-RestMethod -Method Post -Uri $uri -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -MaximumRedirection 0
-$result | Select-Object success, code
+Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+$handler = [Net.Http.HttpClientHandler]::new()
+$handler.AllowAutoRedirect = $false
+$handler.UseProxy = $false
+$client = [Net.Http.HttpClient]::new($handler)
+$success = $false
+$code = 'UNKNOWN'
+try {
+    $content = [Net.Http.StringContent]::new($body, [Text.Encoding]::UTF8, 'application/json')
+    $response = $client.PostAsync($uri, $content).GetAwaiter().GetResult()
+    $raw = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+    $result = ConvertFrom-Json -InputObject $raw -ErrorAction Stop
+    $known = @(
+        'MEDIA_PENDING', 'MEDIA_SUBMITTED_MENTION_UNCONFIRMED', 'SEND_FAILED',
+        'SESSION_NOT_FOUND', 'SESSION_AMBIGUOUS', 'ASSISTANT_NOT_FOUND',
+        'ASSISTANT_AMBIGUOUS', 'ASSISTANT_UNAVAILABLE', 'ASSISTANT_NOT_CONNECTED'
+    )
+    if ($response.IsSuccessStatusCode -and $true.Equals($result.success)) {
+        $success = $true
+        $code = 'OK'
+    } elseif ($false.Equals($result.success) -and $result.error -is [string] -and $known -ccontains $result.error) {
+        $code = $result.error
+    }
+} catch {
+    # 不输出异常、请求或原始响应，结果未知时不重发。
+    $code = 'UNKNOWN'
+} finally {
+    $client.Dispose()
+}
+[pscustomobject]@{ success = $success; code = $code }
 ```
 
 其他终端可将同样的 UTF-8 JSON 通过标准输入传给 `curl --noproxy '*' -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:3000/push`。
@@ -59,7 +87,7 @@ $result | Select-Object success, code
 - 仅在返回 `success: true` 后说明已提交给 WeLink 网关及目标，不声称对方已收到。
 - 连接失败检查本机 Monica、端口占用和助手连接。ASSISTANT 错误检查助手名称、启用和在线状态。SESSION_NOT_FOUND 请先在目标会话与助手正常对话。AMBIGUOUS 表示目标不唯一，停止发送。
 - MEDIA_PENDING 表示相同附件仍待核对，本次未发，请先查看群记录。MEDIA_SUBMITTED_MENTION_UNCONFIRMED 表示附件已提交，提醒未确认，核对原群记录，勿重发附件。
-- 超时或 SEND_FAILED 时结果不确定，核对目标会话后再决定是否重试。分别说明上传、群投递、引用提醒与接收确认。失败或未确认时说明实际进度和下一步，先核对原群记录，不重复投递。例如“附件已提交，引用提醒还没确认，请先核对本群记录。”
+- UNKNOWN、超时或 SEND_FAILED 时结果不确定，核对目标会话后再决定是否重试。分别说明上传、群投递、引用提醒与接收确认。失败或未确认时说明实际进度和下一步，先核对原群记录，不重复投递。例如“附件已提交，引用提醒还没确认，请先核对本群记录。”
 
 ## 明确使用个人账号
 
