@@ -25,7 +25,11 @@ export async function workspaceOptions(page: Page, repo: string) {
     const state = window.__store!.getState()
     state.setWorktreeCardsIntroKeptHintOpen(false)
     state.setGroupBy('repo')
-    state.setFilterRepoIds(['removed-fixture-project'])
+    // Match the sync evaluation fixture. The catalog prunes unknown project IDs on refresh.
+    window.__store!.setState({
+      sshTargetLabels: new Map([...state.sshTargetLabels, ['synthetic-empty', 'Empty test host']])
+    })
+    state.setVisibleWorkspaceHostIds(['ssh:synthetic-empty'])
   })
 
   async function checkHeader() {
@@ -71,6 +75,9 @@ export async function workspaceOptions(page: Page, repo: string) {
       await expect(clear).toBeVisible()
       await expect(rows).toHaveCount(0)
       const label = await checkHeader()
+      expect(await page.evaluate(() => window.__store!.getState().visibleWorkspaceHostIds)).toEqual(
+        ['ssh:synthetic-empty']
+      )
       return `列表显示「${await empty.innerText()}」，共 ${await rows.count()} 行。鼠标和焦点离开后，顶栏「${label}」及其父层均完全可见。`
     },
     async open() {
@@ -99,10 +106,10 @@ export async function workspaceOptions(page: Page, repo: string) {
       await trigger.click()
       await expect(none).toHaveAttribute('data-state', 'on')
       const state = await page.evaluate(() => {
-        const { groupBy, filterRepoIds } = window.__store!.getState()
-        return { groupBy, filterRepoIds }
+        const { groupBy, filterRepoIds, visibleWorkspaceHostIds } = window.__store!.getState()
+        return { groupBy, filterRepoIds, visibleWorkspaceHostIds }
       })
-      expect(state).toEqual({ groupBy: 'none', filterRepoIds: [] })
+      expect(state).toEqual({ groupBy: 'none', filterRepoIds: [], visibleWorkspaceHostIds: null })
       const selected = await none.innerText()
       await page.keyboard.press('Escape')
       await expect(menu).toBeHidden()

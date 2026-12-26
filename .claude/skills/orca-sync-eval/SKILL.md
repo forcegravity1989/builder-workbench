@@ -9,7 +9,7 @@ description: 在内部 Windows 机器独立评测 Monica 整版同步，盲查�
 
 ## 固定版本与环境
 
-1. 从最新 main 的干净独立工具树执行，试跑评测 PR 时用该 PR。读取目标 AGENTS、[开发规范](../../../docs/development.md)、目标特性 STATUS、[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，工具树不需要另装。这里只用 dev CDP，不改 CI 白名单。
+1. 从最新 main 的干净独立工具树执行，试跑评测 PR 时用该 PR。读取目标 AGENTS、[开发规范](../../../docs/development.md)、目标特性 STATUS、[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，工具树不需要另装。独立评测脚本使用 dev CDP，W 专项使用被测树的隔离 Electron，两者均不改 CI 白名单。
 2. 只收到同步 PR 号就直接开跑。用 `gh pr view <号> --json state,baseRefName,headRefOid,body,comments,mergeCommit` 和 `git fetch origin main refs/pull/<号>/head` 获取版本及验证记录。核实 PR head 与本地对象一致。对未合入的同步 PR，用 `git merge-base origin/main <head>` 找同步前基线 B，和最近一次合入主干的父提交交叉核对。已合入时从合入前的主干历史核查 B，不能把已含同步结果的 main 当基线。按实际历史区分修补前 F 和修复后 R，当前修复版以核实的 PR head 为准。缺少对应首次提交时不推测。
 3. 优先用与 B 对应的同步前补齐目录 K。若只在 PR 里留有该轮合入后的目录，以该目录的 Git 提交单独冻结本次独立评测，对照 B、旧矩阵和增量逐项还原同步前预期，标记改号、删项与判据变化。无法还原的项留待核实，不能按候选的新预期判通过。记录目录来源，不冒充同步方原始清单。使用 `git show` 读取 K 的 ref/orca-customizations/{behaviors.js,matrix.html,README.md,paths.tsv}，一并核对同版 `case-index.js`。复评迁移前的旧矩阵时，使用原评测记录中锁定的工具提交和对应 Skill，禁止用当前矩阵替换旧证据。配置 catalog 和 report 都用 K。工具、B、K、F、R 均锁完整 SHA，分别建独立被测树。试跑未发生同步时 B 与 K 均取选定的 main 提交。
 4. 单机评测优先使用专用 Windows 测试账户。人明确授权使用本机当前 Windows 登录时，可在该登录下使用合成项目与专用隔离 profile。缺少该授权时只能使用已获准的专用测试账户，否则记录阻断。M091 两种部署都须另行取得临时完全访问授权。先核对 git rev-parse HEAD、工作树和进程来源。仅复用匹配且无未加载变更的实例，否则按 workbench-start 启动，记录实际进程、CDP 监听 PID、renderer origin、主进程构建和 profile。将 ORCA_DEV_USER_DATA_PATH 指向专用目录，启动前核实隔离。下例在被测树单独终端执行。
@@ -89,7 +89,7 @@ const read = await window.api.runtime.call({
 
 ## 分工补充脚本
 
-1. 主 Agent 给出工具提交、被测提交和冻结矩阵 K。先按编号查 [统一注册表](cases.mjs)、[执行路径表](routes.md)及下文分组和专项入口，再查[专项真机用例](../../../tests/monica-e2e/README.md)的关联点。专项启动器从当前工作树构建。分别在 B、F、R 对应的被测树核对 HEAD、用例定义和判据后运行，核实报告版本。缺同版用例或隔离环境时标未验，不能用工具树的结果替代。保留按编号执行的原脚本、独有夹具、异常分支和独立读回，逐点找出尚未覆盖的断言。按共用夹具小批分工，每项明确由谁修改。工具树的矩阵与 K 不同时以 K 为准。
+1. 主 Agent 给出工具提交、被测提交和冻结矩阵 K。先按编号查 [统一注册表](cases.mjs)、[执行路径表](routes.md)及下文分组和专项入口，再按[专项说明](../../../tests/monica-e2e/README.md#用修改点查用例)核对重叠和缺口。专项启动器从当前工作树构建。分别在 B、F、R 对应的被测树核对 HEAD、用例定义和判据后运行，核实报告版本、工作树状态和截图。相同结果只计一次，保留不同环境、操作或读回的差异。缺同版用例或隔离环境时标未验，不能用工具树的结果替代。保留按编号执行的原脚本、独有夹具、异常分支和独立读回，逐点找出尚未覆盖的断言。按共用夹具小批分工，每项明确由谁修改。工具树的矩阵与 K 不同时以 K 为准。
 2. 编写者对照 K 的操作、逐点预期、来源和被测源码，用一句话写清从哪里操作、看到什么才算满足预期。逐个预期说明真机断言和截图位置、需独立读回或源码分析的部分、缺少的环境与授权。无法触发的分支保留缺口，不能换成更容易的场景判过。
 3. 没有 dev 环境也可交付合成夹具、脚本、入口和对应路径表，写明初态、清理、复跑命令及已做的静态检查。只交付可复用内容，机器登记、凭据和实测产物留在本机。静态检查后标明待真机验证。
 4. 真机执行者按下文复跑，将失败步骤、断言读数和证据位置反馈给编写者。修订后固定新的工具提交，另起目录重测。由未编写该项的检视者核对原件。逐项说明实测范围、源码判断、未验分支及需要人操作或判断的原因，再按下文扩展下一批。

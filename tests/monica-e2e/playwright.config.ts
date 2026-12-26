@@ -16,6 +16,7 @@ export default defineConfig({
   forbidOnly: true,
   workers: 1,
   retries: 0,
+  use: { trace: 'retain-on-failure' },
   timeout: 90000,
   expect: { timeout: 8000 },
   outputDir: path.join(out, 'results'),

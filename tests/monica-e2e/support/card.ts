@@ -8,14 +8,6 @@ function git(dir: string, ...args: string[]) {
 }
 
 export async function prepareWorktree(page: Page, repo: string, title: string) {
-  // A first-run tour can move focus and the card intro can intercept the first hover.
-  await page.evaluate(() => {
-    const state = window.__store!.getState()
-    state.markWorktreeCardsIntroNoticeSeen()
-    state.markWorktreeCardsV2IntroNoticeSeen()
-    state.markContextualToursSeen(['workbench-versions'])
-    state.dismissContextualTour('workbench-versions')
-  })
   await dismissSetupScriptPrompts(page)
   const tree = git(repo, 'worktree', 'list', '--porcelain')
     .split(/\r?\n\r?\n/)

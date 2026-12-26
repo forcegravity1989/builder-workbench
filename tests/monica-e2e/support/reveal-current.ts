@@ -5,7 +5,7 @@ import { prepareWorktree } from './card'
 export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
   const tree = await prepareWorktree(page, repo, '季度计划')
   const version = 'v8.7'
-  const sidebar = page.locator('[data-worktree-sidebar]')
+  const sidebar = page.locator('[data-sidebar-content-shell]:visible')
   const section = sidebar.locator('[data-workbench-version-section]')
   const directory = section.locator(':scope > [role=button][aria-expanded]')
   const project = section.locator('[data-workbench-versions] > [role=button][aria-expanded]')
@@ -41,6 +41,9 @@ export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
   }
 
   async function prepare() {
+    await page.evaluate(() =>
+      window.__store!.getState().markContextualToursSeen(['workbench-plan'])
+    )
     await tree.card.click()
     await expect(tree.card).toHaveAttribute('aria-current', 'page')
     await page.evaluate(
@@ -102,12 +105,27 @@ export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
   }
 
   async function locate() {
-    await reveal.click()
-    return verifyTarget()
+    return verifyTarget(() => reveal.click())
   }
 
-  async function verifyTarget() {
-    await expect(target).toHaveAttribute('data-scroll-reveal-highlight', 'true')
+  async function verifyTarget(trigger: () => Promise<void>) {
+    // The 1.5s flash may end before the confirmation dialog finishes closing.
+    // Observe the exact row from the click, including when it is remounted.
+    const [highlighted] = await Promise.all([
+      target
+        .and(page.locator('[data-scroll-reveal-highlight="true"]'))
+        .waitFor({ state: 'visible', timeout: 8000 })
+        .then(
+          () => true,
+          (error: unknown) => {
+            if (error instanceof Error && error.name === 'TimeoutError') {
+              return false
+            }
+            throw error
+          }
+        ),
+      trigger()
+    ])
     await expect(target).toBeInViewport({ ratio: 0.95 })
     await expect(target).toHaveAttribute('aria-current', 'page')
     await expect(target).toContainText('季度计划')
@@ -122,7 +140,9 @@ export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
       await expect(fixedCard).toHaveCount(0)
     }
     const label = await target.locator('[data-worktree-title-inline-rename]').innerText()
-    return `${pinned ? '已固定区' : '版本计划目录'}重新展开，定位高亮「${label}」。${await checkCurrent()}`
+    const actual = `${pinned ? '已固定区' : '版本计划目录'}重新展开，「${label}」已在视口内。${await checkCurrent()}`
+    expect(highlighted, `${actual}未观察到该卡片短暂高亮。`).toBe(true)
+    return `${actual}已观察到定位高亮。`
   }
   const dialog = page.getByRole('dialog', { name: /显示隐藏的工作区|Reveal hidden workspace/i })
   async function hidden() {
@@ -161,12 +181,12 @@ export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
     return `目录仍关闭，分离头筛选保留。${await checkCurrent()}`
   }
   async function confirm() {
-    await dialog.getByRole('button', { name: /调整并显示|Adjust & reveal/i }).click()
-    await expect(dialog).toBeHidden()
-    const result = await verifyTarget()
-    const filters = await readFilters()
-    expect(filters).toEqual({ directory: true, detached: true })
-    return `${result}显示版本目录：${filters.directory}，隐藏分离头：${filters.detached}。`
+    const result = await verifyTarget(async () => {
+      await dialog.getByRole('button', { name: /调整并显示|Adjust & reveal/i }).click()
+      await expect(dialog).toBeHidden()
+      await expect.poll(readFilters).toEqual({ directory: true, detached: true })
+    })
+    return `${result}已显示版本目录，仍隐藏分离头。`
   }
   return { sidebar, prepare, collapse, locate, dialog, hidden, ask, cancel, confirm }
 }

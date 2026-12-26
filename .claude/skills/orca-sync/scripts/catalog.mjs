@@ -40,7 +40,7 @@ function validate(item, id, refs) {
   }
 }
 
-export function checkTransition(previous, behaviors) {
+export function checkTransition(previous, behaviors, retire = []) {
   const old = new Map(
     previous
       .replaceAll('\r', '')
@@ -55,9 +55,23 @@ export function checkTransition(previous, behaviors) {
   const verified = previous.includes('monicaBehaviorDisplay = JSON.parse(')
     ? details(previous.replaceAll('\r', ''))
     : {}
+  const missing = []
   for (const id of old.keys()) {
-    assert(behaviors.has(id), `不能静默移除行为 ${id}`)
+    if (!behaviors.has(id)) {
+      missing.push(id)
+      continue
+    }
+    for (const key of Object.keys(verified[id]?.changes ?? {})) {
+      if (!Object.hasOwn(behaviors.get(id).changes ?? {}, key)) {
+        missing.push(`${id}/${key}`)
+      }
+    }
   }
+  assert.deepEqual(
+    [...retire].sort(),
+    missing.sort(),
+    '行为或修改点移除清单不符。先向人说明影响并逐项确认，按矩阵维护说明复核。'
+  )
   for (const row of behaviors.values()) {
     if (row.verified) {
       continue

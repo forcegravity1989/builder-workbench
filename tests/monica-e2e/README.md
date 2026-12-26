@@ -2,7 +2,7 @@
 
 > 给编写、执行和审阅同步前后对照的同事与 agent。这里只维护本目录的入口、证据和扩展约定，脚本或报告结构变化时同步更新。判据查[行为矩阵](../../ref/orca-customizations/behaviors.js)，测试分类和交付要求查[开发规范](../../docs/development.md)。
 
-先覆盖 Monica 修改的社区行为，再覆盖独立新增模块。未改动的 Orca 能力只作必要前置。这里复用已有判据做专项验证，保留原有评测入口，不重复登记 CI 验收。按用户操作的业务域分目录，同域按行为拆文件。环境写在用例里，避免为每种机器组合复制脚本。
+编写和检视按[真机测试 Skill](../../.claude/skills/monica-e2e/SKILL.md)执行。从仓根使用以下命令。
 
 ## 从仓根运行
 
@@ -16,33 +16,36 @@ python tests/monica-e2e/run-windows.py M039-01
 
 Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-03`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行全部本地用例。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
 
-清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
+默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
 
 ## 如何看结果
 
-按终端「中文报告」路径打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。首屏列出用例结果，按编号搜索或按结果、模块、改动类型、修改点、环境筛选。结果筛选常驻，其他属性只有一种取值且覆盖全部用例时隐藏。展开用例查看场景和证据。右上角可打开同目录的全量产品行为矩阵 `matrix.html`，由运行时的 W 和仓内模板生成，可单独离线打开。默认显示最后一步，点步骤对照前提、预期、实测。通过的用例内嵌完整窗口，支持原始尺寸与局部细节。失败现场仅随本机原生报告保存。同目录的 `playwright-report/index.html` 供定位失败步骤，`results.json` 供机器读取，`results/` 保留 PNG。日志和原生报告可能含本机路径，仅本地使用。分享前逐图检查脱敏。
+按终端「中文报告」打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。按编号、结果或属性筛选，展开后默认展示最后一步，点步骤看前提、预期、实测和截图。右上角可打开同轮导出的全量 [W](../../ref/orca-customizations/matrix.html)。分享两个离线页面前逐图检查脱敏。
 
-先看进程退出码与整轮状态，再查单例。启动、数据或定位失败记为受阻，定位稳定后可复现的实测差异记录为产品偏差，没跑到的判据记未验。保留首轮目录，复跑使用同样的前置和筛选条件，对照两个版本。单例通过只证明该判据。
+- **先看整轮**。核对进程退出码、上级目录的 `last-run.json` 和本轮 `revision.json` 的起止提交、工作树状态与指纹。未提交或未跟踪的文件需核实影响，不能仅凭提交号认定与 PR 一致。运行中版本或输入变化须复跑。构建和应用产物由启动器独立核对。
+- **再看单例**。通过仅证明实际断言。全屏和局部来自同一帧。标记「截图待复核」时先看原图，目标移动、被遮挡或无法辨认就重新取证。自动检测只采样命中区域，分享前仍须逐图打开核对。沿用 Orca 失败时保留 trace 的设置。失败图和 trace 仅留本机。核对 `playwright-report/index.html`、`results.json` 和 `results/`，缺图时写明。原生日志可能含本机路径。
+- **保留首轮**。前置或定位失败记受阻，稳定复现的用户结果差异记产品偏差，未走到的条件记未验。保留首次失败目录，按相同筛选和前提复跑对照。
 
 ## 用修改点查用例
 
-在 [行为矩阵](../../ref/orca-customizations/behaviors.js) 查用户操作、来源和判据。用例只引用同一行为下已核实的修改点。若该行为还在待梳理列表，先核实原始提交、当前实现和用户预期，在矩阵登记修改点后再关联。
+运行 `node tests/monica-e2e/inventory.mjs --review M039 M096`，按需替换编号，省略编号列出全量。该模式只读，列出提及编号的评测文件供查找，不更新本地清单。核对上游基线、逐点退出条件、已关联脚本与未覆盖范围。另查[同步评测注册表](../../.claude/skills/orca-sync-eval/cases.mjs)、[执行路径](../../.claude/skills/orca-sync-eval/routes.md)及同一入口的其他编号。重叠提示只按行为编号匹配。例如 M096 专项只走常用链接，同步脚本还走编辑器、文件树和验收报告。保留独有覆盖，共用结果只计一次。
 
-例如卡片悬停时同时看到固定、休眠和删除，用 `...pointNotes('M039', ['pin', 'sleep', 'delete'])` 关联三项。报告只计这条用例一次。入口可见仅能证明显示条件，实际删除要另查执行删除的断言。按清单的 points 与用例范围逐项核对，移除本地实现前确认尚未验证的条件。
-
-新增、移除、改号或调整引用后，运行 `node tests/monica-e2e/inventory.mjs --write`，一起提交[用例索引](../../ref/orca-customizations/case-index.js)。该文件只从 Playwright 发现结果生成修改点到用例编号的映射。普通发现命令默认检查索引是否与用例一致，若有差异先查清原因再生成。发现用例和运行通过分别记录。
+新增、移除、改号或调整引用后，运行 `node tests/monica-e2e/inventory.mjs --write`，提交生成的[用例索引](../../ref/orca-customizations/case-index.js)。再去掉 `--write` 复核。默认和 `--review` 都会拒绝过期索引。矩阵核对和退役见[修改点维护](../../ref/orca-customizations/README.md#维护行为与修改点)。
 
 ## 如何加一条
 
-1. 在矩阵找到对应修改点，查重后在 `cases/<业务域>/<行为>.spec.ts` 使用稳定的「编号-序号 · 用户结果」。在 annotation 中展开 `pointNotes(行为编号, 修改点键列表)`，模块、改动类型、改动依据和判据由矩阵带出。用例写场景、环境、前提和范围，说明用户操作、可见结果与本例排除的条件。每一步写中文操作和可观察预期。独立失败的判据单独成例。
-2. 从 `support/evidence.ts` 引入 test 与 evidence。按 `support/card.ts` 封装领域操作。复用 Orca 的 workbenchPage 与 seededRepoPath。只在布置数据时改状态，受测动作走真实控件，关键结果同时从 UI 和独立数据源读回。临时仓库由公共 setup / teardown 回收，新增共享状态须自行恢复。
-3. 每个关键状态调用 proof.check，传入操作、预期、局部定位器与返回实测文字的断言函数。动作名在场景内唯一且可作文件名。一个场景共用一个 CDP 会话，finally 释放。失败现场由公共钩子捕获。报告展示逻辑在 `reporters/review.ts` 和同名 CSS、JS 维护。
-4. `playwright.config.ts` 串行、无自动重试。提交前检查发现列表、真机复跑、失败原因与截图可读性。耗时随机器和构建缓存变化。
+1. 在 `cases/<业务域>/<行为>.spec.ts` 使用「编号-序号 · 用户结果」。用 `...pointNotes('M039', ['pin', 'sleep', 'delete'])` 这样的引用带出 W 的模块、类型、依据和判据。只关联实际观察的点。一次悬停看到三个按钮只计一例，不能证明执行删除。用例另写场景、环境、前提和范围，明确排除项。
+2. 引入 [test 与 evidence](support/evidence.ts)。调用 `proof.check(操作, 预期, 截图目标, 验证函数)`，每步动作名唯一且可作文件名。验证函数操作真实控件，断言后返回实际读数。先布置前置数据，受测动作不得直接写状态。每个关键状态单独留图，目标选能看出结果的可见区域。页面更换后重建 evidence，在 finally 中释放。
+3. [配置](playwright.config.ts)串行且不自动重试。专项入口、清单和报告共用同一组用例。通用呈现维护在 [review.ts](reporters/review.ts) 和同名 CSS、JS。
 
 ## 有前置条件的场景
 
-机器预装工具和依赖。用例声明所需条件，实际数据每次运行时创建。公共配置指向 `../e2e/` 的准备和清理脚本，应用夹具启动隔离的 Electron。查看 `support/card.ts` 的工作树准备、`support/sleep.ts` 的终端检查和 `support/project-links.ts` 的临时双项目创建与回收。不要在用例中写个人项目路径、账号或固定会话 ID。
+| 需要                     | 先复用                                                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 隔离应用、临时仓库、首访 | [工作台夹具](../e2e/app-fixtures/workbench-app.ts) 提供 workbenchPage、seededRepoPath 和启动前的 firstBrowserVisit。已完成引导的配置从 Orca 原版补入新用户卡片偏好，避免缺字段时按旧用户迁到经典样式。参考[首次访问](cases/browser/login-hint.spec.ts) |
+| 工作树、终端、聊天记录   | [卡片](support/card.ts)、[双树终端](support/sleep.ts)、[原生会话](../e2e/agents/session-fixtures/native-chat-transcript-fixture.ts) 与[聊天文件](support/chat-files.ts)                                                                                |
+| 网页请求、窗格、双项目   | [计数网页](support/browser-document.ts)、[打开位置](support/browser-placement.ts)、[双项目](support/project-links.ts)。核对实际正文、活动页签和所属窗格                                                                                                |
+| 标签布局                 | 参照 [Orca 多窗口用例](../e2e/golden-journeys/multi-window/multi-window-tab-restore-assertions.ts)，用布局命令布置标签并等界面读回，避免下一次刷新丢失临时标签                                                                                         |
+| 应用重启                 | [重启](support/restart.ts) 复用 [Orca 重启会话](../e2e/desktop/electron-fixtures/orca-restart.ts)。核对原进程退出、新进程及同一隔离配置的持久读回                                                                                                      |
 
-- 本机工作树、终端和双项目可在隔离环境内自动构造。双工作树终端复用临时仓库和应用自带终端。先核对两棵树绑定不同且同时存活的会话，再操作目标树。结束后核对目标会话消失、另一棵树仍绑定原会话，并读回界面与 Git。应用和终端随隔离夹具退出。项目数据用临时目录，切换前后同时核对界面和磁盘。重新打开面板、重启应用与跨机操作分别记录。
-- 清单拒绝未登记的环境。引入远端前先增加独立的显式选择、配对及权限预检、退出清理和失败证据，不能直接放入默认执行。两实例联调只证明本机链路，双机验收需要两台获授权的机器。
-- 改动 PR 先按行为编号查清单，已有例覆盖则原样复跑，缺少判据时增补最小场景。在验证评论写明命令、版本、观察值和未验项。正式验收与旅程继续沿用仓内登记。
+临时仓库由公共 setup / teardown 回收，额外状态在异常退出路径也须恢复。清单只允许已登记的本机环境。新环境同时核对清单、启动器筛选和退出清理。远端须独立显式选择、预检配对和权限，不进入默认批次。禁止连接个人会话。两实例只证明本机链路，双机需两台获授权设备。

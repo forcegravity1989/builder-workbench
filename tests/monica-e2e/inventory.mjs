@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { catalog } from '../../.claude/skills/orca-sync/scripts/catalog.mjs'
 
-const args = process.argv.slice(2)
-assert(!args.length || (args.length === 1 && args[0] === '--write'), '只接受 --write 更新索引')
-const { behaviors } = catalog()
+const [mode, ...selection] = process.argv.slice(2)
+assert(
+  mode === '--review' || ((!mode || mode === '--write') && !selection.length),
+  '用法 inventory.mjs [--write | --review [M039 ...]]'
+)
+const { release, behaviors } = catalog()
+for (const id of selection) {
+  assert(behaviors.has(id), `未知行为 ${id}`)
+}
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
 const discovery = JSON.parse(
   execFileSync(
@@ -73,7 +79,7 @@ const content = `globalThis.monicaCaseIndex = JSON.parse(String.raw\`
 ${JSON.stringify(Object.fromEntries(entries), null, 2)}
 \`)
 `
-if (args.includes('--write')) {
+if (mode === '--write') {
   writeFileSync(target, content)
 } else {
   assert(
@@ -83,9 +89,58 @@ if (args.includes('--write')) {
 }
 
 const dir = '.bw/runtime/verification/monica-e2e'
-mkdirSync(dir, { recursive: true })
-writeFileSync(`${dir}/inventory.json`, JSON.stringify([...cases.values()], null, 2))
-for (const c of cases.values()) {
-  console.log(c.id, c.模块, c.改动类型, c.title, '·', c.环境, '·', c.file)
+if (mode === '--review') {
+  const { cases: sync } = await import('../../.claude/skills/orca-sync-eval/cases.mjs')
+  const folder = '.claude/skills/orca-sync-eval'
+  const scripts = readdirSync(folder)
+    .filter((name) => name.endsWith('.mjs'))
+    .map((name) => ({
+      name,
+      ids: new Set(readFileSync(`${folder}/${name}`, 'utf8').match(/\bM\d{3,}\b/g))
+    }))
+  console.log(`采用 Orca ${release}。以下为登记范围，须读两边操作和断言，不能按编号判为等效。`)
+  for (const id of selection.length ? new Set(selection) : behaviors.keys()) {
+    const row = behaviors.get(id)
+    const linked = [...cases.values()].filter((c) => c.id.startsWith(`${id}-`))
+    console.log(
+      '\n',
+      id,
+      row.title,
+      '来源',
+      row.sources.join(' '),
+      '· 同步评测',
+      Object.hasOwn(sync, id) ? '.claude/skills/orca-sync-eval/cases.mjs' : '未按此编号注册'
+    )
+    const matches = scripts.filter((s) => s.ids.has(id)).map((s) => s.name)
+    if (matches.length) {
+      console.log('提到该编号的评测文件', matches.join(' '))
+    }
+    console.log(row.verified ? row.orca : '待核实，先查历史和现行入口')
+    for (const [key, point] of Object.entries(row.changes ?? {})) {
+      const tag = `${id}/${key}`
+      console.log(
+        tag,
+        point.expected,
+        '· 退出条件',
+        point.exit,
+        '·',
+        index.get(tag)?.join(' ') ?? '未关联专项用例'
+      )
+    }
+    for (const c of linked) {
+      console.log(c.id, c.title, `· cases/${c.file}`, '·', c.范围)
+    }
+  }
+} else {
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(`${dir}/inventory.json`, JSON.stringify([...cases.values()], null, 2))
+  for (const c of cases.values()) {
+    console.log(c.id, c.模块, c.改动类型, c.title, '·', c.环境, '·', c.file)
+  }
 }
-console.log('已发现', cases.size, '例，未启动真机。', `${dir}/inventory.json`)
+console.log(
+  '已发现',
+  cases.size,
+  '例，未启动真机。',
+  mode === '--review' ? '' : `${dir}/inventory.json`
+)

@@ -31,7 +31,6 @@ import { getWorkbenchElectronLaunchArgs } from './workbench-launch-args'
 import { retryTransientMainEvaluate } from '../desktop/electron-fixtures/electron-main-evaluate-retry'
 import { runsOnCiVirtualDisplay } from './ci-virtual-display'
 import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
-import { getE2ECompletedOnboardingProfile as completedOrcaProfile } from '../desktop/electron-fixtures/e2e-completed-onboarding-profile'
 import { removeUserDataDirAfterShutdown } from './windows-ime-profile-cleanup'
 import {
   assertElectronResolvedIsolatedHome,
@@ -186,20 +185,16 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
       // every other test. Seed a completed-onboarding fresh-install profile:
       // an empty file would make persistence treat the profile as an
       // existing-user upgrade cohort and mount the telemetry notice overlay.
-      const profile = firstBrowserVisit
-        ? completedOrcaProfile()
-        : getE2ECompletedOnboardingProfile()
+      const profile = getE2ECompletedOnboardingProfile()
       if (firstBrowserVisit) {
         // Seed before launch: browser interactions are merged back from persisted
         // state when the first tab opens, so resetting only the renderer is insufficient.
         delete profile.ui.featureInteractions.browser
         Object.assign(profile.ui, {
           contextualToursAutoEligible: true,
-          contextualToursSeenIds: [
-            ...profile.ui.contextualToursSeenIds.filter((id) => id !== 'browser'),
-            'workbench-versions'
-          ],
-          worktreeCardsV2IntroNoticeSeen: true,
+          contextualToursSeenIds: profile.ui.contextualToursSeenIds.filter(
+            (id) => id !== 'browser'
+          ),
           browserImportHintHidden: false
         })
       }

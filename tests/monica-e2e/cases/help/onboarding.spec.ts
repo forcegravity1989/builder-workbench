@@ -105,9 +105,16 @@ test(
     }
     const next = await shell.restart()
     await handleStatusNotice(next)
+    const reopened = next.locator('[data-onboarding-modal]')
+    const botsTip = next.locator('[data-feature-tip="bots"]')
+    await next.addLocatorHandler(botsTip, async (tip) => {
+      await expect(reopened).toHaveCount(0)
+      expect(await readSetup(next)).toEqual(saved)
+      await tip.locator('[data-slot="dialog-close"]').click()
+      await expect(tip).toBeHidden()
+    })
     const after = await evidence(next, info)
     const help = next.getByRole('button', { name: /^(帮助|Help)$/i })
-    const reopened = next.locator('[data-onboarding-modal]')
     const setup = next.getByRole('button', { name: /^(初始设置|Initial setup)$/i })
     try {
       await after.check(

@@ -96,6 +96,11 @@ export async function setupTerminalFile(
     },
     async inspect() {
       const hit = (await output())!
+      // xterm resolves file links asynchronously after the pointer reaches the output.
+      await page.mouse.move(hit.x, hit.y)
+      const tooltip = page.locator(`[data-terminal-overlay-tab-id="${tabId}"] .pane-link-tooltip`)
+      await expect(tooltip).toBeVisible()
+      await expect(tooltip).toContainText(name)
       await page.mouse.click(hit.x, hit.y)
       await expect(menu.locator('[data-terminal-link-destination]')).toContainText(name)
       await expect(action).toBeVisible()

@@ -1,8 +1,40 @@
 import type { Page, Locator, TestInfo } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
+import { PNG } from 'pngjs'
 import { test } from '../../e2e/app-fixtures/workbench-app'
 
+const active = new WeakMap<TestInfo, Page>()
+
+export function observePage(info: TestInfo, page: Page) {
+  active.set(info, page)
+}
+
+// Sample the visible part without scrolling, focusing, or dismissing a covering dialog.
+function region(target: Locator) {
+  return target.evaluate(
+    (element) => {
+      const box = element.getBoundingClientRect()
+      const left = Math.max(box.left, 0)
+      const top = Math.max(box.top, 0)
+      const right = Math.min(box.right, innerWidth)
+      const bottom = Math.min(box.bottom, innerHeight)
+      const samples = [0.15, 0.5, 0.85]
+      const clear = samples.every((u) =>
+        samples.every((v) =>
+          element.contains(
+            document.elementFromPoint(left + (right - left) * u, top + (bottom - top) * v)
+          )
+        )
+      )
+      return { left, top, right, bottom, width: innerWidth, height: innerHeight, clear }
+    },
+    undefined,
+    { timeout: 3000 }
+  )
+}
+
 export async function evidence(page: Page, info: TestInfo) {
+  observePage(info, page)
   const cdp = await page.context().newCDPSession(page)
   async function image(name: string, bytes: Buffer) {
     const file = info.outputPath(`${name}.png`)
@@ -11,7 +43,29 @@ export async function evidence(page: Page, info: TestInfo) {
   }
   async function screen(name: string) {
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-    await image(name, Buffer.from(data, 'base64'))
+    const bytes = Buffer.from(data, 'base64')
+    await image(name, bytes)
+    return bytes
+  }
+  async function capture(action: string, target: Locator) {
+    const before = await region(target)
+    const bytes = await screen(`全屏-${action}`)
+    const after = await region(target)
+    if (JSON.stringify(before) !== JSON.stringify(after) || !after.clear) {
+      await info.attach('截图待复核', { body: action, contentType: 'text/plain' })
+    }
+    // Crop the same frame so a toast or layout shift cannot change just the detail.
+    const full = PNG.sync.read(bytes)
+    const x = Math.floor((before.left * full.width) / before.width)
+    const y = Math.floor((before.top * full.height) / before.height)
+    const width = Math.ceil((before.right * full.width) / before.width) - x
+    const height = Math.ceil((before.bottom * full.height) / before.height) - y
+    if (!(width > 0 && height > 0)) {
+      throw new Error('证据目标不在可见窗口内')
+    }
+    const detail = new PNG({ width, height })
+    PNG.bitblt(full, detail, x, y, width, height, 0, 0)
+    await image(`局部-${action}`, PNG.sync.write(detail))
   }
   return {
     async check(action: string, expected: string, target: Locator, verify: () => Promise<string>) {
@@ -20,23 +74,18 @@ export async function evidence(page: Page, info: TestInfo) {
           body: JSON.stringify({ action, expected }),
           contentType: 'application/json'
         })
-        const actual = await verify()
-        await info.attach('实测', { body: actual, contentType: 'text/plain' })
-        // A late sidebar layout change can leave the old clip empty. Only
-        // recapture the image, never replay an action or its assertions.
-        const capture = async () => target.screenshot({ animations: 'disabled' })
-        const before = await target.boundingBox()
-        const picture = await capture()
-        const after = await target.boundingBox()
-        const moved =
-          !before ||
-          !after ||
-          before.x !== after.x ||
-          before.y !== after.y ||
-          before.width !== after.width ||
-          before.height !== after.height
-        await image(`局部-${action}`, moved ? await capture() : picture)
-        await screen(`全屏-${action}`)
+        try {
+          const actual = await verify()
+          if (!actual.trim()) {
+            throw new Error('缺少实测结果')
+          }
+          await info.attach('实测', { body: actual, contentType: 'text/plain' })
+          await capture(action, target)
+        } catch (error) {
+          // Capture before the caller restores its fixtures. Preserve the original failure.
+          await screen('失败现场').catch(() => {})
+          throw error
+        }
       })
     },
     screen,
@@ -44,12 +93,16 @@ export async function evidence(page: Page, info: TestInfo) {
   }
 }
 test.afterEach(async ({ workbenchPage }, info) => {
-  if (info.status === 'failed' || info.status === 'timedOut') {
-    const capture = await evidence(workbenchPage, info)
-    try {
-      await capture.screen('失败现场')
-    } finally {
-      await capture.close()
+  const page = active.get(info) ?? workbenchPage
+  if (
+    (info.status === 'failed' || info.status === 'timedOut') &&
+    !info.attachments.some((a) => a.name === '失败现场') &&
+    !page.isClosed()
+  ) {
+    const capture = await evidence(page, info).catch(() => null)
+    if (capture) {
+      await capture.screen('失败现场').catch(() => {})
+      await capture.close().catch(() => {})
     }
   }
 })

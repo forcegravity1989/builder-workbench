@@ -36,6 +36,9 @@ export async function prepareActions(page: Page, repo: string) {
       .toBe(pinned)
     const button = pinned ? unpin : pin
     await hoverActions(card, button)
+    // Trial clicks leave the pointer over the button. Keep the card hovered without its tooltip.
+    await card.locator('[data-worktree-card-hover-trigger]').hover({ modifiers: [] })
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
     await expect(button).toBeVisible()
     expect(tree.read()).toEqual(tree.before)
     return `「审阅草稿」在${pinned ? '已固定区' : '普通列表'}，按钮为「${await button.getAttribute('aria-label')}」，Git 分支 ${tree.before.branch}，提交 ${tree.before.head.slice(0, 10)}。`

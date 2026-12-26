@@ -7,12 +7,19 @@ export async function hierarchy(page: Page, repo: string) {
   await handleStatusNotice(page)
   const { sidebar, main, card, verify } = await prepareCard(page, repo)
   await verify()
-  const repoId = await page.evaluate(() => window.__store!.getState().activeRepoId)
-  if (!repoId) {
-    throw new Error('缺少临时项目')
+  const projectName = await page.evaluate((repoPath) => {
+    const normalize = (value: string) => value.replaceAll('\\', '/').toLowerCase()
+    return window
+      .__store!.getState()
+      .repos.find((candidate) => normalize(candidate.path) === normalize(repoPath))?.displayName
+  }, repo)
+  if (!projectName) {
+    throw new Error('临时项目未登记或缺少名称')
   }
-  const header = sidebar.locator(`[data-repo-header-id="${repoId}"]`)
-  const title = header.locator('div.truncate.leading-4')
+  const header = sidebar.locator('[data-repo-header-id]').filter({
+    has: page.getByText(projectName, { exact: true })
+  })
+  const title = header.getByText(projectName, { exact: true })
   const style = page.getByRole('radiogroup', { name: /^(项目层级样式|Project hierarchy style)$/i })
   const standard = style.getByRole('radio', { name: /^(默认|Default)$/i })
   const emphasized = style.getByRole('radio', { name: /^(强调|Emphasized)$/i })
@@ -53,13 +60,14 @@ export async function hierarchy(page: Page, repo: string) {
   }
 
   async function measure(row: Locator) {
+    await expect(row.locator('[data-worktree-card-v2]')).toBeVisible()
     const label = row.locator('[data-worktree-title-inline-rename]')
     await expect(label).toBeVisible()
     return label.evaluate((element) => {
-      const list = element.closest('[data-worktree-sidebar]')!
+      const surface = element.closest('[data-worktree-card-surface]')!
       return {
         size: getComputedStyle(element).fontSize,
-        x: element.getBoundingClientRect().left - list.getBoundingClientRect().left
+        inset: getComputedStyle(surface).paddingLeft
       }
     })
   }
@@ -68,10 +76,10 @@ export async function hierarchy(page: Page, repo: string) {
   async function baseline() {
     await expect(title).toHaveCSS('font-size', '13px')
     await expect(header).toBeInViewport()
-    await expect(card.locator('[data-worktree-card-v2]')).toBeVisible()
     const result = await read()
-    expect(result.main.size).toBe('13px')
-    expect(result.branch.size).toBe('13px')
+    for (const row of [result.main, result.branch]) {
+      expect(row).toEqual({ size: '13px', inset: '10px' })
+    }
     return result
   }
   const original = await baseline()
@@ -88,15 +96,14 @@ export async function hierarchy(page: Page, repo: string) {
       )
       .toBe(enabled)
     const active = grouped && enabled
-    await expect(card.locator('[data-worktree-card-v2]')).toBeVisible()
-    const offset = (x: number) => ({ size: '12px', x: x + 10 })
+    // V2 applies a 10px floor after subtracting the 4px card inset.
+    // Root project rows use 13px + 10px of logical indent, i.e. max(10, 23 - 4).
+    const emphasizedRow = { size: '12px', inset: '19px' }
     if (grouped) {
       await expect(title).toHaveCSS('font-size', active ? '14px' : '13px')
       await expect
         .poll(read)
-        .toEqual(
-          active ? { main: offset(original.main.x), branch: offset(original.branch.x) } : original
-        )
+        .toEqual(active ? { main: emphasizedRow, branch: emphasizedRow } : original)
     } else {
       await expect(header).toBeHidden()
       if (!enabled) {
@@ -112,7 +119,7 @@ export async function hierarchy(page: Page, repo: string) {
     const project = grouped
       ? `项目名 ${await title.evaluate((el) => getComputedStyle(el).fontSize)}`
       : '未显示项目标题'
-    return `${project}，主工作树和普通工作树标题分别为 ${primary.size}、${branch.size}，距列表左边 ${primary.x}px、${branch.x}px，仍为同款卡片。`
+    return `${project}，主工作树和普通工作树标题分别为 ${primary.size}、${branch.size}，卡片左内边距分别为 ${primary.inset}、${branch.inset}，仍为同款卡片。`
   }
   return { sidebar, style, preferences, group, inspect, close: () => close.click() }
 }

@@ -12,7 +12,43 @@ function html(value: string) {
     .replaceAll('"', '&quot;')
 }
 
-type Step = { action: string; expected: string; actual?: string; full?: string; detail?: string }
+function checkout() {
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: path.resolve(__dirname, '../../..'),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024
+    })
+  const head = git('rev-parse', 'HEAD').trim()
+  const status = git('status', '--porcelain=v1', '-z', '--untracked-files=normal')
+  // The verification runner checks the app build. Also pin the inputs behind this report.
+  const inputs = [
+    'tests',
+    'ref/orca-customizations',
+    'docs/04-design-system',
+    '.claude/skills/workbench-start/scripts'
+  ]
+  const hash = createHash('sha256').update(head).update(status)
+  hash.update(git('diff', '--no-ext-diff', '--no-textconv', '--binary', 'HEAD', '--', ...inputs))
+  for (const name of git('ls-files', '--others', '--exclude-standard', '-z', '--', ...inputs)
+    .split('\0')
+    .filter(Boolean)) {
+    hash
+      .update(name)
+      .update('\0')
+      .update(readFileSync(path.resolve(__dirname, '../../..', name)))
+  }
+  return { head, dirty: !!status, fingerprint: hash.digest('hex') }
+}
+
+type Step = {
+  warning?: boolean
+  action: string
+  expected: string
+  actual?: string
+  full?: string
+  detail?: string
+}
 
 function collect(result: TestResult) {
   const steps: Step[] = []
@@ -23,6 +59,8 @@ function collect(result: TestResult) {
       steps.push({ action, expected })
     } else if (step && a.name === '实测' && a.body) {
       step.actual = a.body.toString()
+    } else if (step && a.name === '截图待复核') {
+      step.warning = true
     } else if (step && a.contentType === 'image/png' && a.path && result.status === 'passed') {
       if (a.name === `全屏-${step.action}`) {
         step.full = a.path
@@ -51,8 +89,8 @@ function panels(id: string, steps: Step[], pre: string) {
     .join('')
   const figures = steps
     .map(
-      ({ action, expected, actual, full, detail }) =>
-        `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}</div>
+      ({ action, expected, actual, full, detail, warning }) =>
+        `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}${warning ? '<p class="bad">截图目标可能移动或被遮挡，请核对原图。</p>' : ''}</div>
  <div>${full ? `<label>原始尺寸（可滚动）<input type="checkbox"><span>${image(full, `全屏-${action}`)}</span></label>` : ''}
  ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}</div></figure>`
     )
@@ -66,6 +104,10 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
   const note = (type: string) =>
     html(test.annotations.find((a) => a.type === type)?.description ?? '')
   const passed = result.status === 'passed'
+  const warning = steps.some((s) => s.warning)
+  const scene = result.attachments.some((a) => a.name === '失败现场' && a.path)
+  const evidence =
+    result.status === 'skipped' ? '' : scene ? '失败现场已保留在本机。' : '未取得失败现场图。'
   const failure =
     result.status === 'timedOut'
       ? '执行超时'
@@ -81,13 +123,13 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
     : /expect\(|Expected:|出现次数|Git 分支与提交/.test(message)
       ? '实测与预期不符'
       : failure
-  const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。详情见本机 Playwright 报告。`
+  const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。${evidence}详情见本机 Playwright 报告。`
 
   const [id, ...title] = test.title.split(' · ')
   const state = passed ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
   const criteria = points.map((p) => `<p><b>${html(p.label)}</b>${html(p.expected)}</p>`).join('')
   return `<article id="case-${html(test.id)}" data-state="${state}" data-module="${note('模块')}" data-type="${note('改动类型')}" data-env="${note('环境')}" data-points="${html(JSON.stringify(points.map(({ id, label }) => [id, label])))}">
- <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small></summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
+ <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small>${warning ? '<small class="bad">截图待复核</small>' : ''}</summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
  <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
  <p class="lead">${note('场景')}</p>
  <details class="basis"><summary>改动依据与验收点</summary>${note('改动依据')}${criteria}</details>
@@ -126,6 +168,7 @@ function exportMatrix(out: string) {
 }
 
 export default class Review implements Reporter {
+  private readonly start = checkout()
   private sections: string[] = []
   private count = 0
   private maxSteps = 0
@@ -163,9 +206,12 @@ export default class Review implements Reporter {
     }
   }
   onEnd(run: FullResult) {
-    const version = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-      encoding: 'utf8'
-    }).trim()
+    const end = checkout()
+    const changed = this.start.fingerprint !== end.fingerprint
+    const version =
+      this.start.head.slice(0, 12) +
+      (this.start.dirty ? ' · 有未提交或未跟踪的文件' : ' · 工作树干净')
+
     const css = readFileSync(path.join(__dirname, 'review.css'), 'utf8')
     const selectors = Array.from(
       { length: this.maxSteps },
@@ -178,13 +224,18 @@ export default class Review implements Reporter {
     mkdirSync(this.out, { recursive: true })
     exportMatrix(this.out)
     writeFileSync(
+      path.join(this.out, 'revision.json'),
+      JSON.stringify({ start: this.start, end, changed }, null, 2)
+    )
+    writeFileSync(
       file,
       `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${digest}'">
  <title>Monica · 工作台行为复核</title>
  <style>${css}${selectors}</style>
  <main><header><h1>Monica　工作台真机测试</h1><strong>${this.count} / ${this.sections.length} 通过</strong></header>
- <div class="meta"><small>${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
+ <div class="meta"><small title="${this.start.head}">${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
+ ${changed ? '<p class="bad">运行期间版本、工作树状态或测试资料有变化，本轮不可作为该提交的验收证据。</p>' : ''}
  <form hidden><input type="search" placeholder="搜索用例或编号" aria-label="搜索用例或编号">
  <select name="state" aria-label="结果"><option value="">全部结果</option></select>
  <select name="module" aria-label="模块"><option value="">全部模块</option></select>
@@ -196,5 +247,8 @@ export default class Review implements Reporter {
  ${this.sections.join('')}</main><script>${script}</script></html>`
     )
     console.log('中文报告', file)
+    if (changed) {
+      return { status: 'failed' as const }
+    }
   }
 }

@@ -56,7 +56,7 @@ function removeProfileKeepingLockedHelperFiles(root: string): void {
         if (
           entry.isFile() &&
           (code === 'EPERM' || code === 'EBUSY') &&
-          (/^home\/AppData\/LocalLow\/SogouPY\/(?:LOG\/APP\/(?:SGTool|PinyinUp)_\d+\.log|logs\/SGTool\/\d+\/log\.txt)$/i.test(
+          (/^home\/AppData\/LocalLow\/SogouPY\/(?:LOG\/APP\/(?:SGTool(?:_FlashDLL)?|PinyinUp)_\d+\.log|logs\/SGTool\/\d+\/log\.txt)$/i.test(
             relative
           ) ||
             /^home\/AppData\/Roaming\/Tencent\/beacon\/bc_0WIN[A-Z0-9]+_\d{2}\.db(?:-shm|-wal)?$/i.test(

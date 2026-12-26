@@ -115,38 +115,62 @@ test(
     const menu = await tabMenu(page)
     expect(await clickFileInExplorer(page, ['README.md'])).toBe('README.md')
     await expect(page.locator('.editor-header-path:visible')).toContainText('README.md')
-    const { editor, chat, web } = await page.evaluate((tree) => {
-      const state = window.__store!.getState()
-      const editor = state.groupsByWorktree[tree].find(
-        (g) => g.id === state.activeGroupIdByWorktree[tree]
-      )?.activeTabId
-      if (!editor) {
-        throw new Error('未选中文档')
-      }
-      const chat = state.createUnifiedTab(tree, 'agent-session', {
-        entityId: crypto.randomUUID(),
-        agentSessionAgent: 'claude',
-        label: '校对',
-        activate: false
-      })
-      const web = state.createBrowserTab(tree, 'about:blank', { targetGroupId: chat.groupId })
-      return { editor, chat: chat.id, web: web.id }
-    }, menu.tree)
+    const { editor, chat } = await page.evaluate(
+      async ({ tree, groupId }) => {
+        const state = window.__store!.getState()
+        const editor = state.groupsByWorktree[tree].find((g) => g.id === groupId)?.activeTabId
+        if (!editor) {
+          throw new Error('未选中文档')
+        }
+
+        // Match Orca's multi-window fixture. A renderer-only tab is lost on the next layout frame.
+        const chat = crypto.randomUUID()
+        const reply = await window.api.runtime.call({
+          method: 'layout.apply',
+          params: {
+            command: {
+              type: 'openAgentSessionTab',
+              workspace: tree,
+              sessionId: crypto.randomUUID(),
+              tabId: chat,
+              agent: 'claude',
+              groupId,
+              afterTabId: editor
+            }
+          }
+        })
+        const result = reply && typeof reply === 'object' && 'result' in reply ? reply.result : null
+        if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
+          throw new Error('工作区未接受聊天标签')
+        }
+        return { editor, chat }
+      },
+      { tree: menu.tree, groupId: menu.terminal.groupId }
+    )
+    await expect(menu.tab(chat)).toBeVisible()
+    const web = await page.evaluate(
+      ({ tree, groupId }) =>
+        window.__store!.getState().createBrowserTab(tree, 'about:blank', { targetGroupId: groupId })
+          .id,
+      { tree: menu.tree, groupId: menu.terminal.groupId }
+    )
     const proof = await evidence(page, info)
     const entries = [
       ['终端', menu.terminal.entityId],
       ['编辑器', editor],
       ['聊天', chat]
     ] as const
+    async function verifyOrder() {
+      const tabs = menu.strip.locator('[data-tab-id]')
+      await expect(tabs).toHaveCount(4)
+      const order = await tabs.evaluateAll((rows) =>
+        rows.map((tab) => tab.getAttribute('data-tab-id'))
+      )
+      expect(order).toEqual([...entries.map(([, id]) => id), web])
+      return `标签栏共 ${order.length} 项，最后一项是新网页。`
+    }
     try {
-      await proof.check('核对同组标签', '网页位于三个入口右侧。', menu.strip, async () => {
-        await expect(menu.strip.locator('[data-tab-id]')).toHaveCount(4)
-        const order = await menu.strip
-          .locator('[data-tab-id]')
-          .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('data-tab-id')))
-        expect(order).toEqual([...entries.map(([, id]) => id), web])
-        return `标签栏共 ${order.length} 项，最后一项是新网页。`
-      })
+      await proof.check('核对同组标签', '网页位于三个入口右侧。', menu.strip, verifyOrder)
       for (const [name, id] of entries) {
         await proof.check(`右键${name}并选择关闭右侧标签`, '显示右侧关闭确认。', menu.dialog, () =>
           menu.request(id)
@@ -156,7 +180,7 @@ test(
           for (const key of [menu.terminal.entityId, editor, chat, web]) {
             await expect(menu.tab(key)).toBeVisible()
           }
-          return `取消后原组显示 ${await menu.strip.locator('[data-tab-id]').count()} 个标签。`
+          return verifyOrder()
         })
       }
     } finally {

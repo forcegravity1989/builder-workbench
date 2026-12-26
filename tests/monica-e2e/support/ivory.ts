@@ -21,7 +21,10 @@ export const appearanceTest = test.extend<{
 export async function appearance(page: Page, info: TestInfo) {
   await handleStatusNotice(page)
   const modes = page.getByRole('radiogroup', { name: /^(主题|主題|Theme)$/ })
-  const lightSlot = page.getByRole('combobox', { name: /^(浅色主题|淺色主題|Light theme)$/ })
+  const lightSlot = page
+    .locator('[data-settings-group]')
+    .filter({ has: modes })
+    .getByRole('combobox', { name: /^(浅色主题|淺色主題|Light theme)$/ })
   const radio = (mode: Mode) =>
     modes.getByRole('radio', { name: mode === 'dark' ? /^(深色|Dark)$/ : /^(浅色|淺色|Light)$/ })
   const proof = await evidence(page, info)

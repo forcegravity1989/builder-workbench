@@ -31,7 +31,7 @@ test(
     try {
       await proof.check(
         '查看默认项目列表',
-        '项目标题为 13px，记录两张卡片的字号和起始位置。',
+        '项目标题为 13px，工作区标题为 13px，两张卡片的左内边距均为 10px。',
         view.sidebar,
         () => view.inspect(true, false)
       )
@@ -61,7 +61,7 @@ test(
       )
       await proof.check(
         '关闭设置查看项目',
-        '项目名为 14px，两个工作区标题为 12px，向右增加 10px 缩进。',
+        '项目名为 14px，两个工作区标题为 12px，两张卡片的左内边距均为 19px。',
         view.sidebar,
         async () => {
           await view.close()

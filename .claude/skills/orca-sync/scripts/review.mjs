@@ -21,15 +21,25 @@ function print(value) {
 const [mode, mainRef, targetRef, file, ...extra] = process.argv.slice(2)
 const { release, behaviors, links, digest } = catalog()
 const rows = [...behaviors.values()]
-if (mode === 'matrix' && !targetRef) {
+if (mode === 'matrix') {
+  const retire = process.argv.slice(5)
+  assert(
+    mainRef === undefined ||
+      (mainRef.trim() &&
+        mainRef !== '--retire' &&
+        (targetRef === undefined || (targetRef === '--retire' && retire.length))),
+    '用法 matrix BASE --retire M001/key ...'
+  )
   if (mainRef) {
     checkTransition(
       git('show', `${commit(mainRef)}:ref/orca-customizations/behaviors.js`),
-      behaviors
+      behaviors,
+      retire
     )
   }
   print({
     release,
+    ...(retire.length ? { retire } : {}),
     behaviors: rows.length,
     verified: rows.filter((row) => row.verified).length,
     pending: rows.filter((row) => !row.verified).length,
@@ -44,7 +54,7 @@ assert(
     targetRef &&
     (mode === 'check') === Boolean(file) &&
     !extra.length,
-  'Usage: node review.mjs matrix [BASE] | plan MAIN TARGET | check MAIN TARGET REVIEW.json'
+  'Usage: node review.mjs matrix [BASE [--retire ID...]] | plan MAIN TARGET | check MAIN TARGET REVIEW.json'
 )
 
 const main = commit(mainRef)
@@ -54,9 +64,7 @@ const since = index.match(/^增量核对起点：`([0-9a-f]{40})`/m)?.[1]
 assert(since, '主干缺少增量核对起点，不能推断本轮范围')
 const before = catalog((path) => git('show', `${main}:${path}`))
 assert.equal(before.release, release, '在切换上游基线前核对本轮增量')
-for (const id of before.behaviors.keys()) {
-  assert(behaviors.has(id), `增量核对前不得移除主干行为 ${id}`)
-}
+checkTransition(git('show', `${main}:ref/orca-customizations/behaviors.js`), behaviors)
 const upstream = git('show', `${main}:ref/upstream.md`).match(
   /^\| 源码锚点\s*\|\s*([a-f0-9]{40})\s*\|/m
 )?.[1]
