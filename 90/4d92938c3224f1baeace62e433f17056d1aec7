@@ -1,25 +1,25 @@
-src/renderer/src/workbench/SharedProjectCard.tsx
-  s_fea36eddce10e8::t_bbfed383dfcc4b 1,71,88,101-102,108-109,144-153,155,175,192,207-211,214,225
-src/renderer/src/workbench/managed-project-copy.ts
-  s_fea36eddce10e8::t_bbfed383dfcc4b 15,55-78
-src/shared/workbench/project-material.ts
-  s_fea36eddce10e8::t_c1e48d6788bd89 17
-src/renderer/src/workbench/ProjectWallPage.tsx
-  s_fea36eddce10e8::t_44751690b58c6e 473,497
-src/main/workbench/team-collaboration/project-material.ts
-  s_fea36eddce10e8::t_c1e48d6788bd89 57,195
 docs/05-features/project-intake/spec.md
-  s_fea36eddce10e8::t_44751690b58c6e 19
-src/renderer/src/workbench/WorkbenchSidebarNav.tsx
-  s_fea36eddce10e8::t_44751690b58c6e 5-6,20,142-150,207-218
-src/renderer/src/workbench/use-managed-project.ts
-  s_fea36eddce10e8::t_bbfed383dfcc4b 10,25,29,65,72,115-126,139
-src/main/workbench/team-collaboration/project-material-sync.ts
-  s_fea36eddce10e8::t_096316b3e2a366 16-23,241-243,253-254,262-264,275,281-312,376-385
-src/renderer/src/workbench/shared-project-versions.ts
-  s_fea36eddce10e8::t_44751690b58c6e 304-352
+  s_fea36eddce10e8::t_8aa31eb86f7feb 19
 ref/orca-customizations/behaviors.js
-  s_fea36eddce10e8::t_57ef3ce62aab23 1087,1089
+  s_fea36eddce10e8::t_6bc42c7b5fbaeb 1087,1089
+src/main/workbench/team-collaboration/project-material-sync.ts
+  s_fea36eddce10e8::t_2230b34f24eb89 16-23,241-243,253-254,262-264,275,281-312,376-385
+src/main/workbench/team-collaboration/project-material.ts
+  s_fea36eddce10e8::t_981787c0d43d12 57,195
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_fea36eddce10e8::t_e4193dbb5508ff 473,497
+src/renderer/src/workbench/SharedProjectCard.tsx
+  s_fea36eddce10e8::t_4fed38373a49c1 1,71,88,101-102,108-109,144-153,155,175,192,207-211,214,225
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_fea36eddce10e8::t_c698220853bd67 5-6,20,142-150,207-218
+src/renderer/src/workbench/managed-project-copy.ts
+  s_fea36eddce10e8::t_023467a1b61db0 15,55-78
+src/renderer/src/workbench/shared-project-versions.ts
+  s_fea36eddce10e8::t_1b23a0880b18e8 304-352
+src/renderer/src/workbench/use-managed-project.ts
+  s_fea36eddce10e8::t_cfd0aa38e053a4 10,25,29,65,72,115-126,139
+src/shared/workbench/project-material.ts
+  s_fea36eddce10e8::t_04ad4381edb91a 17
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -31,7 +31,7 @@ ref/orca-customizations/behaviors.js
       "agent_id": {
         "tool": "codex",
         "id": "01a2b025-c6b2-7910-8849-0c411b780b04",
-        "model": "gpt-6.3-astra"
+        "model": "unknown"
       },
       "human_author": "z30026659 <zhuyu55@h-partners.com>"
     }
