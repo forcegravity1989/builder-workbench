@@ -250,6 +250,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       args: {
         groupId: string
         spaceId: string
+        memberSessionId?: string
         switching?: boolean
         refresh?: boolean
         skipMembersRefresh?: boolean
@@ -262,8 +263,6 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const switching = args.switching === true
       const previousBinding = activeBinding
       const signal = switching ? resetActiveReadController() : activeReadController?.signal
-      // Defer resolveWelinkRoute() until a cache miss so Disk SWR hits return in <5ms
-      // without waiting on CLI preflight probes.
       const result = await readTeamDirectory({
         resolveRoute: resolveWelinkRoute,
         groupId,
@@ -273,6 +272,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         // directory and rewrites the process binding, so it must not be served
         // the shared snapshot that background reads reuse.
         fresh: switching,
+        memberSessionId: args.memberSessionId,
         refresh: args.refresh === true,
         skipMembersRefresh: args.skipMembersRefresh === true,
         signal
@@ -506,13 +506,20 @@ export function registerTeamCollaborationHandlers(store: Store): void {
 
   ipcMain.handle(
     'teamCollaboration:writeDirectory',
-    async (_event, directory: TeamDirectory, baseFileId?: string | null) => {
-      const safeDirectory = requireDirectory(directory)
+    async (
+      _event,
+      directory: TeamDirectory,
+      baseFileId: string | null | undefined,
+      baseDirectory: TeamDirectory,
+      memberId: string
+    ) => {
       return writeTeamDirectory({
+        directory: requireDirectory(directory),
+        baseDirectory: requireDirectory(baseDirectory),
+        memberId: requireText(memberId, 'memberId', 256),
+        baseFileId: typeof baseFileId === 'string' ? baseFileId : null,
         route: await resolveWelinkRoute(),
-        directory: safeDirectory,
-        userDataPath,
-        ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
+        userDataPath
       })
     }
   )

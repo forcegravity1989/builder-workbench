@@ -1,16 +1,19 @@
-import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import {
+  execLocalMock,
+  makeTeamJson,
+  md5Of,
+  mockColdReadCli,
+  readCredsMock,
+  setupTeamCollaborationTest
+} from './team-collaboration.test-fixture'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type * as PreflightCommandExec from './preflight/preflight-command-exec'
-import type * as WelinkCredentialsReader from '../workbench/team-collaboration/welink-credentials-reader'
+import { describe, expect, it, vi } from 'vitest'
 import {
   _resetWelinkCliPacingForTests,
   notifyWelinkRateLimit
 } from '../workbench/reporting/welink-cli-pacing'
 import { WelinkReportError } from '../workbench/reporting/welink-onebox-client'
-import { _setLocalWelinkCliBinaryCacheForTests } from '../workbench/reporting/welink-cli-executable'
 import {
   _resetTeamCacheMemoryForTests,
   DIRECTORY_FRESH_TTL_MS,
@@ -27,145 +30,10 @@ import {
   ONEBOX_ORIGIN,
   SSO_LOGIN_MARKER
 } from '../workbench/team-collaboration/onebox-group-space-client'
-import { invalidateCurrentMemberCache } from '../workbench/team-collaboration/team-membership-client'
 import { readLocalWelinkCredentials } from '../workbench/team-collaboration/welink-credentials-reader'
 
-const { execLocalMock, readCredsMock } = vi.hoisted(() => ({
-  execLocalMock: vi.fn(),
-  readCredsMock: vi.fn()
-}))
-
-vi.mock('./preflight/preflight-command-exec', async (importOriginal) => {
-  const actual = await importOriginal<typeof PreflightCommandExec>()
-  return { ...actual, execLocalPreflightCommandOrThrow: execLocalMock }
-})
-
-vi.mock('../workbench/team-collaboration/welink-credentials-reader', async (importOriginal) => {
-  const actual = await importOriginal<typeof WelinkCredentialsReader>()
-  return {
-    ...actual,
-    readLocalWelinkCredentials: (...args: Parameters<typeof actual.readLocalWelinkCredentials>) =>
-      readCredsMock.getMockImplementation()
-        ? readCredsMock(...args)
-        : actual.readLocalWelinkCredentials(...args)
-  }
-})
-
-function makeTeamJson(groupId: string, spaceId: string, projectName = 'alpha'): string {
-  return `${JSON.stringify(
-    {
-      schema_version: 1,
-      team_group_id: groupId,
-      team_space_id: spaceId,
-      identity_source: 'welink-cli',
-      hosts: [{ member_id: 'u001', name: 'Alice', identity_source: 'welink-cli' }],
-      projects: [{ repo_id: 'repo-1', name: projectName }]
-    },
-    null,
-    2
-  )}\n`
-}
-
-function md5Of(text: string): string {
-  return createHash('md5').update(text, 'utf8').digest('hex')
-}
-
-function mockColdReadCli(args: {
-  groupId: string
-  spaceId: string
-  fileId?: string
-  folderId?: string
-  teamJson: string
-  onCommand?: (subcmd: string) => void
-}) {
-  const fileId = args.fileId ?? '2'
-  const folderId = args.folderId ?? '1'
-  const fileMd5 = md5Of(args.teamJson)
-  execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
-    const sub = cliArgs.slice(0, 2).join(' ')
-    args.onCommand?.(sub)
-    if (sub === 'im query-group-member') {
-      return {
-        stdout: JSON.stringify({
-          members: [{ memberAccount: 'u001', memberType: 'TYPE_USER' }]
-        }),
-        stderr: ''
-      }
-    }
-    if (sub === 'contact detail') {
-      return {
-        stdout: JSON.stringify({
-          code: '0',
-          users: [{ personAccount: 'u001', chineseName: 'Alice' }]
-        }),
-        stderr: ''
-      }
-    }
-    if (sub === 'onebox node-search') {
-      return {
-        stdout: JSON.stringify({
-          files: [
-            {
-              id: Number(fileId),
-              name: 'team.json',
-              parent: Number(folderId),
-              md5: fileMd5,
-              path: [{ id: Number(folderId), name: 'BW', parent: 0 }]
-            }
-          ],
-          folders: [],
-          limit: 100,
-          offset: 0,
-          totalCount: 1
-        }),
-        stderr: ''
-      }
-    }
-    if (sub === 'onebox file-info') {
-      return {
-        stdout: JSON.stringify({
-          id: Number(fileId),
-          name: 'team.json',
-          md5: fileMd5,
-          parent: Number(folderId),
-          modifiedAt: Date.now(),
-          versions: 1
-        }),
-        stderr: ''
-      }
-    }
-    if (sub === 'onebox file-download') {
-      const outIdx = cliArgs.indexOf('--output')
-      const outDir = cliArgs[outIdx + 1]
-      await writeFile(join(outDir, 'team.json'), args.teamJson, 'utf8')
-      return { stdout: 'Download completed!', stderr: '' }
-    }
-    throw new Error(`Unexpected CLI call: ${cliArgs.join(' ')}`)
-  })
-}
-
 describe('WeLink P0+P1 team sync architecture', () => {
-  let userDataDir: string
-
-  beforeEach(async () => {
-    userDataDir = await mkdtemp(join(tmpdir(), 'bw-team-p0p1-'))
-    execLocalMock.mockReset()
-    readCredsMock.mockReset()
-    readCredsMock.mockResolvedValue({ memberId: 'u001', authenticated: true })
-    _setLocalWelinkCliBinaryCacheForTests(null)
-    _resetWelinkCliPacingForTests(0)
-    _resetTeamDirectoryClientForTests()
-    _resetTeamCacheMemoryForTests()
-    invalidateCurrentMemberCache()
-  })
-
-  afterEach(async () => {
-    vi.useRealTimers()
-    _resetWelinkCliPacingForTests()
-    _setLocalWelinkCliBinaryCacheForTests(undefined)
-    await flushTeamCacheWritesForTests(userDataDir)
-    await rm(userDataDir, { recursive: true, force: true })
-  })
+  const fixture = setupTeamCollaborationTest()
 
   it('persists Disk SWR snapshot across restarts (0ms hit) and skips download when file-info MD5 matches', async () => {
     const teamJson = makeTeamJson('1001', '2001', 'phoenix')
@@ -180,13 +48,15 @@ describe('WeLink P0+P1 team sync architecture', () => {
     // Cold read uses node-search (not 2x folder-list) and credentials.json (no auth status).
     const first = await readTeamDirectory({
       route: {},
+      fresh: true,
       groupId: '1001',
       spaceId: '2001',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
-    await flushTeamCacheWritesForTests(userDataDir)
+    await flushTeamCacheWritesForTests(fixture.userDataDir)
     expect(first.directory.projects[0]?.name).toBe('phoenix')
     expect(first.currentMemberId).toBe('u001')
+    expect(commands.filter((cmd) => cmd === 'im query-group-member')).toHaveLength(1)
     expect(commands).not.toContain('auth status')
     expect(commands).not.toContain('onebox folder-list')
     expect(commands).toContain('onebox node-search')
@@ -202,7 +72,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1001',
       spaceId: '2001',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
     expect(afterRestart.directory.projects[0]?.name).toBe('phoenix')
     expect(commands).toHaveLength(0)
@@ -219,20 +89,20 @@ describe('WeLink P0+P1 team sync architecture', () => {
         route: {},
         groupId: '1001',
         spaceId: '2001',
-        userDataPath: userDataDir
+        userDataPath: fixture.userDataDir
       })
       expect(staleHit.directory.projects[0]?.name).toBe('phoenix')
       // Wait for background single-flight refresh to settle.
       await vi.waitFor(() => {
         expect(commands).toEqual(['onebox file-info'])
       })
-      await flushTeamCacheWritesForTests(userDataDir)
+      await flushTeamCacheWritesForTests(fixture.userDataDir)
     } finally {
       nowSpy.mockRestore()
     }
   })
 
-  it('re-downloads when file-info MD5 changes and refreshes members on force refresh or after 6h TTL', async () => {
+  it('refreshes changed OneBox files without querying members, even after profile expiry', async () => {
     const v1 = makeTeamJson('1002', '2002', 'v1-proj')
     const v2 = makeTeamJson('1002', '2002', 'v2-proj')
     const commands: string[] = []
@@ -243,15 +113,13 @@ describe('WeLink P0+P1 team sync architecture', () => {
       onCommand: (cmd) => commands.push(cmd)
     })
 
-    await readTeamDirectory({
-      route: {},
-      groupId: '1002',
-      spaceId: '2002',
-      userDataPath: userDataDir
-    })
-    await flushTeamCacheWritesForTests(userDataDir)
+    const team = { route: {}, groupId: '1002', spaceId: '2002', userDataPath: fixture.userDataDir }
+    await expect(readTeamDirectory(team)).rejects.toThrow(/选择对应的群/)
+    expect(commands).toEqual([])
+    await readTeamDirectory({ ...team, memberSessionId: 'setup' })
+    expect(commands.filter((cmd) => cmd === 'im query-group-member')).toHaveLength(1)
+    await flushTeamCacheWritesForTests(fixture.userDataDir)
 
-    // Remote team.json changes (different MD5). Force refresh re-fetches members + downloads v2.
     commands.length = 0
     mockColdReadCli({
       groupId: '1002',
@@ -259,76 +127,86 @@ describe('WeLink P0+P1 team sync architecture', () => {
       teamJson: v2,
       onCommand: (cmd) => commands.push(cmd)
     })
-    const refreshed = await readTeamDirectory({
-      route: {},
-      groupId: '1002',
-      spaceId: '2002',
-      userDataPath: userDataDir,
-      refresh: true
-    })
+    const refreshed = await readTeamDirectory({ ...team, refresh: true })
     expect(refreshed.directory.projects[0]?.name).toBe('v2-proj')
-    expect(commands).toContain('im query-group-member')
-    expect(commands).toContain('onebox file-info')
-    expect(commands).toContain('onebox file-download')
+    expect(commands).toEqual(['onebox file-info', 'onebox file-download'])
 
-    // After 6h member cache expires, background refresh re-fetches group members.
     const baseNow = Date.now()
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(baseNow + MEMBERS_CACHE_TTL_MS + 1_000)
     try {
       _resetTeamDirectoryClientForTests()
       commands.length = 0
-      await readTeamDirectory({
-        route: {},
-        groupId: '1002',
-        spaceId: '2002',
-        userDataPath: userDataDir
-      })
+      await readTeamDirectory(team)
       await vi.waitFor(() => {
-        expect(commands).toContain('im query-group-member')
+        expect(commands).toEqual(['onebox file-info'])
       })
+      readCredsMock.mockResolvedValue({ memberId: 'u002', authenticated: true })
+      await expect(readTeamDirectory(team)).rejects.toThrow(/选择对应的群/)
+      expect(commands).toEqual(['onebox file-info'])
     } finally {
       nowSpy.mockRestore()
     }
   })
 
-  it('deduplicates concurrent reads (Single-Flight) and returns cached snapshot during 429 cooldown', async () => {
+  it('queries once per group per session across concurrent selections and switches, and honors 429 cooldown', async () => {
     const teamJson = makeTeamJson('1003', '2003', 'sf-proj')
-    let memberCalls = 0
+    const team = { groupId: '1003', spaceId: '2003' }
+    const other = { groupId: '1006', spaceId: '2006' }
+    const select = { route: {}, userDataPath: fixture.userDataDir, memberSessionId: 'dialog-1' }
+    const queriedGroups = () =>
+      execLocalMock.mock.calls
+        .map(([, args]) => args)
+        .filter(Array.isArray)
+        .filter(([cmd, sub]) => cmd === 'im' && sub === 'query-group-member')
+        .map((args) => args[args.indexOf('--group-id') + 1])
+    let concurrentRefresh: ReturnType<typeof readTeamDirectory> | undefined
     mockColdReadCli({
-      groupId: '1003',
-      spaceId: '2003',
+      ...team,
       teamJson,
       onCommand: (cmd) => {
         if (cmd === 'im query-group-member') {
-          memberCalls += 1
+          concurrentRefresh = readTeamDirectory({
+            ...team,
+            route: {},
+            userDataPath: fixture.userDataDir,
+            refresh: true
+          })
         }
       }
     })
 
     const [a, b, c] = await Promise.all([
-      readTeamDirectory({ route: {}, groupId: '1003', spaceId: '2003', userDataPath: userDataDir }),
-      readTeamDirectory({ route: {}, groupId: '1003', spaceId: '2003', userDataPath: userDataDir }),
-      readTeamDirectory({ route: {}, groupId: '1003', spaceId: '2003', userDataPath: userDataDir })
+      readTeamDirectory({ ...select, ...team }),
+      readTeamDirectory({ ...select, ...team }),
+      readTeamDirectory({ ...select, ...team })
     ])
-    await flushTeamCacheWritesForTests(userDataDir)
-    expect(memberCalls).toBe(1)
+    await flushTeamCacheWritesForTests(fixture.userDataDir)
+    expect(queriedGroups()).toEqual(['1003'])
+    expect(await concurrentRefresh).toBe(a)
     expect(a.directory.projects[0]?.name).toBe('sf-proj')
     expect(b.directory.projects[0]?.name).toBe('sf-proj')
     expect(c.directory.projects[0]?.name).toBe('sf-proj')
+    mockColdReadCli({ ...other, teamJson: makeTeamJson(other.groupId, other.spaceId) })
+    await readTeamDirectory({ ...select, ...other, fresh: true })
+    mockColdReadCli({ ...team, teamJson })
+    await readTeamDirectory({ ...select, ...team, fresh: true })
+    expect(queriedGroups()).toEqual(['1003', '1006'])
+    await readTeamDirectory({ ...select, ...team, memberSessionId: 'dialog-2' })
+    expect(queriedGroups()).toEqual(['1003', '1006', '1003'])
 
     // During active 429 circuit-breaker cooldown, stale read returns cached entry with 0 CLI calls.
     _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
-    notifyWelinkRateLimit()
     const baseNow = Date.now()
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(baseNow + DIRECTORY_FRESH_TTL_MS + 1_000)
     try {
+      notifyWelinkRateLimit()
       _resetTeamDirectoryClientForTests()
       execLocalMock.mockReset()
       const degraded = await readTeamDirectory({
         route: {},
         groupId: '1003',
         spaceId: '2003',
-        userDataPath: userDataDir
+        userDataPath: fixture.userDataDir
       })
       expect(degraded.directory.projects[0]?.name).toBe('sf-proj')
       expect(execLocalMock).not.toHaveBeenCalled()
@@ -338,7 +216,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
   })
 
   it('reads credentials.json directly without spawning CLI and falls back gracefully when corrupt', async () => {
-    const credsPath = join(userDataDir, 'credentials.json')
+    const credsPath = join(fixture.userDataDir, 'credentials.json')
     await writeFile(
       credsPath,
       JSON.stringify({
@@ -358,57 +236,73 @@ describe('WeLink P0+P1 team sync architecture', () => {
     expect(invalid).toBeNull()
   })
 
-  it('writeTeamDirectory reuses cached bwFolderId without listing root twice and updates Disk SWR', async () => {
+  it('reuses the verified folder and snapshot for writes but rejects switched accounts and former members', async () => {
     const teamJson = makeTeamJson('1004', '2004', 'before-write')
     mockColdReadCli({ groupId: '1004', spaceId: '2004', fileId: '2', folderId: '1', teamJson })
-    const initial = await readTeamDirectory({
+    await readTeamDirectory({
+      route: {},
+      memberSessionId: 'setup',
+      groupId: '1004',
+      spaceId: '2004',
+      userDataPath: fixture.userDataDir
+    })
+    await flushTeamCacheWritesForTests(fixture.userDataDir)
+
+    const newcomer = { member_id: 'u003', host_id: 'host3' }
+    const changed = JSON.parse(teamJson)
+    changed.hosts.push(newcomer)
+    mockColdReadCli({ groupId: '1004', spaceId: '2004', teamJson: JSON.stringify(changed) })
+    const refresh = {
       route: {},
       groupId: '1004',
       spaceId: '2004',
-      userDataPath: userDataDir
-    })
-    await flushTeamCacheWritesForTests(userDataDir)
-
+      userDataPath: fixture.userDataDir,
+      refresh: true
+    }
+    await readTeamDirectory(refresh)
+    const latest = await readTeamDirectory(refresh)
+    expect(latest.directory.hosts.map((host) => host.member_id)).toEqual(['u001'])
     const writeCommands: string[] = []
-    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
-      writeCommands.push(cliArgs.join(' '))
-      const sub = cliArgs.slice(0, 2).join(' ')
-      if (sub === 'onebox folder-list') {
-        return {
-          stdout: JSON.stringify({
-            files: [{ id: 2, name: 'team.json' }],
-            folders: [],
-            limit: 20,
-            offset: 0,
-            totalCount: 1
-          }),
-          stderr: ''
-        }
+    mockColdReadCli({
+      groupId: '1004',
+      spaceId: '2004',
+      teamJson: JSON.stringify(changed),
+      uploadFileId: '3',
+      onCommand: (command) => writeCommands.push(command),
+      onUpload: (serialized) => {
+        expect(JSON.parse(serialized).hosts).toContainEqual(expect.objectContaining(newcomer))
       }
-      if (sub === 'onebox file-upload') {
-        return { stdout: 'Upload completed!\nFile ID: 3\n', stderr: '' }
-      }
-      if (sub === 'onebox file-remove') {
-        return { stdout: 'ok', stderr: '' }
-      }
-      throw new Error(`Unexpected write CLI call: ${cliArgs.join(' ')}`)
     })
 
     const nextDir = {
-      ...initial.directory,
-      projects: [{ repo_id: 'repo-2', name: 'after-write' }]
+      ...latest.directory,
+      projects: [
+        ...latest.directory.projects,
+        {
+          repo_id: 'repo-2',
+          name: 'after-write',
+          source: { member_id: 'u001', local_repo_id: 'repo-2' }
+        }
+      ]
     }
     const written = await writeTeamDirectory({
       route: {},
       directory: nextDir,
-      userDataPath: userDataDir,
-      baseFileId: '2'
+      userDataPath: fixture.userDataDir,
+      baseFileId: '2',
+      baseDirectory: latest.directory,
+      memberId: 'u001'
     })
-    await flushTeamCacheWritesForTests(userDataDir)
+    await flushTeamCacheWritesForTests(fixture.userDataDir)
     expect(written.fileId).toBe('3')
-    // Listed cached BW folderId=1 directly — zero root folder-id=0 calls!
-    expect(writeCommands.filter((c) => c.includes('--folder-id 0'))).toHaveLength(0)
-    expect(writeCommands.filter((c) => c.includes('--folder-id 1'))).toHaveLength(1)
+    expect(written.directory.projects).toEqual(nextDir.projects)
+    expect(writeCommands).toContain('onebox file-download')
+    const folderLists = execLocalMock.mock.calls.filter(([, args]) => args[1] === 'folder-list')
+    expect(folderLists.length).toBeGreaterThanOrEqual(2)
+    expect(folderLists[0][1]).toContain('0')
+    for (const [, args] of folderLists.slice(1)) {
+      expect(args[args.indexOf('--folder-id') + 1]).toBe('1')
+    }
 
     // Subsequent read hits updated Disk SWR immediately with 0 CLI calls.
     execLocalMock.mockReset()
@@ -416,37 +310,68 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1004',
       spaceId: '2004',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
-    expect(afterWrite.directory.projects[0]?.name).toBe('after-write')
+    expect(afterWrite.directory.projects.find(({ repo_id }) => repo_id === 'repo-2')?.name).toBe(
+      'after-write'
+    )
+    expect(execLocalMock).not.toHaveBeenCalled()
+
+    const saveDraft = () =>
+      writeTeamDirectory({
+        route: {},
+        directory: nextDir,
+        userDataPath: fixture.userDataDir,
+        baseFileId: '3',
+        baseDirectory: written.directory,
+        memberId: 'u001'
+      })
+    readCredsMock.mockResolvedValue({ memberId: 'u002', authenticated: true })
+    await expect(saveDraft()).rejects.toThrow(/选择对应的群/)
+    expect(execLocalMock).not.toHaveBeenCalled()
+
+    // On reopening, the previous writer is absent from the roster even though team.json still lists them.
+    readCredsMock.mockResolvedValue({ memberId: 'u001', authenticated: true })
+    const team = { groupId: '1004', spaceId: '2004' }
+    mockColdReadCli({ ...team, fileId: '3', memberAccount: 'u002', teamJson })
+    const readArgs = { ...team, route: {}, userDataPath: fixture.userDataDir }
+    await expect(readTeamDirectory({ ...readArgs, memberSessionId: 'reopen' })).rejects.toThrow(
+      'TEAM_DIRECTORY_MEMBER_NOT_MATCHED'
+    )
+    await flushTeamCacheWritesForTests(fixture.userDataDir)
+    _resetTeamDirectoryClientForTests()
+    _resetTeamCacheMemoryForTests()
+    execLocalMock.mockClear()
+    await expect(readTeamDirectory(readArgs)).rejects.toThrow(/选择对应的群/)
+    await expect(saveDraft()).rejects.toThrow(/选择对应的群/)
     expect(execLocalMock).not.toHaveBeenCalled()
   })
 
-  it('aborts sibling queued branch immediately when one branch fails (zero zombie CLI calls)', async () => {
-    _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
+  it('propagates member auth and rate-limit failures without retries or queued OneBox calls', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
-    const startedCommands: string[] = []
-    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
-      const sub = cliArgs.slice(0, 2).join(' ')
-      startedCommands.push(sub)
-      if (sub === 'im query-group-member') {
-        throw new WelinkReportError('auth', 'token expired')
-      }
-      return { stdout: '{}', stderr: '' }
-    })
+    for (const category of ['auth', 'rate-limit'] as const) {
+      _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
+      const startedCommands: string[] = []
+      execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
+        const sub = cliArgs.slice(0, 2).join(' ')
+        startedCommands.push(sub)
+        if (sub === 'im query-group-member') {
+          throw new WelinkReportError(category, category === 'auth' ? 'token expired' : '429')
+        }
+        return { stdout: '{}', stderr: '' }
+      })
 
-    const pending = readTeamDirectory({
-      route: {},
-      groupId: '1005',
-      spaceId: '2005',
-      userDataPath: userDataDir
-    })
-    const assertion = expect(pending).rejects.toMatchObject({ category: 'auth' })
-    await vi.advanceTimersByTimeAsync(10)
-    await assertion
-    // Advance past minGapMs: the queued sibling `onebox node-search` must have been aborted and never spawned.
-    await vi.advanceTimersByTimeAsync(5_000)
-    expect(startedCommands).toEqual(['im query-group-member'])
+      const pending = readTeamDirectory({
+        route: {},
+        memberSessionId: 'setup',
+        groupId: '1005',
+        spaceId: '2005'
+      })
+      const assertion = expect(pending).rejects.toMatchObject({ category })
+      await vi.advanceTimersByTimeAsync(25_000)
+      await assertion
+      expect(startedCommands).toEqual(['im query-group-member'])
+    }
   })
 
   it('seeds in-memory snapshot on fresh bind reads and skips member queries on skipMembersRefresh readback (#1296)', async () => {
@@ -463,7 +388,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1006',
       spaceId: '2006',
-      userDataPath: userDataDir,
+      userDataPath: fixture.userDataDir,
       fresh: true
     })
     expect(bound.directory.projects[0]?.name).toBe('bind-once')
@@ -474,7 +399,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1006',
       spaceId: '2006',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
     expect(followUp.directory.projects[0]?.name).toBe('bind-once')
     expect(commands).toHaveLength(0)
@@ -486,7 +411,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1006',
       spaceId: '2006',
-      userDataPath: userDataDir,
+      userDataPath: fixture.userDataDir,
       refresh: true,
       skipMembersRefresh: true
     })
@@ -500,14 +425,12 @@ describe('WeLink P0+P1 team sync architecture', () => {
     _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
     const teamJson = makeTeamJson('1007', '2007', 'auto-recovered')
-    let memberAttempts = 0
+    let memberAttempts = 0,
+      searchAttempts = 0
     execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
       const sub = cliArgs.slice(0, 2).join(' ')
       if (sub === 'im query-group-member') {
         memberAttempts += 1
-        if (memberAttempts <= 2) {
-          throw new WelinkReportError('rate-limit', 'Error: status 429 Frequency Control')
-        }
         return {
           stdout: JSON.stringify({
             members: [{ memberAccount: 'u001', memberType: 'TYPE_USER' }]
@@ -525,6 +448,9 @@ describe('WeLink P0+P1 team sync architecture', () => {
         }
       }
       if (sub === 'onebox node-search') {
+        if (++searchAttempts <= 2) {
+          throw new WelinkReportError('rate-limit', 'Error: status 429 Frequency Control')
+        }
         return {
           stdout: JSON.stringify({
             files: [
@@ -554,9 +480,10 @@ describe('WeLink P0+P1 team sync architecture', () => {
 
     const pending = readTeamDirectory({
       route: {},
+      memberSessionId: 'select-1007',
       groupId: '1007',
       spaceId: '2007',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
     // Advance in steps so real fs I/O (cache read/write & temp file download) settles between fake timers.
     let settled = false
@@ -567,11 +494,12 @@ describe('WeLink P0+P1 team sync architecture', () => {
       await vi.advanceTimersByTimeAsync(2_000)
     }
     const result = await pending
-    expect(memberAttempts).toBe(3)
+    expect(memberAttempts).toBe(1)
+    expect(searchAttempts).toBe(3)
     expect(result.directory.projects[0]?.name).toBe('auto-recovered')
   })
 
-  it('does not poison memory or disk SWR with null currentMemberId on cold writeTeamDirectory — ordinary read (refresh: false) resolves real memberId (Item ①)', async () => {
+  it('rejects cold writes and ordinary reads until a selection confirms identity', async () => {
     const nextDir = {
       schema_version: 1 as const,
       team_group_id: '1008',
@@ -580,43 +508,34 @@ describe('WeLink P0+P1 team sync architecture', () => {
       hosts: [{ member_id: 'u001', name: 'Alice', identity_source: 'welink-cli' as const }],
       projects: [{ repo_id: 'repo-8', name: 'cold-write-proj' }]
     }
-    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
-      const sub = cliArgs.slice(0, 2).join(' ')
-      if (sub === 'onebox folder-list') {
-        return {
-          stdout: JSON.stringify({
-            files: [],
-            folders: [{ id: 1, name: 'BW' }],
-            limit: 20,
-            offset: 0,
-            totalCount: 1
-          }),
-          stderr: ''
-        }
-      }
-      if (sub === 'onebox file-upload') {
-        return { stdout: 'Upload completed!\nFile ID: 88\n', stderr: '' }
-      }
-      throw new Error(`Unexpected CLI call: ${cliArgs.join(' ')}`)
-    })
-
-    // Cold write with no prior cached currentMemberId must NOT seed memory or disk SWR with null.
-    const written = await writeTeamDirectory({
-      route: {},
-      directory: nextDir,
-      userDataPath: userDataDir,
-      baseFileId: null
-    })
-    expect(written.fileId).toBe('88')
-
-    // Ordinary read (refresh: false) must NOT return a poisoned null currentMemberId from disk SWR.
+    await expect(
+      writeTeamDirectory({
+        route: {},
+        directory: nextDir,
+        userDataPath: fixture.userDataDir,
+        baseFileId: null,
+        baseDirectory: nextDir,
+        memberId: 'u001'
+      })
+    ).rejects.toThrow('确认成员身份')
+    await expect(
+      readTeamDirectory({
+        route: {},
+        groupId: '1008',
+        spaceId: '2008',
+        userDataPath: fixture.userDataDir,
+        refresh: false
+      })
+    ).rejects.toThrow('确认成员身份')
+    expect(execLocalMock).not.toHaveBeenCalled()
     const teamJson = makeTeamJson('1008', '2008', 'cold-write-proj')
     mockColdReadCli({ groupId: '1008', spaceId: '2008', fileId: '88', folderId: '1', teamJson })
     const readBack = await readTeamDirectory({
       route: {},
       groupId: '1008',
       spaceId: '2008',
-      userDataPath: userDataDir,
+      memberSessionId: 'select-1008',
+      userDataPath: fixture.userDataDir,
       refresh: false
     })
     expect(readBack.currentMemberId).toBe('u001')
@@ -737,7 +656,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1006',
       spaceId: '2006',
-      userDataPath: userDataDir,
+      userDataPath: fixture.userDataDir,
       fresh: true
     })
     expect(bound.directory.projects[0]?.name).toBe('initial')
@@ -748,44 +667,38 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1006',
       spaceId: '2006',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
     expect(afterBind.directory.projects[0]?.name).toBe('initial')
     expect(execLocalMock).not.toHaveBeenCalled()
 
     // Write an updated directory, then read immediately without calling flushTeamCacheWritesForTests.
-    execLocalMock.mockImplementation(async (_bin: string, cliArgs: string[]) => {
-      const sub = cliArgs.slice(0, 2).join(' ')
-      if (sub === 'onebox folder-list') {
-        return {
-          stdout: JSON.stringify({
-            files: [{ id: 2, name: 'team.json' }],
-            folders: [],
-            limit: 20,
-            offset: 0,
-            totalCount: 1
-          }),
-          stderr: ''
-        }
-      }
-      if (sub === 'onebox file-upload') {
-        return { stdout: 'Upload completed!\nFile ID: 4\n', stderr: '' }
-      }
-      if (sub === 'onebox file-remove') {
-        return { stdout: 'ok', stderr: '' }
-      }
-      throw new Error(`Unexpected write CLI call: ${cliArgs.join(' ')}`)
+    mockColdReadCli({
+      groupId: '1006',
+      spaceId: '2006',
+      teamJson,
+      uploadFileId: '4',
+      omitListingMd5: true
     })
 
     const updatedDir = {
       ...bound.directory,
-      projects: [{ repo_id: 'repo-9', name: 'saved-now' }]
+      projects: [
+        ...bound.directory.projects,
+        {
+          repo_id: 'repo-9',
+          name: 'saved-now',
+          source: { member_id: 'u001', local_repo_id: 'repo-9' }
+        }
+      ]
     }
     await writeTeamDirectory({
       route: {},
       directory: updatedDir,
-      userDataPath: userDataDir,
-      baseFileId: '2'
+      userDataPath: fixture.userDataDir,
+      baseFileId: '2',
+      baseDirectory: bound.directory,
+      memberId: 'u001'
     })
 
     execLocalMock.mockReset()
@@ -793,9 +706,11 @@ describe('WeLink P0+P1 team sync architecture', () => {
       route: {},
       groupId: '1006',
       spaceId: '2006',
-      userDataPath: userDataDir
+      userDataPath: fixture.userDataDir
     })
-    expect(immediateAfterWrite.directory.projects[0]?.name).toBe('saved-now')
+    expect(
+      immediateAfterWrite.directory.projects.find(({ repo_id }) => repo_id === 'repo-9')?.name
+    ).toBe('saved-now')
     expect(immediateAfterWrite.fileId).toBe('4')
     expect(execLocalMock).not.toHaveBeenCalled()
   })
