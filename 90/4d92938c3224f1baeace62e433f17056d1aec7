@@ -1,25 +1,25 @@
 docs/05-features/project-intake/spec.md
-  s_fea36eddce10e8::t_8aa31eb86f7feb 19
+  s_fea36eddce10e8::t_97d54a684a0335 19
 ref/orca-customizations/behaviors.js
-  s_fea36eddce10e8::t_6bc42c7b5fbaeb 1087,1089
+  s_fea36eddce10e8::t_a7bafa08065c03 1087,1089
 src/main/workbench/team-collaboration/project-material-sync.ts
-  s_fea36eddce10e8::t_2230b34f24eb89 16-23,241-243,253-254,262-264,275,281-312,376-385
+  s_fea36eddce10e8::t_4436a54d3cc80c 16-23,241-243,253-254,262-264,275,281-312,376-385
 src/main/workbench/team-collaboration/project-material.ts
-  s_fea36eddce10e8::t_981787c0d43d12 57,195
+  s_fea36eddce10e8::t_8d184155589455 57,195
 src/renderer/src/workbench/ProjectWallPage.tsx
-  s_fea36eddce10e8::t_e4193dbb5508ff 473,497
+  s_fea36eddce10e8::t_85492269fefcd8 473,497
 src/renderer/src/workbench/SharedProjectCard.tsx
-  s_fea36eddce10e8::t_4fed38373a49c1 1,71,88,101-102,108-109,144-153,155,175,192,207-211,214,225
+  s_fea36eddce10e8::t_320f3a0c7976b9 1,71,88,101-102,108-109,144-153,155,175,192,207-211,214,225
 src/renderer/src/workbench/WorkbenchSidebarNav.tsx
-  s_fea36eddce10e8::t_c698220853bd67 5-6,20,142-150,207-218
+  s_fea36eddce10e8::t_d38b558fafa987 5-6,20,142-150,207-218
 src/renderer/src/workbench/managed-project-copy.ts
-  s_fea36eddce10e8::t_023467a1b61db0 15,55-78
+  s_fea36eddce10e8::t_27ab2a65c6e333 15,55-78
 src/renderer/src/workbench/shared-project-versions.ts
-  s_fea36eddce10e8::t_1b23a0880b18e8 304-352
+  s_fea36eddce10e8::t_53fd7c6079b087 304-352
 src/renderer/src/workbench/use-managed-project.ts
-  s_fea36eddce10e8::t_cfd0aa38e053a4 10,25,29,65,72,115-126,139
+  s_fea36eddce10e8::t_c48d22de8c483f 10,25,29,65,72,115-126,139
 src/shared/workbench/project-material.ts
-  s_fea36eddce10e8::t_04ad4381edb91a 17
+  s_fea36eddce10e8::t_98d80836150b80 17
 ---
 {
   "schema_version": "authorship/3.0.0",
