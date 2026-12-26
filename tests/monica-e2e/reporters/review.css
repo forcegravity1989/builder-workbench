@@ -17,7 +17,7 @@ main {
   padding: 32px 4%;
 }
 header,
-nav {
+.meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,14 +49,14 @@ label {
 }
 article {
   background: white;
-  margin: 26px 0;
-  padding: clamp(18px, 3vw, 40px);
-  border-radius: 16px;
+  margin: 8px 0;
+  padding: 0 16px;
+  border-radius: 10px;
   border: 1px solid #dae3e9;
 }
 small,
 aside,
-nav,
+.meta,
 footer {
   color: #465f71;
   font-size: 14px;
@@ -166,4 +166,65 @@ footer {
   input:checked + label {
     outline: 3px solid Highlight;
   }
+}
+
+form:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+form input,
+select,
+button {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #c6d4df;
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+form input {
+  flex: 1 1 160px;
+}
+select {
+  max-width: min(100%, 200px);
+}
+button {
+  cursor: pointer;
+}
+.case {
+  margin: 0;
+}
+.case > summary {
+  padding: 13px 0;
+  font-weight: 600;
+  color: #192e40;
+}
+.case > summary strong {
+  display: inline-block;
+  margin: 0 10px 0 4px;
+  font-size: 14px;
+}
+.case > summary small {
+  font-weight: 400;
+  margin-left: 8px;
+}
+.case[open] {
+  padding-bottom: 16px;
+}
+.case[open] > summary {
+  border-bottom: 1px solid #dae3e9;
+  margin-bottom: 14px;
+}
+.basis {
+  font-size: 14px;
+  color: #465f71;
+}
+.lead {
+  margin-top: 10px;
 }

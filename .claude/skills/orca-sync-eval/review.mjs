@@ -37,12 +37,25 @@ function readReviews(dir, stage, plan) {
   }
   const response = read(file)
   assert.equal(response.fingerprint, plan.fingerprint, '检视输入已变化，保留旧证据并重新检视')
-  const remaining = new Set(plan.batches.flatMap((batch) => batch.map((item) => item.id)))
+  const entries = new Map(plan.batches.flat().map((item) => [item.id, item]))
+  const remaining = new Set(entries.keys())
   const items = {}
-  for (const { id, verdict, reason, evidence, coverage, manual, cause } of response.items) {
+  for (const {
+    id,
+    verdict,
+    reason,
+    evidence,
+    coverage,
+    manual,
+    cause,
+    historyBasis
+  } of response.items) {
     assert(remaining.delete(id) && decisions.includes(verdict), '无效或重复的检视项')
     assert(text(reason) && text(evidence), '缺少检视理由或证据定位')
     assert(['完整实测', '部分实测', '源码快检', '未核'].includes(coverage), `缺少证据范围 ${id}`)
+    if (!entries.get(id).verified && verdict === '未发现遗漏') {
+      assert(coverage !== '未核' && text(historyBasis), `待梳理项必须补原始依据和核对证据 ${id}`)
+    }
     if (manual) {
       assert(text(manual.reason) && text(manual.action), `上机项须给出原因和具体动作 ${id}`)
     }
@@ -52,7 +65,7 @@ function readReviews(dir, stage, plan) {
     if (cause) {
       assert(['脚本', '环境', '既有缺口', '新增回退', '待定位'].includes(cause), `需分诊 ${id}`)
     }
-    items[id] = { verdict, reason, evidence, coverage, manual, cause }
+    items[id] = { verdict, reason, evidence, coverage, manual, cause, historyBasis }
   }
   return items
 }
@@ -63,13 +76,14 @@ function route(item, hint) {
   const failed = item.evidence.some((e) => ['失败', '阻断'].includes(e.status))
   const sensitive =
     hint === 'sensitive' ||
+    (!item.verified && !hint) ||
     /权限|授权|跨主机|双机|持久|重启|只读|撤销/.test(
       [item.environment, item.title, item.action, item.expected].join(' ')
     )
   const conflict = hint === 'conflict'
   const roles = []
   if (sensitive) {
-    roles.push('权限与持久化')
+    roles.push(!item.verified && !hint ? '先核历史依据' : '权限与持久化')
   }
   if (failed) {
     roles.push('异常分诊')

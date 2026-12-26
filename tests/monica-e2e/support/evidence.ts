@@ -22,7 +22,20 @@ export async function evidence(page: Page, info: TestInfo) {
         })
         const actual = await verify()
         await info.attach('实测', { body: actual, contentType: 'text/plain' })
-        await image(`局部-${action}`, await target.screenshot({ animations: 'disabled' }))
+        // A late sidebar layout change can leave the old clip empty. Only
+        // recapture the image, never replay an action or its assertions.
+        const capture = async () => target.screenshot({ animations: 'disabled' })
+        const before = await target.boundingBox()
+        const picture = await capture()
+        const after = await target.boundingBox()
+        const moved =
+          !before ||
+          !after ||
+          before.x !== after.x ||
+          before.y !== after.y ||
+          before.width !== after.width ||
+          before.height !== after.height
+        await image(`局部-${action}`, moved ? await capture() : picture)
         await screen(`全屏-${action}`)
       })
     },

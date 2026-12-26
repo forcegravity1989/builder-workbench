@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import type { Locator, Page } from '@playwright/test'
+import { dismissSetupScriptPrompts } from '../../e2e/workspaces/sidebar/sidebar-setup-prompt'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 
 function git(dir: string, ...args: string[]) {
@@ -7,6 +8,15 @@ function git(dir: string, ...args: string[]) {
 }
 
 export async function prepareWorktree(page: Page, repo: string, title: string) {
+  // A first-run tour can move focus and the card intro can intercept the first hover.
+  await page.evaluate(() => {
+    const state = window.__store!.getState()
+    state.markWorktreeCardsIntroNoticeSeen()
+    state.markWorktreeCardsV2IntroNoticeSeen()
+    state.markContextualToursSeen(['workbench-versions'])
+    state.dismissContextualTour('workbench-versions')
+  })
+  await dismissSetupScriptPrompts(page)
   const tree = git(repo, 'worktree', 'list', '--porcelain')
     .split(/\r?\n\r?\n/)
     .find((block) => block.includes('branch refs/heads/workbench-e2e-secondary'))
@@ -92,17 +102,31 @@ export async function prepareCard(page: Page, repo: string) {
   }
 }
 
+// A version row can finish loading above this tree after the pointer lands.
+// Reacquire only the hover target. Never repeat a click that changes the tree.
+export async function hoverActions(card: Locator, ...buttons: Locator[]) {
+  const actions = card.locator('[data-worktree-card-quick-actions]')
+  await expect(async () => {
+    await card.locator('[data-worktree-card-hover-trigger]').hover({ modifiers: [], timeout: 1500 })
+    await expect(actions).toHaveCSS('opacity', '1', { timeout: 1500 })
+    await expect(actions).toHaveCSS('pointer-events', 'auto', { timeout: 1500 })
+    // All targets must be reachable in the same hover, even if the list reflows between probes.
+    for (const button of buttons) {
+      await button.click({ trial: true, timeout: 1500 })
+    }
+  }).toPass({ timeout: 10000 })
+}
+
 export async function checkDeleteAction(row: Locator, allowed: boolean) {
-  await row.locator('[data-worktree-card-hover-trigger]').hover({ modifiers: [] })
   const actions = row.locator('[data-worktree-card-quick-actions]')
-  await expect(actions).toHaveCSS('opacity', '1')
-  await expect(actions.getByRole('button', { name: /^(休眠|Sleep)$/i })).toBeVisible()
+  const sleep = actions.getByRole('button', { name: /^(休眠|Sleep)$/i })
   const scope = allowed ? actions : row
   const button = scope.getByRole('button', { name: /^(删除工作区|Delete workspace)$/i })
+  await hoverActions(row, ...(allowed ? [sleep, button] : [sleep]))
+  await expect(sleep).toBeVisible()
   if (allowed) {
     await expect(button).toBeVisible()
     await expect(button).toHaveCSS('opacity', '1')
-    await button.click({ trial: true })
   } else {
     await expect(button).toHaveCount(0)
   }
