@@ -31,17 +31,17 @@ def run():
         raise RuntimeError("Node.js unavailable")
     args = [node, ".claude/skills/workbench-start/scripts/run-bw-verification.mjs",
             "--root", ".", "--config", "tests/monica-e2e/playwright.config.ts"]
-    if len(sys.argv) > 2:
-        raise SystemExit("Usage: python tests/monica-e2e/run-windows.py [case-id|matrix-id|domain]")
     subprocess.run([node, "tests/monica-e2e/inventory.mjs"], cwd=root, check=True)
-    if len(sys.argv) == 2:
-        selector = sys.argv[1]
+    if sys.argv[1:]:
         inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
         cases = json.loads(inventory.read_text(encoding="utf-8"))
-        ids = [case["id"] for case in cases if selector in (
-            case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
-        if not ids:
-            raise SystemExit("没有匹配的用例，检查编号或业务域")
+        ids = {}
+        for selector in sys.argv[1:]:
+            matches = [case["id"] for case in cases if selector in (
+                case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
+            if not matches:
+                raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
+            ids.update(dict.fromkeys(matches))
         args.extend(["--grep", "(?:" + "|".join(map(re.escape, ids)) + ") · "])
     user = c.WinDLL("user32", use_last_error=True)
     kernel = c.WinDLL("kernel32", use_last_error=True)

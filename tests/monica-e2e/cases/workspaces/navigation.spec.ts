@@ -1,3 +1,4 @@
+import { handleStatusNotice } from '../../support/status-notice'
 import path from 'node:path'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { prepareVersion } from '../../../e2e/app-fixtures/workbench-fixed-workspace-readback'
@@ -26,6 +27,8 @@ test(
     ]
   },
   async ({ workbenchPage: page, projects }, info) => {
+    await handleStatusNotice(page)
+
     const repoId = await page.evaluate(
       async (workspaceDir) => {
         const state = window.__store!.getState()

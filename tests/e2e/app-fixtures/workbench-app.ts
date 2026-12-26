@@ -31,6 +31,7 @@ import { getWorkbenchElectronLaunchArgs } from './workbench-launch-args'
 import { retryTransientMainEvaluate } from '../desktop/electron-fixtures/electron-main-evaluate-retry'
 import { runsOnCiVirtualDisplay } from './ci-virtual-display'
 import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import { getE2ECompletedOnboardingProfile as completedOrcaProfile } from '../desktop/electron-fixtures/e2e-completed-onboarding-profile'
 import { removeUserDataDirAfterShutdown } from './windows-ime-profile-cleanup'
 import {
   assertElectronResolvedIsolatedHome,
@@ -48,6 +49,7 @@ type WorkbenchTestFixtures = {
   // events for every other test. Dismiss it by default; onboarding.spec.ts
   // opts out via `test.use({ dismissOnboarding: false })`.
   dismissOnboarding: boolean
+  firstBrowserVisit: boolean
   // Why: most E2E specs need a ready project before assertions start. Golden
   // first-run specs opt out so they can prove the zero-project onboarding path.
   seedTestRepo: boolean
@@ -163,6 +165,7 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
   electronApp: async (
     {
       dismissOnboarding,
+      firstBrowserVisit,
       launchEnv,
       workbenchAppExtraEnv,
       workbenchAppExtraArgs,
@@ -183,7 +186,23 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
       // every other test. Seed a completed-onboarding fresh-install profile:
       // an empty file would make persistence treat the profile as an
       // existing-user upgrade cohort and mount the telemetry notice overlay.
-      const profile = getE2ECompletedOnboardingProfile()
+      const profile = firstBrowserVisit
+        ? completedOrcaProfile()
+        : getE2ECompletedOnboardingProfile()
+      if (firstBrowserVisit) {
+        // Seed before launch: browser interactions are merged back from persisted
+        // state when the first tab opens, so resetting only the renderer is insufficient.
+        delete profile.ui.featureInteractions.browser
+        Object.assign(profile.ui, {
+          contextualToursAutoEligible: true,
+          contextualToursSeenIds: [
+            ...profile.ui.contextualToursSeenIds.filter((id) => id !== 'browser'),
+            'workbench-versions'
+          ],
+          worktreeCardsV2IntroNoticeSeen: true,
+          browserImportHintHidden: false
+        })
+      }
       writeFileSync(
         // Why orca-data.json under a Workbench fixture: the persistence layer's
         // data-file name is product-independent (user-data-path.ts hardcodes
@@ -294,6 +313,7 @@ export const test = base.extend<WorkbenchTestFixtures, WorkbenchWorkerFixtures>(
   },
 
   // Default: dismiss the onboarding overlay so it doesn't intercept clicks.
+  firstBrowserVisit: [false, { option: true }],
   dismissOnboarding: [true, { option: true }],
   seedTestRepo: [true, { option: true }],
   // Test-scoped so generation scenarios can isolate Git indexes and remotes.
