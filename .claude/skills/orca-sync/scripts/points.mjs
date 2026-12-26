@@ -45,13 +45,17 @@ export function validateProof(row, proof, run) {
       `缺本轮唯一断言 ${key}`
     )
     for (const label of checks) {
-      if (used.has(label)) {
+      const previous = used.get(label) ?? new Set()
+      if (previous.size) {
         assert(
-          typeof sharedBasis === 'string' && sharedBasis.trim() && observation !== used.get(label),
+          typeof sharedBasis === 'string' &&
+            sharedBasis.trim() &&
+            !previous.has(observation?.trim()),
           `复用断言须说明如何独立验证 ${key}`
         )
       }
-      used.set(label, observation)
+      previous.add(observation?.trim())
+      used.set(label, previous)
     }
     assert(
       [observation, visual].every((v) => typeof v === 'string' && v.trim()),
