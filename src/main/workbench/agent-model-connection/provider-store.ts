@@ -66,13 +66,15 @@ function summarize({ key, ...provider }: StoredProvider): ProviderSummary {
 }
 
 function materializeProvider(input: ProviderSave, previous?: StoredProvider): StoredProvider {
-  const { id, name, endpoints, catalog, key } = ProviderSaveSchema.parse(input)
+  const { id, name, endpoints, catalog, icon, key } = ProviderSaveSchema.parse(input)
+  const nextIcon = icon ?? previous?.icon
   return StoredProviderSchema.parse({
     id: id ?? randomUUID(),
     revision: (previous?.revision ?? 0) + 1,
     name,
     endpoints,
     ...(catalog ? { catalog } : {}),
+    ...(nextIcon && nextIcon.kind !== 'default' ? { icon: nextIcon } : {}),
     key: key === undefined ? (previous?.key ?? null) : key
   })
 }

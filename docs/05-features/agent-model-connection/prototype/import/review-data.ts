@@ -137,8 +137,8 @@ let scanRun = 0
 let scenario: Scenario = 'normal'
 let stale = false
 let failedSave = false
-const readingReads = (): Record<Source, ReadState> =>
-  Object.fromEntries(sources.map((id) => [id, 'reading'] as const))
+const readingReads = () =>
+  Object.fromEntries(sources.map((id) => [id, 'reading'])) as Record<Source, ReadState>
 let reads = readingReads()
 
 function makeProvider(data: ProviderSave): ProviderSummary {

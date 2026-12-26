@@ -1,5 +1,5 @@
 import http from 'node:http'
-import https from 'node:https'
+import https, { type Agent } from 'node:https'
 import type { LookupFunction } from 'node:net'
 import { guardedLookup, linkPreviewTarget } from './link-preview-address-guard'
 
@@ -22,20 +22,23 @@ export type LinkPreviewResourceRequest = {
   mimeTypes: ReadonlySet<string>
   maxBytes: number
   signal: AbortSignal
+  httpsOnly?: boolean
   lookup?: LookupFunction
+  /** Fresh agent per HTTPS hop; false connects directly and null refuses the hop. */
+  httpsAgent?: (url: URL, signal: AbortSignal) => Agent | false | null
 }
 
 type Hop =
   | { kind: 'redirect'; location: string }
   | { kind: 'resource'; resource: LinkPreviewResource }
 
-/** GET without cookies or proxy (the guard must see the real peer), re-guarding every redirect hop. */
+/** Bounded GET without origin credentials, re-guarding every redirect hop. Chat previews use direct connections. */
 export async function fetchLinkPreviewResource(
   target: string,
   request: LinkPreviewResourceRequest
 ): Promise<LinkPreviewResource | null> {
   let url = linkPreviewTarget(target)
-  for (let redirects = 0; url; redirects++) {
+  for (let redirects = 0; url && (!request.httpsOnly || url.protocol === 'https:'); redirects++) {
     const hop = await requestOnce(url, request)
     if (hop?.kind !== 'redirect') {
       return hop?.resource ?? null
@@ -55,10 +58,16 @@ function requestOnce(url: URL, request: LinkPreviewResourceRequest): Promise<Hop
       }
     }
     const client = url.protocol === 'https:' ? https : http
+    const agent =
+      client === https && request.httpsAgent ? request.httpsAgent(url, request.signal) : false
+    if (agent === null || request.signal.aborted) {
+      settle(null)
+      return
+    }
     const outgoing = client.get(
       url,
       {
-        agent: false,
+        agent,
         lookup: request.lookup ?? guardedLookup,
         signal: request.signal,
         headers: {
@@ -127,5 +136,8 @@ function requestOnce(url: URL, request: LinkPreviewResourceRequest): Promise<Hop
       }
     )
     outgoing.on('error', () => settle(null))
+    if (agent) {
+      outgoing.once('close', () => agent.destroy())
+    }
   })
 }

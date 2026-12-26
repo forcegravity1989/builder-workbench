@@ -268,10 +268,57 @@
   color: var(--muted-foreground);
 }
 
+.amc-icon-field-row,
+.amc-icon-field-title {
+  display: flex;
+  align-items: center;
+}
+
+.amc-icon-field-row {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.amc-icon-field-title {
+  gap: 8px;
+}
+
+.amc-icon-preview {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  flex: none;
+}
+
+.amc-provider-icon-image,
+.amc-provider-icon.amc-provider-icon-initials {
+  border-radius: var(--radius-sm);
+}
+
+.amc-provider-icon.amc-provider-icon-initials {
+  display: inline-grid;
+  place-items: center;
+  background: hsl(var(--amc-icon-hue) 43% 88%);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.dark .amc-provider-icon-initials {
+  background: hsl(var(--amc-icon-hue) 38% 24%);
+}
+
 [data-slot='select-item'] .amc-provider-icon,
 [data-slot='select-value'] .amc-provider-icon {
   width: 16px;
   height: 16px;
+}
+
+[data-slot='select-item'] .amc-provider-icon.amc-provider-icon-initials,
+[data-slot='select-value'] .amc-provider-icon.amc-provider-icon-initials {
+  font-size: 9px;
 }
 
 [data-slot='select-trigger'].amc-add-provider {

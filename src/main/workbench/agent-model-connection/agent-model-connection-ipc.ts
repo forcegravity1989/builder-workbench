@@ -24,6 +24,8 @@ import {
   createBuiltInClaudeUpstreamQuotaResolver,
   createBuiltInProviders
 } from './built-in-providers'
+import { createProviderIconLoader } from './provider-icon-loader'
+import { ProviderIconRequestSchema } from '../../../shared/workbench/provider-icon'
 import { createProviderImports } from './provider-import'
 import {
   ProviderImportCommitSchema,
@@ -256,6 +258,10 @@ export function registerAgentModelConnectionHandlers(
     }
     return { key: provider.key ?? '', keyHint: provider.keyHint }
   })
+  const loadProviderIcon = createProviderIconLoader(() => store.getSettings())
+  register('load-provider-icon', ProviderIconRequestSchema, (input, _mainWindow, sender) =>
+    loadProviderIcon(input, sender)
+  )
   register('save', ProviderSaveSchema, (input) =>
     connections.transaction(() => providers.save(input))
   )

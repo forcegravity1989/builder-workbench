@@ -30,7 +30,7 @@ import {
   AGENT_NAME,
   CONNECTION_ERROR,
   ModelSettingSelect,
-  ProviderIcon,
+  SavedProviderIcon,
   SettingField,
   type OperationFailure
 } from './model-connection-ui'
@@ -401,7 +401,7 @@ export function AgentModelConnection({
                   ...compatible.map(({ provider }) => ({
                     value: provider.id,
                     label: provider.name,
-                    icon: <ProviderIcon builtIn={!!provider.builtIn} />
+                    icon: <SavedProviderIcon provider={provider} />
                   })),
                   ...(state.providerId && !selected
                     ? [{ value: state.providerId, label: '原提供商当前不可用' }]

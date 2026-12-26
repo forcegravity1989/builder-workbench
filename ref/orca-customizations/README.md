@@ -18,6 +18,8 @@
 
 智能体模型接入复用[凭据文件读写](../../src/main/credentials/credential-file-io.ts)与[条件原子发布](../../src/main/filesystem/atomic-file-publication.ts)。同步这两处时，分别核对跨桌面配置读回与外部编辑冲突恢复。[接入事务](../../src/main/workbench/agent-model-connection/native-transaction.ts)会先在私有记录中确认发布，再丢弃暂存文件或待删除的旧配置；外部改动不能仅因内容相同就被认作本次发布。[DeepSeek Harness 凭据](../../src/main/workbench/agent-model-connection/dsh-credential-file.ts)使用原生文件锁和原子替换；原生客户端无锁读取，共享凭据文件不得在替换过程中暂时消失。支持目标的安装与版本仍独立检测；[Windows](../../src/main/workbench/agent-model-connection/windows-native-launch.ts)和[POSIX](../../src/main/workbench/agent-model-connection/posix-native-launch.ts)只解析可核对的本机执行文件，版本探测不继承加载器或认证覆盖，也不执行用户自定义启动命令。预览仅展示 diff，不再要求退出或路由风险确认；文件、事务或依赖保护不能绕过。
 
+自定义提供商图标（M233）通过[受限图片加载](../../src/main/workbench/agent-model-connection/provider-icon-loader.ts)复用[链接预览网络边界](../../src/main/link-preview/link-preview-page-fetch.ts)。更新两处时核对每次跳转只访问公开 HTTPS、沿用[配置的代理与绕过规则](../../src/main/workbench/agent-model-connection/provider-icon-network.ts)、不向源站发送认证，以及图标保存后无需访问源站。
+
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
 
 - **已定位／已有场景**：补丁和现行调用或已确认的规格能定位到复验入口。场景可能为某条旅程提供支撑，验证整条旅程仍需真实执行。

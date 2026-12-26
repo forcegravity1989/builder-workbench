@@ -10,6 +10,11 @@ import type {
   ProviderImportSource
 } from './provider-import'
 import type { InternalAccountLinkStatus } from './internal-account-link'
+import {
+  ProviderIconImageSchema,
+  type ProviderIconRequest,
+  type ProviderIconSource
+} from './provider-icon'
 
 export const ProviderProtocolSchema = lazyZodSchema(() =>
   z.enum(['openai-chat', 'openai-responses', 'anthropic', 'gemini'])
@@ -126,10 +131,20 @@ export const ProviderCatalogSchema = lazyZodSchema(() =>
     )
 )
 
+const ProviderIconSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('default') }).strict(),
+    z.object({ kind: z.literal('generated'), protocol: ProviderProtocolSchema }).strict(),
+    ProviderIconImageSchema
+  ])
+)
+export type ProviderIcon = z.infer<typeof ProviderIconSchema>
+
 const providerFields = () => ({
   name: z.string().trim().min(1).max(120),
   endpoints: z.array(ProviderEndpointSchema).min(1).max(12),
-  catalog: ProviderCatalogSchema.optional()
+  catalog: ProviderCatalogSchema.optional(),
+  icon: ProviderIconSchema.optional()
 })
 
 const ProviderKeySchema = lazyZodSchema(() =>
@@ -483,6 +498,9 @@ export type ModelConnectionApi = {
     input: z.infer<typeof ProviderRevisionSchema>
   ): Promise<ModelConnectionResult<PreparedProviderKey>>
   save(input: ProviderSave): Promise<ModelConnectionResult<ProviderSummary>>
+  loadProviderIcon(
+    input: ProviderIconRequest
+  ): Promise<ModelConnectionResult<ProviderIconSource | null>>
   scanProviderImports(refresh?: boolean): Promise<ModelConnectionResult<ProviderImportCounts>>
   previewProviderImport(
     source: ProviderImportSource

@@ -40,6 +40,7 @@ import { useProviderModelTests, type ModelTestRequest } from './use-provider-mod
 import { ProviderFieldAction, ProviderKeyField } from './ProviderKeyField'
 import { ProviderModelRow, type ModelProtocolFeedback } from './ProviderModelRow'
 import { ProviderRemoveButton } from './ProviderSettingsRow'
+import { ProviderIconField } from './ProviderIconField'
 
 export function ModelProviderEditor({
   existing,
@@ -66,6 +67,7 @@ export function ModelProviderEditor({
 }): React.JSX.Element {
   const builtIn = existing?.builtIn
   const [name, setName] = useState(existing?.name ?? '')
+  const [icon, setIcon] = useState(existing?.icon)
   const [apiKey, setApiKey] = useState(() => (builtIn ? '' : (preparedKey?.key ?? '')))
   const [draft, setDraft] = useState(() => providerDraft(existing))
   const [activeProtocol, setActiveProtocol] = useState<ProviderProtocol>(
@@ -289,6 +291,7 @@ export function ModelProviderEditor({
       name,
       endpoints,
       catalog: draft.catalog,
+      icon,
       key: apiKey.trim() || null
     })
     if (!parsed.success) {
@@ -380,36 +383,19 @@ export function ModelProviderEditor({
             </DialogTitle>
           </DialogHeader>
           <div className="amc-editor-body scrollbar-sleek">
-            <div className="amc-fields">
-              <SettingField label="提供商名称">
-                {(id) => (
-                  <Input
-                    ref={nameInput}
-                    id={id}
-                    required
-                    maxLength={120}
-                    disabled={busy !== null || !!builtIn}
-                    value={name}
-                    onChange={(event) => setName(event.currentTarget.value)}
-                  />
-                )}
-              </SettingField>
-              <ProviderKeyField
-                builtIn={builtIn ? (builtInSummary ?? existing ?? undefined) : undefined}
-                prepared={builtIn && !currentBuiltIn ? null : preparedKey}
-                refreshing={currentBuiltIn ? keyRefreshing : undefined}
-                busy={busy !== null}
-                lockEditing={testing !== null}
-                customKey={apiKey}
-                customHint={
-                  preparedKey?.key === apiKey ? preparedKey.keyHint : maskProviderKey(apiKey.trim())
-                }
-                onChange={(value) => {
-                  setApiKey(value)
-                  setFeedback({})
-                }}
-              />
-            </div>
+            <SettingField label="提供商名称">
+              {(id) => (
+                <Input
+                  ref={nameInput}
+                  id={id}
+                  required
+                  maxLength={120}
+                  disabled={busy !== null || !!builtIn}
+                  value={name}
+                  onChange={(event) => setName(event.currentTarget.value)}
+                />
+              )}
+            </SettingField>
             <SettingField label="Base URL">
               {(id) => (
                 <>
@@ -454,6 +440,31 @@ export function ModelProviderEditor({
                 </>
               )}
             </SettingField>
+            <ProviderKeyField
+              builtIn={builtIn ? (builtInSummary ?? existing ?? undefined) : undefined}
+              prepared={builtIn && !currentBuiltIn ? null : preparedKey}
+              refreshing={currentBuiltIn ? keyRefreshing : undefined}
+              busy={busy !== null}
+              lockEditing={testing !== null}
+              customKey={apiKey}
+              customHint={
+                preparedKey?.key === apiKey ? preparedKey.keyHint : maskProviderKey(apiKey.trim())
+              }
+              onChange={(value) => {
+                setApiKey(value)
+                setFeedback({})
+              }}
+            />
+            {!builtIn && (
+              <ProviderIconField
+                value={icon}
+                onChange={setIcon}
+                name={name}
+                endpoints={draft.endpoints}
+                activeProtocol={activeProtocol}
+                disabled={busy !== null}
+              />
+            )}
             <div className="amc-provider-row">
               <h4 className="amc-heading">提供商模型</h4>
               <div className="amc-actions">
