@@ -135,9 +135,10 @@ describe('electronHttpClient cookie isolation', () => {
       headers: { Authorization: 'Bearer tc-token' },
       body: '{}'
     })
-    expect(defaultSession.calls).toEqual([
+    expect(nativeCalls).toEqual([
       { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' }
     ])
+    expect(defaultSession.calls).toEqual([])
 
     await applyProxySettingsToSession(session.defaultSession, {}, { env: {} })
     setElectronProxyCredentialsForSession(session.defaultSession, {
@@ -152,9 +153,7 @@ describe('electronHttpClient cookie isolation', () => {
       headers: { Authorization: 'Bearer tc-token' },
       body: '{}'
     })
-    expect(nativeCalls).toEqual([
-      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' }
-    ])
+    expect(nativeCalls).toHaveLength(2)
 
     await electronHttpClient.fetchThroughProxy!(
       { httpProxyUrl: 'http://127.0.0.1:8080' },
@@ -163,7 +162,10 @@ describe('electronHttpClient cookie isolation', () => {
     )
     const proxyPartitions = [...partitions.values()]
     expect(proxyPartitions).toHaveLength(1)
-    expect(proxyPartitions[0].calls).toEqual([
+    expect(proxyPartitions[0].calls).toEqual([])
+    expect(nativeCalls).toEqual([
+      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' },
+      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' },
       { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' }
     ])
   })
@@ -174,9 +176,7 @@ describe('electronHttpClient cookie isolation', () => {
       'https://cursor.com/api/usage',
       { credentials: 'include' }
     )
-    expect(partitions.get('orca-cursor-rate-limit-fetch')?.calls).toEqual([
-      { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null }
-    ])
+    expect(partitions.get('orca-cursor-rate-limit-fetch')?.calls).toEqual([])
 
     await electronHttpClient.fetchFromPartition!(
       'orca-cursor-rate-limit-fetch-proxy',
@@ -185,6 +185,7 @@ describe('electronHttpClient cookie isolation', () => {
       { httpProxyUrl: 'http://u:p@proxy.example:8080' }
     )
     expect(nativeCalls).toEqual([
+      { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null },
       { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null }
     ])
   })
@@ -214,6 +215,22 @@ describe('electronHttpClient cookie isolation', () => {
     expect(answeredProxyChallenges).toEqual([
       { username: 'proxy-user', password: 'proxy-password' }
     ])
+  })
+
+  it('classifies a proxy challenge without saved credentials as a proxy authentication failure', async () => {
+    proxyAuthChallenges = 1
+    const target = session.fromPartition(
+      'persist:monica-axodendron-account-missing-proxy-credentials'
+    )
+    await expect(
+      electronHttpClient.fetchFromSession!(
+        target,
+        'https://axodendron.example/api/auth/me',
+        { credentials: 'include' },
+        { httpProxyUrl: 'http://proxy.example:8080' }
+      )
+    ).rejects.toMatchObject({ name: 'ProxyAuthenticationError' })
+    expect(answeredProxyChallenges).toEqual([{}])
   })
 
   it('fails closed after a proxy rejects the configured credentials', async () => {
