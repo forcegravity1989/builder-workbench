@@ -156,7 +156,8 @@ function mergeProjects(
   base: TeamDirectory,
   draft: TeamDirectory,
   latest: unknown,
-  memberId: string
+  memberId: string,
+  requiredProjects: readonly TeamDirectoryProject[]
 ) {
   const before = readProjects(base.projects)
   const after = readProjects(draft.projects)
@@ -164,6 +165,22 @@ function mergeProjects(
     return conflict()
   }
   const remote = readProjects(latest)
+  // A selected project already present at preview time produces no draft change,
+  // but the rest of the batch may only be saved while that registration still exists.
+  for (const [target, rows] of readProjects(requiredProjects)) {
+    const remoteRows = remote.get(target) ?? []
+    for (const { project } of rows) {
+      if (
+        !remoteRows.some(
+          (row) =>
+            row.project.repo_id === project.repo_id &&
+            isDeepStrictEqual(row.project.source, project.source)
+        )
+      ) {
+        return conflict()
+      }
+    }
+  }
   const replacements = new Map<JsonRecord, JsonRecord | undefined>()
   const added: JsonRecord[] = []
   for (const target of new Set([...before.keys(), ...after.keys()])) {
@@ -218,7 +235,8 @@ export function mergeTeamDirectory(
   base: TeamDirectory,
   draft: TeamDirectory,
   latest: unknown,
-  memberId: string
+  memberId: string,
+  requiredProjects: readonly TeamDirectoryProject[] = []
 ): unknown {
   const remote: JsonRecord = {
     schema_version: 1,
@@ -238,7 +256,7 @@ export function mergeTeamDirectory(
     }
   }
   const hosts = mergeHosts(base, draft, remote.hosts, memberId)
-  const projects = mergeProjects(base, draft, remote.projects, memberId)
+  const projects = mergeProjects(base, draft, remote.projects, memberId, requiredProjects)
   if (hosts === remote.hosts && projects === remote.projects) {
     return latest
   }

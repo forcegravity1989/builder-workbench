@@ -4,7 +4,8 @@ import {
   mockColdReadCli,
   setupTeamCollaborationTest
 } from './team-collaboration.test-fixture'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { projectPrefix } from '../../shared/workbench/team-project'
 import { WelinkReportError } from '../workbench/reporting/welink-onebox-client'
 import {
   readTeamDirectory,
@@ -14,18 +15,22 @@ import {
 describe('team directory write verification', () => {
   const fixture = setupTeamCollaborationTest()
 
-  it('keeps both updates when a host and project are saved from the same old snapshot', async () => {
+  it('keeps independent changes but rejects a batch whose existing registration was revoked', async () => {
     const team = { groupId: '1013', spaceId: '2013', route: {}, userDataPath: fixture.userDataDir }
-    mockColdReadCli({
+    let uploads = 0
+    const remote = mockColdReadCli({
       ...team,
       teamJson: makeTeamJson(team.groupId, team.spaceId),
-      uploadFileId: '2'
+      uploadFileId: '2',
+      onUpload: () => {
+        uploads++
+      }
     })
     const { fileId, directory } = await readTeamDirectory({ ...team, memberSessionId: 'save' })
     const base = { ...team, baseFileId: fileId, baseDirectory: directory, memberId: 'u001' }
     const host = { ...directory.hosts[0], host_id: 'alice-host', orca_endpoint: 'alice-endpoint' }
     const project = {
-      repo_id: 'checkout',
+      repo_id: `${projectPrefix}00000000-0000-4000-8000-000000000001`,
       source: { member_id: 'u001', local_repo_id: 'checkout' }
     }
     await writeTeamDirectory({ ...base, directory: { ...directory, hosts: [host] } })
@@ -36,6 +41,28 @@ describe('team directory write verification', () => {
     const refreshed = await readTeamDirectory({ ...team, refresh: true, skipMembersRefresh: true })
     expect(refreshed.directory.hosts).toContainEqual(host)
     expect(refreshed.directory.projects).toContainEqual(project)
+
+    const secondProject = {
+      repo_id: `${projectPrefix}00000000-0000-4000-8000-000000000002`,
+      source: { member_id: 'u001', local_repo_id: 'second-checkout' }
+    }
+    const remaining = refreshed.directory.projects.filter((row) => row.repo_id !== project.repo_id)
+    remote.replaceDirectory(JSON.stringify({ ...refreshed.directory, projects: remaining }))
+    await expect(
+      writeTeamDirectory({
+        ...base,
+        baseDirectory: refreshed.directory,
+        baseFileId: refreshed.fileId,
+        directory: {
+          ...refreshed.directory,
+          projects: [...refreshed.directory.projects, secondProject]
+        },
+        requiredProjects: [project]
+      })
+    ).rejects.toThrow(TEAM_DIRECTORY_WRITE_CONFLICT)
+    expect(uploads).toBe(2)
+    const afterConflict = await readTeamDirectory({ ...team, refresh: true })
+    expect(afterConflict.directory.projects).toEqual(remaining)
   })
 
   it('does not upload over a competing remote change to the same host', async () => {
@@ -109,7 +136,8 @@ describe('team directory write verification', () => {
     expect(refreshed.directory).toEqual(second.directory)
   })
 
-  it('rereads the directory and recomputes the upload after a 429', async () => {
+  it('rereads and recomputes after a 429 even when preparation takes longer than the retry window', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
     const team = { groupId: '1011', spaceId: '2011', route: {}, userDataPath: fixture.userDataDir }
     const teamJson = makeTeamJson(team.groupId, team.spaceId)
     const commands: string[] = []
@@ -118,7 +146,12 @@ describe('team directory write verification', () => {
       ...team,
       teamJson,
       uploadFileId: '2',
-      onCommand: (command) => commands.push(command),
+      onCommand: (command) => {
+        commands.push(command)
+        if (command === 'onebox file-download') {
+          vi.setSystemTime(Date.now() + 21_000)
+        }
+      },
       onUpload: (serialized) => {
         uploads.push(serialized)
         if (uploads.length === 1) {

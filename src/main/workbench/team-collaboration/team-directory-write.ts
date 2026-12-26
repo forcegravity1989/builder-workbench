@@ -2,7 +2,11 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { TeamDirectory, TeamDirectoryWriteResult } from '../../../shared/team-directory'
+import type {
+  TeamDirectory,
+  TeamDirectoryProject,
+  TeamDirectoryWriteResult
+} from '../../../shared/team-directory'
 import {
   createFolder,
   listFolder,
@@ -31,6 +35,7 @@ export type DirectoryWrite = {
   baseDirectory: TeamDirectory
   baseFileId: string | null
   memberId: string
+  requiredProjects?: readonly TeamDirectoryProject[]
 }
 
 async function authorize(args: DirectoryWrite) {
@@ -58,7 +63,7 @@ const unconfirmed = '未能确认团队目录是否已保存，请刷新核对�
 async function saveAttempt(
   args: DirectoryWrite,
   path: string,
-  deadline?: { at: number; error: unknown }
+  beginUpload: () => { at: number; error: unknown } | undefined
 ) {
   const { route, directory, baseDirectory, memberId, baseFileId } = args
   const { team_space_id: space, team_group_id: group } = directory
@@ -75,7 +80,13 @@ async function saveAttempt(
   }
   const saved = before && (await downloadTeamDirectoryFile(route, group, space, before.id))
   const latest: unknown = saved ? JSON.parse(saved.raw) : { ...directory, hosts: [], projects: [] }
-  const merged = mergeTeamDirectory(baseDirectory, directory, latest, memberId)
+  const merged = mergeTeamDirectory(
+    baseDirectory,
+    directory,
+    latest,
+    memberId,
+    args.requiredProjects
+  )
   const text = `${JSON.stringify(merged, null, 2)}\n`
   await writeFile(path, text, 'utf8')
   // A download can race the listing. Compare the downloaded bytes to the last
@@ -105,7 +116,10 @@ async function saveAttempt(
   const roster = await authorize(args)
   let uploaded: string | undefined
   try {
-    uploaded = await uploadOneboxFile(route, space, folder, path, { retry: false, deadline })
+    uploaded = await uploadOneboxFile(route, space, folder, path, {
+      retry: false,
+      deadline: beginUpload()
+    })
   } catch (error) {
     // A lost acknowledgement may hide a committed write. Only an explicit
     // rejection can restart the read/merge/upload sequence.
@@ -145,7 +159,7 @@ export async function saveDirectory(
   const root = await mkdtemp(join(tmpdir(), 'bw-team-directory-write-'))
   try {
     const { roster, ...result } = await withTransientRetry(
-      (deadline) => saveAttempt(args, join(root, 'team.json'), deadline),
+      (begin) => saveAttempt(args, join(root, 'team.json'), () => begin('per-upload')),
       true
     )
     const remoteHosts = result.directory.hosts

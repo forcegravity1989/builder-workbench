@@ -191,8 +191,17 @@ describe('WeLink P0+P1 team sync architecture', () => {
     mockColdReadCli({ ...team, teamJson })
     await readTeamDirectory({ ...select, ...team, fresh: true })
     expect(queriedGroups()).toEqual(['1003', '1006'])
-    await readTeamDirectory({ ...select, ...team, memberSessionId: 'dialog-2' })
-    expect(queriedGroups()).toEqual(['1003', '1006', '1003'])
+    const openedAt = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(openedAt + 30_000)
+    try {
+      await readTeamDirectory({ ...select, ...team, memberSessionId: 'dialog-2' })
+      expect(queriedGroups()).toEqual(['1003', '1006'])
+      clock.mockReturnValue(openedAt + 61_000)
+      await readTeamDirectory({ ...select, ...team, memberSessionId: 'dialog-3' })
+      expect(queriedGroups()).toEqual(['1003', '1006', '1003'])
+    } finally {
+      clock.mockRestore()
+    }
 
     // During active 429 circuit-breaker cooldown, stale read returns cached entry with 0 CLI calls.
     _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)
