@@ -1,0 +1,26 @@
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 21-22
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 188,1326-1328
+src/main/bots/bot-preamble.ts
+  h_d0d195a8c70989 15,196-206,222-232,270,272,275-277,282,294,303-307
+src/main/bots/bot-session-instructions.ts
+  h_d0d195a8c70989 4,52,62-63
+src/main/bots/bot-session-resume.test.ts
+  h_d0d195a8c70989 8-9,226-253
+src/main/bots/bot-turn-rules-update.ts
+  h_d0d195a8c70989 27,40,52-59,79-80
+src/main/bots/welink-gateway/welink-prompt.ts
+  h_d0d195a8c70989 1-36,43-46,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "fe502a249c26fbf0b1f357afa2c0cb7e5efe8b2a",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
