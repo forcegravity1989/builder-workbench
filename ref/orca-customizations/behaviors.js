@@ -2,6 +2,30 @@
 globalThis.monicaOrcaBaseline = 'v1.4.310'
 globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
 {
+  "M186": {
+    "feature": "内部集成",
+    "intent": "在同一个群里分别向助手提问，只收到有内容的回复。",
+    "changes": {
+      "parallel": {
+        "label": "按发送者并行处理群聊",
+        "type": "Monica 独立新增",
+        "origin": "同群共用会话会让不同人的提问互相等待。",
+        "expected": "开启并行后，不同人的上下文隔离，普通回复在原群提及对应提问人。",
+        "source": "00e06734c5c",
+        "owner": "Monica",
+        "exit": "停用 WeLink 网关，或替代网关在相同输入和会话模式下满足该判据。"
+      },
+      "quiet": {
+        "label": "助手选择静默",
+        "type": "Monica 独立新增",
+        "origin": "群聊加上提及后，静默标记会变成一条提醒。",
+        "expected": "成功回合去掉首尾空白后仅为 NO_REPLY 时不发送消息或提醒。谈论该标记的正文仍正常投递。",
+        "source": "003fac4efe5",
+        "owner": "Monica",
+        "exit": "停用 WeLink 网关，或替代网关在相同输入和会话模式下满足该判据。"
+      }
+    }
+  },
   "M015": {
     "feature": "全局帮助与设置",
     "intent": "展开或收起工作区列表后，仍从同一处反馈问题、管理分享链接。",
@@ -343,7 +367,7 @@ M214	Bots 与自动化	启动助手会话时更新未改过的内置技能					1
 M187	Bots 与自动化	用指定 WeLink 助手主动发消息					1100 1222 1328	本机 Bot 接入 WeLink
 M126	Bots 与自动化	多个 Bot 分别收发 WeLink 消息					944 971 1055 1222	本机 Bot 接入 WeLink
 M154	Bots 与自动化	在窄窗配置 WeLink 并看连接状态					1078	本机 Bot 接入 WeLink
-M186	Bots 与自动化	WeLink 群聊按发送者并行					1030 1222 5211ea88a1 1294	本机 Bot 接入 WeLink
+M186	Bots 与自动化	WeLink 群聊按发送者并行	打开群聊并行，让两人提问，分别观察普通回复、静默和讨论标记的回复。		本机 Bot 已接入 WeLink 群		00e06734c5c 1222 5211ea88a1 1294 003fac4efe5	本机 Bot 接入 WeLink	Orca 提供原生会话，Monica 管理 WeLink 会话映射和回帖。
 M127	Bots 与自动化	让 Bot 评审 GitHub PR 和 CodeHub MR					1029	Bot 评审模板
 M128	Bots 与自动化	Monica Fix 定时逐单维护项目					820	原生 Bots 与内外部连接
 M129	Bots 与自动化	按授权方筛选自动化主机					652 890	原生自动化草稿与单次运行

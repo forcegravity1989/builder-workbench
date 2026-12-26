@@ -180,6 +180,39 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     expect(await driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
   })
 
+  it('群聊仅在整条回复为 NO_REPLY 时跳过投递和提及', async () => {
+    writeWelinkGroupParallel('bot-1', true, folder)
+    for (const message of [
+      'NO_REPLY',
+      '  NO_REPLY\n',
+      '普通回复',
+      '说明 NO_REPLY 的用途',
+      'NO_REPLY是什么意思？'
+    ]) {
+      const dispose = vi.fn()
+      deps.watchTurns = async () => ({
+        next: async () => ({ outcome: 'success', message }),
+        dispose
+      })
+      await driver.handleInvoke(chatInvoke('question', '123#dig_self'))
+      await vi.waitFor(() => expect(dispose).toHaveBeenCalled())
+      if (message.trim() === 'NO_REPLY') {
+        expect(sent).toHaveLength(0)
+      } else {
+        await vi.waitFor(() => expect(sent).toHaveLength(4))
+        expect(sent[1]).toMatchObject({
+          event: {
+            properties: {
+              content: `@小张 ${message}`,
+              extParameters: { businessExtParam: { atList: ['user-1'] } }
+            }
+          }
+        })
+        sent.length = 0
+      }
+    }
+  })
+
   it('附件按顺序下载并清理，失败不泄露访问码', async () => {
     const img =
       '/:um_begin{https://clouddrive.huawei.com/f/example|Img|3|a.png|0|1;1;secret|expire:0}/:um_end'

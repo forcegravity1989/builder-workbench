@@ -3,6 +3,7 @@
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
+import { BOT_QUIET_MARKER } from '../../../shared/bot-quiet-result'
 import { WelinkDelivery } from './welink-delivery'
 import type { findAttachment } from './welink-attachment-quote'
 import { COPY, commandText, independentCommand, isCommand, routeCommand } from './welink-commands'
@@ -488,7 +489,11 @@ export class WelinkBotDriver {
         return
       }
       if (end.outcome === 'success') {
-        this.pushText(turn, end.message.trim() || COPY.emptyText)
+        const message = end.message.trim()
+        // Only the exact marker is silent: Chinese prose can follow it without a space.
+        if (message !== BOT_QUIET_MARKER) {
+          this.pushText(turn, message || COPY.emptyText)
+        }
       } else {
         const reason = end.error?.trim() || COPY.unreadable
         this.pushText(turn, `${COPY.failedPrefix}${reason}`)
