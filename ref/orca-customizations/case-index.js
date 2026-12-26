@@ -28,6 +28,20 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M078/cardReview": [
     "M078-01"
   ],
+  "M096/current": [
+    "M096-01"
+  ],
+  "M096/split": [
+    "M096-02",
+    "M096-03"
+  ],
+  "M099/address": [
+    "M099-02"
+  ],
+  "M099/refresh": [
+    "M099-01",
+    "M099-03"
+  ],
   "M147/projectLinks": [
     "M147-01"
   ]

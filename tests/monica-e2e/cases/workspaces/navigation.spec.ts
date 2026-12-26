@@ -26,6 +26,12 @@ test(
     ]
   },
   async ({ workbenchPage: page, projects }, info) => {
+    const usageNotice = page.locator('.status-bar-change-notice-card[role="status"]')
+    await page.addLocatorHandler(usageNotice, async (card) => {
+      await card.getByRole('button', { name: /^(知道了|Got it)$/ }).click()
+      await expect(card).toBeHidden()
+    })
+
     const repoId = await page.evaluate(
       async (workspaceDir) => {
         const state = window.__store!.getState()
