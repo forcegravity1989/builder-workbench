@@ -1,4 +1,4 @@
-import type { TeamDirectory } from '../../../shared/team-directory'
+import type { TeamDirectory, TeamDirectoryWriteResult } from '../../../shared/team-directory'
 import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
 import { computeTeamSavePlan } from '../../../shared/team-save-plan'
 import { formatTeamDirectorySaveError } from '../../../shared/team-collaboration-error'
@@ -13,6 +13,7 @@ import {
 } from './team-hosts'
 
 export async function fetchAndPersistTeamDirectory(args: {
+  memberSessionId: string
   groupId: string
   spaceId: string
   operation: 'read' | 'bind' | 'switch' | 'refresh'
@@ -47,7 +48,9 @@ export async function fetchAndPersistTeamDirectory(args: {
     groupId,
     spaceId,
     ...(isolated ? { preview: true } : {}),
-    ...(operation === 'refresh' ? { refresh: true } : { switching: operation !== 'read' }),
+    ...(operation === 'refresh'
+      ? { refresh: true }
+      : { memberSessionId: args.memberSessionId, switching: operation !== 'read' }),
     resolveName: isPlaceholderTeamName(existingName, groupId)
   })
   const resolvedName =
@@ -106,15 +109,19 @@ export type TeamSettingsSaveResult =
 
 export async function executeTeamSettingsSave(args: {
   directory: TeamDirectory
-  baseFileId: string | null | undefined
+  baseFileId: string | null
+  baseDirectory: TeamDirectory
+  memberId: string
   editedLocally: boolean
   selectedProjectIds: readonly string[]
   availableProjectIds: ReadonlySet<string>
   sharedProjectIds: ReadonlySet<string>
   writeDirectory: (
     directory: TeamDirectory,
-    baseFileId?: string | null
-  ) => Promise<{ fileId: string }>
+    baseFileId: string | null,
+    baseDirectory: TeamDirectory,
+    memberId: string
+  ) => Promise<TeamDirectoryWriteResult>
   registerProjects: () => Promise<TeamProjectRegistrationOutcome>
   onHostWritten: (directory: TeamDirectory, fileId: string) => void
   onNotifyChanged: () => void
@@ -132,9 +139,15 @@ export async function executeTeamSettingsSave(args: {
 
   try {
     if (plan.writeDirectoryChanges) {
-      const written = await args.writeDirectory(args.directory, args.baseFileId)
+      const written = await args.writeDirectory(
+        args.directory,
+        args.baseFileId,
+        args.baseDirectory,
+        args.memberId
+      )
       hostSaved = true
-      args.onHostWritten(args.directory, written.fileId)
+      latestDirectory = written.directory
+      args.onHostWritten(latestDirectory, written.fileId)
     }
   } catch (cause) {
     const copy = formatTeamDirectorySaveError(cause)

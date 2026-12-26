@@ -1,5 +1,5 @@
 import type { Repo } from '../../../shared/repository/repo-types'
-import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
+import { resolveTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, sharedProjectId } from '../../../shared/workbench/team-project'
@@ -149,7 +149,11 @@ export function useTeamProjectRegistration(
       if (confirmed) {
         completed(confirmed, done, { ...options, suppressSuccessNotice: true })
       }
-      const reason = formatTeamCollaborationError(cause, '保留了可重试的项目，请重试。')
+      const error = resolveTeamCollaborationError(cause)
+      const reason =
+        error.kind === 'rate-limit'
+          ? 'WeLink 请求过于频繁。已保留勾选，请留在当前窗口，稍后重试。'
+          : (error.reason ?? '保留了可重试的项目，请重试。')
       notifyWorkbenchError('登记项目未完成', cause, reason)
       return { ok: false, confirmed, registeredIds: done, reason }
     } finally {

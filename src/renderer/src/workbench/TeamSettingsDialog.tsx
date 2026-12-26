@@ -47,6 +47,7 @@ export function TeamSettingsDialog({
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const storage = typeof window !== 'undefined' ? window.localStorage : null
+  const [memberSessionId] = useState(() => crypto.randomUUID())
   const initialCachedRef = useRef(
     binding ? teamDirectorySwrCache.read(binding.groupId, binding.spaceId, { storage }) : null
   )
@@ -58,12 +59,10 @@ export function TeamSettingsDialog({
   const [bindingTeams, setBindingTeams] = useState(false)
   const cached = initialCachedRef.current
   const [directory, setDirectory] = useState<TeamDirectory | null>(cached?.directory ?? null)
-  const [directoryBase, setDirectoryBase] = useState<string | null>(() =>
-    cached ? JSON.stringify(cached.directory) : null
+  const [directoryBase, setDirectoryBase] = useState<TeamDirectory | null>(
+    cached?.directory ?? null
   )
-  const [currentMemberId, setCurrentMemberId] = useState<string | null>(
-    cached?.currentMemberId ?? null
-  )
+  const [currentMemberId, setCurrentMemberId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadOperation, setLoadOperation] = useState<WelinkOperation>(
     cached ? 'revalidate' : 'initial-load'
@@ -88,10 +87,12 @@ export function TeamSettingsDialog({
   const openGenerationRef = useRef(0)
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
-  const directoryFileIdRef = useRef<string | null | undefined>(cached?.fileId)
+  const directoryFileIdRef = useRef<string | null>(cached?.fileId ?? null)
   const directoryRef = useRef<TeamDirectory | null>(directory)
   directoryRef.current = directory
-  const editedLocally = Boolean(directory && JSON.stringify(directory) !== directoryBase)
+  const editedLocally = Boolean(
+    directory && JSON.stringify(directory) !== JSON.stringify(directoryBase)
+  )
   const editedLocallyRef = useRef(editedLocally)
   editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
@@ -185,7 +186,7 @@ export function TeamSettingsDialog({
     )
   }
   const refreshDirectory = (): void => {
-    if (busy || !directory) {
+    if (busy || !directory || !currentMemberId) {
       return
     }
     if (editedLocally) {
@@ -224,6 +225,7 @@ export function TeamSettingsDialog({
     try {
       const { result, nextBinding, backfilledName, earlyReturn } =
         await fetchAndPersistTeamDirectory({
+          memberSessionId,
           groupId: nextGroupId,
           spaceId: nextSpaceId,
           operation,
@@ -258,10 +260,10 @@ export function TeamSettingsDialog({
         if (!hadVisibleDirectory) {
           setFadeDirectoryIn(true)
         }
-        setDirectory(result.directory)
-        setDirectoryBase(JSON.stringify(result.directory))
-        directoryFileIdRef.current = result.fileId
         setCurrentMemberId(result.currentMemberId)
+        setDirectory(result.directory)
+        setDirectoryBase(result.directory)
+        directoryFileIdRef.current = result.fileId
       }
       if (operation === 'switch') {
         setSelectedProjectIds([])
@@ -319,12 +321,12 @@ export function TeamSettingsDialog({
   }
 
   useEffect(() => {
-    openGenerationRef.current += 1
     if (!open) {
+      openGenerationRef.current += 1
       return
     }
     if (binding) {
-      // Opening settings only loads the selected team (0ms from Disk SWR when fresh);
+      // Opening settings only loads the selected team;
       // full multi-team host sync runs on startup, save, bind/switch, or manual host refresh.
       void loadDirectory(binding.groupId, binding.spaceId)
     }
@@ -349,7 +351,7 @@ export function TeamSettingsDialog({
         writeDirectoryCache(confirmed.directory, confirmed.fileId, confirmed.currentMemberId)
         setDirectory(confirmed.directory)
         setCurrentMemberId(confirmed.currentMemberId)
-        setDirectoryBase(JSON.stringify(confirmed.directory))
+        setDirectoryBase(confirmed.directory)
         setSelectedProjectIds((previous) => previous.filter((id) => !ids.includes(id)))
         if (!options?.fromSave && !options?.suppressSuccessNotice) {
           syncedNotice.flash(
@@ -372,7 +374,7 @@ export function TeamSettingsDialog({
   })
 
   const saveDirectory = async (): Promise<void> => {
-    if (busy) {
+    if (busy || !directoryBase || !currentMemberId) {
       return
     }
     if (!directory?.team_group_id || !directory.team_space_id) {
@@ -387,17 +389,20 @@ export function TeamSettingsDialog({
       const result = await executeTeamSettingsSave({
         directory,
         baseFileId: directoryFileIdRef.current,
+        baseDirectory: directoryBase,
+        memberId: currentMemberId,
         editedLocally,
         selectedProjectIds,
         availableProjectIds: new Set(availableProjects.map((repo) => repo.id)),
         sharedProjectIds: new Set(manifests.keys()),
-        writeDirectory: (dir, baseId) => window.api.teamCollaboration.writeDirectory(dir, baseId),
+        writeDirectory: (...args) => window.api.teamCollaboration.writeDirectory(...args),
         registerProjects: () => registerProjects({ fromSave: true }),
         onHostWritten: (dir, fileId) => {
           directoryFileIdRef.current = fileId
           writeDirectoryCache(dir, fileId, currentMemberId)
           if (mountedRef.current) {
-            setDirectoryBase(JSON.stringify(dir))
+            setDirectory(dir)
+            setDirectoryBase(dir)
           }
         },
         onNotifyChanged: notifyTeamDirectoryChanged,
@@ -467,7 +472,12 @@ export function TeamSettingsDialog({
   const handleBannerRetry = saveErrorNotice
     ? () => void saveDirectory()
     : syncErrorNotice && directory
-      ? () => void loadDirectory(directory.team_group_id, directory.team_space_id, 'refresh')
+      ? () =>
+          void loadDirectory(
+            directory.team_group_id,
+            directory.team_space_id,
+            currentMemberId ? 'refresh' : 'read'
+          )
       : undefined
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>

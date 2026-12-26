@@ -36,6 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   db.close()
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 function createDockDispatch(options?: {
@@ -377,6 +378,35 @@ it('retains stop_unknown visibility, terminal ownership, and /clear blocking whe
       unattachedStartUnknown.dispatchId
     )
   expect(readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows).toEqual([])
+  expect(await checkClearBlocked()).toBeNull()
+})
+
+it('keeps the only unresolved local worker actionable past an hour until its exit is proven', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 })
+  const terminals = new Map<string, TerminalMockState>()
+  const { dispatchId } = createTerminalDispatch(terminals, 'term_retry', 'throw', {
+    state: 'ready',
+    verdict: 'unverifiable'
+  })
+  const runtime = makeRuntime(terminals)
+  const stop = () => stopWorkerFromOwnerDock(runtime, dispatchId, undefined)
+  const current = () => readWorkerDock(db, { party, direction: 'around', currentOnly: true }).rows
+
+  expect((await stop()).state).toBe('stop_unknown')
+  expect(current()).toHaveLength(1)
+
+  const afterDeadline = Date.now() + WORKER_DOCK_UNKNOWN_MS + 1
+  vi.setSystemTime(afterDeadline)
+  await reconcileStaleWorkerDockDispatches(db, source, runtime, afterDeadline)
+  expect(current()).toMatchObject([{ dispatchId, stoppable: true, ownerActionsAvailable: true }])
+  expect(await checkClearBlocked()).toMatchObject({ details: { reason: 'workerTaskOpen' } })
+  expect((await stop()).state).toBe('stop_unknown')
+  expect(db.getWorkerTerminalResourceByOwner(dispatchId)?.ownership_state).toBe('owned')
+
+  terminals.get('term_retry')!.verdict = 'exited'
+  expect((await stop()).state).toBe('stopped')
+  expect(db.getWorkerTerminalResourceByOwner(dispatchId)?.ownership_state).toBe('released')
+  expect(current()).toEqual([])
   expect(await checkClearBlocked()).toBeNull()
 })
 

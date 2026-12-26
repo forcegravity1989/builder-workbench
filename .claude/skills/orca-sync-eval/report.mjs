@@ -109,6 +109,9 @@ if (
 const source = (file) => git('show', `${revision}:${file}`)
 const matrix = source('ref/orca-customizations/matrix.html')
 const behaviors = source('ref/orca-customizations/behaviors.js')
+if (!behaviors.includes('monicaBehaviorDisplay = JSON.parse(')) {
+  throw new Error('旧矩阵请用原评测锁定的工具提交和同版 Skill 复评，保留原始目录版本')
+}
 const css = source('docs/04-design-system/styles.css')
 if (
   !matrix.includes('class="expected"') ||
@@ -116,6 +119,7 @@ if (
   !matrix.includes('id="reset"') ||
   !matrix.includes('id="content"') ||
   !matrix.includes('id="q"') ||
+  !matrix.includes('<script src="case-index.js"></script>') ||
   !matrix.includes('src="behaviors.js"')
 ) {
   throw new Error('矩阵入口已变更，请复核渲染接口')
@@ -399,6 +403,13 @@ const evaluationCss = `
 }
 `
 const html = matrix
+  .replace('<script src="case-index.js"></script>', () => {
+    const index = source('ref/orca-customizations/case-index.js').replace(
+      /<\/script/gi,
+      '<\\/script'
+    )
+    return `<script>${index}</script>`
+  })
   .replace('../../docs/04-design-system/styles.css', 'styles.css')
   .replace('实际验证结果和截图见当次同步 PR。', '展开各行查看检视和可用的实测证据。')
   .replace(

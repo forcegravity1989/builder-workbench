@@ -142,9 +142,10 @@ function readWorkerDockOnce(
       current && db.workerDockSources.needsDispatchSeed(source)
         ? db.db
             .prepare(
-              `SELECT dispatch_id FROM worker_dock_facts INDEXED BY worker_dock_source_state_time
-              WHERE source = ? AND state IN ('start_unknown', 'stop_unknown')
-                AND (changed_at IS NULL OR changed_at <= ?)`
+              `SELECT f.dispatch_id FROM worker_dock_facts f INDEXED BY worker_dock_source_state_time
+              WHERE f.source = ? AND f.state IN ('start_unknown', 'stop_unknown')
+                AND (f.changed_at IS NULL OR f.changed_at <= ?)
+                AND EXISTS (SELECT 1 FROM federated_dispatches remote WHERE remote.dispatch_id = f.dispatch_id)`
             )
             .all(source, now - WORKER_DOCK_UNKNOWN_MS)
             .map((row) => String(row.dispatch_id))
@@ -168,7 +169,8 @@ function readWorkerDockOnce(
           const unverified = ready && workerDockReadyUnverified(activity, live)
           const window = unverified
             ? WORKER_DOCK_UNVERIFIED_READY_MS
-            : row.lifecycleState === 'start_unknown' || row.lifecycleState === 'stop_unknown'
+            : !identity.ownerActionsAvailable &&
+                (row.lifecycleState === 'start_unknown' || row.lifecycleState === 'stop_unknown')
               ? WORKER_DOCK_UNKNOWN_MS
               : identity.state === 'failed' || identity.state === 'unexpected'
                 ? WORKER_DOCK_FAILURE_MS

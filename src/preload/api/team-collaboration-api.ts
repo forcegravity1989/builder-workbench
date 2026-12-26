@@ -7,7 +7,12 @@ import type {
   ProjectIssuesRequest
 } from '../../shared/workbench/project-issues'
 import type { DirectReviewDelivery } from '../../shared/workbench/review-delivery'
-import type { TeamDirectory, TeamHostSyncResult } from '../../shared/team-directory'
+import type {
+  TeamDirectory,
+  TeamDirectoryProject,
+  TeamDirectoryWriteResult,
+  TeamHostSyncResult
+} from '../../shared/team-directory'
 import type {
   TeamGroupSpaceListResult,
   TeamGroupSpaceResolveResult
@@ -31,6 +36,7 @@ export type TeamCollaborationApi = {
   readDirectory: (args: {
     groupId: string
     spaceId: string
+    memberSessionId?: string
     switching?: boolean
     refresh?: boolean
     skipMembersRefresh?: boolean
@@ -54,8 +60,11 @@ export type TeamCollaborationApi = {
   }) => Promise<TeamHostSyncResult>
   writeDirectory: (
     directory: TeamDirectory,
-    baseFileId?: string | null
-  ) => Promise<{ fileId: string }>
+    baseFileId: string | null,
+    baseDirectory: TeamDirectory,
+    memberId: string,
+    requiredProjects?: readonly TeamDirectoryProject[]
+  ) => Promise<TeamDirectoryWriteResult>
   listGroupSpaces: () => Promise<TeamGroupSpaceListResult>
   resolveGroupSpace: (args: { spaceId: string }) => Promise<TeamGroupSpaceResolveResult>
 }

@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "version-ops",
-  "generatedAt": "2026-12-25T10:13:58+08:00",
+  "generatedAt": "2026-12-26T10:04:16+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:b4b6b3f8a2b78b3a36f0d2a73ebed9b3c8f90f70225547cd18adfbc992e07822",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/builder-workbench/actions/runs/51707539110"
+    "runUrl": "https://github.com/forcegravity1989/builder-workbench/actions/runs/51881330383"
   },
   "dataTarget": {
     "repository": "forcegravity1989/builder-workbench",
-    "dataCommit": "7811f6d76165784807a6600504c2d1634dd4cb6d",
-    "configurationCommit": "7811f6d76165784807a6600504c2d1634dd4cb6d"
+    "dataCommit": "4b3e7f3b2ec7ec8e005f843e8366f667f03aabea",
+    "configurationCommit": "4b3e7f3b2ec7ec8e005f843e8366f667f03aabea"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -151,7 +151,7 @@
             "detail": "v1.6.0 留痕率 75.0%（3/4） · 来源：.bw/planning + GitHub PR",
             "coverage": {
               "start": "2026-12-21T00:00:00+08:00",
-              "end": "2026-12-25T10:15:21+08:00"
+              "end": "2026-12-26T10:05:40+08:00"
             }
           }
         ]

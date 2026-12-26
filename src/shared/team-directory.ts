@@ -44,3 +44,8 @@ export type TeamDirectory = {
   hosts: TeamDirectoryMember[]
   projects: TeamDirectoryProject[]
 }
+
+export type TeamDirectoryWriteResult = {
+  fileId: string
+  directory: TeamDirectory
+}

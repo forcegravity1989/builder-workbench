@@ -115,11 +115,11 @@ export function TeamSettingsDirectoryBody({
           currentMemberId={currentMemberId}
           loading={loading}
           disabled={mutating}
-          refreshDisabled={busy}
+          refreshDisabled={busy || !currentMemberId}
           refreshTooltip={
             loading
               ? (readWaitState?.message ?? '正在从 WeLink 同步团队目录…')
-              : '从 WeLink 刷新团队目录'
+              : '从 WeLink 刷新团队目录，群成员在重新打开团队设置时更新'
           }
           generatingHostId={generatingHostId}
           onRefresh={onRefresh}

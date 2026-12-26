@@ -14,6 +14,7 @@ export type ProjectMaterialWorkflow = 'plan' | 'acceptance' | 'charter' | 'miles
 export type ProjectMaterialRequest = {
   anchorId: string
   action: 'peek' | 'ensure' | 'read' | 'prepare' | 'save' | 'archive' | 'sync'
+  versionsOnly?: boolean
   projectId?: string
   keepLocalAt?: string
   version?: string

@@ -14,8 +14,10 @@ const WORKER_DOCK_FACT_COLUMNS =
 export const workerDockCurrentRowsSql = `SELECT ${WORKER_DOCK_FACT_COLUMNS} FROM worker_dock_facts INDEXED BY worker_dock_source_state_time
   WHERE source = ? AND state IN ('starting', 'ready', 'stopping')
   UNION ALL
-  SELECT ${WORKER_DOCK_FACT_COLUMNS} FROM worker_dock_facts INDEXED BY worker_dock_source_state_time
-  WHERE source = ? AND state IN ('start_unknown', 'stop_unknown') AND changed_at > ?
+  SELECT ${WORKER_DOCK_FACT_COLUMNS} FROM worker_dock_facts f INDEXED BY worker_dock_source_state_time
+  WHERE f.source = ? AND f.state IN ('start_unknown', 'stop_unknown')
+    AND (f.changed_at > ? OR NOT EXISTS (
+      SELECT 1 FROM federated_dispatches remote WHERE remote.dispatch_id = f.dispatch_id))
   UNION ALL
   SELECT ${WORKER_DOCK_FACT_COLUMNS} FROM (
     SELECT ${WORKER_DOCK_FACT_COLUMNS} FROM worker_dock_facts f INDEXED BY worker_dock_source_state_time
