@@ -120,7 +120,9 @@ function exportMatrix(out: string) {
   )
   const data = read('ref/orca-customizations/behaviors.js').replace(/<\/script/gi, '<\\/script')
   const page = inline(styled, '<script src="behaviors.js"></script>', `<script>${data}</script>`)
-  writeFileSync(path.join(out, 'matrix.html'), page)
+  const index = read('ref/orca-customizations/case-index.js').replace(/<\/script/gi, '<\\/script')
+  const full = inline(page, '<script src="case-index.js"></script>', `<script>${index}</script>`)
+  writeFileSync(path.join(out, 'matrix.html'), full)
 }
 
 export default class Review implements Reporter {

@@ -5,13 +5,13 @@ description: 在内部 Windows 机器独立评测 Monica 整版同步，盲查�
 
 # Monica 整版同步独立评测
 
-供独立执行者试跑和复测。这里维护执行、证据和比较方法。行为预期归 #1084 的矩阵和特性规格，版本移植归 [orca-sync](../orca-sync/SKILL.md)。脚本接口、环境和判据改变时同步本篇。未授权不改产品、不推送证据、不替人验收。
+供独立执行者试跑和复测。这里维护执行、证据和比较方法。行为预期归 [行为矩阵](../../../ref/orca-customizations/README.md#怎样使用)和特性规格，版本移植归 [orca-sync](../orca-sync/SKILL.md)。脚本接口、环境和判据改变时同步本篇。未授权不改产品、不推送证据、不替人验收。
 
 ## 固定版本与环境
 
 1. 从最新 main 的干净独立工具树执行，试跑评测 PR 时用该 PR。读取目标 AGENTS、[开发规范](../../../docs/development.md)、目标特性 STATUS、[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，工具树不需要另装。这里只用 dev CDP，不改 CI 白名单。
 2. 只收到同步 PR 号就直接开跑。用 `gh pr view <号> --json state,baseRefName,headRefOid,body,comments,mergeCommit` 和 `git fetch origin main refs/pull/<号>/head` 获取版本及验证记录。核实 PR head 与本地对象一致。对未合入的同步 PR，用 `git merge-base origin/main <head>` 找同步前基线 B，和最近一次合入主干的父提交交叉核对。已合入时从合入前的主干历史核查 B，不能把已含同步结果的 main 当基线。按实际历史区分修补前 F 和修复后 R，当前修复版以核实的 PR head 为准。缺少对应首次提交时不推测。
-3. 优先用与 B 对应的同步前补齐目录 K。若只在 PR 里留有该轮合入后的目录，以该目录的 Git 提交单独冻结本次独立评测，对照 B、旧 W 和增量逐项还原同步前预期，标记改号、删项与判据变化。无法还原的项留待核实，不能按候选的新预期判通过。记录目录来源，不冒充同步方原始清单。使用 `git show` 读取 K 的 ref/orca-customizations/{behaviors.js,matrix.html,README.md,paths.tsv}。配置 catalog 和 report 都用 K。工具、B、K、F、R 均锁完整 SHA，分别建独立被测树。试跑未发生同步时 B 与 K 均取选定的 main 提交。
+3. 优先用与 B 对应的同步前补齐目录 K。若只在 PR 里留有该轮合入后的目录，以该目录的 Git 提交单独冻结本次独立评测，对照 B、旧矩阵 和增量逐项还原同步前预期，标记改号、删项与判据变化。无法还原的项留待核实，不能按候选的新预期判通过。记录目录来源，不冒充同步方原始清单。使用 `git show` 读取 K 的 ref/orca-customizations/{behaviors.js,matrix.html,README.md,paths.tsv}，同版存在 `case-index.js` 时一并核对。配置 catalog 和 report 都用 K。工具、B、K、F、R 均锁完整 SHA，分别建独立被测树。试跑未发生同步时 B 与 K 均取选定的 main 提交。
 4. 单机评测优先使用专用 Windows 测试账户。人明确授权使用本机当前 Windows 登录时，可在该登录下使用合成项目与专用隔离 profile。缺少该授权时只能使用已获准的专用测试账户，否则记录阻断。M091 两种部署都须另行取得临时完全访问授权。先核对 git rev-parse HEAD、工作树和进程来源。仅复用匹配且无未加载变更的实例，否则按 workbench-start 启动，记录实际进程、CDP 监听 PID、renderer origin、主进程构建和 profile。将 ORCA_DEV_USER_DATA_PATH 指向专用目录，启动前核实隔离。下例在被测树单独终端执行。
 
 ```powershell
@@ -25,8 +25,8 @@ node .claude/skills/workbench-start/scripts/run-bw-verification.mjs dev --root $
 主 Agent 使用同一工具提交，按「盲查增量 → 对照矩阵 → 真机与补充检视 → 冻结 → 留前台」执行。同步团队每次改变 B 或 K 就另起一轮，先前 F 只跟自己的 B、K 比。若只有已修复候选，版本文件只填 base 和 repair，首次未知。环境、脚本受阻继续其他项。耗时、重试与授权清理从开工开始记。
 
 1. 从实际合入历史核对上一次整版同步合入点 P，独立于同步 Skill 自选的盘点起点。用完整 SHA 执行 `node .claude/skills/orca-sync-eval/inventory.mjs <output> <P> <B>`。缺历史先补齐。读取 reviews/inventory-plan.json，每批最多 8 笔，大改缩小或单列。合并按第一父提交对比，包含压缩合并和直接提交。prHint 只是线索，按关联 PR、提交和真实 diff 核对，未查明记在 reason。
-2. 并行开 3–4 个独立只读 Sol subagent，按可用槽位逐批补充，每批新上下文。第一遍只给该批提交、产品源码、PR 与差异，不给同步结论、W 或清单。逐笔从入口、调用、默认值、异常恢复和有意退役提取用户行为。保留原始盲查输出。再对照 W、K、用例和同步清单，核实同编号语义，改号按行为来源映射，不能将旧号直接套到新 K。
-3. 主 Agent 将核实后的记录写到 reviews/inventory-results.json。格式为 `{"fingerprint":"计划指纹","catalog":"K完整SHA","items":[{"commit":"本笔完整SHA","reason":"判断及PR依据","evidence":"变更文件完整相对路径及行号","changes":[{"behavior":"实际行为","id":"M096"},{"behavior":"未登记行为","gap":"缺口与影响"}]}]}`。空提交以完整 SHA 作证据。无行为影响填空 changes 和理由。已登记但不完整可同时填 id 和 gap。未查的不填，逐笔对账，矩阵外漏项也须分配补查并记录依据，交回 W 与矩阵维护者，不自编号。同步清单只供交叉验证和排序。
+2. 并行开 3–4 个独立只读 Sol subagent，按可用槽位逐批补充，每批新上下文。第一遍只给该批提交、产品源码、PR 与差异，不给同步结论、矩阵或清单。逐笔从入口、调用、默认值、异常恢复和有意退役提取用户行为。保留原始盲查输出。再对照 K、用例和同步清单，核实同编号语义，改号按行为来源映射，不能将旧号直接套到新 K。
+3. 主 Agent 将核实后的记录写到 reviews/inventory-results.json。格式为 `{"fingerprint":"计划指纹","catalog":"K完整SHA","items":[{"commit":"本笔完整SHA","reason":"判断及PR依据","evidence":"变更文件完整相对路径及行号","changes":[{"behavior":"实际行为","id":"M096"},{"behavior":"未登记行为","gap":"缺口与影响"}]}]}`。空提交以完整 SHA 作证据。无行为影响填空 changes 和理由。已登记但不完整可同时填 id 和 gap。未查的不填，逐笔对账，矩阵外漏项也须分配补查并记录依据，交回矩阵维护者，不自编号。同步清单只供交叉验证和排序。
 4. 在仓外建立 versions.json，键为 base、first、repair，值为该阶段完整 SHA，省略缺失阶段。若已有与 B、K 匹配的同步方原始 checklist.json，将它放在 output 根。连 README 变更也会影响目录摘要。缺原件时直接按独立盘点执行，清单漏项记未知。清单不匹配则保留原件另开无清单轮，禁止改摘要或重造原始清单。
 
 ## 首次准备和复用
@@ -89,8 +89,8 @@ const read = await window.api.runtime.call({
 
 ## 分工补充脚本
 
-1. 主 Agent 给出工具提交、被测提交和冻结矩阵 K。先按编号查 [统一注册表](cases.mjs)、[执行路径表](routes.md)及下文分组和专项入口，已有脚本只补缺口。按共用夹具小批分工，每项明确由谁修改。工具树的矩阵与 K 不同时以 K 为准。
-2. 编写者对照 K 的操作、预期、来源和被测源码，用一句话写清从哪里操作、看到什么才算满足预期。逐个预期说明真机断言和截图位置、需独立读回或源码分析的部分、缺少的环境与授权。无法触发的分支保留缺口，不能换成更容易的场景判过。
+1. 主 Agent 给出工具提交、被测提交和冻结矩阵 K。先按编号查 [统一注册表](cases.mjs)、[执行路径表](routes.md)及下文分组和专项入口，再查[专项真机用例](../../../tests/monica-e2e/README.md)的关联点。保留按编号执行的原脚本、独有夹具、异常分支和独立读回，逐点找出尚未覆盖的断言。按共用夹具小批分工，每项明确由谁修改。工具树的矩阵与 K 不同时以 K 为准。
+2. 编写者对照 K 的操作、逐点预期、来源和被测源码，用一句话写清从哪里操作、看到什么才算满足预期。逐个预期说明真机断言和截图位置、需独立读回或源码分析的部分、缺少的环境与授权。无法触发的分支保留缺口，不能换成更容易的场景判过。
 3. 没有 dev 环境也可交付合成夹具、脚本、入口和对应路径表，写明初态、清理、复跑命令及已做的静态检查。只交付可复用内容，机器登记、凭据和实测产物留在本机。静态检查后标明待真机验证。
 4. 真机执行者按下文复跑，将失败步骤、断言读数和证据位置反馈给编写者。修订后固定新的工具提交，另起目录重测。由未编写该项的检视者核对原件。逐项说明实测范围、源码判断、未验分支及需要人操作或判断的原因，再按下文扩展下一批。
 
@@ -147,6 +147,8 @@ node "$skill/probe.mjs" EVALY01 C:/eval/y.log
 
 每阶段汇总写入 reviews/阶段-results.json，指纹照抄计划。每个编号最多一次，verdict 从 plan.decisions 选取，coverage 可选完整实测、部分实测、源码快检、未核。仅在全部预期有对应该阶段的真机断言、原图和独立读回时选完整实测。实测失败只有同路独立复现后才归因产品。未查的编号不填。manual 按需填写，示例只说明结构。
 
+遇到**待梳理**编号，按[历史查证方法](../../../ref/orca-customizations/README.md#维护行为与修改点)读回迁移前记录、来源与 B 的调用链。对照旧脚本的真实断言，逐点写出适用边界。给出「未发现遗漏」时，必须在该项 `historyBasis` 写明查证依据（提交、文件位置和判据），`coverage` 必须有实际核对范围。缺依据保留未核。单项脚本通过、旧预期和关联用例数均不足以判整项通过。
+
 ```json
 {
   "fingerprint": "本阶段计划指纹",
@@ -177,4 +179,4 @@ node "$skill/probe.mjs" EVALY01 C:/eval/y.log
 - 人介入前执行 `node .claude/skills/orca-sync-eval/report.mjs <output> <K> <versions.json> --freeze`，再用 `node .claude/skills/orca-sync-eval/seal.mjs <output>` 核对报告与证据摘要。即使存在未知也如实冻结，披露独立盘点、检视和缺测数量。报告中分别记录首次、复测、漏项、阻断、脚本执行区间并集。另报准备、排障和复核耗时。额度无可归属读数填未知。
 - 完成所有测试收尾后，**在内部执行机留一个前台 dev**。用最后候选 R 或 F 的独立工作树与无测试授权的专用 profile，按 workbench-start 可见入口在独立终端运行 `pnpm run dev:workbench`，确认没有后台启动开关，读回进程、端口、源码、活动项目和可见窗口。准备人工清单所需合成材料，停在首项入口，交付唯一 matrix.html 路径、运行版本、PID 和上机入口。缺条件明确报告，不保留临时授权或额外测试进程，不关他人的实例。
 - 人工发现另录为 `{"sha":"最后候选完整SHA","items":[{"id":"M142","reason":"复现差异","evidence":"脱敏证据定位"}]}`，每个编号一次。运行 `node .claude/skills/orca-sync-eval/seal.mjs <output> <人工发现.json>` 输出独立 feedback.json。已报风险、预先列明的待验确认、未覆盖发现和判正常后发现的漏检分开。经复核的误报填 type 为误报复核。同一编号的人另发现了报告没指出的独立缺陷，核实后填 type 为另有遗漏。矩阵外新发现保留原始说明并补回产品矩阵。不要回写冻结结果。
-- 后续按共用夹具和本次漏测分批补用例。开发 PR 随行为同步维护 W、矩阵、路径与受影响脚本，增量盘点复核三者是否一致。每批另轮验证，不要求等全量脚本完备才交付本次评测。
+- 后续按共用夹具和本次漏测分批补用例，按[开发规范](../../../docs/development.md#orca-稳定差异随-pr-维护)回查受影响的编号、路径及两类脚本。每批另轮验证，不要求等全量脚本完备才交付本次评测。

@@ -6,7 +6,7 @@ test(
   'M039-02 · 从卡片休眠工作树',
   {
     annotation: [
-      ...pointNotes(['sleep']),
+      ...pointNotes('M039', ['sleep']),
       {
         type: '场景',
         description:

@@ -8,7 +8,7 @@ test(
   'M039-05 · 快捷固定和取消固定让卡片往返原分组',
   {
     annotation: [
-      ...pointNotes(['pin']),
+      ...pointNotes('M039', ['pin']),
       { type: '场景', description: '固定「审阅草稿」后卡片进入已固定区，取消固定后回到原分组。' },
       { type: '环境', description: '本机工作树' },
       {

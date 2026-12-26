@@ -8,7 +8,7 @@ test(
   'M039-06 · 改名时隐藏快捷删除，取消改名后恢复',
   {
     annotation: [
-      ...pointNotes(['delete']),
+      ...pointNotes('M039', ['delete']),
       {
         type: '场景',
         description: '双击「审阅草稿」改名时看不到快捷删除，按 Esc 退出后又能看到。'

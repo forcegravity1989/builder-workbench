@@ -7,7 +7,7 @@ test(
   'M039-04 · 悬停卡片显示三项快捷操作，移开后恢复时间',
   {
     annotation: [
-      ...pointNotes(['pin', 'sleep', 'delete']),
+      ...pointNotes('M039', ['pin', 'sleep', 'delete']),
       {
         type: '场景',
         description: '悬停「审阅草稿」时固定、休眠和删除一起接替时间，移开后重新看到时间。'

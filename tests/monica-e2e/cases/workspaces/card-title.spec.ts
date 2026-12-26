@@ -6,7 +6,7 @@ test(
   'M039-01 · 工作树和卡片标题不重复显示',
   {
     annotation: [
-      ...pointNotes(['title']),
+      ...pointNotes('M039', ['title']),
       {
         type: '场景',
         description: '打开有两棵工作树的项目，侧栏里每棵树只有一张卡片，卡片上的名字只写一次。'

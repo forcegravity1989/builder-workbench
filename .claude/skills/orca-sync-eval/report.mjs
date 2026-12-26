@@ -399,6 +399,13 @@ const evaluationCss = `
 }
 `
 const html = matrix
+  .replace('<script src="case-index.js"></script>', () => {
+    const index = source('ref/orca-customizations/case-index.js').replace(
+      /<\/script/gi,
+      '<\\/script'
+    )
+    return `<script>${index}</script>`
+  })
   .replace('../../docs/04-design-system/styles.css', 'styles.css')
   .replace('实际验证结果和截图见当次同步 PR。', '展开各行查看检视和可用的实测证据。')
   .replace(

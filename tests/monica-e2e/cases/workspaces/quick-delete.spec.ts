@@ -6,7 +6,7 @@ test(
   'M039-03 · 只有普通工作树卡片提供快捷删除',
   {
     annotation: [
-      ...pointNotes(['delete']),
+      ...pointNotes('M039', ['delete']),
       {
         type: '场景',
         description: '直接悬停「审阅草稿」就能看到删除按钮，移到主工作树时只有其他快捷操作。'

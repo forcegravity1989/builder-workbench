@@ -1,3 +1,4 @@
+import { pointNotes } from '../../support/point-notes'
 import { test, evidence } from '../../support/evidence'
 import { prepareCard } from '../../support/card'
 import { openMenu, showReview } from '../../support/send-review'
@@ -7,10 +8,8 @@ test(
   'M078-01 · 右键工作树直接使用卡片的评审状态',
   {
     annotation: [
-      { type: '模块', description: '评审与通知 / 工作树发送评审' },
-      { type: '改动类型', description: 'Monica 功能扩展' },
+      ...pointNotes('M078', ['cardReview']),
       { type: '场景', description: '卡片显示关联的 PR 后，右键查看发送评审并打开弹窗。' },
-      { type: '改动依据', description: '工作树卡片已有 PR 时，右键发送评审仍需等待（#977）。' },
       { type: '环境', description: '本机工作树' },
       {
         type: '前提',

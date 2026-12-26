@@ -6,78 +6,153 @@
 <title>Monica · 产品行为矩阵</title>
 <link rel="stylesheet" href="../../docs/04-design-system/styles.css">
 <style>
-:root{color-scheme:light;--paper:var(--color-surface);--ink:var(--color-text);--mid:var(--color-neutral-600);--line:var(--color-divider);--jade:var(--color-neutral-800);--amber:var(--color-warning-deep)}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--font-sans)}
-button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button{background:transparent;border:0}button,input,select{border-radius:8px}button:hover,summary:hover{color:var(--jade);background:var(--color-accent-100)}a{color:var(--color-neutral-800);text-decoration-thickness:1px;text-underline-offset:3px}button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #539784;outline-offset:2px}
-.wrap{width:min(1460px,94%);margin:auto}header{background:var(--color-neutral-900);color:#fff;padding:26px 0 30px}
-.brand{display:flex;gap:10px;align-items:center;font-size:19px;font-weight:700}.logo{width:29px;height:29px}.brand span{font-size:13px;color:#b9d8cf;font-weight:400;border-left:1px solid #51726d;padding-left:12px}
-.hero,.numbers,.tools,.section-head,.nav,.refs,.toolbox{display:flex;align-items:center;gap:12px}
-.hero{justify-content:space-between;align-items:end;flex-wrap:wrap}h1{font-size:clamp(24px,2.5vw,34px);margin:15px 0 3px;letter-spacing:.03em}header p{margin:0;color:#c3e1d9;font-size:14px}
-.numbers{gap:22px}.numbers div{border-left:1px solid #41665f;padding:0 14px}.numbers small{color:#bdd6d0;display:block}.numbers b{font-size:28px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums}.numbers div:last-child b{color:#ffce8c}
-.tools{background:var(--paper);position:sticky;top:0;z-index:3;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.tools .input{height:43px;width:auto;background:white;border:1px solid #cdd9d1;padding:9px 13px;font-size:14px}.tools input.input{flex:1;min-width:200px}
-.tools button{padding:8px 14px;font-size:14px;height:43px;border:1px solid #cad9d1;background:white}.tools button[aria-pressed=true]{color:var(--amber);border-color:#c78843;background:var(--color-warning-soft)}.tools #reset{border:0;background:none;color:var(--mid)}
-.layout{display:grid;grid-template-columns:219px minmax(0,1fr);gap:30px;margin:20px 0 50px}
-aside{position:sticky;top:95px;align-self:start;max-height:calc(100vh - 116px);overflow:auto;padding-right:8px;scrollbar-width:thin}
-.category{padding:8px 12px;width:100%;text-align:left;justify-content:space-between;color:#3f5750;font-size:14px;margin:1px 0}
-.category small{color:#75847e;font-variant-numeric:tabular-nums}.category[aria-pressed=true]{background:var(--color-neutral-200);color:var(--jade);font-weight:650}
-.section-head{justify-content:space-between;margin-bottom:13px;flex-wrap:wrap}.muted,small{color:var(--mid);font-size:13px}
-#result{font-weight:650}h2{font-size:18px;font-weight:650;margin:0;display:flex;align-items:center;gap:10px}h2:before{content:"";width:4px;height:18px;border-radius:3px;background:#30856c}h2 small{font-weight:400}
-section{margin-bottom:26px}article{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1.85fr);gap:10px 20px;padding:17px 20px;align-items:start;overflow-wrap:anywhere}
-.row+.row{border-top:1px solid #e5ebe7}.row.labels{background:#eef2ee;color:var(--mid);font-size:13px;padding-block:9px}
-.row.flag{background:#fffbf3;box-shadow:inset 3px 0 #cf8730}.row:hover:not(.labels,.flag){background:#fbfdfa}
-h3{font-size:15px;font-weight:650;line-height:1.45;margin:0 0 7px}
-.meta{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.pill{font-size:12px;line-height:1.7;color:#416057;background:#eff3f0;padding:0 7px;border-radius:5px;white-space:nowrap}
-.pill.gap{color:var(--amber);background:#ffebca}.pill.special{background:#e9effb;color:#3c5683}
-code{font-size:12px;letter-spacing:.02em;color:var(--mid)}.intent{color:#3e534c}.acceptance-details{grid-column:2/-1}.acceptance-details summary{margin-top:0}
-summary{font-size:13px;color:var(--jade);width:fit-content;margin-top:6px}.refs{flex-wrap:wrap;font-size:13px;gap:4px 10px;margin-top:6px}
-.operation,details p{margin:5px 0;font-size:13px;color:var(--mid)}.blank{padding:36px;text-align:center;border:1px dashed #baccc1;border-radius:12px}
-footer{margin:0 auto 40px;border-top:1px solid var(--line);padding-top:15px;font-size:13px;color:var(--mid)}
-@media(max-width:980px){.layout{grid-template-columns:1fr;gap:12px}aside{display:flex;position:static;overflow:auto;padding-bottom:6px}.category{width:auto;flex:none;white-space:nowrap}.numbers{gap:5px}.tools{position:static}}
-@media(max-width:720px){.row{grid-template-columns:1fr;gap:10px;padding:16px}.row.labels{display:none}.intent:before,.points:before{font-size:12px;display:block;color:var(--mid)}.intent:before{content:"意图与差异"}.points:before{content:"验收点"}.acceptance-details{grid-column:auto}.tools input.input{flex-basis:100%}.hero{gap:18px}.tools{gap:8px}.layout{margin-top:6px}.numbers b{font-size:24px}}
-@media print{aside,.tools,summary,.section-head .muted{display:none}.layout{display:block}.row{break-inside:avoid;font-size:11px;padding:9px}.wrap{width:100%}h2{break-after:avoid}header,header p,.brand span,.numbers small,.numbers div:last-child b{background:white;color:black}.row.labels{display:grid}}
+:root{--paper:var(--color-bg);--ink:var(--color-text);--mid:var(--color-neutral-600);--line:var(--color-divider)}
+body{background:var(--paper);color:var(--ink);font:14px/1.6 var(--font-sans)}
+.wrap{width:min(1480px,94%);margin:auto}
+header{background:var(--color-neutral-900);color:white;padding:22px 0}
+.brand,.hero,.numbers,.tools,.section-head,.meta,.category{display:flex;align-items:center;gap:10px}
+.brand{font-size:18px;font-weight:650}.logo{width:26px;height:26px}
+.brand span{font-size:13px;color:#bdd9d0;font-weight:400;border-left:1px solid #51726d;padding-left:12px}
+.hero,.section-head,.category{justify-content:space-between}
+.hero,.section-head,.meta,.tools{flex-wrap:wrap}
+.hero{align-items:end;gap:16px}
+h1{font-size:clamp(23px,2vw,30px);margin:12px 0 4px}
+header p{margin:0;color:#d5e4de;font-size:13px}
+.numbers{gap:4px;display:grid;grid-template-columns:repeat(6,1fr)}
+.numbers div{border-left:1px solid #51635f;padding:0 12px}
+.numbers b{font-size:25px;line-height:1.15;font-variant-numeric:tabular-nums}
+.numbers small{display:block;color:#d5e4de;font-size:12px}
+.numbers div:last-child b{color:#ffce8c}
+.tools{background:var(--paper);position:sticky;top:0;z-index:3;padding:14px 0;border-bottom:1px solid var(--line)}
+.tools .input,.tools .btn{width:auto;min-height:36px;max-width:100%}
+.tools #q{flex:1;min-width:210px}
+#gap[aria-pressed=true],.pill.gap{color:#834509;background:#ffebca}
+.layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:24px;margin:18px 0 48px}
+aside{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;padding:4px;scrollbar-width:thin}
+.category{font:inherit;padding:7px 9px;width:100%;text-align:left;color:var(--mid);border:0;background:transparent;border-radius:6px;cursor:pointer}
+.category:hover{background:var(--color-neutral-100)}
+.category[aria-pressed=true]{background:var(--color-neutral-200);color:var(--ink);font-weight:650}
+.muted,small,.trace,.cases,details p,footer{color:var(--mid);font-size:13px}
+#result{font-weight:650}
+h2{font-size:17px;margin:16px 0 9px;border-left:3px solid #30856c;padding-left:9px}
+h2 small{font-weight:400;margin-left:6px}
+h3{font-size:14px;line-height:1.5;margin:0 0 4px}
+article{background:var(--color-card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.4fr) 96px;gap:8px 18px;padding:12px 16px;align-items:start;overflow-wrap:anywhere}
+.row:has(.expected:empty){grid-template-columns:minmax(0,1fr) auto;padding-block:9px}
+.row:has(.expected:empty)>:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row:has(.expected:empty) h3{margin:0}
+.row:has(.expected:empty) .intent,.expected:empty{display:none}
+.row+.row{border-top:1px solid var(--line)}
+.labels{background:var(--color-neutral-100);color:var(--mid);font-size:13px;padding-block:8px}
+.flag{background:#fffbf3;box-shadow:inset 3px 0 #cf8730}
+.meta{gap:6px}
+.pill,code{font-size:12px;color:#425c55}
+.pill{background:#eff3f0;padding:0 6px;border-radius:4px}
+.cases{margin:0 0 6px;color:#235b52;font-weight:600}
+summary{cursor:pointer;width:fit-content}
+summary:hover,a{color:#12584b;text-decoration:underline;text-underline-offset:3px}
+details p{margin:6px 0}
+.change+.change{margin-top:5px}
+.change[open],.trace[open]{background:var(--color-neutral-100);border-radius:6px;padding:10px}
+.trace[open]{grid-column:1/-1}
+.blank{text-align:center;padding:30px;border:1px dashed var(--line);border-radius:10px}
+footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:1100px){
+ .layout{grid-template-columns:minmax(0,1fr);gap:10px}
+ aside{display:flex;position:static;overflow:auto}
+ .category{width:auto;flex:none;white-space:nowrap}
+ .tools{position:static}
+}
+@media(max-width:740px){
+ .numbers{grid-template-columns:repeat(3,1fr);width:100%;row-gap:12px}
+ .numbers b{font-size:21px}
+ .row,.row:has(.expected:empty){grid-template-columns:minmax(0,1fr);gap:0;padding:12px}
+ .intent:not(:empty),.expected:not(:empty),.trace{margin-top:8px}
+ .labels{display:none}
+ .tools #q{flex-basis:100%}
+ .tools select.input{flex:1 1 45%;min-width:0}
+ .tools{gap:6px}
+ .layout{margin-top:6px}
+}
+@media print{
+ aside,.tools{display:none}
+ .layout{display:block}
+ .row{break-inside:avoid;font-size:11px;padding:9px}
+ .wrap{width:100%}
+ h2{break-after:avoid}
+ header,header p,.brand span,.numbers small,.numbers div:last-child b{background:white;color:black}
+}
 </style>
 </head>
 <body>
 <header><div class="wrap">
 <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#c4ebda"/><path fill="none" d="M7 23V10l9 10 9-10v13" stroke="#14493e" stroke-linejoin="round" stroke-width="3.4"/></svg>Monica <span>Orca 升级复验</span></div>
-<div class="hero"><div><h1>产品行为矩阵</h1><p>逐项核对 Monica 与 Orca 的差异和应看到的结果。实际验证结果和截图见当次同步 PR。</p></div>
-<div class="numbers"><div><b id="groups">–</b><small>功能分组</small></div><div><b id="total">–</b><small>验收点</small></div><div><b id="gaps">–</b><small>已知待恢复</small></div></div></div></div></header>
+<div class="hero"><div><h1>产品行为矩阵</h1><p>关联用例仅表示已登记。实际验证结果和截图见当次同步 PR。</p></div>
+<div class="numbers">
+<div><b id="total">–</b><small>全部行为</small></div>
+<div><b id="ready">–</b><small>已核实</small></div>
+<div><b id="pending">–</b><small>待梳理</small></div>
+<div><b id="pointCount">–</b><small>已核实改动点</small></div>
+<div><b id="linked">–</b><small>已关联用例的行为</small></div>
+<div><b id="gaps">–</b><small>待恢复</small></div>
+</div></div></div></header>
 <main class="wrap">
 <div class="tools">
-<input id="q" class="input" type="search" autocomplete="off" aria-label="搜索验收点" placeholder="搜索体验、场景或来源，支持 M026 M099、#861 议题">
-<select class="input" id="environment" aria-label="验证条件"><option value="">全部验证条件</option></select>
+<input id="q" class="input" type="search" autocomplete="off" aria-label="搜索行为或用例" placeholder="搜索标题、M039、M039-04 或 #656">
+<select class="input" id="type" aria-label="改动类型"><option value="">全部改动类型</option></select>
+<select class="input" id="cases" aria-label="关联用例">
+<option value="">全部用例状态</option><option value="yes">有关联用例</option><option value="no">无关联用例</option><option value="unknown">关联未知</option>
+</select>
+<select class="input" id="status" aria-label="核实状态">
+<option value="">全部核实状态</option><option>已核实</option><option>待梳理</option>
+</select>
 <button type="button" class="btn btn-secondary" id="gap" aria-pressed="false">只看待恢复</button>
 <button type="button" class="btn btn-ghost" id="reset">清空筛选</button></div>
 <div class="layout">
 <aside id="nav" aria-label="功能分组"></aside>
-<div><div class="section-head"><span id="result" aria-live="polite"></span><span class="muted">待恢复项在升级前已缺失，单独跟踪</span></div>
+<div><div class="section-head"><span id="result" aria-live="polite"></span><span class="muted">待梳理项可展开历史索引。待恢复项在升级前已缺失。</span></div>
 <div id="content"><div class="blank">请确认 behaviors.js 与此页面在同一目录，并在浏览器中启用 JavaScript。</div></div></div>
 </div>
 </main>
-<footer class="wrap">编号用于跨版本追踪同一体验。展开「完整预期与依据」可查 Orca 基线、来源及关联场景。验证条件标出常见环境，涉及写入时请使用获授权的测试数据。</footer>
+<footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。仅统计已核实行为的关联用例，同一行为内按编号去重。实测结论见当次验证报告。</footer>
 <script src="behaviors.js"></script>
+<script src="case-index.js"></script>
 <script>
-const $=id=>document.getElementById(id)
-const escapeHtml=s=>s.replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
-const display=globalThis.monicaBehaviorDisplay
-const entries=globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line=>{
- const [id,group,title,action,expect,env,gap,sources,scenes,orca]=line.split('\t')
- const item=display[id]
- const intent=item?.intent??orca
- const points=item?.points??expect
- return {id,group,title,action,expect,env,gap,sources,scenes,orca,intent,points,organized:Boolean(item),changes:item?.changes,text:[line,intent,points,JSON.stringify(item?.changes)].join(' ').toLowerCase()}
+const $ = id => document.getElementById(id)
+const escapeHtml = s => s.replace(/[&<>"']/g, k => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
+const display = globalThis.monicaBehaviorDisplay ?? {}
+const caseIndex = globalThis.monicaCaseIndex
+const entries = globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line => {
+  const [id,group,title,action,,env,gap,sources,scenes,orca] = line.split('\t')
+  const item = display[id]
+  const organized = Boolean(item?.feature && item.intent && Object.keys(item.changes || {}).length)
+  const changes = organized ? Object.entries(item.changes).map(([key, change]) => ({
+    ...change,
+    key,
+    cases: caseIndex?.[id + '/' + key] ?? []
+  })) : []
+  const cases = [...new Set(changes.flatMap(c => c.cases))].sort((a,b) => a.localeCompare(b,'en',{numeric:true}))
+  const caseStatus = !organized || !caseIndex ? 'unknown' : cases.length ? 'yes' : 'no'
+  const status = organized ? '已核实' : '待梳理'
+  const refs = [sources, ...changes.map(c => c.source)].join(' ').split(/\s+/)
+  const text = [id,group,title,gap,scenes,status,...refs]
+  if (organized) text.push(item.feature,item.intent,action,env,orca,...changes.flatMap(c => [c.label,c.type,c.origin,c.expected,c.owner,c.exit,...c.cases]))
+  return {id,group,title,action,env,gap,sources,scenes,orca,item,changes,cases,caseStatus,status,refs,text:text.join(' ').toLowerCase()}
 })
-const groups=[...new Set(entries.map(x=>x.group))]
-const envs=[...new Set(entries.flatMap(x=>x.env.split(' / ')))]
-for(const env of envs) $('environment').add(new Option(env,env))
-$('environment').value=''
-$('q').value=new URLSearchParams(location.search).get('q')||''
-$('total').textContent=entries.length
-$('groups').textContent=groups.length
-$('gaps').textContent=entries.filter(x=>x.gap).length
-let selected='',gapsOnly=false
+const groups = [...new Set(entries.map(x => x.group))]
+const types = [...new Set(entries.flatMap(x => x.changes.map(c => c.type)))]
+for (const type of types) $('type').add(new Option(type,type))
+$('q').value = new URLSearchParams(location.search).get('q') || ''
+$('total').textContent = entries.length
+const organizedCount = entries.filter(x => x.changes.length).length
+$('ready').textContent = organizedCount
+$('pending').textContent = entries.length - organizedCount
+$('pointCount').textContent = entries.reduce((count,r) => count + r.changes.length, 0)
+$('linked').textContent = caseIndex && organizedCount ? entries.filter(x => x.cases.length).length : '未知'
+$('gaps').textContent = entries.filter(x => x.gap).length
+let selected = '', gapsOnly = false
+
 function sourceLinks(s){
  return s.split(' ').map(k=>{
   if(!/^(?:\d+|[0-9a-f]{7,40})$/.test(k))return escapeHtml(k)
@@ -85,41 +160,61 @@ function sourceLinks(s){
   return '<a target="_blank" rel="noopener noreferrer" href="https://github.com/forcegravity1989/builder-workbench/'+(pr?'pull/':'commit/')+k+'">'+(pr?'#':'')+k+'</a>'
  }).join(' ')
 }
-function row(r){
- const e=escapeHtml
- const identity='<div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code><span class="pill'+(r.env==='桌面'?'':' special')+'">'+e(r.env)+'</span>'+(r.gap?'<span class="pill gap">'+e(r.gap)+'</span>':'')+(!r.organized?'<span class="pill">未整理</span>':'')+'</div></div>'
- const intent='<div class="intent">'+e(r.intent)+'</div>'
- const changes=Object.values(r.changes||{})
- const summary=changes.map(c=>'<p><strong>'+e(c.label)+'</strong>　'+e(c.expected)+'</p>').join('')
- const origins=changes.map(c=>'<p><strong>'+e(c.label)+'</strong> · '+e(c.type)+' · '+e(c.owner)+' 维护 · '+sourceLinks(c.source)+'<br>'+e(c.origin)+'<br>可移除条件 · '+e(c.exit)+'</p>').join('')
- const acceptance='<div class="expected"><div class="points">'+(summary||e(r.points))+'</div><p class="operation">操作 · '+e(r.action)+'</p></div>'
- const details='<details class="acceptance-details"><summary>完整预期与依据</summary>'
-  +origins+'<p><strong>完整预期</strong> '+e(r.expect)+'</p>'
-  +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p><p>关联场景 · '+e(r.scenes)+'</p>'
-  +'<div class="refs">来源 '+sourceLinks(r.sources)+'</div></details>'
- return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'">'+identity+intent+acceptance+details+'</div>'
+
+function changeDetails(c) {
+  const e = escapeHtml
+  return '<details class="change"><summary><strong>'+e(c.label)+'</strong> · '+e(c.type)+'</summary>'
+    +'<p>'+e(c.expected)+'</p>'
+    +'<p>改动原因 · '+e(c.origin)+'</p>'
+    +'<p>维护方 · '+e(c.owner)+'　来源 · '+sourceLinks(c.source)+'</p>'
+    +'<p>退出条件 · '+e(c.exit)+'</p>'
+    +'<p>用例 · '+(caseIndex ? c.cases.map(e).join('、') || '暂无关联' : '未知')+'</p></details>'
 }
+
+function row(r) {
+  const e = escapeHtml
+  const identity = '<div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code>'
+    + (r.gap ? '<span class="pill gap">'+e(r.gap)+'</span>' : '')
+    + '<span class="pill">'+r.status+'</span></div></div>'
+  const intent = r.changes.length ? '<strong>'+e(r.item.feature)+'</strong><br>'+e(r.item.intent) : ''
+  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(e).join('、') : '暂无关联用例'
+  const expected = r.changes.length ? '<p class="cases">'+caseSummary+'</p>'+r.changes.map(changeDetails).join('') : ''
+  const context = r.changes.length ? '<p>操作 · '+e(r.action)+'</p><p>环境 · '+e(r.env)+'</p>'
+    +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p>' : ''
+  const trace = '<details class="trace"><summary>溯源索引</summary>'+context
+    +'<p>关联场景 · '+e(r.scenes)+'</p><p>来源 · '+sourceLinks(r.sources)+'</p></details>'
+  return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'">'+identity
+    +'<div class="intent">'+intent+'</div><div class="expected">'+expected+'</div>'+trace+'</div>'
+}
+
 function render(){
- const query=$('q').value.trim().toLowerCase(),env=$('environment').value
+ const query=$('q').value.trim().toLowerCase()
  const terms=query.split(/[\s,，、]+/).filter(Boolean)
  const ids=terms.filter(t=>/^m\d{3,}$/.test(t))
  const prs=terms.filter(t=>/^#\d+$/.test(t)).map(t=>t.slice(1))
  const words=terms.filter(t=>!ids.includes(t)&&!/^#\d+$/.test(t))
- const found=entries.filter(r=>(!gapsOnly||r.gap)&&(!env||r.env.split(' / ').includes(env))&&
-  (!ids.length||ids.includes(r.id.toLowerCase()))&&(!prs.length||prs.some(p=>r.sources.split(' ').includes(p)))&&words.every(t=>r.text.includes(t)))
+ const type = $('type').value, cases = $('cases').value, status = $('status').value
+ const found=entries.filter(r=>(!gapsOnly||r.gap)&&(!status||r.status===status)&&
+   (!cases||r.caseStatus===cases)&&(!type||r.changes.some(c=>c.type===type))&&
+   (!ids.length||ids.includes(r.id.toLowerCase()))&&(!prs.length||prs.some(p=>r.refs.includes(p)))&&words.every(t=>r.text.includes(t)))
  const byGroup=new Map(groups.map(name=>[name,found.filter(x=>x.group===name)]))
  $('gap').setAttribute('aria-pressed',String(gapsOnly))
- $('nav').innerHTML=['',...groups].map((name,i)=>'<button class="category" data-index="'+i+'" aria-pressed="'+(name===selected)+'">'+escapeHtml(name||'全部体验')+'<small>'+(name?byGroup.get(name).length:found.length)+'</small></button>').join('')
+ $('nav').innerHTML=['',...groups].map((name,i)=>'<button class="category" data-index="'+i+'" aria-pressed="'+(name===selected)+'">'+escapeHtml(name||'全部行为')+'<small>'+(name?byGroup.get(name).length:found.length)+'</small></button>').join('')
  const total=selected?byGroup.get(selected).length:found.length
- $('result').textContent=(selected||'全部体验')+' · '+total+' 项'
- $('content').innerHTML=[...byGroup].filter(([g,rows])=>rows.length&&(!selected||selected===g)).map(([name,rows])=>'<section><h2>'+escapeHtml(name)+' <small>'+rows.length+' 项</small></h2><article><div class="row labels"><div>体验与条件</div><div>意图与差异</div><div>验收点</div></div>'+rows.map(row).join('')+'</article></section>').join('')||'<div class="blank">没有匹配的验收点，请更换关键词或清空筛选。</div>'
+ $('result').textContent=(selected||'全部行为')+' · '+total+' 项'
+ $('content').innerHTML=[...byGroup].filter(([g,rows])=>rows.length&&(!selected||selected===g)).map(([name,rows])=>'<section><h2>'+escapeHtml(name)+' <small>'+rows.length+' 项</small></h2><article><div class="row labels"><div>编号与行为</div><div>功能与意图</div><div>关联用例与改动点</div><div>依据</div></div>'+rows.map(row).join('')+'</article></section>').join('')||'<div class="blank">没有匹配的行为，请更换关键词或清空筛选。</div>'
 }
 function refresh(){render();window.scrollTo(0,0)}
 $('nav').onclick=e=>{const btn=e.target.closest('button');if(btn){selected=groups[Number(btn.dataset.index)-1]||'';refresh();$('nav').children[Number(btn.dataset.index)].focus({preventScroll:true})}}
 $('q').oninput=()=>{selected='';refresh()}
-$('environment').onchange=()=>{selected='';refresh()}
-$('gap').onclick=()=>{selected='';gapsOnly=!gapsOnly;refresh()}
-$('reset').onclick=()=>{selected='';gapsOnly=false;$('q').value='';$('environment').value='';refresh()}
+for (const id of ['type','cases','status']) $(id).onchange=refresh
+$('gap').onclick=()=>{gapsOnly=!gapsOnly;refresh()}
+$('reset').onclick=()=>{
+  selected=''
+  gapsOnly=false
+  for(const id of ['q','type','cases','status']) $(id).value=''
+  refresh()
+}
 render()
 </script>
 </body></html>
