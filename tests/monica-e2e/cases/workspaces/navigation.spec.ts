@@ -1,3 +1,4 @@
+import { handleStatusNotice } from '../../support/status-notice'
 import path from 'node:path'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { prepareVersion } from '../../../e2e/app-fixtures/workbench-fixed-workspace-readback'
@@ -26,11 +27,7 @@ test(
     ]
   },
   async ({ workbenchPage: page, projects }, info) => {
-    const usageNotice = page.locator('.status-bar-change-notice-card[role="status"]')
-    await page.addLocatorHandler(usageNotice, async (card) => {
-      await card.getByRole('button', { name: /^(知道了|Got it)$/ }).click()
-      await expect(card).toBeHidden()
-    })
+    await handleStatusNotice(page)
 
     const repoId = await page.evaluate(
       async (workspaceDir) => {

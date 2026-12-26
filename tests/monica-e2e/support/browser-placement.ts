@@ -48,7 +48,8 @@ export async function placement(page: Page, mode: 'current' | 'split' | 'reuse',
   await panel.getByPlaceholder('https://example.com').fill(url)
   await panel.getByRole('button', { name: /^(Save|保存)$/ }).click()
   await expect(link).toBeVisible()
-  await page.keyboard.press('Escape')
+  // The popover prevents autofocus, so Escape may go to the terminal instead.
+  await trigger.click()
   await expect(panel).toBeHidden()
 
   const initial = await snapshot(page)
@@ -148,7 +149,7 @@ export async function placement(page: Page, mode: 'current' | 'split' | 'reuse',
       await link.click()
       await expect(web).toBeVisible()
       if (await panel.isVisible()) {
-        await page.keyboard.press('Escape')
+        await trigger.click()
       }
       await expect(panel).toBeHidden()
       await expect

@@ -78,25 +78,30 @@ export async function pressGuestKey(
         key === 'F5' ? [] : [process.platform === 'darwin' ? 'meta' : 'control']
       const events: string[] = []
       let finish!: () => void
-      const released = new Promise<void>((resolve) => {
+      const pressed = new Promise<void>((resolve) => {
         finish = resolve
       })
       const record = (_event: Electron.Event, input: Electron.Input) => {
-        if (input.key.toLowerCase() !== key.toLowerCase()) {
+        if (input.type !== 'keyDown' || input.key.toLowerCase() !== key.toLowerCase()) {
           return
         }
-        const modified = process.platform === 'darwin' ? input.meta : input.control
-        events.push(modified === (key === 'R') ? input.type : '修饰键不符')
-        if (input.type === 'keyUp') {
-          finish()
-        }
+        // The shortcut is consumed on keyDown. A navigation can start before
+        // Electron reports keyUp, so observe delivery at the dispatch boundary.
+        const mac = process.platform === 'darwin'
+        const exact =
+          input.meta === (mac && key === 'R') &&
+          input.control === (!mac && key === 'R') &&
+          !input.shift &&
+          !input.alt
+        events.push(exact ? input.type : '修饰键不符')
+        finish()
       }
       guest.on('before-input-event', record)
       const timer = setTimeout(finish, 5000)
       try {
         guest.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers })
         guest.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers })
-        await released
+        await pressed
         return events
       } finally {
         clearTimeout(timer)
@@ -105,7 +110,7 @@ export async function pressGuestKey(
     },
     { id, url, key }
   )
-  expect(events, '目标网页须收到按下与释放').toEqual(['keyDown', 'keyUp'])
+  expect(events, '目标网页须收到正确的快捷键').toEqual(['keyDown'])
   return events
 }
 

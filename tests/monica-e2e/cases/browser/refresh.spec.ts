@@ -59,7 +59,7 @@ for (const [id, key] of [
             if (!editing) {
               await proof.check(
                 `点击正文并按 ${key}`,
-                '网页收到按下和释放，仅触发一次普通刷新，正文更新为文档 3。',
+                '网页收到正确的快捷键，仅触发一次普通刷新，正文更新为文档 3。',
                 web,
                 async () => {
                   const events = await pressGuestKey(

@@ -1,20 +1,23 @@
 import type { Page } from '@playwright/test'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
+import { ensureTerminalVisible } from '../../../e2e/desktop/renderer-probes/store'
 import { evidence, test } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 
 async function prepareBrowser(page: Page, firstVisit: boolean) {
   // The completed onboarding fixture hides both surfaces. Restore their initial
   // conditions before opening the tab so the browser itself starts the tour.
+  await ensureTerminalVisible(page)
+  await page.waitForFunction(() => window.__store?.getState().persistedUIReady)
   await page.evaluate((firstVisit) => {
     const store = window.__store!
     const state = store.getState()
     if (!state.activeWorktreeId || state.browserTabsByWorktree[state.activeWorktreeId]?.length) {
       throw new Error('需要尚未打开浏览器的本机工作树')
     }
+    state.setBrowserImportHintHidden(false)
+    state.setContextualToursAutoEligible(firstVisit)
     store.setState({
-      browserImportHintHidden: false,
-      contextualToursAutoEligible: firstVisit,
       contextualToursSeenIds: firstVisit
         ? state.contextualToursSeenIds.filter((id) => id !== 'browser')
         : state.contextualToursSeenIds
@@ -25,7 +28,27 @@ async function prepareBrowser(page: Page, firstVisit: boolean) {
     hint: page.locator(
       '[data-browser-overlay-tab-id]:visible [data-contextual-tour-target="browser-import-hint"]'
     ),
-    open: () => page.keyboard.press('ControlOrMeta+Shift+B')
+    open: async () => {
+      await page.locator('button[data-contextual-tour-target="tab-create-menu"]:visible').click()
+      await page
+        .locator('[data-create-row-item="browser"]:visible')
+        .or(page.getByRole('menuitem', { name: /新浏览器选项卡|New Browser Tab/i }))
+        .click()
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const s = window.__store!.getState()
+            const tabs = s.browserTabsByWorktree[s.activeWorktreeId!] ?? []
+            return {
+              count: tabs.length,
+              active: s.activeTabType === 'browser' && s.activeBrowserTabId === tabs[0]?.id,
+              hintHidden: s.browserImportHintHidden
+            }
+          })
+        )
+        .toEqual({ count: 1, active: true, hintHidden: false })
+      await expect(page.locator('[data-browser-overlay-tab-id]:visible')).toBeVisible()
+    }
   }
 }
 

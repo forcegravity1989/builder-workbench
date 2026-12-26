@@ -1,0 +1,164 @@
+import type { Page } from '@playwright/test'
+import { expect } from '../../../e2e/app-fixtures/workbench-app'
+import { evidence, test as base } from '../../support/evidence'
+import { pointNotes } from '../../support/point-notes'
+import { withRestart, type RestartShell } from '../../support/restart'
+import { handleStatusNotice } from '../../support/status-notice'
+
+const test = base.extend<{ shell: RestartShell }>({
+  shell: async ({ browserName }, provideFixture, info) => {
+    expect(browserName).toBe('chromium')
+    await withRestart(info, provideFixture, 'empty')
+  },
+  workbenchPage: async ({ shell }, provideFixture) => provideFixture(shell.page)
+})
+
+function readSetup(page: Page) {
+  return page.evaluate(async () => {
+    const { closedAt, outcome, lastCompletedStep, checklist } = await window.api.onboarding.get()
+    return { closedAt, outcome, lastCompletedStep, dismissed: checklist.dismissed }
+  })
+}
+
+test(
+  'M009-01 · 退出首次引导，重启后从帮助重新进入初始设置',
+  {
+    annotation: [
+      ...pointNotes('M009', ['skip', 'replay']),
+      {
+        type: '场景',
+        description:
+          '首次启动时按 Esc 并确认退出引导。正常退出应用，重新启动，从帮助中的 Monica 入门重新打开初始设置。'
+      },
+      { type: '环境', description: '本机工作树' },
+      {
+        type: '前提',
+        description: '使用隔离的空白配置，不预置项目和已完成的引导记录，两次启动沿用同一配置目录。'
+      },
+      {
+        type: '范围',
+        description:
+          '检查初始设置的关闭、重启和手动重开。未执行登录、导入、添加项目和完整引导，未检查各屏操作引导。'
+      }
+    ]
+  },
+  async ({ shell }, info) => {
+    const page = shell.page
+    const modal = page.locator('[data-onboarding-modal]')
+    const first = await evidence(page, info)
+    let saved: Awaited<ReturnType<typeof readSetup>> | undefined
+    try {
+      await first.check(
+        '首次打开主窗口',
+        '自动出现初始设置，还没有完成或跳过记录。',
+        modal,
+        async () => {
+          await expect(modal).toBeVisible({ timeout: 30000 })
+          const title = modal.getByRole('heading', { level: 1 })
+          await expect(title).toHaveText(/\S/)
+          const initial = await readSetup(page)
+          expect(initial).toMatchObject({ closedAt: null, outcome: null })
+          return `显示「${await title.innerText()}」，关闭时间与结果均为空。`
+        }
+      )
+
+      const confirm = page.getByRole('dialog', {
+        name: /^(退出引导|跳过入门引导|Exit onboarding|Skip onboarding)[？?]$/i
+      })
+      const leave = confirm.getByRole('button', { name: /^(退出引导|跳过|Exit onboarding|Skip)$/i })
+      await first.check(
+        '按 Esc 请求退出',
+        '先出现确认框，有明确的退出按钮。',
+        confirm,
+        async () => {
+          await page.keyboard.press('Escape')
+          await expect(leave).toBeVisible()
+          return await confirm.innerText()
+        }
+      )
+      await first.check(
+        '确认退出引导',
+        '引导消失，左下角帮助可用，引导记录为已跳过。',
+        page.locator('[data-workbench-rail]'),
+        async () => {
+          await leave.click()
+          await expect(modal).toBeHidden()
+          await expect(page.getByRole('button', { name: /^(帮助|Help)$/i })).toBeVisible()
+          await expect
+            .poll(() => readSetup(page))
+            .toMatchObject({
+              closedAt: expect.any(Number),
+              outcome: 'dismissed',
+              dismissed: true
+            })
+          saved = await readSetup(page)
+          expect(saved.closedAt).toBeGreaterThan(0)
+          return `引导已关闭，记录为 ${saved.outcome}，关闭时间 ${saved.closedAt}。`
+        }
+      )
+    } finally {
+      await first.close()
+    }
+
+    if (!saved) {
+      throw new Error('未记录首次退出的引导状态')
+    }
+    const next = await shell.restart()
+    await handleStatusNotice(next)
+    const after = await evidence(next, info)
+    const help = next.getByRole('button', { name: /^(帮助|Help)$/i })
+    const reopened = next.locator('[data-onboarding-modal]')
+    const setup = next.getByRole('button', { name: /^(初始设置|Initial setup)$/i })
+    try {
+      await after.check(
+        '重新启动应用',
+        '帮助入口可见，首次引导未自动弹出，关闭记录完全一致。',
+        next.locator('[data-workbench-rail]'),
+        async () => {
+          await expect(help).toBeVisible()
+          await expect(reopened).toHaveCount(0)
+          const restored = await readSetup(next)
+          expect(restored).toEqual(saved)
+          return `引导窗口数为 ${await reopened.count()}，结果 ${restored.outcome}，关闭时间 ${restored.closedAt}。`
+        }
+      )
+      await after.check(
+        '从帮助打开入门',
+        '入门窗口展示初始设置按钮，点击前仍为已跳过。',
+        next.getByRole('dialog').filter({ has: setup }),
+        async () => {
+          await help.click()
+          const item = next.getByRole('menuitem', {
+            name: /Monica 入门|Workbench 入门|BW 入门|Getting Started with/i
+          })
+          await item.click()
+          await expect(setup).toBeEnabled()
+          await expect(reopened).toHaveCount(0)
+          expect(await readSetup(next)).toEqual(saved)
+          return `入门窗口显示可用按钮「${await setup.innerText()}」，此前的跳过记录仍在。`
+        }
+      )
+      await after.check(
+        '点击初始设置',
+        '初始设置重新显示，清空关闭时间和跳过记录，进度回到起点。',
+        reopened,
+        async () => {
+          await setup.click()
+          await expect(reopened).toBeVisible()
+          const title = reopened.getByRole('heading', { level: 1 })
+          await expect(title).toHaveText(/\S/)
+          const state = await readSetup(next)
+          expect(state).toEqual({
+            closedAt: null,
+            outcome: null,
+            lastCompletedStep: -1,
+            dismissed: false
+          })
+          return `重新显示「${await title.innerText()}」，关闭时间和结果均为空，完成步数为零。`
+        }
+      )
+    } finally {
+      await after.close()
+    }
+  }
+)

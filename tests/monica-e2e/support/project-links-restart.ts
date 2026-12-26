@@ -1,12 +1,9 @@
-import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
-import {
-  attachRepoAndOpenTerminal,
-  createRestartSession
-} from '../../e2e/desktop/electron-fixtures/orca-restart'
+import { withRestart } from './restart'
+import { attachRepoAndOpenTerminal } from '../../e2e/desktop/electron-fixtures/orca-restart'
 import { QuickLinksDocumentSchema } from '../../../src/shared/workbench/quick-links'
 import { projectTest } from './project-links'
 
@@ -29,62 +26,23 @@ export const restartTest = projectTest.extend<{
   restart: { page: Page; reopen: (id: string) => Promise<Page> }
 }>({
   restart: async ({ projects }, provideFixture, info) => {
-    const session = createRestartSession(info, {
-      WORKBENCH_SHELL: '1',
-      VITE_WORKBENCH_SHELL: '1',
-      ORCA_PRODUCT_NAME: 'Workbench',
-      ORCA_BACKGROUND_LAUNCH: '1'
-    })
-    let current: Awaited<ReturnType<typeof session.launch>> | undefined
-    try {
-      current = await session.launch()
-      const first = current
-      expect(await first.app.evaluate(({ app }) => app.getPath('userData'))).toBe(
-        session.userDataDir
-      )
-      await attachRepoAndOpenTerminal(first.page, projects.A)
+    await withRestart(info, async (shell) => {
+      await attachRepoAndOpenTerminal(shell.page, projects.A)
       await provideFixture({
         get page() {
-          return current?.page ?? first.page
+          return shell.page
         },
         async reopen(id) {
-          const proc = first.app.process()
-          expect(proc.pid).toBeGreaterThan(0)
-          expect([proc.exitCode, proc.signalCode], '重启前应用已意外退出').toEqual([null, null])
-          const exited = once(proc, 'exit')
-          await session.close(first.app)
-          current = undefined
-          await exited
-          expect([proc.exitCode, proc.signalCode, proc.killed]).toEqual([0, null, false])
-          const savedA = savedLinks(projects.A)
-          const savedB = savedLinks(projects.B)
-          expect(savedA).toEqual([{ id, ...updated }])
-          expect(savedB).toEqual([])
-
-          current = await session.launch()
-          expect(current.app.process().pid).toBeGreaterThan(0)
-          expect(current.app.process().pid).not.toBe(proc.pid)
-          expect(await current.app.evaluate(({ app }) => app.getPath('userData'))).toBe(
-            session.userDataDir
-          )
-          await info.attach('重启进程与项目文件', {
-            body: JSON.stringify({
-              previousPid: proc.pid,
-              exitCode: proc.exitCode,
-              signalCode: proc.signalCode,
-              killed: proc.killed,
-              restartedPid: current.app.process().pid,
-              savedA,
-              savedB
-            }),
-            contentType: 'application/json'
+          return shell.restart(() => {
+            const savedA = savedLinks(projects.A)
+            const savedB = savedLinks(projects.B)
+            expect(savedA).toEqual([{ id, ...updated }])
+            expect(savedB).toEqual([])
+            return { savedA, savedB }
           })
-          return current.page
         }
       })
-    } finally {
-      await session.dispose(current?.app)
-    }
+    })
   },
   // The evidence failure hook needs the current renderer, without starting a separate fixture app.
   workbenchPage: async ({ restart }, provideFixture) => provideFixture(restart.page)
@@ -154,8 +112,11 @@ export function maintenance(page: Page, projects: Projects, id: string) {
       return reopenPanel('A')
     },
     async remove() {
-      await rows.hover()
-      await rows.getByRole('button', { name: /^(Delete|删除)$/ }).click()
+      const remove = rows.getByRole('button', { name: /^(Delete|删除)$/ })
+      // Focus reveals the row actions even when the hidden desktop cannot maintain hover.
+      await remove.focus()
+      await expect(remove).toBeFocused()
+      await remove.click({ timeout: 8_000 })
       await verify('B')
       return reopenPanel('B')
     },

@@ -80,7 +80,8 @@ export async function setupChatFile(
   await seedClaudeProviderSession(page, { paneKey, worktreeId, sessionId, transcriptPath })
   await toggleTerminalTabToChatView(page, { tabId, worktreeId })
 
-  const chat = page.locator('[data-native-chat-window]')
+  // The terminal overlay is anchored to its group's body, outside the body's DOM subtree.
+  const chat = page.locator(`[data-terminal-overlay-tab-id="${tabId}"] [data-native-chat-window]`)
   const link = chat.locator('a').filter({ hasText: '查看正式稿' })
   const menu = page.locator('[data-link-action-popover]')
   const actions = menu.locator('button span[title]')
@@ -98,20 +99,41 @@ export async function setupChatFile(
   )!
   const left = source.groupId
 
+  async function checkSourcePane() {
+    await expect(pane(left)).toBeVisible()
+    expect((await read()).groups.find((group) => group.id === left)?.activeTabId).toBe(source.id)
+    await expect(link).toBeVisible()
+    await expect
+      .poll(
+        async () => {
+          const body = await pane(left).boundingBox()
+          const anchor = await link.boundingBox()
+          if (!body || !anchor) {
+            return false
+          }
+          const x = anchor.x + anchor.width / 2
+          const y = anchor.y + anchor.height / 2
+          return x >= body.x && x < body.x + body.width && y >= body.y && y < body.y + body.height
+        },
+        { message: '原聊天链接应显示在来源窗格内' }
+      )
+      .toBe(true)
+  }
+
   return {
     link,
     menu,
     target: html ? web : editor,
     async returnToChat() {
       await page.locator(`[data-tab-id="${tabId}"]`).click()
-      await expect(link).toBeVisible()
+      await checkSourcePane()
       const restored = await read()
       expect(restored.tree).toBe(worktreeId)
       expect(restored.groups).toMatchObject([{ id: left, activeTabId: source.id }])
       return `原聊天再次显示「${await link.innerText()}」。`
     },
     async baseline() {
-      await expect(pane(left).locator('[data-native-chat-window]')).toBeVisible()
+      await checkSourcePane()
       expect(initial.tree).toBe(worktreeId)
       expect(initial.groups).toMatchObject([{ id: left, activeTabId: source.id }])
       expect(initial.browsers).toHaveLength(0)
@@ -188,7 +210,7 @@ export async function setupChatFile(
           second: { groupId: group.id }
         })
         expect(state.groups.find((g) => g.id === left)?.activeTabId).toBe(source.id)
-        await expect(link).toBeVisible()
+        await checkSourcePane()
         const box = await pane(left).boundingBox()
         expect((await pane(group.id).boundingBox())!.x).toBeGreaterThanOrEqual(
           box!.x + box!.width - 1
