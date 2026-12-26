@@ -11,7 +11,7 @@
 
 ## 0. 30 秒快照
 
-先从[产品行为矩阵](orca-customizations/matrix.html)查看需要保留的操作和结果，再按场景到[改动索引](orca-customizations/README.md)查原生文件、调用和取舍依据。
+先从[产品行为矩阵](orca-customizations/matrix.html)查目标操作及逐点预期，再按场景到[改动索引](orca-customizations/README.md#怎样使用)查原生文件、调用和依据。历史索引的核实与退出按[开发规范](../docs/development.md#orca-稳定差异随-pr-维护)执行。
 
 ### 0.1 上游版本锚点
 
@@ -347,9 +347,9 @@ BW 任务屏沿 [任务工具栏](../src/renderer/src/components/task-page/ListC
 
 同步采用两种粒度：移植一个修复 PR，或把 BW 已采用的 Orca 能力整体对齐一个固定发布版。单项修复记录来源 PR/SHA，整版基线保持原值；整版对齐时更新 §0 采用范围、版本/SHA、BW PR 和核对日期。共享依赖只保留一处实现，并检查全部消费者。执行步骤见 [orca-sync](../.claude/skills/orca-sync/SKILL.md)。
 
-整版同步按 Skill 生成逐文件清单；本篇按用户行为维护仍生效的取舍。同一行为涉及多个文件时，共用一处原因、调用入口、验收判据和来源。文件搬迁时更新入口。社区实现通过同一判据且被采用后，移除过时差异。逐文件归属与证据维护在[改动索引](orca-customizations/README.md)，本轮处置与实测结果留在同步 PR。
+本篇按场景记录长期取舍、依赖原因、调用入口与看护依据。同一行为跨文件共用一处。逐点预期归[产品行为矩阵](orca-customizations/behaviors.js)，逐文件归属与来源见[改动索引](orca-customizations/README.md)。本轮处置、实测结果及未验范围留在同步 PR。
 
-原生差异分为上游已一致、原生代码移植、必要基线适配、BW 产品挂载/保留修正、上游有而本次未迁、固定上游无及未核对。上游已覆盖 BW 修正时，核对同一用户行为及其看护后删除被替代实现，不留双路径；每个保留改造在 PR 指明人可理解的场景、代码落点、看护用例或未验项。当前稳定边界写回本篇，逐文件对照、测试结果与取舍过程留在 PR，不新增常驻流水。
+逐文件调查区分上游已一致、原生代码移植、必要基线适配、BW 产品挂载/保留修正、上游有而本次未迁、固定上游无及未核对。每个保留改造在 PR 指明用户场景、代码落点和看护用例或缺口。优先核对改过的原生链路；上游已覆盖的修正按[退出条件](../docs/development.md#orca-稳定差异随-pr-维护)复验后清理，避免保留双路径。
 
 1. **产品文档冲突**：`docs/`、`AGENTS.md`、`CONTEXT.md`、`README.md`、`CLAUDE.md` 以 BW 正本为准；上游工程说明只进入 `ref/`。
 2. **上游参考文档**：`ref/` 可以按实际需要吸收 upstream `docs/reference/**` 或 `STYLEGUIDE.md`；不得把 `ref/` 再拷回 `docs/`。
