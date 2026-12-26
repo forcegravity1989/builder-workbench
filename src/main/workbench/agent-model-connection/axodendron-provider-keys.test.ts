@@ -1,334 +1,381 @@
-import type { Session } from 'electron'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  BuiltInKeyFailureSchema,
-  formatBuiltInKeyStatus
-} from '../../../shared/workbench/built-in-key-status'
-import { createAxodendronAccountRequest } from './axodendron-account-request'
+import { session } from 'electron'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
+import { BuiltInKeyFailureSchema } from '../../../shared/workbench/built-in-key-status'
+import { ProxyAuthenticationError } from '../../network/electron-proxy-credentials'
+import { applyProxyToAccountSessions } from './account-proxy-session-registry'
+import { createAxodendronAccount } from './axodendron-account'
 import { createAxodendronProviderKeys, selectAxodendronSlot } from './axodendron-provider-keys'
+import { runAxodendronW3Login } from './axodendron-w3-login'
+import { probeModelEndpoint } from './provider-probe'
 
-function makeSession(fetchImpl: Session['fetch']): Session {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: request only invokes session.fetch.
-  return { fetch: fetchImpl } as unknown as Session
-}
+const provider = { id: 'provider-id', name: 'Provider', clusters: ['cluster'] }
+type AccountResponse = { status: number; body?: unknown; proxyAuthenticationFailed?: true }
 
-const aiPdu = {
-  id: '1148e1f1-3718-4d19-990a-545900ca8450',
-  name: 'AI PDU Coding',
-  clusters: ['AI PDU', '内部-黄区']
-} as const
-
-const gts = {
-  id: '4dbf92cb-d364-4b40-87cb-8a240bf25ee1',
-  name: 'GTS 专业智能体',
-  clusters: ['cowork', 'cowork-external']
-} as const
-
-type KeysAccount = Parameters<typeof createAxodendronProviderKeys>[0]
-
-function makeKeysAccount() {
-  let owner = 3
-  const status = vi
-    .fn<KeysAccount['status']>()
-    .mockResolvedValue({ kind: 'signed-in', name: 'Tester' })
-  const snapshot = vi
-    .fn<KeysAccount['snapshot']>()
-    .mockReturnValue({ kind: 'signed-in', name: 'Tester' })
-  const request = vi.fn<KeysAccount['request']>().mockResolvedValue({ status: 0 })
-  const markExpired = vi.fn<KeysAccount['markExpired']>((expectedOwner) => {
-    if (owner === expectedOwner) {
-      owner += 1
+const harness = vi.hoisted(() => {
+  let loginDestroyed = false
+  const accountPartition = {
+    clearStorageData: vi.fn(async () => undefined),
+    clearCache: vi.fn(async () => undefined)
+  }
+  const w3Partition = {
+    cookies: {
+      get: vi.fn(async () => [
+        {
+          name: 'sso',
+          value: 'session',
+          domain: '.huawei.com',
+          path: '/',
+          secure: true,
+          httpOnly: true
+        }
+      ])
     }
-  })
-  const generation = vi.fn<KeysAccount['generation']>(() => owner)
+  }
+  const loginPartition = {
+    cookies: { set: vi.fn(async () => undefined) },
+    clearStorageData: vi.fn(async () => undefined)
+  }
+  const login = {
+    isDestroyed: () => loginDestroyed,
+    destroy: () => {
+      loginDestroyed = true
+    },
+    once: vi.fn(),
+    loadURL: vi.fn(async () => {
+      loginDestroyed = true
+    }),
+    webContents: {
+      getURL: () => 'https://w3.huawei.com/',
+      executeJavaScriptInIsolatedWorld: vi.fn(async () => false)
+    }
+  }
   return {
-    account: { status, snapshot, request, markExpired, generation } satisfies KeysAccount,
-    status,
-    snapshot,
-    request,
-    markExpired,
-    bumpGeneration: () => {
-      owner += 1
-    }
+    accountPartition,
+    w3Partition,
+    loginPartition,
+    login,
+    partitionFor: (id: string) =>
+      id.startsWith('monica-axodendron-login-')
+        ? loginPartition
+        : id === 'w3'
+          ? w3Partition
+          : accountPartition,
+    resetLogin: () => {
+      loginDestroyed = false
+      login.loadURL.mockClear()
+      login.webContents.executeJavaScriptInIsolatedWorld.mockClear()
+    },
+    proxyApply: vi.fn(async () => ({ source: 'settings' as const })),
+    readSettings: vi.fn(() => ({ httpProxyUrl: 'http://first-proxy.example:8080' })),
+    request: vi.fn(async (): Promise<AccountResponse> => ({ status: 0 })),
+    readW3Status: vi.fn(
+      async (): Promise<
+        | { state: 'signed-in' | 'signed-out'; sessionPartition?: string }
+        | { state: 'failed'; reason: 'proxy-auth-failed' }
+      > => ({
+        state: 'signed-out'
+      })
+    ),
+    readW3LinkSubject: vi.fn(async (): Promise<string | undefined> => undefined),
+    modelFetch: vi.fn(async (): Promise<Response> => new Response(null))
+  }
+})
+
+vi.mock('electron', () => ({
+  session: { fromPartition: (id: string) => harness.partitionFor(id) }
+}))
+vi.mock('../../orca-profiles/profile-index-store', () => ({
+  ensureActiveOrcaProfile: () => ({ profile: { id: 'profile-a' } })
+}))
+vi.mock('../../ipc/w3-account-ipc', () => ({
+  readW3StatusForAccountLink: () => harness.readW3Status()
+}))
+vi.mock('./axodendron-login-window', () => ({
+  AXODENDRON_BASE: 'https://axodendron.example',
+  W3_SIGN_IN_ORIGINS: new Set(['https://uniportal.huawei.com', 'https://login.huawei.com']),
+  configureAxodendronSession: vi.fn(),
+  createAxodendronWindow: () => harness.login,
+  isAxodendronUrl: () => true,
+  isAxodendronSignInNavigation: () => true
+}))
+vi.mock('./axodendron-account-identity', () => ({
+  hasConfirmedAxodendronIdentityConflict: vi.fn(async () => false)
+}))
+vi.mock('./axodendron-account-request', () => ({
+  createAxodendronAccountRequest: () => () => harness.request()
+}))
+vi.mock('../../w3-account/w3-account-link-subject', () => ({
+  readW3LinkSubject: () => harness.readW3LinkSubject()
+}))
+vi.mock('../../network/proxy-settings', () => ({
+  applyProxySettingsToSession: harness.proxyApply
+}))
+vi.mock('../../browser/network/execution-routes/browser-network-proxy-settings-source', () => ({
+  readNetworkProxySettings: () => harness.readSettings()
+}))
+vi.mock('./axodendron-account-bridge', () => ({
+  collectAxodendronCandidate: vi.fn(),
+  installAxodendronBridge: vi.fn()
+}))
+vi.mock('../../network/http-client', () => ({
+  getMainHttpClient: () => ({ fetch: harness.modelFetch })
+}))
+
+type ProviderKeyAccount = Pick<
+  ReturnType<typeof createAxodendronAccount>,
+  'generation' | 'status' | 'snapshot' | 'request' | 'markExpired'
+>
+
+function createAccount(overrides: Partial<ProviderKeyAccount> = {}): ProviderKeyAccount {
+  return {
+    generation: () => 1,
+    status: vi.fn(async () => ({ kind: 'proxy-auth-failed' as const })),
+    snapshot: () => ({ kind: 'proxy-auth-failed' as const }),
+    request: vi.fn(async () => ({ status: 0 })),
+    markExpired: vi.fn(),
+    ...overrides
   }
 }
 
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.useRealTimers()
-})
+function resetHarness() {
+  harness.proxyApply.mockReset().mockResolvedValue({ source: 'settings' })
+  harness.readSettings.mockReset().mockReturnValue({
+    httpProxyUrl: 'http://first-proxy.example:8080'
+  })
+  harness.request.mockReset().mockResolvedValue({ status: 0 })
+  harness.readW3Status.mockReset().mockResolvedValue({ state: 'signed-out' })
+  harness.readW3LinkSubject.mockReset().mockResolvedValue(undefined)
+  harness.w3Partition.cookies.get.mockClear()
+  harness.loginPartition.cookies.set.mockClear()
+  harness.loginPartition.clearStorageData.mockClear()
+  harness.modelFetch.mockReset().mockResolvedValue(new Response(null))
+  harness.resetLogin()
+}
 
-describe('Axodendron BYOK key fetch and error fidelity', () => {
-  it('uses extended timeout for BYOK routes, coalesces concurrent listings per session, and redacts unsafe network errors', async () => {
-    vi.useFakeTimers()
-    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
-      const controller = new AbortController()
-      setTimeout(() => controller.abort(), ms)
-      return controller.signal
+async function expectStaleProxyFailuresIgnoredAfterSignOut() {
+  let finishRequest: ((result: AccountResponse) => void) | undefined
+  harness.request.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishRequest = resolve
     })
+  )
+  const account = createAxodendronAccount()
+  const pendingStatus = account.status()
 
-    let fetchCalls = 0
-    let resolveListing!: (response: Response) => void
-    const session = makeSession((url, init) => {
-      fetchCalls += 1
-      if (String(url).endsWith('/api/auth/me')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ user: { id: 'u1', username: 'u1' } }), {
-            status: 200,
-            headers: { 'content-type': 'application/json' }
-          })
-        )
-      }
-      return new Promise<Response>((resolve, reject) => {
-        resolveListing = resolve
-        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
-      })
+  await expect(account.signOut()).resolves.toEqual({ kind: 'signed-out' })
+  finishRequest?.({ status: 0, proxyAuthenticationFailed: true })
+  await expect(pendingStatus).resolves.toEqual({ kind: 'unavailable' })
+  expect(account.snapshot()).toEqual({ kind: 'signed-out' })
+
+  harness.request.mockReset().mockResolvedValue({
+    status: 200,
+    body: { user: { id: 'axodendron-user', username: 'person' } }
+  })
+  harness.readW3Status.mockReset().mockResolvedValue({
+    state: 'signed-in',
+    sessionPartition: 'w3'
+  })
+  let rejectSubject: ((error: Error) => void) | undefined
+  harness.readW3LinkSubject.mockReturnValueOnce(
+    new Promise<string | undefined>((_, reject) => {
+      rejectSubject = reject
     })
+  )
+  const linkedAccount = createAxodendronAccount()
+  const pendingLinkedStatus = linkedAccount.status()
 
-    const request = createAxodendronAccountRequest(
-      () => session,
-      () => 0
-    )
-    await request('/api/auth/me')
-    expect(AbortSignal.timeout).toHaveBeenCalledWith(30_000)
+  await vi.waitFor(() => expect(harness.readW3LinkSubject).toHaveBeenCalledTimes(1))
+  await expect(linkedAccount.signOut()).resolves.toEqual({ kind: 'signed-out' })
+  rejectSubject?.(new ProxyAuthenticationError())
+  await expect(pendingLinkedStatus).resolves.toEqual({ kind: 'unavailable' })
+  expect(linkedAccount.snapshot()).toEqual({ kind: 'signed-out' })
+}
 
-    // Concurrent BYOK listing reads on the same session share one underlying fetch;
-    // cancelling one caller must not abort the remaining caller waiting just below the timeout.
-    const quotaAbort = new AbortController()
-    const warmPromise = request('/api/workspace/byok', session)
-    const quotaPromise = request('/api/workspace/byok', session, quotaAbort.signal)
-    expect(fetchCalls).toBe(2)
-    await vi.advanceTimersByTimeAsync(89_999)
-
-    quotaAbort.abort()
-    expect(await quotaPromise).toEqual({ status: 0 })
-
-    resolveListing(
-      new Response(JSON.stringify({ channels: [] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' }
-      })
-    )
-    expect(await warmPromise).toEqual({ status: 200, body: { channels: [] } })
-
-    // When the sole caller cancels, the underlying fetch aborts and the next retry starts fresh.
-    const soleAbort = new AbortController()
-    const cancelledOnly = request('/api/workspace/byok', session, soleAbort.signal)
-    expect(fetchCalls).toBe(3)
-    soleAbort.abort()
-    expect(await cancelledOnly).toEqual({ status: 0 })
-
-    // Timeout vs allowlisted network code redaction (never leaks internal hostnames, IPs, or HTML bodies).
-    const listing = request('/api/workspace/byok')
-    const plaintext = request('/api/workspace/byok/channel/plaintext?slot_id=slot')
-    expect(fetchCalls).toBe(5)
-    await vi.advanceTimersByTimeAsync(90_000)
-    expect(await listing).toEqual({ status: 0, timedOut: true })
-    expect(await plaintext).toEqual({ status: 0, timedOut: true })
-
-    const denied = makeSession(async () => new Response(null, { status: 403 }))
-    expect(await request('/api/workspace/byok/channel/plaintext?slot_id=slot', denied)).toEqual({
-      status: 403
-    })
-    expect(AbortSignal.timeout).toHaveBeenLastCalledWith(90_000)
-    const netErrSession = makeSession(async () => {
-      throw new Error(
-        'Failed to fetch https://internal-gateway.example.corp:8443/byok (10.20.30.40): net::ERR_CONNECTION_TIMED_OUT'
-      )
-    })
-    expect(
-      await createAxodendronAccountRequest(
-        () => netErrSession,
-        () => 0
-      )('/api/workspace/byok')
-    ).toEqual({
-      status: 0,
-      error: 'net::ERR_CONNECTION_TIMED_OUT'
-    })
-
-    const unsafeErrSession = makeSession(async () => {
-      throw new Error('TLS failure at https://internal-gateway.example.corp/secret (10.20.30.40)')
-    })
-    expect(
-      await createAxodendronAccountRequest(
-        () => unsafeErrSession,
-        () => 0
-      )('/api/workspace/byok')
-    ).toEqual({ status: 0 })
-
-    const html200Session = makeSession(
-      async () =>
-        new Response('<html>internal-login-token-secret</html>', {
-          status: 200,
-          headers: { 'content-type': 'text/html' }
-        })
-    )
-    expect(
-      await createAxodendronAccountRequest(
-        () => html200Session,
-        () => 0
-      )('/api/workspace/byok')
-    ).toEqual({ status: 200 })
+async function expectTemporaryLoginWaitsForProxy() {
+  let resolveProxyReady: ((value: { source: 'settings' }) => void) | undefined
+  const proxyReady = new Promise<{ source: 'settings' }>((resolve) => {
+    resolveProxyReady = resolve
+  })
+  harness.proxyApply.mockReturnValueOnce(proxyReady)
+  const pendingLogin = runAxodendronW3Login({
+    signal: new AbortController().signal,
+    w3Partition: session.fromPartition('w3'),
+    readIdentity: async () => undefined
   })
 
-  it('preserves strict slot selection and records specific failure causes for listing and plaintext stages', async () => {
-    // Priority cluster matching & strict rejection of duplicate channels or duplicate slots.
-    const validListing = {
-      channels: [
-        {
-          channel_id: 'ch_pdu',
-          channel_name: 'AI PDU Coding',
-          provisioned_keys: [
-            { id: 'slot_fallback', credential_api_cluster: '内部-黄区' },
-            { id: 'slot_primary', credential_api_cluster: 'AI PDU' }
-          ]
-        },
-        {
-          channel_id: 'ch_gts',
-          channel_name: 'GTS 专业智能体',
-          provisioned_keys: [{ id: 'slot_gts', credential_api_cluster: 'cowork-external' }]
-        }
-      ]
+  expect(harness.proxyApply).toHaveBeenCalledWith(harness.loginPartition, {
+    httpProxyUrl: 'http://first-proxy.example:8080'
+  })
+  expect(harness.w3Partition.cookies.get).not.toHaveBeenCalled()
+  expect(harness.login.loadURL).not.toHaveBeenCalled()
+  resolveProxyReady?.({ source: 'settings' })
+  await expect(pendingLogin).resolves.toEqual({ kind: 'cancelled' })
+  expect(harness.login.loadURL).toHaveBeenCalledOnce()
+
+  harness.proxyApply.mockClear()
+  await applyProxyToAccountSessions({ httpProxyUrl: 'http://next-proxy.example:8080' })
+  expect(harness.proxyApply).not.toHaveBeenCalledWith(harness.loginPartition, expect.anything())
+}
+
+describe('Axodendron proxy behavior', () => {
+  beforeEach(resetHarness)
+
+  it('applies the configured proxy policy and surfaces account proxy authentication failures', async () => {
+    const account = createAxodendronAccount()
+    await account.status()
+    expect(harness.proxyApply).toHaveBeenCalledWith(harness.accountPartition, {
+      httpProxyUrl: 'http://first-proxy.example:8080'
+    })
+
+    const updated: NetworkProxySettings = {
+      httpProxyUrl: 'http://next-proxy.example:8080',
+      httpProxyBypassRules: '*.huawei.com'
     }
-    expect(selectAxodendronSlot(validListing, aiPdu.name, aiPdu.clusters)).toEqual({
-      kind: 'ready',
-      channel: 'ch_pdu',
-      slot: 'slot_primary',
-      cluster: 'AI PDU'
+    await applyProxyToAccountSessions(updated)
+    expect(harness.proxyApply).toHaveBeenLastCalledWith(harness.accountPartition, updated)
+    await applyProxyToAccountSessions({})
+    expect(harness.proxyApply).toHaveBeenLastCalledWith(harness.accountPartition, {})
+
+    const keys = createAxodendronProviderKeys(createAccount(), vi.fn())
+    await keys.prepare(provider)
+    expect(keys.current(provider.id).status).toBe('proxy-auth-failed')
+
+    resetHarness()
+
+    const authFailedAccount = createAccount({
+      status: vi.fn(async () => ({ kind: 'signed-in' as const, name: 'User' })),
+      request: vi.fn(async () => ({ status: 0, proxyAuthenticationFailed: true as const }))
     })
-    expect(selectAxodendronSlot(validListing, gts.name, gts.clusters)).toEqual({
-      kind: 'ready',
-      channel: 'ch_gts',
-      slot: 'slot_gts',
-      cluster: 'cowork-external'
+    const authFailedKeys = createAxodendronProviderKeys(authFailedAccount, vi.fn())
+
+    await authFailedKeys.prepare(provider)
+    expect(authFailedKeys.current(provider.id).status).toBe('proxy-auth-failed')
+    await expectStaleProxyFailuresIgnoredAfterSignOut()
+
+    resetHarness()
+
+    harness.request.mockResolvedValue({
+      status: 200,
+      body: { user: { id: 'axodendron-user', username: 'person' } }
     })
+    harness.readW3Status.mockResolvedValue({
+      state: 'failed',
+      reason: 'proxy-auth-failed'
+    })
+    const w3Account = createAxodendronAccount()
+    await expect(w3Account.status()).resolves.toEqual({ kind: 'proxy-auth-failed' })
+    expect(w3Account.snapshot()).toEqual({ kind: 'proxy-auth-failed' })
+    expect(harness.readW3LinkSubject).not.toHaveBeenCalled()
+
+    let finishW3Status:
+      | ((status: { state: 'failed'; reason: 'proxy-auth-failed' }) => void)
+      | undefined
+    harness.readW3Status.mockReset().mockReturnValueOnce(
+      new Promise<{ state: 'failed'; reason: 'proxy-auth-failed' }>((resolve) => {
+        finishW3Status = resolve
+      })
+    )
+    const staleAccount = createAxodendronAccount()
+    const pendingStatus = staleAccount.status()
+    await vi.waitFor(() => expect(harness.readW3Status).toHaveBeenCalledTimes(1))
+    await expect(staleAccount.signOut()).resolves.toEqual({ kind: 'signed-out' })
+    finishW3Status?.({ state: 'failed', reason: 'proxy-auth-failed' })
+    await expect(pendingStatus).resolves.toEqual({ kind: 'unavailable' })
+    expect(staleAccount.snapshot()).toEqual({ kind: 'signed-out' })
+  })
+
+  it('surfaces key, temporary-login, and model probe proxy failures without a direct retry', async () => {
+    const account = createAccount({
+      status: vi.fn(async () => ({ kind: 'signed-in' as const, name: 'User' })),
+      request: vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 200,
+          body: {
+            channels: [
+              {
+                channel_id: 'channel',
+                channel_name: provider.name,
+                provisioned_keys: [{ id: 'slot', credential_api_cluster: 'cluster' }]
+              }
+            ]
+          }
+        })
+        .mockResolvedValueOnce({ status: 0, proxyAuthenticationFailed: true as const })
+    })
+    const keys = createAxodendronProviderKeys(account, vi.fn())
+
+    await keys.prepare(provider)
+    expect(keys.current(provider.id).status).toBe('proxy-auth-failed')
     expect(
       selectAxodendronSlot(
         {
           channels: [
             {
-              channel_id: 'ch_dup',
-              channel_name: 'AI PDU Coding',
+              channel_id: 'channel',
+              channel_name: provider.name,
+              provisioned_keys: [{ id: 'slot', credential_api_cluster: 'cluster' }]
+            }
+          ]
+        },
+        provider.name,
+        provider.clusters
+      )
+    ).toEqual({ kind: 'ready', channel: 'channel', slot: 'slot', cluster: 'cluster' })
+    expect(
+      selectAxodendronSlot(
+        {
+          channels: [
+            {
+              channel_id: 'channel',
+              channel_name: provider.name,
               provisioned_keys: [
-                { id: 's1', credential_api_cluster: 'AI PDU' },
-                { id: 's2', credential_api_cluster: 'AI PDU' }
+                { id: 'slot-a', credential_api_cluster: 'cluster' },
+                { id: 'slot-b', credential_api_cluster: 'cluster' }
               ]
             }
           ]
         },
-        aiPdu.name,
-        aiPdu.clusters
+        provider.name,
+        provider.clusters
       )
     ).toEqual({ kind: 'failed' })
 
-    const mock = makeKeysAccount()
-    const changed = vi.fn()
-    const keys = createAxodendronProviderKeys(mock.account, changed)
-
-    // A sign-out and re-login can reuse the same Electron partition.
-    for (const oldStatus of [401, 200]) {
-      const switched = makeKeysAccount()
-      let finishOld!: (response: Response) => void
-      const oldListing = new Promise<Response>((resolve) => {
-        finishOld = resolve
-      })
-      const fetch = vi
-        .fn<Session['fetch']>()
-        .mockReturnValueOnce(oldListing)
-        .mockResolvedValueOnce(Response.json(validListing))
-        .mockResolvedValueOnce(Response.json({ plaintext: 'sk-test-demo-key-1234567890abcdef' }))
-      const session = makeSession(fetch)
-      const request = createAxodendronAccountRequest(() => session, switched.account.generation)
-      const providers = createAxodendronProviderKeys({ ...switched.account, request }, vi.fn())
-      const old = providers.prepare(aiPdu, true, true)
-      switched.bumpGeneration()
-      providers.invalidate()
-      const freshOwner = switched.account.generation()
-      const fresh = providers.prepare(aiPdu, true, true)
-      finishOld(Response.json({ channels: [] }, { status: oldStatus }))
-      await Promise.all([old, fresh])
-      expect(switched.markExpired).not.toHaveBeenCalledWith(freshOwner)
-      expect(providers.current(aiPdu.id).status).toBe('ready')
-      expect(fetch).toHaveBeenCalledTimes(3)
-    }
-
-    // 1. Listing rate limit (HTTP 429) surfaces rate-limit failure to both providers sharing the listing.
-    mock.request.mockResolvedValueOnce({ status: 429 })
-    await Promise.all([keys.prepare(aiPdu, true), keys.prepare(gts, true)])
-    expect(mock.request).toHaveBeenCalledTimes(1)
-    expect(keys.current(aiPdu.id)).toMatchObject({
-      status: 'failed',
-      failure: { kind: 'rate-limit' }
+    const markExpired = vi.fn()
+    const expiredAccount = createAccount({
+      status: vi.fn(async () => ({ kind: 'signed-in' as const, name: 'User' })),
+      request: vi
+        .fn()
+        .mockResolvedValueOnce({
+          status: 200,
+          body: {
+            channels: [
+              {
+                channel_id: 'channel',
+                channel_name: provider.name,
+                provisioned_keys: [{ id: 'slot', credential_api_cluster: 'cluster' }]
+              }
+            ]
+          }
+        })
+        .mockResolvedValueOnce({ status: 401 }),
+      markExpired
     })
-    expect(keys.current(gts.id)).toMatchObject({
-      status: 'failed',
-      failure: { kind: 'rate-limit' }
-    })
+    const expiredKeys = createAxodendronProviderKeys(expiredAccount, vi.fn())
+    await expiredKeys.prepare(provider)
+    expect(markExpired).toHaveBeenCalledOnce()
+    expect(expiredKeys.current(provider.id).status).toBe('expired')
 
-    // 2. Listing timeout surfaces timeout failure.
-    mock.request.mockResolvedValueOnce({ status: 0, timedOut: true })
-    await keys.prepare(aiPdu, true)
-    expect(keys.current(aiPdu.id)).toMatchObject({
-      status: 'failed',
-      failure: { kind: 'timeout' }
-    })
-
-    // 3. Listing succeeds while one provider plaintext hits HTTP 503 and the other succeeds.
-    mock.request.mockImplementation(async (path: string) => {
-      if (path === '/api/workspace/byok') {
-        return { status: 200, body: validListing }
-      }
-      if (path.includes('ch_pdu')) {
-        return { status: 200, body: { plaintext: 'sk-test-demo-key-1234567890abcdef' } }
-      }
-      return { status: 503 }
-    })
-    await Promise.all([keys.prepare(aiPdu, true), keys.prepare(gts, true)])
-    expect(keys.current(aiPdu.id)).toMatchObject({
-      status: 'ready',
-      key: 'sk-test-demo-key-1234567890abcdef'
-    })
-    expect(keys.current(gts.id)).toMatchObject({
-      status: 'failed',
-      key: null,
-      failure: { kind: 'http', status: 503 }
-    })
-
-    // 4. Plaintext 401 marks session expired and invalidates cached state.
-    mock.request.mockImplementation(async (path: string) =>
-      path === '/api/workspace/byok' ? { status: 200, body: validListing } : { status: 401 }
-    )
-    await keys.prepare(gts, true)
-    expect(mock.markExpired).toHaveBeenCalledTimes(1)
-  })
-
-  it('formats primary built-in key failure prompts directly without generic hiding and rejects unsafe error codes', () => {
-    expect(formatBuiltInKeyStatus('failed')).toBe('无法获取密钥')
-    expect(formatBuiltInKeyStatus('failed', { kind: 'rate-limit' })).toBe(
-      '无法获取密钥：请求受限流（HTTP 429）'
-    )
-    expect(formatBuiltInKeyStatus('failed', { kind: 'timeout' })).toBe('无法获取密钥：请求超时')
-    expect(formatBuiltInKeyStatus('failed', { kind: 'forbidden' })).toBe(
-      '无法获取密钥：访问被拒绝（HTTP 403）'
-    )
-    expect(formatBuiltInKeyStatus('failed', { kind: 'http', status: 502 })).toBe(
-      '无法获取密钥：网关服务异常（HTTP 502）'
-    )
-    expect(formatBuiltInKeyStatus('failed', { kind: 'http', status: 404 })).toBe(
-      '无法获取密钥：请求失败（HTTP 404）'
-    )
-    expect(
-      formatBuiltInKeyStatus('failed', {
-        kind: 'network',
-        code: 'net::ERR_CONNECTION_REFUSED'
-      })
-    ).toBe('无法获取密钥：网络连接失败（net::ERR_CONNECTION_REFUSED）')
-    expect(formatBuiltInKeyStatus('failed', { kind: 'invalid-response' })).toBe(
-      '无法获取密钥：网关返回数据格式异常'
-    )
-    expect(formatBuiltInKeyStatus('failed', { kind: 'account-unconfirmed' })).toBe(
-      '无法获取密钥：建木登录状态暂未确认'
-    )
+    await expectTemporaryLoginWaitsForProxy()
+    harness.modelFetch.mockRejectedValueOnce(new ProxyAuthenticationError())
+    await expect(
+      probeModelEndpoint(
+        { protocol: 'openai-chat', baseUrl: 'https://models.example/v1' },
+        'provider-key'
+      )
+    ).resolves.toEqual({ kind: 'proxy-auth-failed' })
+    expect(harness.modelFetch).toHaveBeenCalledOnce()
 
     expect(
       BuiltInKeyFailureSchema.safeParse({

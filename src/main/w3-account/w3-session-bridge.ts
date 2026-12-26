@@ -126,6 +126,7 @@ export type W3SessionBridgeFailure =
   | 'debug-port-timeout'
   | 'sso-failed'
   | 'cookie-read-failed'
+  | 'proxy-auth-failed'
   | 'aborted'
 
 /**

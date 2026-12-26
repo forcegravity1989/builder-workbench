@@ -30,6 +30,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export type AxodendronChromeLoginFailure =
   | 'chrome-not-found'
   | 'chrome-sso-failed'
+  | 'proxy-auth-failed'
   | 'certificate-rejected'
   | 'session-missing'
   | 'identity-unconfirmed'
@@ -348,6 +349,9 @@ async function runChromeLogin(
   }
   if (result.reason === 'aborted') {
     return { kind: 'cancelled' }
+  }
+  if (result.reason === 'proxy-auth-failed') {
+    return { kind: 'proxy-auth-failed' }
   }
   if (result.reason === 'session-failed' && certificateRejected) {
     return { kind: 'certificate-rejected' }

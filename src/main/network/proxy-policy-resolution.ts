@@ -39,18 +39,24 @@ export function resolveProxyPolicyWithoutSession(
   settings: NetworkProxySettings,
   env: Record<string, string | undefined>
 ): ProxyApplyResult {
+  return resolveProxyApplyTargetWithoutSession(settings, env).result
+}
+
+export function resolveProxyApplyTargetWithoutSession(
+  settings: NetworkProxySettings,
+  env: Record<string, string | undefined>
+): { result: ProxyApplyResult; credentials: ElectronProxyCredentials | null } {
   const configured = normalizeProxyUrl(settings.httpProxyUrl)
   if (configured.ok && configured.value) {
-    return buildProxyApplyTarget('settings', configured.value, settings.httpProxyBypassRules).result
+    return buildProxyApplyTarget('settings', configured.value, settings.httpProxyBypassRules)
   }
 
   const envProxy = getProxyUrlFromEnvironment(env)
   if (envProxy.ok && envProxy.value) {
     return buildProxyApplyTarget('env', envProxy.value, getProxyBypassRulesFromEnvironment(env))
-      .result
   }
   if (!configured.ok) {
-    return { source: 'invalid-settings' }
+    return { result: { source: 'invalid-settings' }, credentials: null }
   }
-  return { source: envProxy.ok ? 'none' : 'invalid-env' }
+  return { result: { source: envProxy.ok ? 'none' : 'invalid-env' }, credentials: null }
 }

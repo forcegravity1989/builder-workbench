@@ -1,11 +1,7 @@
 import { createHash } from 'node:crypto'
 import { session, type Session } from 'electron'
 import type { MainHttpClient } from '../network/http-client'
-import { hasElectronProxyCredentialsForSession } from '../network/electron-proxy-credentials'
-import {
-  applyProxySettingsToSession,
-  getProxySessionApplicationReadiness
-} from '../network/proxy-settings'
+import { applyProxySettingsToSession } from '../network/proxy-settings'
 import type { NetworkProxySettings } from '../../shared/network/network-proxy'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { fetchWithElectronClientRequest } from './electron-client-request-fetch'
@@ -18,29 +14,13 @@ function isHttpUrl(url: string): boolean {
   }
 }
 
-async function hasConfiguredProxyCredentials(
-  proxySession: Session,
-  signal: AbortSignal | undefined
-): Promise<boolean> {
-  // Credentials are installed while a proxy policy applies; a cold request must wait for it.
-  const readiness = getProxySessionApplicationReadiness(proxySession)
-  if (readiness !== true && !(await waitForPromiseWithSignal(Promise.resolve(readiness), signal))) {
-    return false
-  }
-  return hasElectronProxyCredentialsForSession(proxySession)
-}
-
 async function fetchFromSession(
   proxySession: Session,
   url: string,
   init: RequestInit | undefined
 ): Promise<Response> {
-  // Electron's session.fetch rejects redirect:'manual'; ClientRequest exposes manual hops and answers proxy login.
-  if (
-    isHttpUrl(url) &&
-    (init?.redirect === 'manual' ||
-      (await hasConfiguredProxyCredentials(proxySession, init?.signal ?? undefined)))
-  ) {
+  // Electron's session.fetch cancels proxy login challenges and rejects redirect:'manual'; ClientRequest handles both.
+  if (isHttpUrl(url)) {
     return fetchWithElectronClientRequest(new Request(url, init), proxySession, init?.credentials)
   }
   return proxySession.fetch(url, init)
@@ -105,11 +85,19 @@ async function fetchFromPartition(
   init?: RequestInit,
   proxy?: NetworkProxySettings
 ): Promise<Response> {
+  return fetchFromElectronSession(session.fromPartition(partition), url, init, proxy)
+}
+
+async function fetchFromElectronSession(
+  targetSession: Session,
+  url: string,
+  init?: RequestInit,
+  proxy?: NetworkProxySettings
+): Promise<Response> {
   const signal = init?.signal ?? undefined
   if (signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError')
   }
-  const targetSession = session.fromPartition(partition)
   const applied = await waitForPromiseWithSignal(
     applyPartitionProxyCoalesced(targetSession, proxy, url),
     signal
@@ -129,6 +117,7 @@ export const electronHttpClient: MainHttpClient = {
   appliesConfiguredProxy: true,
   fetchThroughProxy,
   fetchFromPartition,
+  fetchFromSession: fetchFromElectronSession,
   proxySession: () => session.defaultSession,
   partitionSession: (partition) => session.fromPartition(partition)
 }

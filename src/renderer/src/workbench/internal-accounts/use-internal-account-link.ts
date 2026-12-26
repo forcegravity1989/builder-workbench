@@ -4,6 +4,7 @@ import type { InternalAccountLinkStatus } from '../../../../shared/workbench/int
 import { modelConnectionCall } from '../agent-model-connection/model-connection-data'
 
 const linkFailures: Partial<Record<InternalAccountLinkStatus, string>> = {
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试。',
   'axodendron-session-missing': '当前 W3 会话无法授权建木，请在内网账户中重新登录 W3。',
   'axodendron-certificate-rejected': '无法连接建木网关，请检查内网连接后重试。',
   'axodendron-rollback-failed': '建木会话恢复失败，请在内网账户中退出并重新登录 W3。',

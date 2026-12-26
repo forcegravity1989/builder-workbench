@@ -43,7 +43,7 @@ const noKey = (
 
 type ListingSnapshot = { owner: number } & (
   | { kind: 'listed'; body: unknown }
-  | { kind: 'signed-out' | 'expired' }
+  | { kind: 'signed-out' | 'expired' | 'proxy-auth-failed' }
   | { kind: 'failed'; failure: BuiltInKeyFailure }
 )
 
@@ -126,10 +126,16 @@ export function createAxodendronProviderKeys(
     if (status.kind === 'signed-out') {
       return { kind: status.expired ? 'expired' : 'signed-out', owner }
     }
+    if (status.kind === 'proxy-auth-failed') {
+      return { kind: 'proxy-auth-failed', owner }
+    }
     if (status.kind !== 'signed-in') {
       return { kind: 'failed', owner, failure: { kind: 'account-unconfirmed' } }
     }
     const response = await account.request('/api/workspace/byok')
+    if (response.proxyAuthenticationFailed) {
+      return { kind: 'proxy-auth-failed', owner }
+    }
     if (response.status === 200 && response.body !== undefined) {
       return { kind: 'listed', owner, body: response.body }
     }
@@ -175,6 +181,9 @@ export function createAxodendronProviderKeys(
     const response = await account.request(
       `/api/workspace/byok/${selected.channel}/plaintext?slot_id=${selected.slot}`
     )
+    if (response.proxyAuthenticationFailed) {
+      return noKey('proxy-auth-failed')
+    }
     if (response.status === 401) {
       account.markExpired(snapshot.owner)
       return noKey('expired')

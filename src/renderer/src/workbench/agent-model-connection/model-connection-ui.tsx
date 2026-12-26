@@ -73,6 +73,7 @@ export const CONNECTION_ERROR: Record<ModelConnectionError, string> = {
   'in-use': '此提供商仍被智能体使用。先解除接入或更换提供商',
   incompatible: '当前端点或模型与此智能体不兼容。重新选择后再预览',
   unavailable: '当前无法使用原生配置。核对启动方式和配置位置后重新读取',
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
   'stale-preview': '预览已失效。重新读取配置并核对新的预览',
   'credential-unverified': '无法确认外部 CLI 会读取所选密钥。核对原生凭据后重试',
   'dsh-selection-unknown':
@@ -90,6 +91,7 @@ export const PROBE_ERROR: Record<
   'missing-key': CONNECTION_ERROR['missing-key'],
   'provider-changed': '提供商已在其他窗口更改。重新打开编辑后再测试',
   auth: '密钥未通过认证。核对 API 密钥后重试',
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
   'no-list': '此端点未提供可用的模型列表。可手填模型 ID',
   'rate-limit': '端点暂时限制请求。稍后重试',
   unavailable: '无法访问端点。核对地址和网络后重试',

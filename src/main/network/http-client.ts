@@ -26,6 +26,13 @@ export type MainHttpClient = {
     init?: RequestInit,
     proxy?: NetworkProxySettings
   ): Promise<Response>
+  /** Desktop only: fetch in an existing Electron session with app proxy and proxy-login policy applied. */
+  fetchFromSession?(
+    targetSession: Session,
+    url: string,
+    init?: RequestInit,
+    proxy?: NetworkProxySettings
+  ): Promise<Response>
   proxySession(): Session | null
   partitionSession?(partition: string): Session
 }

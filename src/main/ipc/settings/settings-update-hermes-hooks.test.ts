@@ -5,6 +5,12 @@ import type { Store } from '../../persistence/loading-store/store'
 import { applySettingsUpdateSideEffects } from './settings-update-side-effects'
 
 const applyHooks = vi.hoisted(() => vi.fn(async () => []))
+const proxyApplies = vi.hoisted(() => ({
+  defaultSession: vi.fn(async () => undefined),
+  browserSessions: vi.fn(async () => undefined),
+  updaterSession: vi.fn(async () => undefined),
+  accountSessions: vi.fn(async () => undefined)
+}))
 
 vi.mock('electron', () => ({ app: { isPackaged: false } }))
 vi.mock('../../claude/agent-view/agent-view-service', () => ({
@@ -14,6 +20,18 @@ vi.mock('../../agent-hooks/installation/managed-agent-hook-controls', () => ({
   applyAgentStatusHooksEnabled: applyHooks
 }))
 vi.mock('../../telemetry/client', () => ({ track: vi.fn() }))
+vi.mock('../../network/proxy-settings', () => ({
+  applyElectronProxySettings: proxyApplies.defaultSession
+}))
+vi.mock('../../browser/sessions/proxy/browser-session-proxy', () => ({
+  applyBrowserSessionProxies: proxyApplies.browserSessions
+}))
+vi.mock('../../updater/lifecycle/electron-updater-proxy-session', () => ({
+  applyProxyToElectronUpdaterSession: proxyApplies.updaterSession
+}))
+vi.mock('../../workbench/agent-model-connection/account-proxy-session-registry', () => ({
+  applyProxyToAccountSessions: proxyApplies.accountSessions
+}))
 vi.mock('../../i18n/main-i18n', () => ({ setMainUiLanguage: vi.fn(async () => {}) }))
 vi.mock('../../menu/register-app-menu', () => ({ rebuildAppMenu: vi.fn() }))
 vi.mock('../../tray/system-tray', () => ({ rebuildSystemTrayMenu: vi.fn() }))
@@ -79,5 +97,28 @@ describe('saving Hermes Arguments in the desktop settings', () => {
     // Other variables leave Hermes where it runs.
     await saveHermesEnv(pinned, { HERMES_HOME: '/srv/hermes', FOO: '1' })
     expect(applyHooks).toHaveBeenCalledTimes(1)
+  })
+
+  it('reapplies a changed proxy policy to existing account sessions', async () => {
+    const defaults = getDefaultSettings('/home/user')
+    const updated = await saveSettings(defaults, {
+      httpProxyUrl: 'http://proxy.example:8080',
+      httpProxyBypassRules: '*.huawei.com'
+    })
+    expect(proxyApplies.defaultSession).toHaveBeenCalledWith(updated)
+    expect(proxyApplies.browserSessions).toHaveBeenCalledWith([], updated)
+    expect(proxyApplies.updaterSession).toHaveBeenCalledWith(updated)
+    expect(proxyApplies.accountSessions).toHaveBeenCalledWith(updated)
+  })
+
+  it('reapplies the empty policy so existing account sessions return to fallback', async () => {
+    const before = {
+      ...getDefaultSettings('/home/user'),
+      httpProxyUrl: 'http://proxy.example:8080',
+      httpProxyBypassRules: '*.huawei.com'
+    }
+    const cleared = await saveSettings(before, { httpProxyUrl: '', httpProxyBypassRules: '' })
+
+    expect(proxyApplies.accountSessions).toHaveBeenCalledWith(cleared)
   })
 })

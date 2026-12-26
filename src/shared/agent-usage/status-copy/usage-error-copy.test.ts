@@ -22,8 +22,15 @@ describe('Codex usage-unavailable copy', () => {
 })
 
 describe('Claude upstream quota failure copy', () => {
-  const interpolate = (_key: string, fallback: string, params?: Record<string, unknown>): string =>
-    fallback.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(params?.[name] ?? ''))
+  const interpolate = (key: string, fallback: string, params?: Record<string, unknown>): string => {
+    const message =
+      key === 'auto.lib.rateLimits.errors.antigravityProxyAuthRequired'
+        ? '无法获取 Antigravity 用量。网络代理需要身份验证（HTTP 407）。请在“设置 → 高级 → 网络”中配置代理凭据。'
+        : fallback
+    return message.replace(/\{\{(\w+)\}\}/g, (_match, name: string) =>
+      String(params?.[name] ?? '')
+    )
+  }
 
   it('surfaces real timeout, rate-limit, HTTP status, and network details directly', () => {
     expect(
@@ -68,5 +75,17 @@ describe('Claude upstream quota failure copy', () => {
         interpolate
       )
     ).toBe('Could not reach the provider gateway: net::ERR_CONNECTION_REFUSED')
+
+    expect(
+      getProviderUsageErrorMessage(
+        {
+          provider: 'claude',
+          error: 'Proxy authentication failed. Check the proxy username and password.',
+          usageMetadata: { upstreamQuotaError: 'proxy-auth-failed', failureKind: 'network' }
+        },
+        interpolate
+      )
+    ).toBe('网络代理需要身份验证（HTTP 407）。请在“设置 → 高级 → 网络”中配置代理凭据。')
   })
 })
+

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const BuiltInProviderKeyStateSchema = lazyZodSchema(() =>
-  z.enum(['pending', 'signed-out', 'expired', 'unassigned', 'failed', 'ready'])
+  z.enum(['pending', 'signed-out', 'expired', 'unassigned', 'failed', 'proxy-auth-failed', 'ready'])
 )
 export type BuiltInProviderKeyState = z.infer<typeof BuiltInProviderKeyStateSchema>
 
@@ -32,6 +32,7 @@ export const BUILT_IN_KEY_STATUS: Record<BuiltInProviderKeyState, string> = {
   expired: '建木登录已过期，请重新登录',
   unassigned: '当前账号未分配密钥',
   failed: '无法获取密钥',
+  'proxy-auth-failed': '代理认证失败，请检查代理账号和密码后重试',
   ready: 'API 密钥不可用'
 }
 

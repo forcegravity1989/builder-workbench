@@ -12,6 +12,11 @@
 
 import { join } from 'node:path'
 import type { W3BridgeCookie } from './w3-session-bridge'
+import {
+  installSystemChromeProxyAuthentication,
+  systemChromeProxyArguments,
+  type W3ChromeProxy
+} from './system-chrome-proxy'
 
 export type W3SessionSourceFailure =
   | 'chrome-not-found'
@@ -19,6 +24,7 @@ export type W3SessionSourceFailure =
   | 'debug-port-timeout'
   | 'sso-failed'
   | 'cookie-read-failed'
+  | 'proxy-auth-failed'
   | 'aborted'
 
 export type W3SessionSourceResult =
@@ -46,6 +52,7 @@ export type W3ChromeProcess = {
 export type W3ChromeSourceDeps = {
   env?: NodeJS.ProcessEnv
   platform?: NodeJS.Platform
+  proxy?: W3ChromeProxy
   /** Launch Chrome with the given args; returns a handle whose kill() stops it. */
   spawnChrome: (chromePath: string, args: string[]) => W3ChromeProcess
   /** Probe a candidate Chrome path; the first existing candidate wins. */
@@ -237,6 +244,7 @@ export type SystemChromeCdpFailure =
   | 'debug-port-timeout'
   | 'aborted'
   | 'cdp-failed'
+  | 'proxy-auth-failed'
   | 'session-failed'
 
 export type SystemChromeCdpResult<T> =
@@ -262,6 +270,8 @@ export async function runWithSystemChromeCdp<T>(
   let userDataDir: string | null = null
   let process_: W3ChromeProcess | null = null
   let socket: W3CdpSocket | null = null
+  let proxyAuthFailed = false
+  let proxyAuthentication: ReturnType<typeof installSystemChromeProxyAuthentication> | undefined
   try {
     userDataDir = await deps.mkdtemp(profilePrefix)
     process_ = deps.spawnChrome(chromePath, [
@@ -271,6 +281,7 @@ export async function runWithSystemChromeCdp<T>(
       '--no-first-run',
       '--no-default-browser-check',
       '--window-position=-32000,-32000',
+      ...systemChromeProxyArguments(deps.proxy),
       'about:blank'
     ])
     const port = await waitForDebugPort(deps, userDataDir, process_)
@@ -283,8 +294,20 @@ export async function runWithSystemChromeCdp<T>(
     ])
     const client = cdpClientFrom(socket)
     try {
-      return { ok: true, value: await run(client) }
+      proxyAuthentication = installSystemChromeProxyAuthentication(client, deps.proxy)
+      await proxyAuthentication.enable
+      const result = await Promise.race([
+        run(client).then((value) => ({ kind: 'complete' as const, value })),
+        proxyAuthentication.failure.then(() => ({ kind: 'proxy-auth-failed' as const }))
+      ])
+      proxyAuthFailed = proxyAuthentication.failed()
+      return result.kind === 'proxy-auth-failed' || proxyAuthFailed
+        ? { ok: false, reason: 'proxy-auth-failed' }
+        : { ok: true, value: result.value }
     } catch (error) {
+      if (proxyAuthentication?.failed()) {
+        return { ok: false, reason: 'proxy-auth-failed' }
+      }
       if (error instanceof Error && error.name === 'AbortError') {
         return { ok: false, reason: 'aborted' }
       }
@@ -302,6 +325,7 @@ export async function runWithSystemChromeCdp<T>(
     }
     return { ok: false, reason: 'cdp-failed' }
   } finally {
+    proxyAuthentication?.dispose()
     try {
       socket?.close()
     } catch {
@@ -437,6 +461,9 @@ export async function collectW3SessionCookiesFromSystemChrome(
     }
     if (result.reason === 'aborted') {
       return { ok: false, reason: 'aborted' }
+    }
+    if (result.reason === 'proxy-auth-failed') {
+      return { ok: false, reason: 'proxy-auth-failed' }
     }
     return { ok: false, reason: 'cookie-read-failed' }
   }

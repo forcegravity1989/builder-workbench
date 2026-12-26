@@ -105,7 +105,9 @@ export function W3Login({ onPendingChange }: { onPendingChange?: (pending: boole
             {(status.state === 'unavailable' ||
               (status.state === 'failed' && status.reason !== 'cancelled')) && (
               <p role="alert" className="mt-2 text-sm text-destructive">
-                未能确认 W3 登录状态，请检查网络后重试。
+                {status.state === 'failed' && status.reason === 'proxy-auth-failed'
+                  ? '代理认证失败，请检查代理账号和密码后重试。'
+                  : '未能确认 W3 登录状态，请检查网络后重试。'}
               </p>
             )}
             <Button

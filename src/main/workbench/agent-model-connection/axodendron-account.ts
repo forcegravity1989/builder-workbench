@@ -13,6 +13,10 @@ import {
 import { hasConfirmedAxodendronIdentityConflict } from './axodendron-account-identity'
 import { createAxodendronAccountRequest } from './axodendron-account-request'
 import { readW3LinkSubject } from '../../w3-account/w3-account-link-subject'
+import { registerAccountProxySession } from './account-proxy-session-registry'
+import { isProxyAuthenticationError } from '../../network/electron-proxy-credentials'
+import { applyProxySettingsToSession } from '../../network/proxy-settings'
+import { readNetworkProxySettings } from '../../browser/network/execution-routes/browser-network-proxy-settings-source'
 import { collectAxodendronCandidate, installAxodendronBridge } from './axodendron-account-bridge'
 import {
   runAxodendronW3Login,
@@ -43,6 +47,7 @@ export function createAxodendronAccount(
 ) {
   let profileId: string | undefined
   let accountSession: Session | undefined
+  let disposeAccountProxySession: (() => void) | undefined
   let generation = 0
   let identity: Identity | undefined
   let keysPaused = false
@@ -97,6 +102,8 @@ export function createAxodendronAccount(
       return accountSession
     }
     const previousSession = accountSession
+    disposeAccountProxySession?.()
+    disposeAccountProxySession = undefined
     generation++
     profileId = current
     keysPaused = false
@@ -109,6 +116,9 @@ export function createAxodendronAccount(
     const suffix = createHash('sha256').update(current).digest('hex').slice(0, 32)
     accountSession = session.fromPartition(`${PARTITION}-${suffix}`)
     configureAxodendronSession(accountSession)
+    const proxyRegistration = registerAccountProxySession(accountSession)
+    disposeAccountProxySession = proxyRegistration.dispose
+    void proxyRegistration.ready.catch(() => undefined)
     if (previousSession) {
       publishStatus({ kind: 'unavailable' })
       onIdentityInvalidated?.()
@@ -137,7 +147,11 @@ export function createAxodendronAccount(
   async function readIdentity(partition: Session, signal?: AbortSignal) {
     const response = await request('/api/auth/me', partition, signal)
     const parsed = response.status === 200 ? IdentitySchema.safeParse(response.body) : null
-    return { status: response.status, identity: parsed?.success ? parsed.data.user : undefined }
+    return {
+      status: response.status,
+      identity: parsed?.success ? parsed.data.user : undefined,
+      ...(response.proxyAuthenticationFailed ? { proxyAuthenticationFailed: true as const } : {})
+    }
   }
 
   async function readStatus(
@@ -157,20 +171,50 @@ export function createAxodendronAccount(
         : { kind: 'unavailable' }
     }
     const owner = generation
+    const isCurrentRead = () =>
+      activePartition() === partition && generation === owner && !linking.has(partition)
     const response = await readIdentity(partition)
+    if (response.proxyAuthenticationFailed) {
+      if (!isCurrentRead()) {
+        return { kind: 'unavailable' }
+      }
+      const result: AxodendronAccountStatus = { kind: 'proxy-auth-failed' }
+      publishStatus(result)
+      return result
+    }
     // A restored Jianmu session may belong to a different W3 user. Verify before warming keys.
     const w3 = response.identity && (await readW3StatusForAccountLink())
-    const subject =
-      w3?.state === 'signed-in'
-        ? await readW3LinkSubject(
-            session.fromPartition(w3.sessionPartition),
-            AbortSignal.timeout(8000)
-          )
-        : undefined
+    let subject: string | undefined
+    if (w3?.state === 'failed' && w3.reason === 'proxy-auth-failed') {
+      if (!isCurrentRead()) {
+        return { kind: 'unavailable' }
+      }
+      const result: AxodendronAccountStatus = { kind: 'proxy-auth-failed' }
+      publishStatus(result)
+      return result
+    }
+    if (w3?.state === 'signed-in') {
+      try {
+        subject = await readW3LinkSubject(
+          session.fromPartition(w3.sessionPartition),
+          AbortSignal.timeout(8000)
+        )
+      } catch (error) {
+        if (isProxyAuthenticationError(error)) {
+          if (!isCurrentRead()) {
+            return { kind: 'unavailable' }
+          }
+          const result: AxodendronAccountStatus = { kind: 'proxy-auth-failed' }
+          publishStatus(result)
+          return result
+        }
+        return { kind: 'unavailable' }
+      }
+    }
     if (renewalCommits.has(partition)) {
       return readStatus(partition, reportUnavailable)
     }
-    if (activePartition() !== partition || generation !== owner || linking.has(partition)) {
+    if (!isCurrentRead()) {
       return { kind: 'unavailable' }
     }
     const current = response.identity
@@ -253,6 +297,9 @@ export function createAxodendronAccount(
       if (!current()) {
         return 'cancelled'
       }
+      if (before.proxyAuthenticationFailed) {
+        return 'proxy-auth-failed'
+      }
       if (!before.identity && before.status !== 401) {
         return 'unavailable'
       }
@@ -317,8 +364,12 @@ export function createAxodendronAccount(
       const attempt = await runAxodendronW3Login({
         w3Partition,
         signal,
-        readIdentity: async (temporary, readSignal) =>
-          (await readIdentity(temporary, readSignal)).identity
+        readIdentity: async (temporary, readSignal) => {
+          const result = await readIdentity(temporary, readSignal)
+          return result.proxyAuthenticationFailed
+            ? { proxyAuthenticationFailed: true }
+            : result.identity
+        }
       })
       if (!current()) {
         return 'cancelled'
@@ -330,8 +381,12 @@ export function createAxodendronAccount(
         return 'identity-unconfirmed'
       }
       return await installAndConfirm(attempt, expected, signal)
-    } catch {
-      return signal.aborted ? 'cancelled' : 'unavailable'
+    } catch (error) {
+      return signal.aborted
+        ? 'cancelled'
+        : isProxyAuthenticationError(error)
+          ? 'proxy-auth-failed'
+          : 'unavailable'
     } finally {
       linking.delete(partition)
     }
@@ -372,6 +427,7 @@ export function createAxodendronAccount(
     webWindows.add(shortcut)
     shortcut.once('closed', () => webWindows.delete(shortcut))
     try {
+      await applyProxySettingsToSession(partition, readNetworkProxySettings() ?? {})
       await shortcut.loadURL(`${BASE}/`)
       return { ok: true }
     } catch {

@@ -15,6 +15,7 @@ import { isAgentStatusHooksEnabledForAgent } from '../../../shared/agent-hook-li
 import { applyElectronProxySettings } from '../../network/proxy-settings'
 import { applyBrowserSessionProxies } from '../../browser/sessions/proxy/browser-session-proxy'
 import { applyProxyToElectronUpdaterSession } from '../../updater/lifecycle/electron-updater-proxy-session'
+import { applyProxyToAccountSessions } from '../../workbench/agent-model-connection/account-proxy-session-registry'
 import { browserSessionRegistry } from '../../browser/sessions/profiles/browser-session-registry'
 import { prepareLocalWorktreeRootsForRepos } from '../../workspaces/creation/worktree-root-preparation'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
@@ -56,16 +57,21 @@ export async function applySettingsUpdateSideEffects(args: {
       before.httpProxyBypassRules !== result.httpProxyBypassRules)
   if (proxySettingsChanged) {
     // Start every authority before yielding so requests cannot enter between their barriers.
-    const [defaultSessionResult, browserSessionsResult] = await Promise.allSettled([
-      applyElectronProxySettings(result),
-      applyBrowserSessionProxies(browserSessionRegistry.listProfiles(), result),
-      applyProxyToElectronUpdaterSession(result)
-    ])
+    const [defaultSessionResult, browserSessionsResult, , accountSessionsResult] =
+      await Promise.allSettled([
+        applyElectronProxySettings(result),
+        applyBrowserSessionProxies(browserSessionRegistry.listProfiles(), result),
+        applyProxyToElectronUpdaterSession(result),
+        applyProxyToAccountSessions(result)
+      ])
     if (defaultSessionResult.status === 'rejected') {
       console.warn('[settings] failed to apply network proxy settings')
     }
     if (browserSessionsResult.status === 'rejected') {
       console.warn('[settings] failed to apply network proxy settings to browser sessions')
+    }
+    if (accountSessionsResult.status === 'rejected') {
+      console.warn('[settings] failed to apply network proxy settings to account sessions')
     }
   }
   if ('computerAwakeMode' in sanitizedArgs || 'keepComputerAwakeWhileAgentsRun' in sanitizedArgs) {
