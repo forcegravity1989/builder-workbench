@@ -195,5 +195,17 @@ describe('createAxodendronAccountRequest', () => {
       })
     )
     await expect(shared).resolves.toEqual({ status: 200, body: { channels: [] } })
+
+    harness.fetchFromSession.mockImplementationOnce(
+      (_partition, _url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+        })
+    )
+    const soleAbort = new AbortController()
+    const cancelledOnly = request('/api/workspace/byok', partition, soleAbort.signal)
+    soleAbort.abort()
+    await expect(cancelledOnly).resolves.toEqual({ status: 0 })
+    expect(harness.fetchFromSession).toHaveBeenCalledTimes(2)
   })
 })

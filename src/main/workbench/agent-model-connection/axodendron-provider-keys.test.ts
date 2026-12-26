@@ -1,6 +1,7 @@
 import { session } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
+import { BuiltInKeyFailureSchema } from '../../../shared/workbench/built-in-key-status'
 import { ProxyAuthenticationError } from '../../network/electron-proxy-credentials'
 import { applyProxyToAccountSessions } from './account-proxy-session-registry'
 import { createAxodendronAccount } from './axodendron-account'
@@ -217,7 +218,7 @@ async function expectTemporaryLoginWaitsForProxy() {
 describe('Axodendron proxy behavior', () => {
   beforeEach(resetHarness)
 
-  it('applies the configured policy to the persistent account session and reapplies changes', async () => {
+  it('applies the configured proxy policy and surfaces API proxy authentication failures', async () => {
     const account = createAxodendronAccount()
     await account.status()
     expect(harness.proxyApply).toHaveBeenCalledWith(harness.accountPartition, {
@@ -236,17 +237,17 @@ describe('Axodendron proxy behavior', () => {
     const keys = createAxodendronProviderKeys(createAccount(), vi.fn())
     await keys.prepare(provider)
     expect(keys.current(provider.id).status).toBe('proxy-auth-failed')
-  })
 
-  it('surfaces API proxy authentication and ignores stale failures after sign out', async () => {
-    const account = createAccount({
+    resetHarness()
+
+    const authFailedAccount = createAccount({
       status: vi.fn(async () => ({ kind: 'signed-in' as const, name: 'User' })),
       request: vi.fn(async () => ({ status: 0, proxyAuthenticationFailed: true as const }))
     })
-    const keys = createAxodendronProviderKeys(account, vi.fn())
+    const authFailedKeys = createAxodendronProviderKeys(authFailedAccount, vi.fn())
 
-    await keys.prepare(provider)
-    expect(keys.current(provider.id).status).toBe('proxy-auth-failed')
+    await authFailedKeys.prepare(provider)
+    expect(authFailedKeys.current(provider.id).status).toBe('proxy-auth-failed')
     await expectStaleProxyFailuresIgnoredAfterSignOut()
   })
 
@@ -341,5 +342,18 @@ describe('Axodendron proxy behavior', () => {
       )
     ).resolves.toEqual({ kind: 'proxy-auth-failed' })
     expect(harness.modelFetch).toHaveBeenCalledOnce()
+
+    expect(
+      BuiltInKeyFailureSchema.safeParse({
+        kind: 'network',
+        code: 'https://internal.example.corp/api'
+      }).success
+    ).toBe(false)
+    expect(
+      BuiltInKeyFailureSchema.safeParse({
+        kind: 'network',
+        code: '10.12.34.56'
+      }).success
+    ).toBe(false)
   })
 })
