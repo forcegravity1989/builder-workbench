@@ -51,6 +51,7 @@ assert(
 )
 const conflicts = new Set(scope.conflicts)
 const touched = new Set()
+const intersections = new Map()
 const tasks = new Map()
 function add(key, role, risk, group, subject) {
   assert(!tasks.has(key), `重复任务 ${key}`)
@@ -65,6 +66,11 @@ for (const r of rows) {
   if (conflict || group !== 'monica-only' || !r.preserved) {
     for (const scene of links.get(path) ?? []) {
       touched.add(scene)
+      if (group !== 'monica-only' && group !== 'candidate-only') {
+        const paths = intersections.get(scene) ?? []
+        paths.push(path)
+        intersections.set(scene, paths)
+      }
     }
   }
   if (
@@ -153,6 +159,13 @@ for (const task of [...tasks.values()].sort((a, b) => b.risk - a.risk)) {
   groups.set(key, list)
 }
 const batches = [...groups.values()].flat()
+const scenes = [...intersections]
+  .map(([scene, paths]) => ({
+    scene,
+    paths,
+    ids: [...behaviors.values()].filter((r) => r.scenes.includes(scene)).map((r) => r.id)
+  }))
+  .sort((a, b) => b.paths.length - a.paths.length)
 console.log(
   JSON.stringify(
     {
@@ -163,6 +176,7 @@ console.log(
       fingerprint,
       total,
       exact,
+      scenes,
       pending: tasks.size,
       unresolved,
       batches
