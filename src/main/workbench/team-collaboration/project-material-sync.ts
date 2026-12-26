@@ -279,13 +279,13 @@ export async function syncPublishedProject(
     const scope = scopeFor(request.anchorId, path)
     listing ??= runtime.listManagedWorktrees(`id:${repo.id}`, 10000)
     if (request.versionsOnly) {
+      await listing
       // Keep each plan and its acceptance together, including their tracking bases.
       const version = path.split('/')[2]
       if (local !== remote && local !== base?.local) {
         blockedVersions.add(version)
         continue
       }
-      await listing
       try {
         const workspace = await draftWorkspace(runtime, repo, scope, listing)
         if (workspace && (await readFileDraft(workspace.root, scope))?.raw !== local) {
