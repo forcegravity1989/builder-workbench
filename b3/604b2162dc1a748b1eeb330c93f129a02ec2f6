@@ -1,0 +1,29 @@
+src/renderer/src/components/sidebar/sidebar-section-fold.css
+  s_ed15b111763dbf::t_339be74dc65341 42-52
+src/renderer/src/workbench/workbench-tokens.css
+  s_9d3a18aa61b5a2::t_5a72e24700eecf 75-76,91-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b3604b2162dc1a748b1eeb330c93f129a02ec2f6",
+  "prompts": {},
+  "sessions": {
+    "s_9d3a18aa61b5a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5551f03c-e9e5-43f4-8da6-fe170bb7412c",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_ed15b111763dbf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b10b-93b8-7f22-9bb6-bc31f7fa4e00",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
