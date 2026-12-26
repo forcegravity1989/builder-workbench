@@ -1,0 +1,56 @@
+{
+  "runtime": "v24.18.0",
+  "scope": "isolated simulated identity and frozen input, 2 HTTP workers / 1 local SQLite WAL, no external network",
+  "checks": [
+    "10 hosts + 7 projects: v1 import preserves unknown fields, order and legacy row; wrong binding, ambiguous input, non-admin denied; process death before commit rolls back, retry and duplicate import safe",
+    "sequential stale snapshots: unrelated changes survive; same account stale write conflicts",
+    "parallel independent hosts commit",
+    "parallel host and repository replacement preserve extensions",
+    "shared project unregister versus stale register, tombstone prevents resurrection; non-owner denied",
+    "batch conflict leaves no partial change",
+    "socket destroyed after commit: other reader sees committed value",
+    "both servers killed, offline failure, restart, persisted pending request replayed twice concurrently; same key changed payload denied",
+    "fixture session invalidation, wrong group/binding, account switch, membership revoked including receipt replay, rejoin",
+    "two concurrent registrations for the same base: one commits, one returns conflict",
+    "same remote by another owner kept independently",
+    "measurement writes reflected after commit",
+    "freeze blocks writes; v1 export including new data equals independent expectation; fresh database reimport deep equal"
+  ],
+  "latency": {
+    "directoryRead": {
+      "runs": 20,
+      "requests": 20,
+      "medianMs": 15.348,
+      "p95Ms": 16.099
+    },
+    "hostsRead": {
+      "runs": 20,
+      "requests": 20,
+      "medianMs": 15.435,
+      "p95Ms": 15.988
+    },
+    "hostUpdate": {
+      "runs": 20,
+      "requests": 20,
+      "medianMs": 15.121,
+      "p95Ms": 16.914
+    },
+    "projectRegister": {
+      "runs": 20,
+      "requests": 20,
+      "medianMs": 15.613,
+      "p95Ms": 16.187
+    }
+  },
+  "exported": {
+    "hosts": 10,
+    "projects": 28
+  },
+  "httpAttempts": 148,
+  "limits": [
+    "Loopback only; no CLI, OneBox, production group, enterprise authentication, avatar fetches, remote TCP checks, real UI or end-to-end timings.",
+    "Static binding, test principals and synthetic ACL only. No actual source write fence.",
+    "Ambiguous legacy single-source entries stop import. Object values and order compared, not raw bytes. v1 cannot carry tombstones, versions or receipts.",
+    "Node client restarted from pending JSON; actual desktop restart not tested. Versions supplied by harness; read API not a production contract."
+  ]
+}
