@@ -6,13 +6,19 @@
       "file": "pr-delivery.json",
       "generatedAt": "2026-12-26T10:04:16+08:00",
       "sha256": "sha256:4a4172831fb7b7da9fc9c2048994e87dffe68481a57a09bc1d4825351b1216f5",
-      "metrics": ["PR 合入周期（P50）", "PR 首检/首评耗时（P50）"]
+      "metrics": [
+        "PR 合入周期（P50）",
+        "PR 首检/首评耗时（P50）"
+      ]
     },
     "version-ops": {
       "file": "version-ops.json",
       "generatedAt": "2026-12-26T10:04:16+08:00",
       "sha256": "sha256:c6b9fd9a1c2c46655f3b7e8c7314557bc1655d70fd86628f3683c5037c6f9c9b",
-      "metrics": ["版本端到端周期", "版本关键节点留痕率"]
+      "metrics": [
+        "版本端到端周期",
+        "版本关键节点留痕率"
+      ]
     }
   }
 }
