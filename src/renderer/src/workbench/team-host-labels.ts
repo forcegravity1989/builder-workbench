@@ -50,6 +50,15 @@ export function publishTeamHostMembers(next: Members, retained = new Set<string>
   }
 }
 
+export function hasSavedTeamHosts(
+  environments: readonly { id: string; accessMode?: 'full' | 'team-read' }[]
+): boolean {
+  const identifiedIds = new Set(members.read().map(({ environmentId }) => environmentId))
+  return environments.some(
+    ({ id, accessMode }) => accessMode === 'team-read' || identifiedIds.has(id)
+  )
+}
+
 export function useTeamHostLabels(
   environments: readonly { id: string; name: string }[]
 ): Map<string, string> {

@@ -29,8 +29,10 @@ function useGroupRefresh() {
         }
         if (!result?.groups) {
           setError('未能更新群目录')
-        } else if (result.failed) {
-          setError(hostFailures(result))
+        } else {
+          const reasons = [...new Set(result.directoryFailures ?? [])].slice(0, 3).join(' ')
+          const syncError = result.failed ? hostFailures(result) : ''
+          setError([reasons, syncError].filter(Boolean).join(' '))
         }
       })
       .catch((cause) => {

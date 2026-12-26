@@ -1,8 +1,10 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { findRunnableLocalCommand } from '../../ipc/preflight/preflight-command-exec'
 import { buildLocalPreflightEnv } from '../../ipc/preflight/preflight-local-env'
 
 let cachedBinary: string | null | undefined
+let cachedFastLocalRoute: Record<string, never> | null = null
 
 async function isExistingFile(filePath: string): Promise<boolean> {
   try {
@@ -55,6 +57,14 @@ export async function probeWindowsWelinkCliExe(
   return null
 }
 
+async function resolveCachedWindowsBinary(): Promise<string | null> {
+  if (cachedBinary === undefined) {
+    const env = buildLocalPreflightEnv() ?? process.env
+    cachedBinary = await probeWindowsWelinkCliExe(env)
+  }
+  return cachedBinary
+}
+
 /**
  * On Windows, calling `welink-cli` spawns `cmd.exe -> node.exe -> wrapper.js -> welink-cli.exe`
  * (+115ms per invocation). Probing and invoking `welink-cli.exe` directly eliminates the wrapper
@@ -64,18 +74,37 @@ export async function resolveLocalWelinkCliBinary(): Promise<string> {
   if (process.platform !== 'win32') {
     return 'welink-cli'
   }
-  if (cachedBinary !== undefined) {
-    return cachedBinary ?? 'welink-cli'
+  return (await resolveCachedWindowsBinary()) ?? 'welink-cli'
+}
+
+export async function resolveFastWelinkRoute<TRoute extends { readonly wslDistro?: string }>(
+  fallback: () => Promise<TRoute>
+): Promise<TRoute | Record<string, never>> {
+  if (cachedFastLocalRoute) {
+    return cachedFastLocalRoute
   }
-  const env = buildLocalPreflightEnv() ?? process.env
-  cachedBinary = await probeWindowsWelinkCliExe(env)
-  return cachedBinary ?? 'welink-cli'
+  if (process.platform === 'win32') {
+    if (await resolveCachedWindowsBinary()) {
+      cachedFastLocalRoute = {}
+      return cachedFastLocalRoute
+    }
+  } else {
+    const probe = await findRunnableLocalCommand('welink-cli', { terminationBarrier: true })
+    if (probe.status === 'available') {
+      cachedBinary = probe.binary ?? 'welink-cli'
+      cachedFastLocalRoute = {}
+      return cachedFastLocalRoute
+    }
+  }
+  return fallback()
 }
 
 export function invalidateLocalWelinkCliBinaryCache(): void {
   cachedBinary = undefined
+  cachedFastLocalRoute = null
 }
 
 export function _setLocalWelinkCliBinaryCacheForTests(binary: string | null | undefined): void {
   cachedBinary = binary
+  cachedFastLocalRoute = null
 }

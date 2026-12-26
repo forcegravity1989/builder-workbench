@@ -151,3 +151,34 @@ export function mergeTeamMembers(
   const savedById = new Map(saved.map((member) => [member.member_id, member]))
   return current.map((member) => ({ ...savedById.get(member.member_id), ...member }))
 }
+
+function hasResolvedMemberName(member: TeamDirectoryMember): boolean {
+  const name = member.name?.trim()
+  return Boolean(name && name.toLowerCase() !== member.member_id.toLowerCase())
+}
+
+export function backfillRosterDisplayProfiles(
+  roster: TeamDirectoryMember[],
+  sources: readonly (readonly TeamDirectoryMember[])[]
+): { members: TeamDirectoryMember[]; allNamed: boolean } {
+  const known = new Map<string, { name?: string; avatar?: string }>()
+  for (const list of sources) {
+    for (const entry of list) {
+      const key = entry.member_id.toLowerCase()
+      const previous = known.get(key)
+      known.set(key, {
+        name: hasResolvedMemberName(entry) ? entry.name : previous?.name,
+        avatar: entry.avatar?.trim() || previous?.avatar
+      })
+    }
+  }
+  const members = roster.map((member) => {
+    const fallback = known.get(member.member_id.toLowerCase())
+    return {
+      ...member,
+      ...(!hasResolvedMemberName(member) && fallback?.name ? { name: fallback.name } : {}),
+      ...(!member.avatar && fallback?.avatar ? { avatar: fallback.avatar } : {})
+    }
+  })
+  return { members, allNamed: members.every(hasResolvedMemberName) }
+}

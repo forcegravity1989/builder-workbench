@@ -25,6 +25,7 @@ import {
   readTeamDirectory,
   writeTeamDirectory
 } from '../workbench/team-collaboration/team-directory-client'
+import { resolveMemberName } from '../workbench/team-collaboration/team-membership-client'
 import {
   listTeamGroupSpaces,
   ONEBOX_ORIGIN,
@@ -146,6 +147,49 @@ describe('WeLink P0+P1 team sync architecture', () => {
     } finally {
       nowSpy.mockRestore()
     }
+  })
+
+  it('checks current members on host refresh without fetching profiles, then fills missing names on demand', async () => {
+    const team = { route: {}, groupId: '1009', spaceId: '2009', userDataPath: fixture.userDataDir }
+    const original = makeTeamJson(team.groupId, team.spaceId)
+    const teamJson = JSON.stringify({
+      ...JSON.parse(original),
+      hosts: [
+        { member_id: 'u001', name: 'Alice', identity_source: 'welink-cli' },
+        { member_id: 'u003', name: 'Carol', identity_source: 'welink-cli' },
+        { member_id: 'w005', name: 'w005', identity_source: 'welink-cli' }
+      ]
+    })
+    const commands: string[] = []
+    const capture = (cmd: string) => commands.push(cmd)
+    mockColdReadCli({ ...team, teamJson: original, roster: ['u001', 'u002'], onCommand: capture })
+    await readTeamDirectory({ ...team, memberSessionId: 'initial' })
+
+    commands.length = 0
+    mockColdReadCli({
+      ...team,
+      teamJson,
+      roster: ['u001', 'u003', 'w005'],
+      personSearch: { w005: 'Eve' },
+      onCommand: capture
+    })
+    const hostRefresh = { ...team, refresh: true, forHostRefresh: true }
+    const [hosts, simultaneous] = await Promise.all([
+      readTeamDirectory(hostRefresh),
+      readTeamDirectory(hostRefresh)
+    ])
+    expect(simultaneous).toBe(hosts)
+    expect(commands).toEqual(['im query-group-member', 'onebox file-info', 'onebox file-download'])
+    expect(hosts.directory.hosts.map(({ name }) => name)).toEqual(['Alice', 'Carol', 'w005'])
+
+    commands.length = 0
+    expect(await resolveMemberName('w005', team)).toBe('Eve')
+    expect(commands).toEqual(['contact detail', 'search person'])
+
+    commands.length = 0
+    const settings = await readTeamDirectory(team)
+    expect(settings.directory.hosts.find(({ member_id }) => member_id === 'w005')?.name).toBe('Eve')
+    expect(commands).toEqual(['onebox file-info', 'contact detail'])
   })
 
   it('queries once per group per session across concurrent selections and switches, and honors 429 cooldown', async () => {
