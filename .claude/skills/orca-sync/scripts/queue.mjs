@@ -15,7 +15,8 @@ assert(
 const read = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, ''))
 const { commits, rows } = read(impactFile)
 assert(commits.length === 4 && commits.every(sha) && rows.length, '须用含候选的四方清单')
-const directory = import.meta.dirname
+// git ls-tree without a pathspec is scoped to the working directory.
+const directory = fileURLToPath(new URL('../../../../', import.meta.url))
 const inventory = fileURLToPath(new URL('./inventory.mjs', import.meta.url))
 const rebuilt = JSON.parse(
   execFileSync(process.execPath, [inventory, ...commits], {
@@ -28,7 +29,11 @@ assert.deepEqual(rebuilt.commits, commits, '四方版本不符')
 const hash = (data) => createHash('sha256').update(JSON.stringify(data)).digest('hex')
 assert.equal(hash(rows), hash(rebuilt.rows), '四方清单缺行或内容改变')
 const { behaviors, links, digest } = catalog((p) =>
-  execFileSync('git', ['show', `${k}:${p}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+  execFileSync('git', ['show', `${k}:${p}`], {
+    cwd: directory,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024
+  })
 )
 const scope = read(scopeFile)
 assert(
