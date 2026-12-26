@@ -12,7 +12,7 @@ import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-sc
 import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
 import { isWorkbenchProduct } from '../startup/workbench-product'
-import { WELINK_RULES, WELINK_TOOLS } from './welink-gateway/welink-prompt'
+import { welinkIdentity, WELINK_RULES, WELINK_TOOLS } from './welink-gateway/welink-prompt'
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
@@ -193,14 +193,17 @@ export function botSessionAgent(botAgent: BotAgent, provider: string | undefined
 export const botNameLine = (name: string): string =>
   `Your name is ${name}. If SOUL.md names you differently, use ${name}.`
 
-export function buildBotPreamble(input: {
-  name: string
-  /** The bot's own agent, which its workers start on. */
-  agent: BotAgent
-  soul: string | null
-  memory: string | null
-}): string {
-  const { tools, rules } = botRulesSections(input.agent)
+export function buildBotPreamble(
+  input: {
+    name: string
+    /** The bot's own agent, which its workers start on. */
+    agent: BotAgent
+    soul: string | null
+    memory: string | null
+  },
+  sections = botRulesSections(input.agent)
+): string {
+  const { tools, rules } = sections
   return [
     `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
     tools,
@@ -216,7 +219,17 @@ type BotRulesSections = Readonly<{ tools: string; rules: string; block: string }
 const botRulesByKey = new Map<`${BotAgent}:${0 | 1}:${0 | 1}`, BotRulesSections>()
 
 /** Share the build-owned text across sessions on the same provider and sharing mode. */
-export function botRulesSections(agent: BotAgent): BotRulesSections {
+export function botRulesSections(agent: BotAgent, botId?: string): BotRulesSections {
+  const base = sharedBotRules(agent)
+  if (!botId || !isWorkbenchProduct()) {
+    return base
+  }
+  // Per-bot connection state must never enter the provider-wide cache.
+  const status = `\n- 当前 Bot 的 WeLink 状态（本机网关）：${welinkIdentity(botId)}`
+  return { tools: base.tools, rules: base.rules + status, block: base.block + status }
+}
+
+function sharedBotRules(agent: BotAgent): BotRulesSections {
   const sharing = teamSharingOn()
   const workbench = isWorkbenchProduct()
   const key: `${BotAgent}:${0 | 1}:${0 | 1}` = `${agent}:${sharing ? 1 : 0}:${workbench ? 1 : 0}`
@@ -254,18 +267,19 @@ export async function readBotHomeFiles(
 /** Read when a conversation's agent starts; a running chat hears of later edits from its turn context. */
 export async function readBotPreamble(
   fs: Pick<BotHomeFilesystem, 'readText'>,
-  bot: Pick<Bot, 'name' | 'agent'>,
+  bot: Pick<Bot, 'name' | 'agent' | 'id'>,
   folder: string,
-  onRead?: (files: BotHomeFiles) => void
+  onRead?: (files: BotHomeFiles, block: string) => void
 ): Promise<string> {
   const files = await readBotHomeFiles(fs, folder)
-  onRead?.(files)
-  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files })
+  const sections = botRulesSections(bot.agent, bot.id)
+  onRead?.(files, sections.block)
+  return buildBotPreamble({ name: bot.name, agent: bot.agent, ...files }, sections)
 }
 
 /** The preamble for a session in a bot's home workspace, read from the folder it runs in; null elsewhere. */
 export async function botSessionPreamble<
-  B extends Pick<Bot, 'name' | 'agent' | 'folderWorkspaceId'>
+  B extends Pick<Bot, 'id' | 'name' | 'agent' | 'folderWorkspaceId'>
 >(
   bots: readonly B[],
   session: {
@@ -277,7 +291,7 @@ export async function botSessionPreamble<
   },
   fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem,
   /** `agent` is the one the preamble was rendered for. */
-  onRead?: (bot: B, files: BotHomeFiles, agent: BotAgent) => void
+  onRead?: (bot: B, files: BotHomeFiles, agent: BotAgent, block: string) => void
 ): Promise<string | null> {
   const bot = bots.find(
     (entry) => folderWorkspaceKey(entry.folderWorkspaceId) === session.workspaceId
@@ -286,7 +300,10 @@ export async function botSessionPreamble<
     return null
   }
   const agent = botSessionAgent(bot.agent, session.provider)
-  return readBotPreamble(fs, { name: bot.name, agent }, session.launchDirectory, (files) =>
-    onRead?.(bot, files, agent)
+  return readBotPreamble(
+    fs,
+    { id: bot.id, name: bot.name, agent },
+    session.launchDirectory,
+    (files, block) => onRead?.(bot, files, agent, block)
   )
 }
