@@ -96,7 +96,10 @@ for (const [id, key] of [
                   input.addEventListener(
                     'keydown',
                     (e) => {
-                      event.key = (e as KeyboardEvent).key
+                      if (!(e instanceof KeyboardEvent)) {
+                        return
+                      }
+                      event.key = e.key
                       event.trusted = e.isTrusted
                     },
                     { capture: true, once: true }

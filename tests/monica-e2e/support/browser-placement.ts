@@ -153,8 +153,7 @@ export async function placement(page: Page, mode: 'current' | 'split' | 'reuse',
       await expect(panel).toBeHidden()
       await expect
         .poll(() =>
-          web.evaluate(async (element) => {
-            const guest = element as Electron.WebviewTag
+          web.evaluate(async (guest: Electron.WebviewTag) => {
             try {
               return await guest.executeJavaScript(
                 '[location.href, document.querySelector("h1")?.textContent]'

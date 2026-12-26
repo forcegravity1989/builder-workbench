@@ -36,11 +36,12 @@ export async function withRefreshPage(page: Page, run: (probe: RefreshProbe) => 
         const web = pane.locator('webview:visible')
         const address = pane.locator('[data-orca-browser-address-bar="true"]')
         const read = () =>
-          web.evaluate(async (el) => {
+          web.evaluate(async (el: Electron.WebviewTag) => {
             try {
-              return (await (el as Electron.WebviewTag).executeJavaScript(
+              const text: unknown = await el.executeJavaScript(
                 "document.readyState === 'complete' ? document.body.innerText.trim() : ''"
-              )) as string
+              )
+              return typeof text === 'string' ? text : ''
             } catch {
               // Chromium may detach the old document while expect.poll is reading it.
               return ''
@@ -61,8 +62,7 @@ export async function pressGuestKey(
   key: string
 ) {
   await web.click()
-  const id = await web.evaluate(async (el) => {
-    const guest = el as Electron.WebviewTag
+  const id = await web.evaluate(async (guest: Electron.WebviewTag) => {
     if (!(await guest.executeJavaScript('document.hasFocus()'))) {
       throw new Error('网页未获焦点')
     }
