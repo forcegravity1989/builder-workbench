@@ -1,0 +1,42 @@
+docs/05-features/codex-request-optimization/spec.md
+  h_d0d195a8c70989 7,9
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 585,587,798,804,1000
+src/renderer/src/components/bots/BotSearchResultRow.tsx
+  h_d0d195a8c70989 73,76
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  h_d0d195a8c70989 329
+src/renderer/src/components/bots/settings-view/BotSharingPage.tsx
+  h_d0d195a8c70989 71
+src/renderer/src/components/bots/sharing/BotSharedLinksList.tsx
+  h_d0d195a8c70989 157
+src/renderer/src/components/bots/team-share/use-bot-panel-sharing.ts
+  h_d0d195a8c70989 19
+src/renderer/src/components/bots/team-share/use-bot-team-share-list.tsx
+  h_d0d195a8c70989 177,184
+src/renderer/src/components/right-sidebar/activity-bar/use-right-sidebar-tab-routing.ts
+  h_d0d195a8c70989 97
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  h_d0d195a8c70989 111-113
+src/renderer/src/components/settings/page/use-settings-store-model.ts
+  h_d0d195a8c70989 7,72
+src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx
+  h_d0d195a8c70989 73
+src/renderer/src/components/stats/ShareUsageButton.tsx
+  h_d0d195a8c70989 111
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  h_d0d195a8c70989 169
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  h_d0d195a8c70989 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "300598619414cfda47a98a020061177788667773",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

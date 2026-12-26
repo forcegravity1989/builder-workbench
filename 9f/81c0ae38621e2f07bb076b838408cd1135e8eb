@@ -1,0 +1,14 @@
+src/renderer/src/workbench/version-cycle/cycle-pr-review.css
+  h_d0d195a8c70989 359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9f81c0ae38621e2f07bb076b838408cd1135e8eb",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

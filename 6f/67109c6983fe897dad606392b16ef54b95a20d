@@ -1,0 +1,48 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 92
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 27
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 136
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 463-464,597-598
+ref/upstream.md
+  h_d0d195a8c70989 193
+src/main/persistence/applying-settings/settings-update.ts
+  h_d0d195a8c70989 103-106
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-shortcut.test.ts
+  h_d0d195a8c70989 1-53
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-tool-button.tsx
+  h_d0d195a8c70989 2,119,124-125,131-132,146-149,155-158,161,169,172,220-221
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-chrome-toolbar.tsx
+  h_d0d195a8c70989 19-21,81-83,113-124
+src/renderer/src/components/settings/browser/BrowserPane.tsx
+  h_d0d195a8c70989 13-16,149-151,272,308-311
+src/renderer/src/components/settings/browser/browser-pane-search.ts
+  h_d0d195a8c70989 6,14
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 820-821,1237-1240
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 492-495,24430-24431
+src/renderer/src/workbench/browser/BrowserAnnotateShortcutButton.tsx
+  h_d0d195a8c70989 1-64
+src/renderer/src/workbench/browser/BrowserStandaloneAnnotateSetting.tsx
+  h_d0d195a8c70989 1-72
+src/renderer/src/workbench/browser/annotate-shortcut-toggle.ts
+  h_d0d195a8c70989 1-30
+src/shared/settings/default-global-settings.ts
+  h_d0d195a8c70989 159-160
+src/shared/settings/global-settings-types.ts
+  h_d0d195a8c70989 201-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6f67109c6983fe897dad606392b16ef54b95a20d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

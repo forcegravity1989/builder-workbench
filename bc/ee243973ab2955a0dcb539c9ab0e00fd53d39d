@@ -1,0 +1,52 @@
+src/main/ipc/team-collaboration-validation.ts
+  s_b786e82755fc23::t_07990aa246b394 94-119
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 446-516
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 47,328-333,346-348,371-375
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  h_d0d195a8c70989 30,122
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 74,85-89,132,139,185,286,295,501,503,508,512-521
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 18-24,51
+src/renderer/src/assets/main.css
+  h_d0d195a8c70989 966-978
+src/renderer/src/components/ui/sonner.test.tsx
+  h_d0d195a8c70989 1-87
+src/renderer/src/components/ui/sonner.tsx
+  h_d0d195a8c70989 57-62,109,111-113
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 4,132,144-145,150-151,210,212,218,269-274,283,298,318,321,328,337,346,391-398,498-499
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 2-3,23-32,37-54
+src/renderer/src/workbench/first-launch/Team.tsx
+  h_d0d195a8c70989 6,76,78-80,97,126-131,151
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 5,136,151-153
+src/shared/team-name.test.ts
+  h_d0d195a8c70989 2-5,8,144-209
+src/shared/team-name.ts
+  h_d0d195a8c70989 103-138,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "bcee243973ab2955a0dcb539c9ab0e00fd53d39d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b786e82755fc23": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35f0ac1b-6318-4be0-ae5b-c569e8039cbf",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,100 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 77-115
+docs/05-features/artifact-sharing/STATUS.md
+  h_d0d195a8c70989 19,23
+docs/05-features/artifact-sharing/prototype/index.html
+  h_d0d195a8c70989 1264-1265
+docs/05-features/artifact-sharing/spec.md
+  h_d0d195a8c70989 28,61,96
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 43,55,59
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 81,83,567-595,1126,1139-1144,1177,1211
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 301,306,450,468,980-981
+ref/upstream.md
+  h_d0d195a8c70989 141,186,260-270,310-329
+src/main/ipc/runtime-environments/shared-host-session-retention.test.ts
+  h_d0d195a8c70989 10
+src/main/ipc/worktrees/creation/worktree-display-name.ts
+  h_d0d195a8c70989 65,72-80
+src/main/ipc/worktrees/worktree-remote.ts
+  h_d0d195a8c70989 1975-1979
+src/main/runtime/rpc/methods/workbench-review-notifications.ts
+  h_d0d195a8c70989 2,10-11,69-84
+src/main/runtime/workspaces/creation/runtime-local-worktree-materialization.ts
+  h_d0d195a8c70989 106-110
+src/main/startup/cloud-startup/main-process-connector-startup.ts
+  h_d0d195a8c70989 3-7,9-12,38,40-46
+src/main/workbench/review-verdict.ts
+  h_d0d195a8c70989 1-73
+src/renderer/src/components/artifacts/ArtifactPublishButton.test.tsx
+  h_d0d195a8c70989 1-192
+src/renderer/src/components/artifacts/ArtifactPublishButton.tsx
+  h_d0d195a8c70989 67-69,175,181-185,190,211,389-390,405,413
+src/renderer/src/hooks/composer-state/submission/quick-submit-preparation.ts
+  h_d0d195a8c70989 4,190-196
+src/renderer/src/hooks/composer-state/submission/quick-submit-source-preparation.ts
+  h_d0d195a8c70989 22-25,94-99,102-103
+src/renderer/src/workbench/cycle-view-state.ts
+  h_d0d195a8c70989 9-18,113-136,139,154,159,166,186-212
+src/renderer/src/workbench/pr-review-notifications/codehub-review.ts
+  h_d0d195a8c70989 9-10,12,16,19-20,103-119,123-125,130-178
+src/renderer/src/workbench/pr-review-notifications/model.test.ts
+  h_d0d195a8c70989 3-8,72-273
+src/renderer/src/workbench/pr-review-notifications/review-target.ts
+  h_d0d195a8c70989 15-18,26-27,135-181,196,210-211,213-236
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalRow.tsx
+  h_d0d195a8c70989 26-31,97-100,167,170,192-194,196,202-213,246-329,331,333-341
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalRows.tsx
+  h_d0d195a8c70989 15,50-51,53-71,105-120,127,146,165-167,172-179
+src/renderer/src/workbench/version-acceptance/AcceptanceMinutesSection.tsx
+  h_d0d195a8c70989 10-14,132,134-139,147-158,191,247,252,255,259-273,389-400,402-423
+src/renderer/src/workbench/version-acceptance/AcceptancePage.tsx
+  h_d0d195a8c70989 2-3,9,19-20,24-28,34-42
+src/renderer/src/workbench/version-acceptance/AcceptancePrReviewBoard.tsx
+  h_d0d195a8c70989 1-155
+src/renderer/src/workbench/version-acceptance/AcceptancePrepareSection.tsx
+  h_d0d195a8c70989 19-24,43-44,54,56,64-72,85-91,96-116,118,121,139-141,143-156,197-199,201-214,222,233-234,240,257-259,261-271
+src/renderer/src/workbench/version-cycle/CyclePrReviewComments.tsx
+  h_d0d195a8c70989 1-132
+src/renderer/src/workbench/version-cycle/CyclePrReviewView.tsx
+  h_d0d195a8c70989 1-275
+src/renderer/src/workbench/version-cycle/CycleWorkspaceShell.tsx
+  h_d0d195a8c70989 6-7,9,12,20-50
+src/renderer/src/workbench/version-cycle/cycle-pr-review-port.ts
+  h_d0d195a8c70989 1-453
+src/renderer/src/workbench/version-cycle/cycle-pr-review.css
+  h_d0d195a8c70989 1-457
+src/renderer/src/workbench/version-cycle/cycle-review-diff-context.tsx
+  h_d0d195a8c70989 1-94
+src/renderer/src/workbench/version-cycle/use-cycle-pr-review.ts
+  h_d0d195a8c70989 1-198
+src/renderer/src/workbench/version-planning/PlanningBoard.tsx
+  h_d0d195a8c70989 13-14,53,56-63
+src/renderer/src/workbench/version-planning/PlanningGoalCard.tsx
+  h_d0d195a8c70989 15-20,118-119,123,126,148-152,154,169-175,237-239,243-249,271-273,280-282,287-319,321-348
+src/renderer/src/workbench/version-planning/PlanningGoals.tsx
+  h_d0d195a8c70989 14,49-50,55-70,133-162,187,189,193,212-215,222-234
+src/renderer/src/workbench/version-planning/PlanningMinutesSection.tsx
+  h_d0d195a8c70989 9-13,50,52-57,70,78,88,133,152,157,159-172,261-279
+src/renderer/src/workbench/version-planning/PlanningPrReviewBoard.tsx
+  h_d0d195a8c70989 1-159
+src/shared/rpc-contract/rpc-params-catalog.generated.ts
+  h_d0d195a8c70989 1313,2746
+src/shared/workbench/cycle-material-diff.ts
+  h_d0d195a8c70989 1-535
+src/shared/workbench/cycle-pr-review.ts
+  h_d0d195a8c70989 1-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "30fc5e0d4a45cf35dd448933ee5d928127cded58",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

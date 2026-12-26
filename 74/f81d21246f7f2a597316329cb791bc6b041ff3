@@ -1,0 +1,18 @@
+src/main/workbench/metrics-runtime.test.ts
+  h_d0d195a8c70989 6,55-60,154-157
+src/main/workbench/metrics/metrics-execution-core.test.ts
+  h_d0d195a8c70989 85,106,167,197,234-239,246,253-254,259,303,327
+src/main/workbench/metrics/python-interpreter-resolution.ts
+  h_d0d195a8c70989 19-21,30-31,33-36,40,69,82-95,126-141,144-145,148-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "74f81d21246f7f2a597316329cb791bc6b041ff3",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

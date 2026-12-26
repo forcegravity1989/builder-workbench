@@ -1,0 +1,57 @@
+config/scripts/generate-workbench-skill-package.mjs
+  s_6044af3338c3a9::t_de6966d10ed589 9-12,149-155,165-180,226-228
+docs/05-features/connectors/spec.md
+  s_26806f187f502c::t_fb30f111c6137f 17-19
+ref/orca-customizations/README.md
+  s_6044af3338c3a9::t_4d861ec35dff8d 43
+ref/orca-customizations/behaviors.js
+  s_6044af3338c3a9::t_78f4d529090655 1180
+ref/orca-customizations/paths.tsv
+  s_26806f187f502c::t_8aaff4163a38aa 185-186
+ref/upstream.md
+  s_6044af3338c3a9::t_e63b14f8872a32 264,310-329
+src/main/bots/bot-structured-session-wiring.ts
+  s_26806f187f502c::t_a23995521d78e7 25,231-233
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_6044af3338c3a9::t_641173159ff3ff 1,6,9-10,102-136
+src/main/bots/bot-template-bundle-skills.ts
+  s_6044af3338c3a9::t_cb9ecedad8b56a 12,16
+src/main/bots/bot-template-create.ts
+  s_26806f187f502c::t_a8c0964de0af55 21,92-96
+src/main/bots/bot-template-upgrade.ts
+  s_6cd354dc42c69d::t_ccba32b98d5bef 1-148
+src/shared/workbench/bot-skill-digests.json
+  s_6cd354dc42c69d::t_de3930611dd72a 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "12b86d01f5863c7a87e03454474ffc82540ef9f8",
+  "prompts": {},
+  "sessions": {
+    "s_26806f187f502c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2985d-66ca-73d3-bd80-2faaf44416ea",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_6cd354dc42c69d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a191-0e58-7d82-93db-bc3fcefb57b2",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

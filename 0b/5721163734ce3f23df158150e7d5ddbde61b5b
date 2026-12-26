@@ -1,0 +1,28 @@
+src/main/github/client/fetch/work-item-fetch.ts
+  h_d0d195a8c70989 155-158
+src/main/github/execution/github-operation-slots.ts
+  h_d0d195a8c70989 1
+src/main/github/work-items/work-item-details.test.ts
+  h_d0d195a8c70989 1-146
+src/main/github/work-items/work-item-details.ts
+  h_d0d195a8c70989 18-20,24,119-233,345-362,364,381,393-399
+src/renderer/src/lib/work-items/github/useGitHubOperationScope.ts
+  h_d0d195a8c70989 8,14,19-76,80
+src/renderer/src/workbench/task-item-link-navigation.ts
+  h_d0d195a8c70989 29,118-128
+src/renderer/src/workbench/task-item-link-routing.ts
+  h_d0d195a8c70989 36-42,58,76
+src/renderer/src/workbench/task-link-pull-request.ts
+  h_d0d195a8c70989 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0b5721163734ce3f23df158150e7d5ddbde61b5b",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

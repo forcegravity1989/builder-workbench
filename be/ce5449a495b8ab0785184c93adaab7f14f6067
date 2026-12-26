@@ -1,0 +1,156 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 114
+docs/05-features/README.md
+  h_d0d195a8c70989 30
+docs/05-features/team-collaboration/intent.md
+  h_d0d195a8c70989 15
+docs/05-features/team-collaboration/prototype/hosts.html
+  h_d0d195a8c70989 1-666
+docs/05-features/team-collaboration/spec.md
+  h_d0d195a8c70989 31-34,45,87-90,164-171,190-191
+docs/06-module/团队共享访问策略.md
+  h_d0d195a8c70989 15,19-24,34,51,53
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 6,483,757-758,778,1103,1194,1198,1201
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 565,731,853,917,932-933,998,1306-1325
+ref/upstream.md
+  h_d0d195a8c70989 45
+src/main/ai-vault/runtime-hosts/runtime-session-scanner.ts
+  h_d0d195a8c70989 1,19,62-68
+src/main/ipc/mobile.test.ts
+  h_d0d195a8c70989 1,64-67,91-98
+src/main/ipc/mobile.ts
+  h_d0d195a8c70989 1,304
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 1-5,281,334,384,403-412,422,443-444,471-476,500
+src/main/rate-limits/providers/claude/axodendron-account-request.test.ts
+  h_d0d195a8c70989 1-86
+src/main/rate-limits/providers/claude/axodendron-upstream-quota-adapter.test.ts
+  h_d0d195a8c70989 108-135
+src/main/runtime/rpc/methods/client-events/client-events.ts
+  h_d0d195a8c70989 1,158-160,173,201
+src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
+  h_d0d195a8c70989 13,90,99-152
+src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
+  h_d0d195a8c70989 20,193,201-216
+src/main/runtime/rpc/server/runtime-rpc-team-read-policy.test.ts
+  h_d0d195a8c70989 178,180-181,184-218,220-222,224-231
+src/main/runtime/rpc/server/runtime-rpc-team-read-policy.ts
+  h_d0d195a8c70989 10,12-68,242-243,332-341,344
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  h_d0d195a8c70989 108
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  h_d0d195a8c70989 9,11,40-43,52
+src/main/workbench/agent-model-connection/axodendron-upstream-quota.ts
+  h_d0d195a8c70989 9,12-13,66-75,78-88
+src/main/workbench/runtime-access-changes.ts
+  h_d0d195a8c70989 1-21
+src/main/workbench/team-collaboration/team-host-environment-ids.ts
+  h_d0d195a8c70989 1-6,29-67
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 50
+src/renderer/src/components/automations/authoring/AutomationDestinationField.tsx
+  h_d0d195a8c70989 25,35-38,41-70
+src/renderer/src/components/automations/authoring/use-automations-page-destination-state.ts
+  h_d0d195a8c70989 1,110-121,125,283
+src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerCard.tsx
+  h_d0d195a8c70989 1,145-149,151
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx
+  h_d0d195a8c70989 106-112
+src/renderer/src/components/right-sidebar/ai-vault/scope/ai-vault-host-scope.ts
+  h_d0d195a8c70989 1,53,60-62,100-106,119
+src/renderer/src/components/settings/general/DefaultWorktreeHostSetting.tsx
+  h_d0d195a8c70989 1,88,166-168
+src/renderer/src/components/settings/page/use-settings-store-model.ts
+  h_d0d195a8c70989 1-2,48-51,86-87,202-204,208-217,224,234
+src/renderer/src/components/settings/session-history/SessionHistorySettingsPane.tsx
+  h_d0d195a8c70989 1,73-76
+src/renderer/src/components/sidebar/project-admission/host-selection/use-add-repo-host-selection.ts
+  h_d0d195a8c70989 1,47,67-72,260-263
+src/renderer/src/components/sidebar/project-admission/menu/AddProjectMenuOpenContent.tsx
+  h_d0d195a8c70989 147-161
+src/renderer/src/components/skills/SkillsPage.tsx
+  h_d0d195a8c70989 85
+src/renderer/src/components/skills/installation/SkillBundleInstallFlow.tsx
+  h_d0d195a8c70989 1,58
+src/renderer/src/components/skills/installation/SkillInstallDialog.tsx
+  h_d0d195a8c70989 1,51
+src/renderer/src/components/skills/installation/SkillInstallMachineSelect.tsx
+  h_d0d195a8c70989 8-11
+src/renderer/src/components/skills/installation/SkillInstallManagementDialog.tsx
+  h_d0d195a8c70989 1,33
+src/renderer/src/components/skills/installation/SkillInstallTargetFields.tsx
+  h_d0d195a8c70989 63-80
+src/renderer/src/components/status-bar/accounts/AccountUsageGauge.tsx
+  h_d0d195a8c70989 33,121
+src/renderer/src/components/status-bar/composition/use-status-bar-controller.test.tsx
+  h_d0d195a8c70989 1-158
+src/renderer/src/components/status-bar/composition/use-status-bar-controller.ts
+  h_d0d195a8c70989 269-275
+src/renderer/src/components/status-bar/host-connections/RuntimeHostStatusRow.tsx
+  h_d0d195a8c70989 149,159,245-251
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  h_d0d195a8c70989 36-38,64-66,283-310,344-346,371-393,401-412,414-426
+src/renderer/src/components/status-bar/usage/UpstreamQuotaChip.tsx
+  h_d0d195a8c70989 11,43,47-49
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.test.tsx
+  h_d0d195a8c70989 2,4-6,9,176-271
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.tsx
+  h_d0d195a8c70989 32
+src/renderer/src/components/status-bar/usage/UsageRosterRowSummary.tsx
+  h_d0d195a8c70989 21,67
+src/renderer/src/components/status-bar/usage/provider-usage-panel.tsx
+  h_d0d195a8c70989 42,303-304,418-420,424,437
+src/renderer/src/components/status-bar/usage/upstream-quota-format.ts
+  h_d0d195a8c70989 1-5,67-76
+src/renderer/src/hooks/composer-state/workspace-target/composer-target-store.ts
+  h_d0d195a8c70989 1-2,141,147-153,166,168,184-188,194
+src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-ipc-bridge.ts
+  h_d0d195a8c70989 246-276,306
+src/renderer/src/hooks/skills/discovery/use-active-skill-discovery-runtime-target.ts
+  h_d0d195a8c70989 1-3,15-18,26-33
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 8042,8054-8057
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_d0d195a8c70989 7874,7885-7888
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 6906,6917-6920
+src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ready.test.ts
+  h_d0d195a8c70989 29,33,51-64
+src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts
+  h_d0d195a8c70989 36-41,68-69,101-102,113-116,118-120
+src/renderer/src/workbench/TeamHostMenu.tsx
+  h_d0d195a8c70989 1-296
+src/renderer/src/workbench/team-host-labels.ts
+  h_d0d195a8c70989 29-30,33-36
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 2,6,133-158,162,174,183,188,195-225
+src/renderer/src/workbench/use-execution-access.ts
+  h_d0d195a8c70989 1-22
+src/shared/agent-usage/status-copy/usage-error-copy.test.ts
+  h_d0d195a8c70989 23-72
+src/shared/agent-usage/status-copy/usage-error-copy.ts
+  h_d0d195a8c70989 34-73,211-213
+src/shared/remote-runtime/session-graph/runtime-client-events.ts
+  h_d0d195a8c70989 11-14,115,118
+src/shared/runtime-access-audit-labels.ts
+  h_d0d195a8c70989 2-36
+src/shared/team-directory.ts
+  h_d0d195a8c70989 1-8,13
+src/shared/workbench/execution-access.ts
+  h_d0d195a8c70989 1-6
+src/shared/workbench/improvement-skill-package.json
+  h_d0d195a8c70989 4-6,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "bece5449a495b8ab0785184c93adaab7f14f6067",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

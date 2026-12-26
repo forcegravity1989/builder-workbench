@@ -1,0 +1,28 @@
+src/main/workbench/charter-runtime.ts
+  h_d0d195a8c70989 146
+src/renderer/src/workbench/ProjectCharterFields.tsx
+  h_d0d195a8c70989 1-2,5-107,113-114,120,137-144
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  h_d0d195a8c70989 25-26,87-92,187,206,215,252-260
+src/renderer/src/workbench/metrics-port.test.ts
+  h_d0d195a8c70989 8,196-227
+src/renderer/src/workbench/project-owner-contacts.ts
+  h_d0d195a8c70989 1-76
+src/renderer/src/workbench/project-settings.css
+  h_d0d195a8c70989 158-202
+src/renderer/src/workbench/use-project-settings.ts
+  h_d0d195a8c70989 151,233,360,362
+src/renderer/src/workbench/use-team-directory-snapshots.ts
+  h_d0d195a8c70989 18,48,129-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "43ca38a8ed594a122548767d27dbad9af9d1be29",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+docs/05-features/agent-model-connection/STATUS.md
+  h_d0d195a8c70989 7-8
+docs/05-features/agent-model-connection/intent.md
+  h_d0d195a8c70989 13-14
+docs/05-features/agent-model-connection/spec.md
+  h_d0d195a8c70989 59-67,70-76
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 6-10,1240
+ref/upstream.md
+  h_d0d195a8c70989 335-336
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a4020f73fe8379e2a41bcb2d8d41e84f31352eef",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
