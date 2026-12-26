@@ -122,7 +122,8 @@ if (answersFile) {
   const answers = read(answersFile)
   assert(answers.fingerprint === fingerprint && Array.isArray(answers.items), '输入已变，重新核对')
   for (const item of answers.items) {
-    const { key, status, location, trigger, result, agent } = item
+    const { key, status, location, trigger, result, agent, basis, challenge } = item
+    const task = tasks.get(key)
     assert(tasks.delete(key), `重复或未知回传 ${key}`)
     assert(
       ['已核', '发现', '未核'].includes(status) &&
@@ -131,6 +132,11 @@ if (answersFile) {
     )
     if (status !== '已核') {
       unresolved.push(item)
+    } else if (task.risk > 0) {
+      assert(
+        [basis, challenge].every((v) => typeof v === 'string' && v.trim()),
+        `需给出对照版本的依据及具体反例核对结果 ${key}`
+      )
     }
   }
 }
@@ -139,7 +145,7 @@ for (const task of [...tasks.values()].sort((a, b) => b.risk - a.risk)) {
   const { role, risk, group } = task
   const key = JSON.stringify([role, risk, group])
   const list = groups.get(key) ?? []
-  const limit = role === 'upstream' ? 3 : [12, 6, 2][risk]
+  const limit = risk === 2 ? 2 : role === 'upstream' ? 3 : [12, 6][risk]
   if (!list.length || list.at(-1).length >= limit) {
     list.push([])
   }
