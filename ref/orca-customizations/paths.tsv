@@ -1323,3 +1323,4 @@ src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-ipc-bridge.ts	�
 src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ready.test.ts	团队配对、重连与访问等级	本次未复核共同祖先	已定位原始补丁	https://github.com/forcegravity1989/builder-workbench/pull/1218	patch_traced	按设备同步访问等级，刷新创建和历史选择器	关联支撑	共享主机访问等级控制，见 M091。
 src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts	团队配对、重连与访问等级	本次未复核共同祖先	已定位原始补丁	https://github.com/forcegravity1989/builder-workbench/pull/1218	patch_traced	按设备同步访问等级，刷新创建和历史选择器	关联支撑	共享主机访问等级控制，见 M091。
 src/shared/remote-runtime/session-graph/runtime-client-events.ts	团队配对、重连与访问等级	本次未复核共同祖先	已定位原始补丁	https://github.com/forcegravity1989/builder-workbench/pull/1218	patch_traced	按设备同步访问等级，刷新创建和历史选择器	关联支撑	共享主机访问等级控制，见 M091。
+src/main/bots/bot-preamble.ts	本机 Bot 接入 WeLink	Orca 基线有同路径，Monica 追加适配	已关联主干具体补丁与用户旅程	https://github.com/forcegravity1989/builder-workbench/issues/1328	confirmed_product	Monica 的 Bot 系统提示引导读取 WeLink 技能。	已定位／已有场景	同群提醒和主动推送。

@@ -340,7 +340,7 @@ M189	Bots 与自动化	从群聊和侧栏查看全体成员					1111 1121	原生
 M124	Bots 与自动化	从 Bot 连接器进入本机集成					822 892	Bot 连接器与集成映射
 M125	Bots 与自动化	聊天与 Bot 分别授权 MCP 工具					822 892 957	原生 Bots 与内外部连接；Bot 连接器与集成映射
 M214	Bots 与自动化	启动助手会话时更新未改过的内置技能					1222	原生 Bots 与内外部连接
-M187	Bots 与自动化	用指定 WeLink 助手主动发消息					1100 1222	本机 Bot 接入 WeLink
+M187	Bots 与自动化	用指定 WeLink 助手主动发消息					1100 1222 1328	本机 Bot 接入 WeLink
 M126	Bots 与自动化	多个 Bot 分别收发 WeLink 消息					944 971 1055 1222	本机 Bot 接入 WeLink
 M154	Bots 与自动化	在窄窗配置 WeLink 并看连接状态					1078	本机 Bot 接入 WeLink
 M186	Bots 与自动化	WeLink 群聊按发送者并行					1030 1222 5211ea88a1 1294	本机 Bot 接入 WeLink
