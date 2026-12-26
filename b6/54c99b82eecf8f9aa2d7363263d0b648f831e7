@@ -1,0 +1,33 @@
+docs/05-features/connectors/spec.md
+  s_9a30d45722f2e0::t_5ac4a4e34033f9 17-19
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_9a30d45722f2e0::t_4518c7aaba566d 6,105-111,134-149,201
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_9a30d45722f2e0::t_52a6b3cd7f8563 2,8-10
+src/shared/workbench/bot-skill-digests.json
+  s_9a30d45722f2e0::t_92c4a4519c351b 8-11,15-16,29-31
+src/shared/workbench/project-bot-skill-package.json
+  s_9a30d45722f2e0::t_9e1ae76f429bf4 4-7,9
+standard/skills/onebox-archive/SKILL.md
+  s_9a30d45722f2e0::t_d184fb8bbdd12a 5,12-13,16,28,37-39,41
+standard/skills/project-bot-conduct/SKILL.md
+  s_9a30d45722f2e0::t_da217688b75076 5,28
+standard/skills/welink-push/SKILL.md
+  s_9a30d45722f2e0::t_d74eb067440699 5,19,25-29,53-54,62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "b654c99b82eecf8f9aa2d7363263d0b648f831e7",
+  "prompts": {},
+  "sessions": {
+    "s_9a30d45722f2e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b154-96b9-7150-99ed-38ff6e138c43",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
