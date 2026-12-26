@@ -7,9 +7,9 @@ description: 独立检视整版同步。先从源码盲查，再核对全量 W �
 
 供独立执行者试跑和复测。这里维护执行、证据和比较方法。行为预期归 [行为矩阵](../../../ref/orca-customizations/README.md#怎样使用)和特性规格，版本移植归 [orca-sync](../orca-sync/SKILL.md)。脚本接口、环境和判据改变时同步本篇。未授权不改产品、不推送证据、不替人验收。
 
-## 固定版本与环境
-
 历史候选盲测直接走[独立回放](../orca-sync/dispatch.md#历史候选盲测)，不给执行者本篇含场景的后续正文。正常评测先用 `gh pr view <号> --json headRefOid,baseRefName,state,mergeCommit` 与第一父链核实基线。先执行下节的盲查并封存原始发现，再执行下列第 2、3 项读取正文评论、矩阵和历史判据。
+
+## 固定版本与环境
 
 1. 从最新 main 的干净独立工具树执行，试跑评测 PR 时用该 PR。读取目标 AGENTS、[开发规范](../../../docs/development.md)、目标特性 STATUS、[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，工具树不需要另装。这里只用 dev CDP，不改 CI 白名单。
 2. 只收到同步 PR 号就直接开跑。用 `gh pr view <号> --json state,baseRefName,headRefOid,body,comments,mergeCommit` 和 `git fetch origin main refs/pull/<号>/head` 获取版本及验证记录。核实 PR head 与本地对象一致。对未合入的同步 PR，用 `git merge-base origin/main <head>` 找同步前基线 B，和最近一次合入主干的父提交交叉核对。已合入时从合入前的主干历史核查 B，不能把已含同步结果的 main 当基线。按实际历史区分修补前 F 和修复后 R，当前修复版以核实的 PR head 为准。缺少对应首次提交时不推测。
@@ -181,7 +181,7 @@ node "$skill/probe.mjs" EVALY01 C:/eval/y.log
 
 再执行相同 report 命令。版本、批次或证据变化后重新核对指纹，原轮留存，禁止移植旧结论。
 
-完整实测须在该项填写 proof 数组，逐个使用 plan 中 requirements 的 key。每条包含 checks（本阶段 result.json 中实际检查的 label 数组）、observation（独立读回位置与值）、visual（原图位置和画面判断）。例：`{"key":"M039/pin","checks":["实际断言名"],"observation":"重开后读取到的固定状态与位置","visual":"图号和对应操作"}`。须替换为真实记录。程序核对条件集合和断言名，独立检视者核对断言是否证明结果。多入口仍共用一个键时逐入口写明，少一项只能记部分。历史待梳理项不判完整实测。
+完整实测须在该项填写 proof 数组，逐个使用 plan 中 requirements 的 key。每条包含 checks（本阶段 result.json 中实际检查的 label 数组）、observation（独立读回位置与值）、visual（原图位置和画面判断）。例：`{"key":"M039/pin","checks":["实际断言名"],"observation":"重开后读取到的固定状态与位置","visual":"图号和对应操作"}`。须替换为真实记录。多个条件共用同一断言时，后续条目需写 sharedBasis 解释各自观察值与断言位置，不能复制同一份读回。程序核对条件集合和断言名，独立检视者核对断言是否证明结果。多入口仍共用一个键时逐入口写明，少一项只能记部分。历史待梳理项不判完整实测。
 
 ## 读回和交付
 

@@ -29,10 +29,12 @@ export function requirements(row) {
 export function validateProof(row, proof, run) {
   assert(row.verified && Array.isArray(proof), '整项实测须先核实 W 并逐条件举证')
   const keys = new Set(requirements(row).map((r) => r.key))
-  for (const { key, checks, observation, visual } of proof) {
+  const used = new Map()
+  for (const { key, checks, observation, visual, sharedBasis } of proof) {
     assert(keys.delete(key), `重复或未知条件 ${key}`)
     assert(
       Array.isArray(checks) &&
+        new Set(checks).size === checks.length &&
         checks.length &&
         checks.every(
           (label) =>
@@ -42,6 +44,15 @@ export function validateProof(row, proof, run) {
         ),
       `缺本轮唯一断言 ${key}`
     )
+    for (const label of checks) {
+      if (used.has(label)) {
+        assert(
+          typeof sharedBasis === 'string' && sharedBasis.trim() && observation !== used.get(label),
+          `复用断言须说明如何独立验证 ${key}`
+        )
+      }
+      used.set(label, observation)
+    }
     assert(
       [observation, visual].every((v) => typeof v === 'string' && v.trim()),
       `缺独立读回或画面核对 ${key}`
