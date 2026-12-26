@@ -5,7 +5,7 @@ import { botContextNoteOf } from '../../shared/bots/bot-context-note'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotTurnContext } from './bot-turn-context'
-import * as gateway from './welink-gateway/welink-gateway-lifecycle'
+import * as gateway from './welink-gateway/welink-prompt-state'
 import { botRulesSections } from './bot-preamble'
 import { TAKEN } from './bot-turn-rules.test-fixture'
 
@@ -227,12 +227,9 @@ it.each(['person', 'mail'] as const)(
 it('updates only the current bot’s WeLink identity on changed status and on a resumed chat', async () => {
   vi.stubEnv('WORKBENCH_SHELL', '1')
   let connected = false
-  const service = vi.spyOn(gateway, 'welinkGatewayService').mockReturnValue({
-    statusFor: (id: string) => ({
-      state: connected && id === 'b1' ? 'open' : 'closed',
-      reason: 'hidden-detail'
-    })
-  } as NonNullable<ReturnType<typeof gateway.welinkGatewayService>>)
+  const service = vi
+    .spyOn(gateway, 'welinkPromptState')
+    .mockImplementation((id) => (connected && id === 'b1' ? 'open' : 'closed'))
   try {
     const chat = bot('Be brief.', 'Notes')
     await chat.started()

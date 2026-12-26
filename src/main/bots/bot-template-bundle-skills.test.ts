@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
+import { botRulesBlock, buildBotPreamble } from './bot-preamble'
 import history from '../../shared/workbench/bot-skill-digests.json'
 import { localBotHomeFilesystem as fs } from './bot-home'
 import { allocateBotHome } from './bot-home-workspace'
@@ -101,6 +102,13 @@ describe('bots made from Workbench templates', () => {
       'group-history',
       'welink-push'
     ])
+    const preamble = buildBotPreamble({ name: 'Blank', agent: 'claude', soul: null, memory: null })
+    expect(preamble).toContain('skills/welink-push/SKILL.md')
+    expect(preamble).toContain('restore the skill')
+    for (const cue of ['还没提醒', '手动 @', '文件还没发', 'spaceId', '不重复投递', '个人账号']) {
+      expect(preamble).toContain(cue)
+      expect(botRulesBlock('claude')).toContain(cue)
+    }
     await rm(join(root, blank.folder, 'skills', 'welink-push'), { recursive: true })
     await upgradeBundleSkills(blank, root)
     expect(await readdir(join(root, blank.folder, 'skills'))).toEqual(['group-history'])
@@ -123,6 +131,29 @@ describe('bots made from Workbench templates', () => {
     })
     const directory = join(root, bot.folder, 'skills')
     expect((await readdir(directory)).sort()).toEqual([...skills].sort())
+    const push = await readFile(join(directory, 'welink-push', 'SKILL.md'), 'utf8')
+    // The gateway returns { success: false, error } on HTTP 409. Preserve the body.
+    expect(push.match(/\.PostAsync\(/g)).toHaveLength(1)
+    expect(push).not.toMatch(/Invoke-RestMethod|EnsureSuccessStatusCode/)
+    expect(push).toContain('$known -ccontains $result.error')
+    expect(push).toContain("'MEDIA_PENDING'")
+    expect(push).toContain("'MEDIA_SUBMITTED_MENTION_UNCONFIRMED'")
+    expect(push).toContain("$code = 'UNKNOWN'")
+    for (const cue of [
+      '无 CLI',
+      '无匹配',
+      '重名',
+      '复用',
+      '/p/',
+      '/f/',
+      '引用提醒还没确认',
+      '访问码'
+    ]) {
+      expect(push).toContain(cue)
+    }
+    expect(await readFile(join(directory, 'onebox-archive', 'SKILL.md'), 'utf8')).toContain(
+      '文件还没发'
+    )
     for (const skill of skills) {
       expect(await readFile(join(directory, skill, 'SKILL.md'), 'utf8')).toContain(`name: ${skill}`)
     }
@@ -174,7 +205,7 @@ describe('bots made from Workbench templates', () => {
       await writeFile(join(skills, 'project-bot-conduct', 'SKILL.md'), 'custom')
       const push = join(skills, 'welink-push', 'SKILL.md')
       await upgradeBundleSkills(makeBot(), root)
-      expect(await readFile(push, 'utf8')).toContain('name: welink-push')
+      expect(await readFile(push, 'utf8')).toContain('文件还没发')
       await writeFile(push, 'old')
       const interrupted = await mkdtemp(join(root, bot.folder, '.monica-upgrade-'))
       await mkdir(join(interrupted, 'skills', 'welink-push'), { recursive: true })
