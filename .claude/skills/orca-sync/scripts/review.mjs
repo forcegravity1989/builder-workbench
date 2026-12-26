@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { catalog } from './catalog.mjs'
+import { catalog, checkTransition } from './catalog.mjs'
 
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -21,10 +21,18 @@ function print(value) {
 const [mode, mainRef, targetRef, file, ...extra] = process.argv.slice(2)
 const { release, behaviors, links, digest } = catalog()
 const rows = [...behaviors.values()]
-if (mode === 'matrix' && !mainRef) {
+if (mode === 'matrix' && !targetRef) {
+  if (mainRef) {
+    checkTransition(
+      git('show', `${commit(mainRef)}:ref/orca-customizations/behaviors.js`),
+      behaviors
+    )
+  }
   print({
     release,
     behaviors: rows.length,
+    verified: rows.filter((row) => row.verified).length,
+    pending: rows.filter((row) => !row.verified).length,
     paths: links.size,
     gaps: rows.filter((row) => row.gap).map((row) => row.id)
   })
@@ -36,7 +44,7 @@ assert(
     targetRef &&
     (mode === 'check') === Boolean(file) &&
     !extra.length,
-  'Usage: node review.mjs matrix | plan MAIN TARGET | check MAIN TARGET REVIEW.json'
+  'Usage: node review.mjs matrix [BASE] | plan MAIN TARGET | check MAIN TARGET REVIEW.json'
 )
 
 const main = commit(mainRef)

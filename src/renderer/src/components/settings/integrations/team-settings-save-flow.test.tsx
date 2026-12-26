@@ -85,27 +85,42 @@ function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'hos
   }
   let fileVersion = 1
   let failNext = failure
-  const readDirectory = vi.fn(async (args: { skipMembersRefresh?: boolean }) => {
-    if (args.skipMembersRefresh && (failNext === 'readback' || failNext === 'timeout')) {
-      const reason =
-        failNext === 'timeout' ? 'WeLink readback timed out' : '群空间未读回项目变更，请重试。'
-      failNext = undefined
-      throw new Error(reason)
-    }
+  const readDirectory = vi.fn(async () => {
     return {
       directory: structuredClone(directory),
       fileId: `file-${fileVersion}`,
       currentMemberId: memberId
     }
   })
-  const writeDirectory = vi.fn(async (next: TeamDirectory, base: string) => {
-    if (failNext === 'host-write' || base !== `file-${fileVersion}`) {
-      throw new Error('团队目录刚被其他成员更新，你的修改没有保存。')
+  const writeDirectory = vi.fn(
+    async (
+      ...[next, base, baseDirectory, writer]: Parameters<
+        typeof window.api.teamCollaboration.writeDirectory
+      >
+    ) => {
+      if (failNext === 'host-write' || base !== `file-${fileVersion}`) {
+        throw new Error('团队目录刚被其他成员更新，你的修改没有保存。')
+      }
+      expect(baseDirectory).toEqual(directory)
+      expect(writer).toBe(memberId)
+      directory = structuredClone(next)
+      if (fileVersion === 1 && next.hosts[0].orca_endpoint) {
+        directory.hosts.push({
+          member_id: 'other-member',
+          name: 'Other member',
+          identity_source: 'welink-cli'
+        })
+      }
+      fileVersion += 1
+      if (failNext === 'readback' || failNext === 'timeout') {
+        const reason =
+          failNext === 'timeout' ? 'WeLink readback timed out' : '群空间未读回项目变更，请重试。'
+        failNext = undefined
+        throw new Error(reason)
+      }
+      return { fileId: `file-${fileVersion}`, directory: structuredClone(directory) }
     }
-    directory = structuredClone(next)
-    fileVersion += 1
-    return { fileId: `file-${fileVersion}` }
-  })
+  )
   // Deliberately don't model the server's inventory dedupe. Verify the renderer reuses the ID itself.
   const published = new Map<string, PublishedProject>()
   const projectRequest = vi.fn(async (args: ProjectServiceRequest) => {
@@ -212,6 +227,12 @@ it.each(['先改主机', '先勾项目'])('%s后点底部保存：登记、读�
     'file-1',
     'file-2'
   ])
+  expect(fixture.readDirectory).toHaveBeenCalledTimes(2)
+  expect(screen.getByText('Other member')).toBeTruthy()
+  const { groupId, spaceId } = fixture.binding
+  expect(
+    teamDirectorySwrCache.read(groupId, spaceId, { storage: localStorage })?.directory
+  ).toEqual(fixture.remote())
   expect(fixture.remote().hosts[0].orca_endpoint).toBe('orca://pair/example-new')
   expect(fixture.syncHosts.mock.calls[0][0].preloadedDirectories?.[0].directory).toEqual(
     fixture.remote()

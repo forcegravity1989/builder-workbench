@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "pr-delivery",
-  "generatedAt": "2026-12-25T10:13:58+08:00",
+  "generatedAt": "2026-12-26T10:04:16+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:cc7f3e8ba0e8c64b95100207e6f8edb9d859464b5bbcffbaf18a8b1d1a85f3b7",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/builder-workbench/actions/runs/51707539110"
+    "runUrl": "https://github.com/forcegravity1989/builder-workbench/actions/runs/51881330383"
   },
   "dataTarget": {
     "repository": "forcegravity1989/builder-workbench",
-    "dataCommit": "7811f6d76165784807a6600504c2d1634dd4cb6d",
-    "configurationCommit": "7811f6d76165784807a6600504c2d1634dd4cb6d"
+    "dataCommit": "4b3e7f3b2ec7ec8e005f843e8366f667f03aabea",
+    "configurationCommit": "4b3e7f3b2ec7ec8e005f843e8366f667f03aabea"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -110,7 +110,7 @@
             "detail": "计划/验收 PR P50 38.8h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
             "coverage": {
               "start": "2026-12-21T00:00:00+08:00",
-              "end": "2026-12-25T10:13:58+08:00"
+              "end": "2026-12-26T10:04:16+08:00"
             }
           }
         ]
@@ -125,16 +125,10 @@
       "series": {
         "week": [
           {
-            "week": "2026-W42",
-            "value": 2.0,
-            "sub": "一次过检 83.3%（15/18）",
-            "detail": "首检/首评 P50 2.0h（样本 15） · 一次过检 83.3%（15/18） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
-          },
-          {
             "week": "2026-W43",
             "value": 0.2,
-            "sub": "一次过检 75.8%（25/33）",
-            "detail": "首检/首评 P50 0.2h（样本 29） · 一次过检 75.8%（25/33） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "sub": "一次过检 80.0%（24/30）",
+            "detail": "首检/首评 P50 0.2h（样本 27） · 一次过检 80.0%（24/30） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
           },
           {
             "week": "2026-W44",
@@ -187,11 +181,11 @@
           {
             "week": "2026-W52",
             "value": 0.1,
-            "sub": "一次过检 92.6%（50/54）",
-            "detail": "首检/首评 P50 0.1h（样本 54） · 一次过检 92.6%（50/54） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)",
+            "sub": "一次过检 94.7%（71/75）",
+            "detail": "首检/首评 P50 0.1h（样本 75） · 一次过检 94.7%（71/75） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)",
             "coverage": {
               "start": "2026-12-21T00:00:00+08:00",
-              "end": "2026-12-25T10:14:55+08:00"
+              "end": "2026-12-26T10:05:12+08:00"
             }
           }
         ]
