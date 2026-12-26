@@ -1,0 +1,25 @@
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_9a30d45722f2e0::t_cc1cb26b46616b 135-141
+src/shared/workbench/bot-skill-digests.json
+  s_9a30d45722f2e0::t_3089827a7aa35e 31-32
+src/shared/workbench/project-bot-skill-package.json
+  s_9a30d45722f2e0::t_6da017b1081bed 4-7,9
+standard/skills/welink-push/SKILL.md
+  s_9a30d45722f2e0::t_a2b6c9bdef85a1 5,53-82,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "8fc5e647bf2450245c66713d3e9ab2b168c8e113",
+  "prompts": {},
+  "sessions": {
+    "s_9a30d45722f2e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b154-96b9-7150-99ed-38ff6e138c43",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
