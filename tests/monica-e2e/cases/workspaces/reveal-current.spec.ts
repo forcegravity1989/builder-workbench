@@ -1,5 +1,6 @@
 import { test, evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
+import { navigationLayout } from '../../support/sidebar-layout'
 import { prepareReveal } from '../../support/reveal-current'
 
 const scenarios = [
@@ -32,7 +33,15 @@ for (const { title, point, action, before, after } of scenarios) {
     title,
     {
       annotation: [
-        ...pointNotes('M040', [point]),
+        ...pointNotes(
+          'M040',
+          point === 'hidden'
+            ? {
+                'hidden/cancel': ['点击显示当前项', '保留筛选条件'],
+                'hidden/confirm': ['再次点击显示当前项', '确认调整并显示']
+              }
+            : [point]
+        ),
         { type: '场景', description: `${action}，再用「显示当前项」找回原工作区。${after}` },
         { type: '环境', description: '本机工作树' },
         {
@@ -58,10 +67,18 @@ for (const { title, point, action, before, after } of scenarios) {
         )
         if (point === 'hidden') {
           await proof.check(action, before, ui.sidebar, ui.hidden)
-          await proof.check('点击显示当前项', '询问是否调整筛选条件。', ui.dialog, ui.ask)
-          await proof.check('保留筛选条件', '工作区保持隐藏，当前项不变。', ui.sidebar, ui.cancel)
-          await proof.check('再次点击显示当前项', '仍需确认才能调整筛选。', ui.dialog, ui.ask)
-          await proof.check('确认调整并显示', after, ui.sidebar, ui.confirm)
+          await proof.check('点击显示当前项', '询问是否调整筛选条件。', ui.dialog, ui.ask, [
+            'M040/hidden/cancel'
+          ])
+          await proof.check('保留筛选条件', '工作区保持隐藏，当前项不变。', ui.sidebar, ui.cancel, [
+            'M040/hidden/cancel'
+          ])
+          await proof.check('再次点击显示当前项', '仍需确认才能调整筛选。', ui.dialog, ui.ask, [
+            'M040/hidden/confirm'
+          ])
+          await proof.check('确认调整并显示', after, ui.sidebar, ui.confirm, [
+            'M040/hidden/confirm'
+          ])
         } else {
           await proof.check(action, before, ui.sidebar, ui.collapse)
           await proof.check('点击显示当前项', after, ui.sidebar, ui.locate)
@@ -72,3 +89,56 @@ for (const { title, point, action, before, after } of scenarios) {
     }
   )
 }
+
+test(
+  'M040-04 · 收起列表隐藏定位按钮，改用底部按钮找回计划工作区',
+  {
+    annotation: [
+      ...pointNotes('M040', {
+        'entry/rail': ['核对独立栏按钮', '从独立栏定位'],
+        'entry/closed': '收起工作区列表',
+        'entry/footer': ['展开列表并关闭应用栏', '从底部定位']
+      }),
+      { type: '场景', description: '两种布局下分别收起版本目录，用显示当前项找回原计划工作区。' },
+      { type: '环境', description: '本机工作树' },
+      { type: '前提', description: '主窗口应用栏开启，临时项目的季度计划未固定，绑定 v8.7。' },
+      { type: '范围', description: '只查主窗口定位按钮位置和定位结果，未验独立窗口或主机范围。' }
+    ]
+  },
+  async ({ workbenchPage: page, seededRepoPath }, info) => {
+    const nav = await navigationLayout(page)
+    const ui = await prepareReveal(page, seededRepoPath, false)
+    const proof = await evidence(page, info)
+    try {
+      await proof.check('查看计划绑定', '版本下可见当前计划工作区。', ui.sidebar, ui.prepare)
+      await proof.check('核对独立栏按钮', '唯一的定位按钮位于左侧独立栏。', nav.rail, nav.left, [
+        'M040/entry/rail'
+      ])
+      await proof.check('折叠当前计划所在各层', '当前工作区卡片隐藏。', ui.sidebar, ui.collapse)
+      await proof.check('从独立栏定位', '展开并高亮季度计划。', ui.sidebar, ui.locate, [
+        'M040/entry/rail'
+      ])
+      await proof.check('收起工作区列表', '左侧独立栏仍在，定位按钮隐藏。', nav.rail, nav.close, [
+        'M040/entry/closed'
+      ])
+      await proof.check(
+        '展开列表并关闭应用栏',
+        '定位按钮在列表底部导航右侧。',
+        nav.footer,
+        nav.bottom,
+        ['M040/entry/footer']
+      )
+      await proof.check(
+        '再次折叠当前计划所在各层',
+        '当前工作区卡片再次隐藏。',
+        ui.sidebar,
+        ui.collapse
+      )
+      await proof.check('从底部定位', '展开并高亮同一个季度计划。', ui.sidebar, ui.locate, [
+        'M040/entry/footer'
+      ])
+    } finally {
+      await proof.close()
+    }
+  }
+)

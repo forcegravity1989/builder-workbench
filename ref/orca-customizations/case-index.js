@@ -21,11 +21,35 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M015/utilities": [
     "M015-01"
   ],
+  "M036/layout": [
+    "M036-01"
+  ],
+  "M036/layout/disable": [
+    "M036-01"
+  ],
+  "M036/layout/footer": [
+    "M036-01"
+  ],
+  "M036/layout/rail": [
+    "M036-01"
+  ],
   "M037/header": [
     "M037-01"
   ],
   "M037/visible": [
     "M037-01"
+  ],
+  "M038/rows": [
+    "M038-01"
+  ],
+  "M038/rows/clear": [
+    "M038-01"
+  ],
+  "M038/rows/ordinary": [
+    "M038-01"
+  ],
+  "M038/rows/pinned": [
+    "M038-01"
   ],
   "M039/delete": [
     "M039-03",
@@ -71,7 +95,25 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M039/title/default": [
     "M039-01"
   ],
+  "M040/entry": [
+    "M040-04"
+  ],
+  "M040/entry/closed": [
+    "M040-04"
+  ],
+  "M040/entry/footer": [
+    "M040-04"
+  ],
+  "M040/entry/rail": [
+    "M040-04"
+  ],
   "M040/hidden": [
+    "M040-03"
+  ],
+  "M040/hidden/cancel": [
+    "M040-03"
+  ],
+  "M040/hidden/confirm": [
     "M040-03"
   ],
   "M040/pinned": [
@@ -79,6 +121,127 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M040/version": [
     "M040-01"
+  ],
+  "M041/directory": [
+    "M041-01",
+    "M041-02"
+  ],
+  "M041/directory/bound": [
+    "M041-01"
+  ],
+  "M041/directory/pinned": [
+    "M041-02"
+  ],
+  "M041/directory/restore": [
+    "M041-01"
+  ],
+  "M041/merge": [
+    "M041-01"
+  ],
+  "M041/merge/default": [
+    "M041-01"
+  ],
+  "M042/locate": [
+    "M042-01"
+  ],
+  "M042/locate/first": [
+    "M042-01"
+  ],
+  "M042/locate/repeat": [
+    "M042-01"
+  ],
+  "M042/more": [
+    "M042-01"
+  ],
+  "M042/more/collapse": [
+    "M042-01"
+  ],
+  "M042/more/expand": [
+    "M042-01"
+  ],
+  "M042/more/preview": [
+    "M042-01"
+  ],
+  "M042/switch": [
+    "M042-01"
+  ],
+  "M042/switch/pinned": [
+    "M042-01"
+  ],
+  "M044/choose": [
+    "M044-01"
+  ],
+  "M044/choose/acceptance": [
+    "M044-01"
+  ],
+  "M044/choose/manual": [
+    "M044-01"
+  ],
+  "M044/choose/plan": [
+    "M044-01"
+  ],
+  "M044/move": [
+    "M044-01"
+  ],
+  "M044/move/bind": [
+    "M044-01"
+  ],
+  "M044/move/change": [
+    "M044-01"
+  ],
+  "M044/move/remove": [
+    "M044-01"
+  ],
+  "M045/create": [
+    "M045-01",
+    "M045-02"
+  ],
+  "M045/create/change": [
+    "M045-02"
+  ],
+  "M045/create/current": [
+    "M045-02"
+  ],
+  "M045/create/single": [
+    "M045-01"
+  ],
+  "M045/return": [
+    "M045-01"
+  ],
+  "M045/return/acceptance": [
+    "M045-01"
+  ],
+  "M045/return/plan": [
+    "M045-01"
+  ],
+  "M048/restore": [
+    "M048-01"
+  ],
+  "M048/restore/acceptance": [
+    "M048-01"
+  ],
+  "M048/restore/plan": [
+    "M048-01"
+  ],
+  "M048/reuse": [
+    "M048-04",
+    "M048-05"
+  ],
+  "M048/reuse/acceptance": [
+    "M048-05"
+  ],
+  "M048/reuse/plan": [
+    "M048-04"
+  ],
+  "M048/stop": [
+    "M048-02",
+    "M048-03"
+  ],
+  "M048/stop/many": [
+    "M048-02"
+  ],
+  "M048/stop/offline": [
+    "M048-03"
   ],
   "M078/cardReview": [
     "M078-01"
@@ -134,6 +297,27 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M147/projectLinks": [
     "M147-01"
+  ],
+  "M160/project": [
+    "M160-01"
+  ],
+  "M160/project/folders": [
+    "M160-01"
+  ],
+  "M160/project/trees": [
+    "M160-01"
+  ],
+  "M199/fallback": [
+    "M199-01"
+  ],
+  "M199/fallback/personal": [
+    "M199-01"
+  ],
+  "M199/fallback/sections": [
+    "M199-01"
+  ],
+  "M199/fallback/team": [
+    "M199-01"
   ],
   "M205/hierarchy": [
     "M205-01"

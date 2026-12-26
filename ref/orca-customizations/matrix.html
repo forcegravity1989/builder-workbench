@@ -121,6 +121,7 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。仅统计已核实行为的关联用例，同一行为内按编号去重。专项关联只代表写了相应步骤。同步评测另查，实测结论见当次验证报告。</footer>
 <script src="behaviors.js"></script>
 <script src="case-index.js"></script>
+<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>
 <script>
 const $ = id => document.getElementById(id)
 const escapeHtml = s => s.replace(/[&<>"']/g, k => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
@@ -184,20 +185,36 @@ function changeDetails(c) {
     +(c.checks.length ? (direct.length?'<p>仅关联修改点 · '+direct.map(e).join('、')+'</p>':'') : '<p>用例 · '+(caseIndex ? c.cases.map(e).join('、') || '暂无关联' : '未知')+'</p>')+'</details>'
 }
 
+function assisted(r) {
+  const checks = globalThis.monicaSharingChecks?.[r.id]
+  if (!checks?.length) return ''
+  const e = escapeHtml
+  const items = checks.map(c => {
+    const labels = c.points.map(path=>{
+      const [key,condition]=path.split('/')
+      const point=r.item.changes[key]
+      return condition ? point.conditions[condition] : point.label
+    })
+    const steps = c.steps.map(s=>'<li>'+e(s.action)+'<br><strong>应看到</strong>　'+e(s.expected)+'</li>').join('')
+    return '<details><summary>'+e([...new Set(labels)].join('、'))+'</summary><p>准备　'+e(c.setup)+'</p><ol>'+steps+'</ol><p>范围　'+e(c.scope)+'</p>'+(c.existing?'<p>可参考同步评测　'+e(c.existing)+'</p>':'')+'</details>'
+  })
+  return '<details class="change"><summary>按步骤复验 · '+checks.length+' 组</summary><p>需要单独准备环境。这里列出操作，不计入自动测试和通过数。</p>'+items.join('')+'</details>'
+}
+
 function row(r) {
   const e = escapeHtml
   const identity = '<div><h3>'+e(r.title)+'</h3><div class="meta"><code>'+e(r.id)+'</code>'
     + (r.gap ? '<span class="pill gap">'+e(r.gap)+'</span>' : '')
     + '<span class="pill">'+r.status+'</span></div></div>'
   const intent = r.changes.length ? '<strong>'+e(r.item.feature)+'</strong><br>'+e(r.item.intent) : ''
-  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(e).join('、') : '暂无关联用例'
+  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(e).join('、') : '暂无自动用例'
   const expected = r.changes.length ? '<p class="cases">'+caseSummary+'</p>'+r.changes.map(changeDetails).join('') : ''
   const context = r.changes.length ? '<p>操作 · '+e(r.action)+'</p><p>环境 · '+e(r.env)+'</p>'
     +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p>' : ''
   const trace = '<details class="trace"><summary>溯源索引</summary>'+context
     +'<p>关联场景 · '+e(r.scenes)+'</p><p>来源 · '+sourceLinks(r.sources)+'</p></details>'
   return '<div class="row'+(r.gap?' flag':'')+'" id="'+e(r.id)+'">'+identity
-    +'<div class="intent">'+intent+'</div><div class="expected">'+expected+'</div>'+trace+'</div>'
+    +'<div class="intent">'+intent+'</div><div class="expected">'+expected+assisted(r)+'</div>'+trace+'</div>'
 }
 
 function render(){

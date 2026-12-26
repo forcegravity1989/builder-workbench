@@ -13,6 +13,58 @@ const { release, behaviors } = catalog()
 for (const id of selection) {
   assert(behaviors.has(id), `未知行为 ${id}`)
 }
+function validateAssisted(behaviors) {
+  const source = readFileSync('tests/monica-e2e/cases/sharing/assisted.js', 'utf8')
+    .trim()
+    .replaceAll('\r', '')
+  const tick = String.fromCharCode(96)
+  const parts = source.split(tick)
+  assert(
+    parts.length === 3 &&
+      parts[0] === 'globalThis.monicaSharingChecks = JSON.parse(String.raw' &&
+      parts[2] === ')' &&
+      !parts[1].includes('$' + '{'),
+    '需要静态的共享主机复验步骤'
+  )
+  const checks = JSON.parse(parts[1])
+  const present = (s) => typeof s === 'string' && s.trim().length > 0
+  for (const [id, items] of Object.entries(checks)) {
+    const changes = behaviors.get(id)?.changes
+    assert(changes && Array.isArray(items) && items.length, `需核对复验行为 ${id}`)
+    for (const { points, steps, setup, scope, existing } of items) {
+      assert(
+        present(setup) &&
+          present(scope) &&
+          Array.isArray(steps) &&
+          steps.length &&
+          steps.every((s) => present(s.action) && present(s.expected)),
+        `${id} 缺复验前提、步骤、预期或范围`
+      )
+      assert(
+        Array.isArray(points) && points.length && new Set(points).size === points.length,
+        `${id} 缺少或重复关联`
+      )
+      for (const path of points) {
+        const [key, condition, ...tail] = path.split('/')
+        assert(
+          !tail.length &&
+            Object.hasOwn(changes, key) &&
+            (condition === undefined || Object.hasOwn(changes[key].conditions ?? {}, condition)),
+          `${id} 复验引用失效 ${path}`
+        )
+      }
+      if (existing !== undefined) {
+        assert(
+          /^\.claude\/skills\/orca-sync-eval\/[\w-]+\.mjs$/.test(existing) &&
+            readFileSync(existing, 'utf8').length,
+          `${id} 复验来源失效`
+        )
+      }
+    }
+  }
+  return checks
+}
+const assisted = validateAssisted(behaviors)
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
 const discovery = JSON.parse(
   execFileSync(
@@ -161,6 +213,9 @@ if (mode === '--review') {
         )
         console.log(' ', path, label, routes.join('、') || '未关联专项步骤')
       }
+    }
+    for (const item of assisted[id] ?? []) {
+      console.log('单独复验', item.points.join('、'), item.setup, item.scope)
     }
     for (const c of linked) {
       console.log(c.id, c.title, `· cases/${c.file}`, '·', c.范围)

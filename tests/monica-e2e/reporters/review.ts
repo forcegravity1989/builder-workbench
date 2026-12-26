@@ -207,7 +207,14 @@ function exportMatrix(out: string) {
   const page = inline(styled, '<script src="behaviors.js"></script>', `<script>${data}</script>`)
   const index = read('ref/orca-customizations/case-index.js').replace(/<\/script/gi, '<\\/script')
   const full = inline(page, '<script src="case-index.js"></script>', `<script>${index}</script>`)
-  writeFileSync(path.join(out, 'matrix.html'), full)
+  const guided = 'tests/monica-e2e/cases/sharing/assisted.js'
+  const steps = read(guided).replace(/<\/script/gi, '<\\/script')
+  const portable = inline(
+    full,
+    `<script src="../../${guided}"></script>`,
+    `<script>${steps}</script>`
+  )
+  writeFileSync(path.join(out, 'matrix.html'), portable)
 }
 
 export default class Review implements Reporter {
