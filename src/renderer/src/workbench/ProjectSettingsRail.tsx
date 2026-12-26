@@ -99,8 +99,9 @@ export function ProjectSettingsRail({
     void teamRevision
     return readCachedOwnerContacts()
   }, [teamRevision])
-  const blocked = model.loading || !model.canEdit || (!charter && Boolean(model.merged))
-  const showEditor = editing && !blocked
+  const needsUpdate = !charter && Boolean(model.merged)
+  const blocked = model.loading || !model.canEdit || needsUpdate
+  const showEditor = editing && model.canEdit
   const changeType = async (value: string) => {
     if (!ownRows.length || savingType || (value !== 'personal' && value !== 'team')) {
       return
@@ -187,11 +188,12 @@ export function ProjectSettingsRail({
               <WorkbenchIconButton
                 label={showEditor ? '收起编辑' : '编辑项目信息'}
                 icon={FilePenLine}
-                disabled={blocked || model.busy}
+                disabled={model.busy || (!showEditor && blocked)}
                 onClick={() => setEditing(!editing)}
               />
             </header>
             <div className="wb-config-body">
+              {showEditor && needsUpdate && <p role="status">请先更新项目信息，再继续编辑。</p>}
               {charter && model.error && <p role="alert">{model.error}</p>}
               {model.loading && !model.form ? (
                 <p role="status">正在读取项目信息…</p>

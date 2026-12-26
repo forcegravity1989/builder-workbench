@@ -2,6 +2,8 @@ import { ManagedNewVersionDialog } from './NewVersionDialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import {
+  editableProjectId,
+  useRefreshWorkspaceVersions,
   useEmptyFolderSources,
   useNavigableProjectVersions,
   projectExecutionRepos
@@ -15,7 +17,7 @@ import { Layers, Plus, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectVersionKey } from './project-remote-key'
-import { isWallRowVisible } from './workbench-wall-projects'
+import { isWallRowVisible, pairedProjectId } from './workbench-wall-projects'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { replayWorkbenchGuide } from './WorkbenchScreenGuide'
 import React, { useCallback, useMemo, useState } from 'react'
@@ -137,6 +139,15 @@ export function WorkbenchSidebarVersions({
   // Keep its existing catalog, but create new versions only on the owning project.
   const managedKeys = new Set<string>()
   const filteredProjects = new Set<string>()
+  const paired = new Set<string>()
+  for (const repo of repos) {
+    const id = pairedProjectId(repo)
+    if (id && (!filterIds.length || filterIds.includes(repo.id))) {
+      paired.add(id)
+      filteredProjects.add(id)
+      filteredProjects.add(editableProjectId(id))
+    }
+  }
   if (page?.kind === 'project-overview' && page.managed) {
     filteredProjects.add(page.managed.id)
   }
@@ -193,6 +204,18 @@ export function WorkbenchSidebarVersions({
       })
     }
   }
+  const workspace = useAppStore((state) => state.activeView === 'terminal')
+  const targets = new Set(paired)
+  for (const row of shared) {
+    if (
+      !filterIds.length ||
+      filteredProjects.has(row.id) ||
+      (row.anchorId && filterIds.includes(row.anchorId))
+    ) {
+      targets.add(row.id)
+    }
+  }
+  useRefreshWorkspaceVersions(workspace ? JSON.stringify([...targets].sort()) : undefined)
   const singles = options.filter((repo) => {
     const key = projectRepositoryKey(repo)
     return !key || !managedKeys.has(key)

@@ -12,6 +12,7 @@ import {
   type ProjectManifest
 } from '../../../shared/workbench/team-project'
 import {
+  localRegistration,
   publishLocalProject,
   rememberProjectAddress,
   sharedProjectVersions,
@@ -51,8 +52,30 @@ async function initialize(anchorId: string, id: string) {
   }
 }
 
-// A passive preview never creates a repo. Once a local copy exists, only
-// the explicit update command can pull another remote revision into it.
+const refreshing = new Map<string, Promise<boolean | null>>()
+
+// Keep the last local reading available offline. Only an explicit update
+// can reconcile drafts or change the repository list.
+export async function refreshPublishedVersions(anchorId: string) {
+  try {
+    const projectId = localRegistration(anchorId)
+    if (!projectId) {
+      return null
+    }
+    let request = refreshing.get(anchorId)
+    if (!request) {
+      request = window.api.teamCollaboration
+        .projectMaterial({ action: 'sync', versionsOnly: true, anchorId, projectId })
+        .then((snapshot) => (snapshot ? true : null))
+        .finally(() => refreshing.delete(anchorId))
+      refreshing.set(anchorId, request)
+    }
+    return await request
+  } catch {
+    return false
+  }
+}
+
 export async function readManagedCopy(
   anchorId: string,
   native?: ProjectManifest,
