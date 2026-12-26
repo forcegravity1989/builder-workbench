@@ -1,0 +1,183 @@
+.bw/metrics/snapshots/manifest.json
+  s_6f3a271cfa6b7a::t_25c7546186d1df 3,7-9,13-15
+.bw/metrics/snapshots/pr-delivery.json
+  s_6f3a271cfa6b7a::t_4ec9877b22d856 4,10,14-15,113,130-131,184-185,188
+.bw/metrics/snapshots/version-ops.json
+  s_6f3a271cfa6b7a::t_f42c7d65c3eee7 4,10,14-15,154
+.claude/skills/monica-e2e/SKILL.md
+  s_6f3a271cfa6b7a::t_7ec9c5ab6afe0b 12-13,18,20,25
+.claude/skills/orca-sync-eval/SKILL.md
+  s_6f3a271cfa6b7a::t_4f1dce2197021c 8,14,28-29,92-93,118,144,151-152,183
+.claude/skills/orca-sync-eval/report.mjs
+  s_6f3a271cfa6b7a::t_6f2ba026da1bc5 112-114,122,406-412
+.claude/skills/orca-sync-eval/review.mjs
+  s_6f3a271cfa6b7a::t_0385578dbb5aaf 40-41,43-52,56-58,68,79,86
+.claude/skills/orca-sync-eval/viewer.js
+  s_6f3a271cfa6b7a::t_df325891b1e28d 233-235
+.claude/skills/orca-sync/SKILL.md
+  s_6f3a271cfa6b7a::t_38330d050c122e 20,24,29,48,75,89
+.claude/skills/orca-sync/scripts/catalog.mjs
+  s_6f3a271cfa6b7a::t_9934364048fa07 6-74,93,104,106-108,123-130,132-135,140-144,151-153
+.claude/skills/orca-sync/scripts/review.mjs
+  s_6f3a271cfa6b7a::t_0a7d455e0c0274 4,24-30,34-35,47
+.github/workflows/pr.yml
+  s_6f3a271cfa6b7a::t_32d2bb76173029 185-191
+docs/04-design-system/guidance.md
+  s_6f3a271cfa6b7a::t_a5df4a8c54ad4b 114
+docs/05-features/connectors/spec.md
+  s_6f3a271cfa6b7a::t_f8abd9f0388eb7 17-18
+docs/05-features/project-intake/spec.md
+  s_6f3a271cfa6b7a::t_fb21a42c45c3ba 19
+docs/05-features/team-collaboration/spec.md
+  s_6f3a271cfa6b7a::t_df48108bcf9b98 19,29,31,83,191
+docs/development.md
+  s_6f3a271cfa6b7a::t_c1d76c8eaae631 25,27-29,104-111
+ref/orca-customizations/README.md
+  s_6f3a271cfa6b7a::t_499d4897550f92 3,13,15-24,46,132,137
+ref/orca-customizations/behaviors.js
+  s_6f3a271cfa6b7a::t_a1cc8c4b641d9f 1,3-150,153,155-387
+ref/orca-customizations/case-index.js
+  s_6f3a271cfa6b7a::t_34ee17d8ac2015 1-35
+ref/orca-customizations/matrix.html
+  s_6f3a271cfa6b7a::t_5189ade6308795 9-85,91-99,102-109,114,118,120,122-141,143-155,163-171,173-189,191,196-199,202,204-205,210-217
+ref/orca-customizations/paths.tsv
+  s_6f3a271cfa6b7a::t_dadd08a0187037 403,1339
+ref/upstream.md
+  s_6f3a271cfa6b7a::t_c1c273444ee93a 14,338,351,353
+src/main/bots/bot-preamble.ts
+  s_6f3a271cfa6b7a::t_6dac5ca1b18a60 14-15,216,221-222,227-230
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_6f3a271cfa6b7a::t_31eb4a2ce397e0 1-9
+src/main/ipc/team-collaboration-write.test.ts
+  s_6f3a271cfa6b7a::t_63a0c2c350d623 1-235
+src/main/ipc/team-collaboration.test-fixture.ts
+  s_6f3a271cfa6b7a::t_0fb3a2811316f0 1-199
+src/main/ipc/team-collaboration.test.ts
+  s_6f3a271cfa6b7a::t_8c8e5bb2b106bb 1-9,11,36,51,54,56,59,75,92,99,105,116-121,130,132,139,141,143-145,151,153-162,164,168-173,179-181,183-185,189-204,211,218,228,248,251,253,256,258,260-273,275-282,287-295,300-303,305,307-314,322,324-355,359,361-371,373-383,400,411,423,437-438,460-462,492,495,506-507,511,520-539,546-547,668,679,685-690,695-702,707-710,718,720-722
+src/main/ipc/team-collaboration.ts
+  s_6f3a271cfa6b7a::t_d6b9269096ef53 253,275,509-522,524
+src/main/runtime/orchestration/db/worker-dock-eligibility.ts
+  s_6f3a271cfa6b7a::t_a8508da07a7431 17-20
+src/main/runtime/orchestration/dock/worker-dock-current.test.ts
+  s_6f3a271cfa6b7a::t_582c3510be0d83 8-9,167-181
+src/main/runtime/orchestration/dock/worker-dock-read.ts
+  s_6f3a271cfa6b7a::t_b0f3c4a7d2bcc4 145-148,172-173
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.test.ts
+  s_6f3a271cfa6b7a::t_8f2489c96946fe 39,384-412
+src/main/workbench/reporting/welink-onebox-client.ts
+  s_6f3a271cfa6b7a::t_8098ef551a4b50 72-73,81-83,215-216,223,232-235,237-238,240-241,243,245-252,254,258-261,266-267,270-271,273,287-292,296-298,300-304,309-310,312-313,340,400-401
+src/main/workbench/team-collaboration/project-material-git.ts
+  s_6f3a271cfa6b7a::t_7c0c084e904737 213-220,222-226,228-231
+src/main/workbench/team-collaboration/project-material-sync.ts
+  s_6f3a271cfa6b7a::t_80b2173d47b5ce 16-24,225-293,311-313,323,331-333,341-344,417-437
+src/main/workbench/team-collaboration/project-material.ts
+  s_6f3a271cfa6b7a::t_530501f9ff4962 57,195
+src/main/workbench/team-collaboration/team-directory-cache.ts
+  s_6f3a271cfa6b7a::t_f99c11b144a7c8 1,14,27,30-77
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_6f3a271cfa6b7a::t_30671c233fd4f8 1,4,12,15-18,27-36,50-53,55-56,58,66-67,70,73,75-94,102,122-132,136,139-140,143,151,175,177,190,192,198,207,209,211-213,215-227,229,231,247,255-256,259,262-278,280,304,314,317-323,326-329,336,346,349-357,360,381,386,395-398,408,412,414,423,441,444-445
+src/main/workbench/team-collaboration/team-directory-merge.ts
+  s_6f3a271cfa6b7a::t_8e950960f0e3c5 1-264
+src/main/workbench/team-collaboration/team-directory-parse.ts
+  s_6f3a271cfa6b7a::t_dec10407795fca 5,42,55
+src/main/workbench/team-collaboration/team-directory-write.ts
+  s_6f3a271cfa6b7a::t_02c9f695eb10ee 1-183
+src/main/workbench/team-collaboration/team-member-session.ts
+  s_6f3a271cfa6b7a::t_f0b2ac138e82ac 1-116
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_6f3a271cfa6b7a::t_b40b62e552f8f2 31
+src/preload/api/team-collaboration-api.ts
+  s_6f3a271cfa6b7a::t_3258db924ba9ba 10-15,39,63-67
+src/preload/api/team-collaboration-bridge.ts
+  s_6f3a271cfa6b7a::t_428fba05e541f4 19-20
+src/renderer/src/components/settings/integrations/team-settings-save-flow.test.tsx
+  s_6f3a271cfa6b7a::t_b2739ab1323627 88,95-121,123,230-235
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  s_6f3a271cfa6b7a::t_02cef1a028d3bd 102-104,191,196
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_6f3a271cfa6b7a::t_a26984c918d603 473,497
+src/renderer/src/workbench/SharedProjectCard.tsx
+  s_6f3a271cfa6b7a::t_a55870c09d7d82 1,71,88,101-102,108-109,144-153,155,175,192,207-211,214,225
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_6f3a271cfa6b7a::t_ca147cb7091290 50,62-63,65,90,93-95,189,228,263,265,325,329,354,377,392-393,398,404-405,475-480
+src/renderer/src/workbench/TeamSettingsDirectoryBody.tsx
+  s_6f3a271cfa6b7a::t_95f6b4640505b2 118,122
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_6f3a271cfa6b7a::t_64493dae1985df 5-6,20,142-150,207-218
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_6f3a271cfa6b7a::t_905a01ed4fbe6e 46,110
+src/renderer/src/workbench/managed-project-copy.ts
+  s_6f3a271cfa6b7a::t_2ca1f4c4106a9b 15,55-78
+src/renderer/src/workbench/shared-project-versions.ts
+  s_6f3a271cfa6b7a::t_b8664a845bcb2b 304-352
+src/renderer/src/workbench/team-project-registration.ts
+  s_6f3a271cfa6b7a::t_09520091ef3b0a 62-65,67-79,81-92,110,115-120,122
+src/renderer/src/workbench/team-settings-save-flow.ts
+  s_6f3a271cfa6b7a::t_a6b49157069a58 1,16,51-53,112-114,121-124,142-147,149-150
+src/renderer/src/workbench/use-managed-project.ts
+  s_6f3a271cfa6b7a::t_845216cb315351 10,25,29,65,72,115-126,139
+src/renderer/src/workbench/use-team-project-registration.ts
+  s_6f3a271cfa6b7a::t_0c71e81966751a 2,152-156
+src/shared/team-collaboration-error.ts
+  s_6f3a271cfa6b7a::t_6e29c0fc27a717 175
+src/shared/team-directory.ts
+  s_6f3a271cfa6b7a::t_7bde51927686ac 47-51
+src/shared/workbench/project-material.ts
+  s_6f3a271cfa6b7a::t_91fd1c47cdf451 17
+tests/e2e/app-fixtures/windows-ime-profile-cleanup.ts
+  s_6f3a271cfa6b7a::t_85bed73e70f61c 1,5,16,18,20-25,28-29,37-42,54,56-59,74
+tests/monica-e2e/README.md
+  s_6f3a271cfa6b7a::t_d6d284eedeba5d 23,27-34,37,39
+tests/monica-e2e/cases/browser/project-links.spec.ts
+  s_6f3a271cfa6b7a::t_ee3ee9a2118767 1,9
+tests/monica-e2e/cases/workspaces/card-title.spec.ts
+  s_6f3a271cfa6b7a::t_02375677d18a24 1,9
+tests/monica-e2e/cases/workspaces/navigation.spec.ts
+  s_6f3a271cfa6b7a::t_41e3a18e97c474 1-121
+tests/monica-e2e/cases/workspaces/quick-actions.spec.ts
+  s_6f3a271cfa6b7a::t_bf84ca341003d5 1-78
+tests/monica-e2e/cases/workspaces/quick-delete.spec.ts
+  s_6f3a271cfa6b7a::t_4252edc52c61cb 1,9
+tests/monica-e2e/cases/workspaces/quick-pin.spec.ts
+  s_6f3a271cfa6b7a::t_dadc7840db143a 1-51
+tests/monica-e2e/cases/workspaces/rename-delete.spec.ts
+  s_6f3a271cfa6b7a::t_697eac98b825ae 1-59
+tests/monica-e2e/cases/workspaces/send-review.spec.ts
+  s_6f3a271cfa6b7a::t_9df33bb2042b27 1,11,27-29
+tests/monica-e2e/cases/workspaces/sleep.spec.ts
+  s_6f3a271cfa6b7a::t_64611c4a082b34 1,9
+tests/monica-e2e/inventory.mjs
+  s_6f3a271cfa6b7a::t_b7c7e5a3ca04de 3,7-8,25-45,47,61-84
+tests/monica-e2e/reporters/review.css
+  s_6f3a271cfa6b7a::t_71ac21130e297d 20,52-54,59,170-230
+tests/monica-e2e/reporters/review.js
+  s_6f3a271cfa6b7a::t_65c8510b4a5c02 1-57
+tests/monica-e2e/reporters/review.ts
+  s_6f3a271cfa6b7a::t_1331dfc75a3f12 2,63-65,87-90,92-93,96-125,139-160,175-176,179,183,187-194,196
+tests/monica-e2e/support/card-actions.ts
+  s_6f3a271cfa6b7a::t_bb05f0e7df432c 1-57
+tests/monica-e2e/support/card.ts
+  s_6f3a271cfa6b7a::t_f516d090a8641e 3,11-19,105-119,122,125-126
+tests/monica-e2e/support/evidence.ts
+  s_6f3a271cfa6b7a::t_e557acd191f442 25-38
+tests/monica-e2e/support/point-notes.ts
+  s_6f3a271cfa6b7a::t_510e6ae4e21acb 1-69
+tests/monica-e2e/support/sleep.ts
+  s_6f3a271cfa6b7a::t_f2479a9c278fac 5,70,78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "04b25583a3769148b0cddf0ffa28a7ddd5b5d3b3",
+  "prompts": {},
+  "sessions": {
+    "s_6f3a271cfa6b7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a2e463e9-148a-4322-9cc0-89e4368e935f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
