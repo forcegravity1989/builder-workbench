@@ -8,7 +8,11 @@ const cwd = fileURLToPath(new URL('../../../../', import.meta.url))
 const git = (...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 const args = process.argv.slice(2)
-assert(args.length === 4, 'signals.mjs O B N C')
+const pack = args.at(-1) === '--pack'
+if (pack) {
+  args.pop()
+}
+assert(args.length === 4, 'signals.mjs O B N C [--pack]')
 const [o, b, n, c] = args.map((ref) =>
   git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim()
 )
@@ -21,6 +25,8 @@ function lines(from, to, marker, visit) {
     '--no-ext-diff',
     '--no-textconv',
     '--no-renames',
+    '--src-prefix=a/',
+    '--dst-prefix=b/',
     '-U0',
     from,
     to,
@@ -57,6 +63,50 @@ function lines(from, to, marker, visit) {
     }
   }
 }
+// Prioritize missing lines inside surviving source files. Keep the full index
+// separate: deletion, rename, tests, localization and generated output still matter.
+function packetWriter(candidate) {
+  const paths = new Set(git('ls-tree', '-rz', '--name-only', candidate).split('\0'))
+  const files = new Map()
+  let total = 0
+  let selected = 0
+  function collect(row) {
+    total++
+    const { path, text } = row
+    if (
+      !paths.has(path) ||
+      !/^(src|config\/scripts|native)\//.test(path) ||
+      !/\.(tsx?|[cm]?js|jsx|cpp|json)$/.test(path) ||
+      /\.test\.|__tests__|\.spec\.|fixture|locale|\bi18n\b|generated/.test(path) ||
+      !/[a-zA-Z]/.test(text) ||
+      /^\s*(?:\/\/|\*|import )/.test(text)
+    ) {
+      return
+    }
+    const rows = files.get(path) ?? []
+    rows.push([row.side, row.number, text.trim()])
+    files.set(path, rows)
+    selected++
+  }
+  function finish() {
+    const batches = []
+    let size = 0
+    for (const path of [...files.keys()].sort()) {
+      const rows = files.get(path)
+      if (!batches.length || batches.at(-1).length >= 20 || size + rows.length > 150) {
+        batches.push([])
+        size = 0
+      }
+      batches.at(-1).push({ path, rows })
+      size += rows.length
+    }
+    console.log(
+      JSON.stringify({ commits: [o, b, n, c], total, selected, files: files.size, batches })
+    )
+  }
+  return { collect, finish }
+}
+const packets = pack ? packetWriter(c) : null
 for (const [side, ref] of [
   ['B', b],
   ['N', n]
@@ -70,7 +120,13 @@ for (const [side, ref] of [
   })
   lines(ref, c, '-', (path, number, text) => {
     if (added.get(path)?.has(number)) {
-      process.stdout.write(`${JSON.stringify({ side, path, number, text })}\n`)
+      const row = { side, path, number, text }
+      if (packets) {
+        packets.collect(row)
+      } else {
+        process.stdout.write(`${JSON.stringify(row)}\n`)
+      }
     }
   })
 }
+packets?.finish()
