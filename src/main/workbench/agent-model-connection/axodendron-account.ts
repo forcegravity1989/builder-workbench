@@ -185,6 +185,14 @@ export function createAxodendronAccount(
     // A restored Jianmu session may belong to a different W3 user. Verify before warming keys.
     const w3 = response.identity && (await readW3StatusForAccountLink())
     let subject: string | undefined
+    if (w3?.state === 'failed' && w3.reason === 'proxy-auth-failed') {
+      if (!isCurrentRead()) {
+        return { kind: 'unavailable' }
+      }
+      const result: AxodendronAccountStatus = { kind: 'proxy-auth-failed' }
+      publishStatus(result)
+      return result
+    }
     if (w3?.state === 'signed-in') {
       try {
         subject = await readW3LinkSubject(
@@ -468,4 +476,3 @@ export function createAxodendronAccount(
     }
   }
 }
-

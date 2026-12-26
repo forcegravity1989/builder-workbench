@@ -70,7 +70,10 @@ const harness = vi.hoisted(() => {
     readSettings: vi.fn(() => ({ httpProxyUrl: 'http://first-proxy.example:8080' })),
     request: vi.fn(async (): Promise<AccountResponse> => ({ status: 0 })),
     readW3Status: vi.fn(
-      async (): Promise<{ state: 'signed-in' | 'signed-out'; sessionPartition?: string }> => ({
+      async (): Promise<
+        | { state: 'signed-in' | 'signed-out'; sessionPartition?: string }
+        | { state: 'failed'; reason: 'proxy-auth-failed' }
+      > => ({
         state: 'signed-out'
       })
     ),
@@ -249,6 +252,37 @@ describe('Axodendron proxy behavior', () => {
     await authFailedKeys.prepare(provider)
     expect(authFailedKeys.current(provider.id).status).toBe('proxy-auth-failed')
     await expectStaleProxyFailuresIgnoredAfterSignOut()
+  })
+
+  it('surfaces proxy failures from the initial W3 status check and ignores stale results', async () => {
+    harness.request.mockResolvedValue({
+      status: 200,
+      body: { user: { id: 'axodendron-user', username: 'person' } }
+    })
+    harness.readW3Status.mockResolvedValue({
+      state: 'failed',
+      reason: 'proxy-auth-failed'
+    })
+    const account = createAxodendronAccount()
+    await expect(account.status()).resolves.toEqual({ kind: 'proxy-auth-failed' })
+    expect(account.snapshot()).toEqual({ kind: 'proxy-auth-failed' })
+    expect(harness.readW3LinkSubject).not.toHaveBeenCalled()
+
+    let finishW3Status:
+      | ((status: { state: 'failed'; reason: 'proxy-auth-failed' }) => void)
+      | undefined
+    harness.readW3Status.mockReset().mockReturnValueOnce(
+      new Promise<{ state: 'failed'; reason: 'proxy-auth-failed' }>((resolve) => {
+        finishW3Status = resolve
+      })
+    )
+    const staleAccount = createAxodendronAccount()
+    const pendingStatus = staleAccount.status()
+    await vi.waitFor(() => expect(harness.readW3Status).toHaveBeenCalledTimes(1))
+    await expect(staleAccount.signOut()).resolves.toEqual({ kind: 'signed-out' })
+    finishW3Status?.({ state: 'failed', reason: 'proxy-auth-failed' })
+    await expect(pendingStatus).resolves.toEqual({ kind: 'unavailable' })
+    expect(staleAccount.snapshot()).toEqual({ kind: 'signed-out' })
   })
 
   it('surfaces key, temporary-login, and model probe proxy failures without a direct retry', async () => {
