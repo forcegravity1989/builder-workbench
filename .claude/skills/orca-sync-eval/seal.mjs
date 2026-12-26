@@ -39,14 +39,20 @@ export function seal(root, data) {
   })
 }
 
-// Human findings are preserved separately. Never recalculate the pre-handoff verdict from them.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const [, , root, input] = process.argv
-  const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+
+export function readFrozen(root) {
   const frozen = read(path.join(root, 'frozen.json'))
   assert.equal(frozen.files['summary.json'], digest(root, 'summary.json'), '冻结后摘要已变')
   const data = read(path.join(root, 'summary.json'))
   assert.deepEqual(manifest(root, data), frozen, '冻结后报告或证据已变')
+  return { data, frozen }
+}
+
+// Human findings are preserved separately. Never recalculate the pre-handoff verdict from them.
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const [, , root, input] = process.argv
+  const { data, frozen } = readFrozen(root)
   if (input) {
     const { sha, items } = read(input)
     const stage = data.versions.repair ? 'repair' : 'first'
