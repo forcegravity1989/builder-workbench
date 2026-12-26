@@ -54,6 +54,7 @@ const requestSchema = lazyZodSchema(() => {
   return z.strictObject({
     anchorId: z.string().min(1).max(512),
     action: z.enum(['peek', 'ensure', 'read', 'prepare', 'save', 'archive', 'sync']),
+    versionsOnly: z.boolean().optional(),
     projectId: z.string().uuid().optional(),
     keepLocalAt: commit.optional(),
     workflow: z.enum(['plan', 'acceptance', 'charter', 'milestones', 'metrics']).optional(),
@@ -191,7 +192,7 @@ export async function projectMaterialRequest(
         ? { ...owner.anchor, displayName: remote.name }
         : owner.anchor,
       profile.profileDirectory,
-      action === 'peek',
+      action === 'peek' || (action === 'sync' && !!request.versionsOnly),
       check
     )
     if (!repo) {

@@ -210,17 +210,25 @@ async function readTree(repo: Repo, commit: string, identity: string) {
 }
 
 // A workflow branch can be behind main, or contain work of its own. Only advance a clean ancestor.
+export async function canFastForwardDraft(root: string, head: string) {
+  const current = (await git(root, ['rev-parse', 'HEAD'])).trim()
+  return (
+    !(await git(root, ['status', '--porcelain', '--untracked-files=normal'])).trim() &&
+    (current === head || (await git(root, ['merge-base', current, head])).trim() === current)
+  )
+}
+
 export async function fastForwardCleanDraft(root: string, head: string) {
-  const run = (args: string[]) => git(root, args)
-  const current = (await run(['rev-parse', 'HEAD'])).trim()
-  if (
-    current === head ||
-    (await run(['status', '--porcelain', '--untracked-files=normal'])).trim() ||
-    (await run(['merge-base', current, head])).trim() !== current
-  ) {
-    return
+  if (!(await canFastForwardDraft(root, head))) {
+    return false
   }
-  await run(['merge', '--ff-only', '--no-overwrite-ignore', head])
+  if ((await git(root, ['rev-parse', 'HEAD'])).trim() !== head) {
+    await git(root, ['merge', '--ff-only', '--no-overwrite-ignore', head])
+  }
+  return (
+    (await git(root, ['rev-parse', 'HEAD'])).trim() === head &&
+    !(await git(root, ['status', '--porcelain', '--untracked-files=normal'])).trim()
+  )
 }
 
 // Build a commit from the expected tree and selected bytes only. Never stage the user's checkout.
