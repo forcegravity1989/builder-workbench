@@ -342,8 +342,7 @@ async function readSavedDirectory(
       }
       return {
         ...downloaded,
-        bwFolderId: info.parent ?? knownFolderId,
-        fileMd5: downloaded.fileMd5
+        bwFolderId: info.parent ?? knownFolderId
       }
     } catch (error) {
       if (
@@ -404,8 +403,7 @@ async function readSavedDirectory(
   const saved = await downloadTeamDirectoryFile(route, groupId, spaceId, searched.id, signal)
   return {
     ...saved,
-    bwFolderId: searched.folderId ?? knownFolderId,
-    fileMd5: saved.fileMd5
+    bwFolderId: searched.folderId ?? knownFolderId
   }
 }
 
