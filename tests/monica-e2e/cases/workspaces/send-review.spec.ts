@@ -24,6 +24,9 @@ test(
     ]
   },
   async ({ workbenchPage: page, seededRepoPath }, info) => {
+    // A cold Windows launch can consume most of the case budget before
+    // the 12 menu and dialog checks. Keep each interaction's timeout intact.
+    test.setTimeout(150_000)
     const { card } = await prepareCard(page, seededRepoPath)
     const proof = await evidence(page, info)
     const menu = page.getByRole('menuitem', { name: /发送评审/ })
