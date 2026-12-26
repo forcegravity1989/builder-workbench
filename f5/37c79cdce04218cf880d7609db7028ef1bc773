@@ -1,5 +1,5 @@
 src/main/workbench/team-collaboration/project-material-sync.ts
-  s_fea36eddce10e8::t_f11e5ef35f6090 282
+  s_fea36eddce10e8::t_e803325c219be4 282
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -11,7 +11,7 @@ src/main/workbench/team-collaboration/project-material-sync.ts
       "agent_id": {
         "tool": "codex",
         "id": "01a2b025-c6b2-7910-8849-0c411b780b04",
-        "model": "gpt-6.3-astra"
+        "model": "unknown"
       },
       "human_author": "z30026659 <zhuyu55@h-partners.com>"
     }
