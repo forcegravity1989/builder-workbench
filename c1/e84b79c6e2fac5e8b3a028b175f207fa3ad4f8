@@ -1,0 +1,22 @@
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  s_54cafb821c23b3::t_9413c1e1bb86d3 73-76,199-202,207-219,226,230-232,247-251,280-283,285-286,308,332
+src/main/ipc/team-collaboration.ts
+  s_54cafb821c23b3::t_d214a622c45e5a 107-108
+  s_54cafb821c23b3::t_ae14692e1f0e3a 61-64,109-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c1e84b79c6e2fac5e8b3a028b175f207fa3ad4f8",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

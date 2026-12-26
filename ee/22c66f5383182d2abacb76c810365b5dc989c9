@@ -1,0 +1,19 @@
+.claude/skills/orca-sync-eval/sidebar.mjs
+  s_19af84af0663e3::t_e3b0f2cffebf32 5,191,220,236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ee22c66f5383182d2abacb76c810365b5dc989c9",
+  "prompts": {},
+  "sessions": {
+    "s_19af84af0663e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c61-6445-7632-99dd-af0d5eaeb3dd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

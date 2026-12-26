@@ -1,0 +1,44 @@
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_bd9117ce4ea9d4::t_690443fae93426 44,105
+src/main/workbench/team-collaboration/team-member-session.ts
+  s_bd9117ce4ea9d4::t_9406254eb07b91 1-118
+src/main/ipc/team-collaboration.test.ts
+  s_bd9117ce4ea9d4::t_295926cc6285dc 2,73,86,179,187,233,244-248,258,260,267,269,271-273,279,281-289,291,295-300,306-308,311-312,316-322,329,366,369,371,378-391,414,424,449-475,478,480-490,492-502
+  s_bd9117ce4ea9d4::t_b6e031670a65db 410-412
+  s_bd9117ce4ea9d4::t_1e812bda6a2d77 409,413
+docs/05-features/team-collaboration/spec.md
+  s_bd9117ce4ea9d4::t_6c392983bc83d5 19,29,31,181
+src/preload/api/team-collaboration-api.ts
+  s_bd9117ce4ea9d4::t_46eae297df4671 27
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_bd9117ce4ea9d4::t_46eae297df4671 31
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_bd9117ce4ea9d4::t_9406254eb07b91 35-44,65-68,70-71,81,88,91-92,94-112,140-150,154,157-159,161,169,193,195,208-210,216,225-227,229-231,233-245,247,249,265-266,273-274,280-296,298,322,336-339,346,362,383,388,397-400,455,459,502-503,505,509-510,512-513,523,526-527
+src/main/workbench/reporting/welink-onebox-client.ts
+  s_bd9117ce4ea9d4::t_84f4acc83c228f 255-256,265,291,313-314
+ref/orca-customizations/behaviors.js
+  s_bd9117ce4ea9d4::t_6c392983bc83d5 783,785
+  s_bd9117ce4ea9d4::t_58e68fe6c0c368 1195
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_bd9117ce4ea9d4::t_37417a1df43e0c 58,73,190,250-252,292,348,352,456-461,527,531
+src/main/ipc/team-collaboration.ts
+  s_bd9117ce4ea9d4::t_84f4acc83c228f 238,259
+src/main/workbench/team-collaboration/team-directory-cache.ts
+  s_bd9117ce4ea9d4::t_00b23015607c81 13,26,29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "78f7e85bf1f8957de062414d36d0640c5be424c3",
+  "prompts": {},
+  "sessions": {
+    "s_bd9117ce4ea9d4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab4d-543b-7bd3-b271-c853d29561cf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+src/renderer/src/workbench/WorkbenchWorktreeCopyDialog.tsx
+  s_2183bce425050c::t_d61df58a0df1d4 91
+  s_2183bce425050c::t_f8562cb4490efa 23
+  s_2183bce425050c::t_fe6234fbf2970f 254-267,303-307
+  s_2183bce425050c::t_5144f987a5dbaa 177-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "399a1c69d2bfec0332aed49c1d89cdf262f01918",
+  "prompts": {},
+  "sessions": {
+    "s_2183bce425050c": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "7c00ad39-a7a8-46cb-bbc5-7a9e1bea604c",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

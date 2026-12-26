@@ -1,0 +1,19 @@
+src/main/workbench/team-collaboration/project-material-sync.ts
+  s_fea36eddce10e8::t_8b1768eefe70c7 282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f537c79cdce04218cf880d7609db7028ef1bc773",
+  "prompts": {},
+  "sessions": {
+    "s_fea36eddce10e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b025-c6b2-7910-8849-0c411b780b04",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+resources/workbench/codex-request-optimizer/build.py
+  s_38e3aa9101b13b::t_7c5cd82aa759f2 42
+resources/workbench/codex-request-optimizer/smoke.py
+  s_38e3aa9101b13b::t_89d1a75aa3cf8c 173-185
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 9-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "d193121cc8d35ce79eab1c74c5b268843db7d65e",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_38e3aa9101b13b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ebd-b560-7aa3-a857-19dc7841e298",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

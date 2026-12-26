@@ -1,0 +1,75 @@
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_54cafb821c23b3::t_75f7b250ef6c3d 3,14,27,31,35,55,63-68,165-174,193-194,220,279-297,356,365-367,370,372
+src/renderer/src/workbench/workspace-team-filter.ts
+  s_54cafb821c23b3::t_9f2c862d7cfea0 69,71-74
+  s_54cafb821c23b3::t_9942175ceae0e9 32-33
+  s_54cafb821c23b3::t_75f7b250ef6c3d 1-31,34-68,70,75-85
+src/main/workbench/team-collaboration/team-host-environment-ids.ts
+  s_54cafb821c23b3::t_5aa97da60e768d 1-23
+src/renderer/src/components/sidebar/worktree-list/listing/visible-worktrees.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 17-20,92,99-105,142,148-154
+src/renderer/src/workbench/team-hosts.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 1,8,10-29,41-83,92,107-108,111-116,118,120,122
+docs/05-features/team-collaboration/spec.md
+  s_54cafb821c23b3::t_f1d343ed81e644 79,90,112,151,153,155-156,173,185-193
+src/renderer/src/workbench/ProjectWallTeamSettings.tsx
+  s_54cafb821c23b3::t_b0a88be431e4d7 11,22
+  s_54cafb821c23b3::t_0c21b925b1b7ad 1-10,12-21,23-55,57-59
+  s_54cafb821c23b3::t_75f7b250ef6c3d 56
+src/renderer/src/workbench/TeamBindingForm.tsx
+  s_54cafb821c23b3::t_75f7b250ef6c3d 34-37,51,53-54,62-65,82-84,90-98,102-105,108,117
+src/renderer/src/workbench/use-wall-projects.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 4-10,15-17,22-56,58-71
+src/shared/team-directory.ts
+  s_54cafb821c23b3::t_34967b19098302 19
+  s_54cafb821c23b3::t_dc6962c836de17 3-4
+src/renderer/src/components/sidebar/worktree-list/listing/use-filters.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 2-7,164,169-178,193-197
+src/preload/api/team-collaboration-api.ts
+  s_54cafb821c23b3::t_0c21b925b1b7ad 15
+  s_54cafb821c23b3::t_3bda078301f80c 26
+  s_54cafb821c23b3::t_5aa97da60e768d 20
+src/renderer/src/workbench/team-project-registration.ts
+  s_54cafb821c23b3::t_37510a7809f9cd 1-43,52-63,66-74,82-86
+  s_54cafb821c23b3::t_75f7b250ef6c3d 44-51,64-65,75-81,87
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 86-88,92-96,352-354,360-378,380-382
+src/renderer/src/workbench/TeamGroupSpaceCombobox.tsx
+  s_54cafb821c23b3::t_75f7b250ef6c3d 24-26,100-101,105,123-124,130,143,165-167,195-201,203,214,223-226,252-253
+src/renderer/src/workbench/use-team-directory-snapshots.ts
+  s_54cafb821c23b3::t_9f2c862d7cfea0 18
+  s_54cafb821c23b3::t_75f7b250ef6c3d 1-17,19-72
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 18,145,150-163,190-191,282-294
+src/main/ipc/team-collaboration.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 1-2,5-8,221-236,267-273,289-303,317,330-338,341-348,351,357-369,373-395,397,424-427
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_54cafb821c23b3::t_75f7b250ef6c3d 12,22-23,25,27-28,30,35,41,46-49,56,69-70,79-80,83-107,117,175-189,193,196-206,213,242,263-264,286-289,331-337,340-341,346-359,361,364,370,373,405,417-420,423,426,431,471-475,483-488,495,504,512-513,515-538,552,577-581
+  s_54cafb821c23b3::t_9942175ceae0e9 514
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  s_54cafb821c23b3::t_75f7b250ef6c3d 42,109-131,326-328,333-335
+src/shared/team-host-refresh.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 53-54,81-83,94-100
+src/renderer/src/workbench/team-project-sources.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 1-59
+src/renderer/src/workbench/use-team-group-picker.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 72-73,138-169
+src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts
+  s_54cafb821c23b3::t_75f7b250ef6c3d 14-18,28,40-75,88-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "7b18ccab47cb21740e6691a648c2cae0223c1c54",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

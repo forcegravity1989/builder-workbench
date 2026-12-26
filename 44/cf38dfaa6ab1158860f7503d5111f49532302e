@@ -1,0 +1,19 @@
+tests/e2e/workbench/journeys/w02-cycle-main.spec.ts
+  s_7329119b17aa98::t_983d0026dc21a9 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "44cf38dfaa6ab1158860f7503d5111f49532302e",
+  "prompts": {},
+  "sessions": {
+    "s_7329119b17aa98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6ea-da19-7d72-abdc-2473037041fa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+docs/05-features/team-collaboration/spec.md
+  h_1dcaf127381c33 128
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 88-89
+ref/upstream.md
+  h_1dcaf127381c33 216
+src/shared/agent-session/conversation-context/agent-session-continuation.ts
+  h_1dcaf127381c33 2,32-35,86-94,96,100-102,104,110-121,132-134,136-139,142-149,152-156,174-177,184-191,193-200,203-210,215-218,220,224-227,229-232,240-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "1732a691cbe12f1e8dbb3496885102b8056ae2a3",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

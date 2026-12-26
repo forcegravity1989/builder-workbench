@@ -1,0 +1,31 @@
+ref/orca-customizations/behaviors.js
+  s_b32000ba9ed6f7::t_8e7d14bdaabceb 227,233,238,243,249,253,255,261
+  s_b32000ba9ed6f7::t_aa5df27bbb887e 223-226,228-232,234-237,239-242,244-248,250-252,254,256-260,346
+  s_b32000ba9ed6f7::t_8da5bc6b4902ed 262
+  s_b32000ba9ed6f7::t_b896448a68f6c1 347-349
+  s_4ecb3d5975250b::t_925b5c4824cea8 350-352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "723bce798906fb4df7b8c184e81965eed56e16dc",
+  "prompts": {},
+  "sessions": {
+    "s_4ecb3d5975250b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28402-649e-71b3-927f-33a63ab3b722",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_b32000ba9ed6f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28727-5417-75c0-b9c2-62af31737ef6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

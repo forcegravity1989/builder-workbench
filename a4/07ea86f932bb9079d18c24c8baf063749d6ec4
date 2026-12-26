@@ -1,0 +1,19 @@
+src/renderer/src/i18n/locales/en.json
+  s_a3573b97731986::t_9e6cc049d9168e 7593-7595
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a407ea86f932bb9079d18c24c8baf063749d6ec4",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

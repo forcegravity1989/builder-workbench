@@ -1,0 +1,19 @@
+docs/04-design-system/guidelines.md
+  s_a3573b97731986::t_903fd1d2ab6701 166,170,174,176,180-182,186,188,192,196,200,202-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ec18c4bcf6296fb0b1c2b7bf14c4c5eaa4211f4b",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

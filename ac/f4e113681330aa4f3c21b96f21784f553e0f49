@@ -1,0 +1,33 @@
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_4230b33333e8f6::t_d7d5123a26e1fd 324,345-347,349-355,357-364,369-370,422,427
+  s_4230b33333e8f6::t_911e4ffc3bcc74 60-61,67,73,78,85-86,92,98-100,103-104,222,273,288-291,340
+  s_4230b33333e8f6::t_2f66bf83fae5c1 134-135,137,139,213,315,322-323,325-326,328-337,342,344,348,356
+  h_1dcaf127381c33 365-368
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_4230b33333e8f6::t_65b452a8c07b2b 15,77,82-87,167,170-185,189-190,226,267,277-278,282,296,312-313,315,335,418-419,422,434,437,496
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_4230b33333e8f6::t_fff4125c3d5a72 128-131,159-160,164-167,178-182,185,188,193-194,198,201
+  s_4230b33333e8f6::t_83ec1d0087f13a 174,177
+  h_1dcaf127381c33 124-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "acf4e113681330aa4f3c21b96f21784f553e0f49",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_4230b33333e8f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262a6-cb63-71b1-99d4-a5e231f71b13",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

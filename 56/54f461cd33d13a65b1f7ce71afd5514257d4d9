@@ -1,0 +1,51 @@
+config/nsis/monica-install-directory.nsh
+  s_7329119b17aa98::t_60603c1d09b170 1-102
+config/nsis/orca-installer-hooks.nsh
+  s_7329119b17aa98::t_9fb5a6cc11172d 4
+docs/05-features/project-intake/spec.md
+  s_7329119b17aa98::t_43edbfdf979b44 27-31
+docs/05-features/workbench-release/spec.md
+  s_7329119b17aa98::t_7938c69045f3cb 16-17
+ref/orca-customizations/README.md
+  s_7329119b17aa98::t_1ad1a51d7a31d8 47,74
+ref/orca-customizations/behaviors.js
+  s_7329119b17aa98::t_41a8133441a567 239-240,245,254,388,1029-1030,1032,1064
+ref/orca-customizations/paths.tsv
+  s_7329119b17aa98::t_9eb4820551e191 340,394,831,841
+ref/upstream.md
+  s_7329119b17aa98::t_d6b3b1ff07f9ab 163,173
+src/main/persistence-workspace-default.test.ts
+  s_7329119b17aa98::t_b4ef3daded606b 85,88,92,100,104,108-110
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  s_7329119b17aa98::t_f5f8d611cf0295 14,18,228-231
+src/main/runtime/repositories/default-create-project-parent.ts
+  s_7329119b17aa98::t_f22a4347d0c429 2,5,8,11,15,28,31-36,38-44,47,49-52
+src/main/runtime/repositories/install-dir-project-location.test.ts
+  s_7329119b17aa98::t_92992fbf6aea0a 1-3,9,16-19,21,26-29,48,60,69-70,72,76-91,93-105,107,114,118-119,121-125,128-160
+src/main/runtime/repositories/install-dir-project-location.ts
+  s_7329119b17aa98::t_80cdd43ccf30f5 1,10,54-90,93-101,109-115,117,130,136,153,156
+src/main/startup/workbench-product.ts
+  s_7329119b17aa98::t_cc22cab61595c6 23
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoCloneStep.tsx
+  s_7329119b17aa98::t_484b482bc102d2 1,54-69,149-154,183,242
+src/renderer/src/components/sidebar/project-admission/dialog/useAddRepoCloneFlow.ts
+  s_7329119b17aa98::t_3be52b891cbd13 1-2,18-21,73-84,98-106,117-142,146
+tests/e2e/app-fixtures/workbench-project-group-admission.ts
+  s_7329119b17aa98::t_6a5ec025fc07be 304-306,349-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5654f461cd33d13a65b1f7ce71afd5514257d4d9",
+  "prompts": {},
+  "sessions": {
+    "s_7329119b17aa98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6ea-da19-7d72-abdc-2473037041fa",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

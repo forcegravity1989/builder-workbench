@@ -1,0 +1,76 @@
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  s_990652e93a2377::t_df68627072f069 1-21,23-33,35-36,38-49,52-131,134-257,260-382
+  s_990652e93a2377::t_43ae59f0e11974 22,34,37,50-51
+  h_1dcaf127381c33 132-133,258-259
+  s_990652e93a2377::t_8f22cfc8e4fad9 383
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_e5e8a11dc6bb5c::t_406b51460ccad3 19,91,160-164,251-253,304-305
+resources/workbench/codex-request-optimizer/optimizer.py
+  s_e5e8a11dc6bb5c::t_406b51460ccad3 157,160
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_e5e8a11dc6bb5c::t_cddf0788a65ac6 7-8,13,101-117
+src/shared/workbench/codex-request-optimizer.ts
+  s_e5e8a11dc6bb5c::t_cddf0788a65ac6 19,24-64
+src/preload/codex-request-optimizer.ts
+  s_e5e8a11dc6bb5c::t_cddf0788a65ac6 5
+docs/05-features/codex-request-optimization/intent.md
+  s_e5e8a11dc6bb5c::t_dc1adabddf13ef 8-9
+docs/05-features/codex-request-optimization/sharing.js
+  s_990652e93a2377::t_df68627072f069 1-1,11-20,32-32,44-44
+  h_1dcaf127381c33 2-10,21-31,33-43,45-78
+  h_1dcaf127381c33 79-94
+src/renderer/src/i18n/locales/zh.json
+  s_990652e93a2377::t_079ff5431974ca 63-96
+ref/upstream.md
+  s_990652e93a2377::t_89bdbc3e8a0cd2 211
+docs/05-features/codex-request-optimization/spec.md
+  s_990652e93a2377::t_df68627072f069 15-20,25-26
+  s_990652e93a2377::t_6fc9d80cf5e52b 21-22
+src/renderer/src/i18n/locales/en.json
+  s_990652e93a2377::t_079ff5431974ca 63-96
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 76-114
+docs/05-features/codex-request-optimization/prototype.html
+  h_1dcaf127381c33 8-10,12,17-22,46-49
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19-80
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 9-14,21-22
+resources/workbench/codex-request-optimizer/optimizer_sharing.py
+  h_1dcaf127381c33 1-74
+src/main/ipc/codex-optimizer-control.ts
+  h_1dcaf127381c33 1-75
+src/main/ipc/codex-optimizer-diagnostics.ts
+  h_1dcaf127381c33 6,12,14,21
+src/renderer/src/workbench/settings/CodexRequestOptimizationSetting.tsx
+  h_1dcaf127381c33 21-22,189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "7a46d54f2eeb772169c2e58926420777bda7d827",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_990652e93a2377": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263e7-777b-7b70-9a0f-f1a2a1fe9823",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_e5e8a11dc6bb5c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26387-fe4f-7853-a127-da748eb60fba",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

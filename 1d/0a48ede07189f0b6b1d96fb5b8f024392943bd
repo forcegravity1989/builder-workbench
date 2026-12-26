@@ -1,0 +1,71 @@
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  s_04c3023537c146::t_2c6e8f94b58368 4,40,130-142,144-147,295
+  s_04c3023537c146::t_9850410b35549b 143
+src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
+  s_04c3023537c146::t_6db9034c373c85 33-35,51,145-150,278-279,295
+  s_04c3023537c146::t_80c1b40b1cb2ce 32
+src/renderer/src/i18n/locales/zh.json
+  s_04c3023537c146::t_601bd5014cc719 31951-31954,31956-31958
+  h_1dcaf127381c33 31955
+docs/05-features/version-workspace/spec.md
+  s_04c3023537c146::t_601bd5014cc719 46-47
+  h_1dcaf127381c33 51,70
+src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+  s_04c3023537c146::t_6db9034c373c85 1-4,50-51,57-59,97-99,122,166-168,170,183-187,193
+src/renderer/src/workbench/WorkbenchScreenGuide.tsx
+  s_04c3023537c146::t_6db9034c373c85 29,97-105,164-167
+src/renderer/src/i18n/locales/en.json
+  s_04c3023537c146::t_601bd5014cc719 32794-32797,32799-32801
+  h_1dcaf127381c33 32798
+src/renderer/src/components/settings/advanced/ExperimentalPane.tsx
+  s_04c3023537c146::t_2c6e8f94b58368 51,100-116
+src/renderer/src/components/settings/advanced/experimental-search.ts
+  s_04c3023537c146::t_6262bd8176ece5 225-232,282-287
+src/renderer/src/workbench/sidebar-preferences.ts
+  s_04c3023537c146::t_6262bd8176ece5 1-16
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 107
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 32,70
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 562-563,665,667,670,673-674,757,766,925
+ref/upstream.md
+  h_1dcaf127381c33 182
+src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
+  h_1dcaf127381c33 300,303
+src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts
+  h_1dcaf127381c33 2,36-37,92
+src/renderer/src/components/sidebar/worktree-list/navigation/version-tree-reveal-target.ts
+  h_1dcaf127381c33 6-7,22-24,59
+src/renderer/src/workbench/navigation/MonicaNavigationDialog.tsx
+  h_1dcaf127381c33 18,101-103
+src/shared/settings/global-settings-types.ts
+  h_1dcaf127381c33 453-454
+src/shared/sidebar-list/feed/sidebar-feed-rows.ts
+  h_1dcaf127381c33 44,269,287
+src/shared/sidebar-list/hosts/host-filtering.ts
+  h_1dcaf127381c33 12,33-42
+src/shared/sidebar-list/hosts/host-section-rows.ts
+  h_1dcaf127381c33 122-123,135,144,154-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "1d0a48ede07189f0b6b1d96fb5b8f024392943bd",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_04c3023537c146": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262ca-5e3a-7512-8b8e-3de22a4492bd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

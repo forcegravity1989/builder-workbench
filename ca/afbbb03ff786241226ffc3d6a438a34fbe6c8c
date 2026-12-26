@@ -1,0 +1,71 @@
+docs/04-design-system/guidelines.md
+  s_a3573b97731986::t_bccca5ab7bcac5 201
+docs/05-features/artifact-sharing/spec.md
+  s_a3573b97731986::t_1849eae8a8b3d2 38,75-76
+ref/orca-customizations/behaviors.js
+  s_a3573b97731986::t_30fdc5eded9af1 149,175
+ref/orca-customizations/paths.tsv
+  s_a3573b97731986::t_548f7aada8833b 298,436-438,910
+ref/upstream.md
+  s_a3573b97731986::t_adb27e54891bda 190,194
+services/bw-share/src/annotations-store.mjs
+  s_a3573b97731986::t_908bb440fd5280 400
+services/bw-share/src/bridge.js
+  s_a3573b97731986::t_833df5ca25365c 185,187-188,190,194-198,200-205,209-215,218-233,235-237,239,241-253,256-263,266-271,273-274,276-277,279-281,283-303,305-317,319-334,354-358,365,367-369,371,374
+services/bw-share/src/viewer.html
+  s_a3573b97731986::t_d0602d141e3f49 879,957-959,962,1060,1069-1070,1118,1206,1225,1249,1266,1321
+src/main/bots/bot-group-cross-host.test.ts
+  s_a3573b97731986::t_e32b784bc479eb 1-271
+src/main/bots/bot-group-peer-directory.ts
+  s_a3573b97731986::t_89ebdaf66678c4 1-57
+src/main/runtime/rpc/methods/bot-groups.ts
+  s_a3573b97731986::t_4ccb19028d7e58 12-15,42-50,160
+src/renderer/src/components/bots/BotGroupMembersDialog.tsx
+  s_a3573b97731986::t_cd7f8fd1bbe9c6 27,48-49,71-73,85,87-88,92,100,103,110,115,118,134,256,258,286-287
+src/renderer/src/components/bots/BotGroupPanelHeader.tsx
+  s_a3573b97731986::t_321ed76c45e2fb 19,180-184
+src/renderer/src/components/bots/BotGroupRow.tsx
+  s_a3573b97731986::t_e41e2c59a9c073 14,133-137
+src/renderer/src/components/bots/bot-group-cross-host-save.test.ts
+  s_a3573b97731986::t_67f3ce7f5747de 1-193
+src/renderer/src/i18n/locales/en.json
+  s_a3573b97731986::t_ac25160adb33dc 30003-30007
+src/renderer/src/i18n/locales/zh.json
+  s_a3573b97731986::t_3a1642c60252eb 30175-30179
+src/renderer/src/workbench/bots/BotGroupChatMembersBar.tsx
+  s_a3573b97731986::t_db694d97458cd7 4,13,15,48-51,53,55,60
+src/renderer/src/workbench/bots/BotGroupMemberListPopover.tsx
+  s_a3573b97731986::t_edc5932bc4bf4b 26,62-65,69-73,75,86-87,89
+src/renderer/src/workbench/bots/bot-group-cross-host-save.ts
+  s_a3573b97731986::t_7859819eab008e 1-265
+src/renderer/src/workbench/bots/bot-group-member-list.ts
+  s_a3573b97731986::t_eaa3f172d681e9 38-39,63-64,113-114,121-122,136,140
+src/renderer/src/workbench/bots/use-bot-group-cross-host-perspective.ts
+  s_a3573b97731986::t_95a57b0efcd862 1-81
+src/renderer/src/workbench/bots/use-bot-group-members-cross-host.ts
+  s_a3573b97731986::t_91fa84119a1eec 1-170
+src/shared/bots/bot-group-cross-host.test.ts
+  s_a3573b97731986::t_c943481666feb7 1-213
+src/shared/bots/bot-group-cross-host.ts
+  s_a3573b97731986::t_6cf6c7f675b7b6 1-167
+src/shared/bots/bot-group-transcript.ts
+  s_a3573b97731986::t_0b186bc7502f47 54-57
+src/shared/rpc-contract/rpc-params-catalog.generated.ts
+  s_a3573b97731986::t_e646ef63a1e2d1 1482
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "caafbbb03ff786241226ffc3d6a438a34fbe6c8c",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

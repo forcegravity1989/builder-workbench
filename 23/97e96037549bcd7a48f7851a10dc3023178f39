@@ -1,0 +1,57 @@
+docs/05-features/w3-account/spec.md
+  s_b049bca5587d8f::t_eadab6228bb317 107
+ref/orca-customizations/README.md
+  s_b049bca5587d8f::t_f5ece6c027d3f2 58
+ref/orca-customizations/behaviors.js
+  s_b049bca5587d8f::t_c8e1ae3af398d6 369,1023
+ref/orca-customizations/paths.tsv
+  s_b049bca5587d8f::t_4a92a765a5acb0 589-590,592,603-604,940,966,975,1051-1053,1055-1057
+ref/upstream.md
+  s_b049bca5587d8f::t_5b107b7a0ef35e 188
+src/renderer/src/components/browser-pane/assemble-chrome/address-bar/BrowserAddressBar.tsx
+  s_b049bca5587d8f::t_7563d020cd02d9 44,67,230,238-245
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-chrome-header.tsx
+  s_b049bca5587d8f::t_3c2ca49a6b9c88 101
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx
+  s_b049bca5587d8f::t_d76e75afa5f343 76,117,197
+src/renderer/src/components/browser-pane/navigate/navigate-browser-page-url.ts
+  s_b049bca5587d8f::t_0e943d01b7f11a 33,49,80-81
+src/renderer/src/components/browser-pane/navigate/use-browser-page-navigation-downloads.ts
+  s_b049bca5587d8f::t_43c2f202d11c3d 13-14,68,98,100,129-169,188,292
+src/renderer/src/components/terminal/tab-lifecycle/use-terminal-create-actions.ts
+  s_b049bca5587d8f::t_a2fb8a620c88de 3,120,125-132
+src/renderer/src/i18n/locales/en.json
+  s_b049bca5587d8f::t_07debcf04959f2 23222-23226
+src/renderer/src/i18n/locales/zh.json
+  s_b049bca5587d8f::t_373c561556c0f0 2424-2428
+src/renderer/src/store/slices/browser/browser-slice-contract.ts
+  s_b049bca5587d8f::t_59d2c9db4af77f 261-262
+src/renderer/src/store/slices/browser/cleanup/browser-webview-cleanup.ts
+  s_b049bca5587d8f::t_ffc632e6ea58d1 1,12
+src/renderer/src/store/slices/browser/pages/browser-page-state-actions.ts
+  s_b049bca5587d8f::t_1d87ed2060ff23 11-14,210-211
+src/renderer/src/store/slices/browser/profiles/browser-profile-switch-actions.ts
+  s_b049bca5587d8f::t_2713a911eb67af 5,13-22,44,59
+src/renderer/src/store/slices/browser/profiles/browser-w3-initial-navigation.ts
+  s_b049bca5587d8f::t_db42116af81678 1-115
+src/renderer/src/store/slices/browser/tabs/browser-layout-owner-commands.ts
+  s_b049bca5587d8f::t_309d46a32a52cc 20,47-50
+src/renderer/src/store/slices/browser/tabs/browser-tab-actions.ts
+  s_b049bca5587d8f::t_2db7f975dea6d2 15,236,242-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2397e96037549bcd7a48f7851a10dc3023178f39",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

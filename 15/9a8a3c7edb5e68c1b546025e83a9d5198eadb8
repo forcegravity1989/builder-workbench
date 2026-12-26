@@ -1,0 +1,26 @@
+src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx
+  s_4ecb3d5975250b::t_0ee8ed417edf41 91-92
+ref/orca-customizations/behaviors.js
+  s_4ecb3d5975250b::t_d54af54305aef1 222-227,352
+src/main/ipc/mobile.test.ts
+  s_4ecb3d5975250b::t_1e67d12f197729 11,88-143
+  s_4ecb3d5975250b::t_094b76cc70d74d 144
+src/main/ipc/mobile.ts
+  s_4ecb3d5975250b::t_0ee8ed417edf41 259-263
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "159a8a3c7edb5e68c1b546025e83a9d5198eadb8",
+  "prompts": {},
+  "sessions": {
+    "s_4ecb3d5975250b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28402-649e-71b3-927f-33a63ab3b722",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

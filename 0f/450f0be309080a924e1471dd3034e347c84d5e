@@ -1,0 +1,28 @@
+services/bw-share/src/usage-report.mjs
+  s_b7395ee0937aff::t_c372b499e226af 51-53,55,60-73,75-79,86,95,162,164
+  s_b7395ee0937aff::t_f89d88eeb15c97 212-215
+services/bw-share/test/usage-batches.test.mjs
+  s_b7395ee0937aff::t_c372b499e226af 2,253-277
+docs/05-features/monica-product-usage/spec.md
+  s_b7395ee0937aff::t_c372b499e226af 12
+services/bw-share/README.md
+  s_b7395ee0937aff::t_c372b499e226af 49
+docs/06-module/产品使用遥测.md
+  s_b7395ee0937aff::t_c372b499e226af 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0f450f0be309080a924e1471dd3034e347c84d5e",
+  "prompts": {},
+  "sessions": {
+    "s_b7395ee0937aff": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26501-189d-7953-b0ce-f90719600d38",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

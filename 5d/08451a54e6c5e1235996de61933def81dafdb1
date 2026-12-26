@@ -1,0 +1,38 @@
+docs/05-features/version-workspace/spec.md
+  h_1dcaf127381c33 27-30
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 24
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 393,462-463,536-539
+ref/upstream.md
+  h_1dcaf127381c33 291-292
+services/bw-share/src/usage-report.mjs
+  h_1dcaf127381c33 98-105,108-110,113-119,121-127,129-137,139-168,170-171,173,176,180-209,212-219,222-239
+services/bw-share/usage-action-catalog.json
+  h_1dcaf127381c33 31-39,92-103,140-160
+src/renderer/src/components/agent/launch-menu/AgentMenuItems.tsx
+  h_1dcaf127381c33 17-20,45-48,53-57
+src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx
+  h_1dcaf127381c33 279
+src/renderer/src/components/feature-tips/feature-tip-session-panel-demo.tsx
+  h_1dcaf127381c33 35
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx
+  h_1dcaf127381c33 23,185,289
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelControls.tsx
+  h_1dcaf127381c33 225,239,318
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx
+  h_1dcaf127381c33 27,59,113
+src/renderer/src/components/right-sidebar/ai-vault/scope/use-ai-vault-agent-options.ts
+  h_1dcaf127381c33 1-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "5d08451a54e6c5e1235996de61933def81dafdb1",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

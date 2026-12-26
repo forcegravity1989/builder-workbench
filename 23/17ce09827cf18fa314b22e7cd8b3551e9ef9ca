@@ -1,0 +1,80 @@
+native/windows-registry/src/addon.cc
+  s_801e3da128c1f1::t_22779e93c53b43 38-44
+native/windows-registry/index.js
+  s_801e3da128c1f1::t_22779e93c53b43 22-23
+src/main/claude/child-process/claude-child-process-environment.ts
+  s_801e3da128c1f1::t_74580f46277b71 6,80
+src/main/pty/environment/windows-path-registry-reader.ts
+  s_801e3da128c1f1::t_22779e93c53b43 15-15
+  h_1dcaf127381c33 13-14
+src/main/daemon/pty-subprocess/spawn-environment.ts
+  s_801e3da128c1f1::t_74580f46277b71 33,180
+  s_801e3da128c1f1::t_b087ab34591041 95
+ref/upstream.md
+  s_801e3da128c1f1::t_b44d3843ce3272 291-292
+src/shared/shell/launch/environment-overlay.ts
+  s_801e3da128c1f1::t_c824b9b092315d 23-31,35-61
+  h_1dcaf127381c33 32-34
+src/main/ipc/pty/spawn/windows-spawn-environment.ts
+  s_801e3da128c1f1::t_66394dc5cb6cbd 19,21-34
+  s_801e3da128c1f1::t_c824b9b092315d 1-18,20,35-36
+native/windows-registry/index.d.ts
+  s_801e3da128c1f1::t_74580f46277b71 18,21-22
+src/main/runtime/agent-session/launch/structured-agent-launch-support.ts
+  s_801e3da128c1f1::t_9f0fa3c729a187 35-38,144-149
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_801e3da128c1f1::t_90b9eb80ba215e 192-193,205
+src/main/runtime/agent-session/environment/structured-session-child-env.ts
+  s_801e3da128c1f1::t_9f0fa3c729a187 49-59,75,96
+src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts
+  s_801e3da128c1f1::t_90b9eb80ba215e 85-86,230-231
+  s_801e3da128c1f1::t_c824b9b092315d 29-32,208,213-219,235-235,290-291,295-299
+  h_1dcaf127381c33 210-212,232-234
+src/main/windows/windows-native-registry.ts
+  s_801e3da128c1f1::t_22779e93c53b43 13-14
+src/main/acp/launch/acp-structured-launch-skill-roots.ts
+  s_801e3da128c1f1::t_90b9eb80ba215e 6-9,30-31
+  h_1dcaf127381c33 28-29
+config/scripts/native-build/node-addons/ensure-native-runtime.mjs
+  s_801e3da128c1f1::t_9ec920e1a2559a 336-339
+src/main/ipc/pty/spawn/spawn-options-assembly.ts
+  s_801e3da128c1f1::t_c824b9b092315d 22-23,101-104
+src/main/providers/local-pty/local-pty-spawn-environment.ts
+  s_801e3da128c1f1::t_74580f46277b71 18,64,83,104
+src/main/provider-process/provider-process-launch.ts
+  s_801e3da128c1f1::t_74580f46277b71 2-5,22-25,27
+src/main/pty/environment/windows-persisted-environment.ts
+  s_801e3da128c1f1::t_22779e93c53b43 1-6,12,14-32,34-72,76-77,79,81-82,84-94,98
+  s_801e3da128c1f1::t_d627aec7dfa2d3 11,83
+  s_801e3da128c1f1::t_90b9eb80ba215e 13,33,80
+  s_801e3da128c1f1::t_c824b9b092315d 7-10,78,95-97
+  h_1dcaf127381c33 73-75
+  s_801e3da128c1f1::t_4bfaafddf8f1bf 99
+config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+  s_801e3da128c1f1::t_9ec920e1a2559a 574-576
+src/shared/git/commands/git-credential-prompt-env.ts
+  s_801e3da128c1f1::t_74580f46277b71 2,10-11,13-16
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "2317ce09827cf18fa314b22e7cd8b3551e9ef9ca",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_801e3da128c1f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27258-b039-7200-a743-adaf9b3b6259",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

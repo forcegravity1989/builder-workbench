@@ -1,0 +1,32 @@
+src/shared/workbench/project-milestones.test.ts
+  s_1da93bc551082d::t_8b9b30a2c1e7d9 135-143
+src/main/workbench/milestone-runtime.ts
+  s_1da93bc551082d::t_e5e3234fcaf1cc 339
+  s_1da93bc551082d::t_7c9606b1b6efbf 363-367
+  s_1da93bc551082d::t_1b4e0dfa56c1d3 55,311,340-345,347-349,370-378,385-400,410
+  s_1da93bc551082d::t_93e3d6f8dbb02c 346
+  s_1da93bc551082d::t_18d9521c66a7b3 350-362,368-369
+src/main/workbench/milestone-write-files.test.ts
+  s_1da93bc551082d::t_93e3d6f8dbb02c 178-182
+  s_1da93bc551082d::t_1b4e0dfa56c1d3 8,165-177,183-187
+src/shared/workbench/milestone-window-order.ts
+  s_1da93bc551082d::t_93e3d6f8dbb02c 16-25
+src/main/workbench/milestone-submit-validation.ts
+  s_1da93bc551082d::t_3202eb85f17eab 10-11,13-36,38,42,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f0d58cb27049236ed70cf491fe4796c489de98a2",
+  "prompts": {},
+  "sessions": {
+    "s_1da93bc551082d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29b64-382b-7872-8798-cf930496011e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

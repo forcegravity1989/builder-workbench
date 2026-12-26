@@ -1,0 +1,68 @@
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 90,114
+docs/05-features/artifact-sharing/STATUS.md
+  h_1dcaf127381c33 14,21-44
+docs/05-features/artifact-sharing/spec.md
+  h_1dcaf127381c33 35-36,38,41,73-74,80
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 440
+ref/upstream.md
+  h_1dcaf127381c33 192,295-310
+services/bw-share/README.md
+  h_1dcaf127381c33 43-59,76
+services/bw-share/src/annotation-controls.d.mts
+  h_1dcaf127381c33 1-7
+services/bw-share/src/annotation-controls.mjs
+  h_1dcaf127381c33 1-22
+services/bw-share/src/annotation-tray-row.css
+  h_1dcaf127381c33 126-165
+services/bw-share/src/annotations-store.mjs
+  h_1dcaf127381c33 3,17,32,63,91,112,128-130,287,398-400,432-439
+services/bw-share/src/bridge.js
+  h_1dcaf127381c33 36-37,63-65,118,125,143,149,155-163,165-166,176-177
+services/bw-share/src/viewer-template.mjs
+  h_1dcaf127381c33 7
+services/bw-share/src/viewer.html
+  h_1dcaf127381c33 117,145,242-245,247,251-253,256-257,260,262,266,268,270-274,276,278-279,281-283,285-288,315-319,322,324,327-328,361,614-615,619-621,626,687,737,774-811,822-824,853,862,865-870,872,943-945,973,986-991,995,1001-1007,1011-1012,1018,1023,1029,1032-1047,1049-1050,1053-1065,1068,1070-1075,1079-1080,1084,1088,1102-1108,1120,1173-1177,1191-1192,1197-1199,1208,1227-1232,1248-1253,1266-1274,1409,1426,1435,1444,1463,1524-1529,1632-1633
+services/bw-share/test/annotations-http.test.mjs
+  h_1dcaf127381c33 26,29-34,38-40,74-75,79,93-98
+src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx
+  h_1dcaf127381c33 262-268,278,290,319-322,333
+src/renderer/src/components/browser-pane/annotate/delivery/pending-browser-annotation-card.tsx
+  h_1dcaf127381c33 172-180,190,199
+src/renderer/src/components/browser-pane/describe-page/browser-annotation-geometry.ts
+  h_1dcaf127381c33 1-5,30-38,41,43-44,47-60,62
+src/renderer/src/i18n/locales/de.json
+  h_1dcaf127381c33 19270-19271
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 19895-19896
+src/renderer/src/i18n/locales/es.json
+  h_1dcaf127381c33 18818-18819
+src/renderer/src/i18n/locales/fr.json
+  h_1dcaf127381c33 19191-19192
+src/renderer/src/i18n/locales/ja.json
+  h_1dcaf127381c33 18361-18362
+src/renderer/src/i18n/locales/ko.json
+  h_1dcaf127381c33 18533-18534
+src/renderer/src/i18n/locales/pt.json
+  h_1dcaf127381c33 19475-19476
+src/renderer/src/i18n/locales/ru.json
+  h_1dcaf127381c33 19808-19809
+src/renderer/src/i18n/locales/tr.json
+  h_1dcaf127381c33 19270-19271
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_1dcaf127381c33 19060-19061
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 18686-18689
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "559940edece053019a900b12d20fc27552667287",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

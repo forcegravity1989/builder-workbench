@@ -1,0 +1,65 @@
+src/main/pty/environment/windows-path-registry-reader.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 13-15
+src/main/pty/environment/windows-persisted-environment.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 1-131
+config/scripts/native-build/node-addons/ensure-native-runtime.mjs
+  s_4230b33333e8f6::t_623f8e863e5e7a 336-339
+native/windows-registry/index.d.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 18,21-22
+native/windows-registry/src/addon.cc
+  s_4230b33333e8f6::t_623f8e863e5e7a 38-44
+src/main/ipc/pty/spawn/windows-spawn-environment.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 1-36
+src/main/providers/local-pty/local-pty-spawn-environment.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 18,64,83,104
+src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 29-32,85-86,208,210-219,230-235,290-291,295-299
+src/main/runtime/agent-session/launch/structured-agent-launch-support.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 35-38,144-149
+src/main/ipc/pty/spawn/spawn-options-assembly.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 22-23,101-104
+src/main/windows/windows-native-registry.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 13-14
+src/main/acp/launch/acp-structured-launch-skill-roots.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 6-9,28-31
+src/shared/git/commands/git-credential-prompt-env.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 2,10-11,13-16
+src/main/pty/environment/windows-persisted-environment.test.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 1-50
+ref/orca-customizations/README.md
+  s_4230b33333e8f6::t_f814c7f17e4bb5 39
+src/main/claude/child-process/claude-child-process-environment.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 6,80
+native/windows-registry/index.js
+  s_4230b33333e8f6::t_623f8e863e5e7a 22-23
+src/main/runtime/agent-session/environment/structured-session-child-env.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 49-59,75,96
+src/main/provider-process/provider-process-launch.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 2-5,22-25,27
+src/shared/shell/launch/environment-overlay.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 23-61
+config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+  s_4230b33333e8f6::t_623f8e863e5e7a 574-576
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 193-194,206
+src/main/daemon/pty-subprocess/spawn-environment.ts
+  s_4230b33333e8f6::t_623f8e863e5e7a 33,95,180
+ref/upstream.md
+  s_4230b33333e8f6::t_623f8e863e5e7a 295-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "03a95082c32198d768f774ee11ea1b436cd228c0",
+  "prompts": {},
+  "sessions": {
+    "s_4230b33333e8f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262a6-cb63-71b1-99d4-a5e231f71b13",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

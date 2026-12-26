@@ -1,0 +1,20 @@
+src/main/startup/cloud-startup/main-process-connector-startup.ts
+  s_81b2511c5ae47a::t_c6cc183195c635 3-7,9-12,40-46
+  s_81b2511c5ae47a::t_50bae8e3a23959 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "693d89527c88f0523cbf71881384f76e11c516c1",
+  "prompts": {},
+  "sessions": {
+    "s_81b2511c5ae47a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ba9-1fa4-7b53-b09a-c3f4b0305882",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

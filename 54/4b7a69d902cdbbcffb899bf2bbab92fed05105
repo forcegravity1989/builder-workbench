@@ -1,0 +1,23 @@
+src/main/rate-limits/providers/claude/axodendron-upstream-quota-adapter.test.ts
+  s_c8ea4503889785::t_7619865ae19894 112
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  s_c8ea4503889785::t_7619865ae19894 5-6
+src/main/workbench/agent-model-connection/axodendron-provider-keys.test.ts
+  s_c8ea4503889785::t_7619865ae19894 7,56,61,63-65,88,91,96,117-122,124-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "544b7a69d902cdbbcffb899bf2bbab92fed05105",
+  "prompts": {},
+  "sessions": {
+    "s_c8ea4503889785": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aac4-5287-7d32-b516-f80f1798d100",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

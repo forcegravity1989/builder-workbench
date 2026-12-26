@@ -1,0 +1,31 @@
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_b03c58b4bae433::t_f9f684279429c6 17,23,25-28,36-49,60-75,77,86,99,116,120,143,159-167,174,202,215,228-229,246-272
+src/renderer/src/i18n/locales/en.json
+  s_b03c58b4bae433::t_4f322bf0c21643 116
+src/renderer/src/i18n/locales/zh.json
+  s_b03c58b4bae433::t_4f322bf0c21643 116
+docs/05-features/codex-request-optimization/spec.md
+  s_b03c58b4bae433::t_4f322bf0c21643 27,59
+docs/06-module/会话与执行.md
+  s_b03c58b4bae433::t_9a442d01981737 19
+docs/05-features/codex-request-optimization/intent.md
+  s_b03c58b4bae433::t_9a442d01981737 7
+docs/04-design-system/guidance.md
+  s_b03c58b4bae433::t_9a442d01981737 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c2622883cc4e6a6ceaa3d7d7a97c20d8f78d4298",
+  "prompts": {},
+  "sessions": {
+    "s_b03c58b4bae433": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27e6c-9c0f-7592-8e3d-36e668674e86",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

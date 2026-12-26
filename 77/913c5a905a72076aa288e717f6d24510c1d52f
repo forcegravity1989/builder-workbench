@@ -1,0 +1,39 @@
+docs/05-features/artifact-sharing/prototype/index.html
+  s_5ea1118b2d43bb::t_a1be3f61af7f05 853,1223-1232,1277,1283-1284,1322
+src/renderer/src/components/artifacts/ArtifactPublishedLinkPanel.tsx
+  s_5ea1118b2d43bb::t_25c0e36e1c085d 6,12-13,19-20,30,45
+src/renderer/src/components/artifacts/ArtifactPublishButton.tsx
+  s_5ea1118b2d43bb::t_4a862b03d8f5ed 16,59,93,116-123,154-162,169-176,369-371,379
+docs/05-features/artifact-sharing/spec.md
+  s_5ea1118b2d43bb::t_e8ed35285186ac 28
+  h_1dcaf127381c33 66-68,96
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 114
+docs/05-features/artifact-sharing/STATUS.md
+  h_1dcaf127381c33 19,28-30
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 42
+ref/upstream.md
+  h_1dcaf127381c33 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "77913c5a905a72076aa288e717f6d24510c1d52f",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_5ea1118b2d43bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262b1-943b-7330-b37e-483d5f4d85b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

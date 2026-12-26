@@ -1,0 +1,38 @@
+docs/05-features/workbench-release/spec.md
+  s_50adf077434849::t_3e7b7e08466379 17
+  s_50adf077434849::t_71e108c9208a02 16
+config/nsis/orca-installer-hooks.nsh
+  s_50adf077434849::t_e6d2c065673fc1 4
+ref/upstream.md
+  s_50adf077434849::t_3e7b7e08466379 163
+config/nsis/monica-install-directory.nsh
+  s_50adf077434849::t_45ad8643d131dd 1-67
+ref/orca-customizations/behaviors.js
+  s_50adf077434849::t_3e7b7e08466379 240
+  s_50adf077434849::t_438a3b5c3a7e18 241
+  s_ed216214db1b25::t_f07da2f1f53c91 1030
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c15a8ff5e040d36643db5bd744a73ad5c957d11c",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_ed216214db1b25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2962b-58a8-7700-9866-7f8ad9ca9a32",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

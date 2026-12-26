@@ -1,0 +1,21 @@
+.claude/skills/orca-sync-eval/annotate.mjs
+  s_e74c95bf836d3c::t_88a2a8d548f013 145-148,321-334
+.claude/skills/orca-sync-eval/tray.mjs
+  s_e74c95bf836d3c::t_88a2a8d548f013 17,58-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ec7e1fa9a385b0fcd8381bb07ab257ac8918792a",
+  "prompts": {},
+  "sessions": {
+    "s_e74c95bf836d3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279f2-e5e1-7ca0-9e12-c2f8797345ea",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

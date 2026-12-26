@@ -1,0 +1,79 @@
+src/renderer/src/components/skills/catalog/network-skills.ts
+  s_a3573b97731986::t_d7a3289f7f4514 28,45
+  s_a3573b97731986::t_10e09cec6b5133 11-14,55
+  s_a3573b97731986::t_bae73ca0802bd1 1-10,15-27,29-44,46-54
+src/renderer/src/components/skills/catalog/SkillsSourcesPopover.tsx
+  s_a3573b97731986::t_10e09cec6b5133 1,25,29,33-55,60,69-71,74-100
+src/renderer/src/workbench/local-skills/catalog.ts
+  s_a3573b97731986::t_9455cfae2d7bc6 1,5-6,47
+docs/05-features/local-skills/spec.md
+  s_a3573b97731986::t_34187b63159003 17
+  s_a3573b97731986::t_1612b44b7826d5 7,11-13
+src/main/workbench/local-skills-copy.ts
+  s_a3573b97731986::t_98d1f59aa0fa97 5-6,8,16,18,38,42-44
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_a3573b97731986::t_9d8f215c3d002c 137
+src/renderer/src/components/skills/SkillsPage.tsx
+  s_a3573b97731986::t_d7a3289f7f4514 126-135,137,422
+  s_a3573b97731986::t_10e09cec6b5133 1,121,355
+src/renderer/src/components/skills/catalog/skill-agent-filter.ts
+  s_a3573b97731986::t_10e09cec6b5133 3,7,16-18,25-28,33
+ref/orca-customizations/paths.tsv
+  s_a3573b97731986::t_fe3e4e1711927c 719-721
+src/shared/bots/bot-local-skills.ts
+  s_a3573b97731986::t_02e86204439133 9-12,14,19-24
+ref/orca-customizations/behaviors.js
+  s_a3573b97731986::t_1612b44b7826d5 185
+src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx
+  s_a3573b97731986::t_10e09cec6b5133 12,20,39,70-74
+docs/05-features/local-skills/prototype/app.jsx
+  s_a3573b97731986::t_5995a00930c11a 4-6,108-117,126-129,146,152,154-165,168-171,173-184,188-190,194,196-202,204-205,208-210,213-214,219-220,222,225-239,259,278,283,313,321,323-332,388,391-393,413,447,457-464,469,549,558-565,572,574-580,585-586,594-595,604
+  s_a3573b97731986::t_561ab450dbe8ec 166-167,172,185,187,466,581-583
+  s_a3573b97731986::t_97bb7cdb15d85d 186
+src/renderer/src/workbench/local-skills/LocalSkillActions.tsx
+  s_a3573b97731986::t_9455cfae2d7bc6 20
+src/renderer/src/workbench/local-skills/SkillChooser.tsx
+  s_a3573b97731986::t_15795b0c17e390 47-52,64-65,67,81-83,87,176-210
+  s_a3573b97731986::t_9455cfae2d7bc6 13,30,46,53-55,72-73,80,84-86,88-91,119-120,128,134,140-141,143,173,240
+src/preload/api-types.ts
+  s_a3573b97731986::t_082d2f82896fd9 138
+src/main/workbench/local-skill-ipc.ts
+  s_a3573b97731986::t_02e86204439133 3-10,20-25,27
+docs/05-features/local-skills/intent.md
+  s_a3573b97731986::t_1612b44b7826d5 7
+ref/orca-customizations/README.md
+  s_a3573b97731986::t_1612b44b7826d5 109
+ref/upstream.md
+  s_a3573b97731986::t_1612b44b7826d5 97-107
+src/main/workbench/local-skills.ts
+  s_a3573b97731986::t_02e86204439133 9,12,16-17,19-21,81,86-88,91-95,97-107,110-127,129-133,139-143,146,151-155,169-170,173-175,183-184
+src/preload/index.ts
+  s_a3573b97731986::t_082d2f82896fd9 159
+src/main/bots/bot-skill-projects.ts
+  s_a3573b97731986::t_9d8f215c3d002c 214,217-222
+src/renderer/src/components/skills/deletion/skill-delete-selection.ts
+  s_a3573b97731986::t_10e09cec6b5133 1,16,27-29
+src/renderer/src/components/skills/catalog/SkillsList.tsx
+  s_a3573b97731986::t_bae73ca0802bd1 7,169
+  s_a3573b97731986::t_d7a3289f7f4514 40,56,175
+src/renderer/src/components/skills/catalog/SkillRow.tsx
+  s_a3573b97731986::t_10e09cec6b5133 53,74,238-239
+src/shared/workbench/local-skills.ts
+  s_a3573b97731986::t_9d8f215c3d002c 1-3,10-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9b1b43cf2b7ff91b50c10ce3380e0378bdfb9730",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

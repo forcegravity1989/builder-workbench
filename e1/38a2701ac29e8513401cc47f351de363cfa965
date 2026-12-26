@@ -1,0 +1,71 @@
+src/main/updater/recoverable-update-feed.ts
+  s_a6127b81835111::t_19122c50b91e72 142-154
+  s_a6127b81835111::t_ff81fdd6388df6 109-110
+  s_a6127b81835111::t_0fa651783482f1 3,7-11,56-59,111-114,155-158
+  s_a6127b81835111::t_22f60e048cc630 18-21
+  s_a6127b81835111::t_edd4ea17a710b7 52-55
+  h_1dcaf127381c33 22-26,89-94
+src/main/updater/recoverable-update-feed.test.ts
+  s_a6127b81835111::t_d129888a892a64 83-164
+  s_a6127b81835111::t_bcb60caca692ab 2,4
+src/main/updater/group-space-update-mirror.test.ts
+  s_a6127b81835111::t_67655442860371 2
+  s_a6127b81835111::t_3f37ff122358b9 1,3-56,60-72,79-85
+  s_a6127b81835111::t_c60eb1a4a8c40c 57-59
+  h_1dcaf127381c33 73-78
+  s_a6127b81835111::t_90e5312a76bd46 86-90
+src/main/updater/group-space-update-mirror.ts
+  s_a6127b81835111::t_30c592f34a4cae 1-6,8-52,54,56-77,82-87
+  s_a6127b81835111::t_48c42d9b6732a9 53,55
+  s_a6127b81835111::t_2d9a77aba4f381 7
+  h_1dcaf127381c33 78-81
+  s_a6127b81835111::t_614ecfdcd980f6 88-90
+src/main/updater/workbench-update-feed.ts
+  s_a6127b81835111::t_cff0a31ac13dca 6
+  s_a6127b81835111::t_0aee02b5f63d5b 44-45
+src/main/updater/group-space-installer-match.ts
+  s_a6127b81835111::t_28396cc24d6a1e 1-53,57-61
+  h_1dcaf127381c33 54-56
+  s_a6127b81835111::t_e4b69505595b2d 62-63
+docs/06-module/客户端更新.md
+  s_a6127b81835111::t_1104732970b9c4 23-24
+  s_a6127b81835111::t_e0ab75f98dacc2 25
+src/main/updater/resumable-update-download.ts
+  s_a6127b81835111::t_293bb5d65be7c6 60
+  s_a6127b81835111::t_e86c741c249638 10-20
+ref/upstream.md
+  s_a6127b81835111::t_5fb3a3f836d040 208
+  s_a6127b81835111::t_bf522e38801d67 18-20,22-27,61-69,84-89,91,104,286-299
+src/main/updater/group-space-update-source.ts
+  s_a6127b81835111::t_f36ecd7fdc34b6 208
+  s_a6127b81835111::t_153f84f17517b1 1-21,31-81,96-99,101-109,126-177,179,186,190,205-207,209-232
+  s_a6127b81835111::t_70e71f57c024c0 23-30
+  s_a6127b81835111::t_b9d3d37e381d98 83-95,100
+  s_a6127b81835111::t_8bf1bdca4a7ea6 110-125
+  s_a6127b81835111::t_774d3004ae40ed 178,184-185,187-189,191-204
+  h_1dcaf127381c33 180-183
+  s_a6127b81835111::t_dc372716b3fc78 22,82,233-235
+docs/architecture.md
+  s_a6127b81835111::t_29f83e6265b0ab 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "e138a2701ac29e8513401cc47f351de363cfa965",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_a6127b81835111": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "80570ddd-f217-451f-b710-40ace4132641",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

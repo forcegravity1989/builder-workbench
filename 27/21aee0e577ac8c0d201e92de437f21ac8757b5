@@ -1,0 +1,50 @@
+ref/orca-customizations/behaviors.js
+  s_fab2f3e29bf72b::t_232f5fe7381791 13
+src/renderer/src/i18n/en-runtime-required.json
+  h_1dcaf127381c33 4166
+src/renderer/src/i18n/locales/de.json
+  h_1dcaf127381c33 28624
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 29025
+src/renderer/src/i18n/locales/es.json
+  h_1dcaf127381c33 29298
+src/renderer/src/i18n/locales/fr.json
+  h_1dcaf127381c33 29395
+src/renderer/src/i18n/locales/ja.json
+  h_1dcaf127381c33 28762
+src/renderer/src/i18n/locales/ko.json
+  h_1dcaf127381c33 28762
+src/renderer/src/i18n/locales/pt.json
+  h_1dcaf127381c33 29152
+src/renderer/src/i18n/locales/ru.json
+  h_1dcaf127381c33 29664
+src/renderer/src/i18n/locales/tr.json
+  h_1dcaf127381c33 28627
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_1dcaf127381c33 28652
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 28971
+src/shared/updater/updater-failure-copy.ts
+  h_1dcaf127381c33 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2721aee0e577ac8c0d201e92de437f21ac8757b5",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_fab2f3e29bf72b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283b4-aebe-7283-b55e-1221e3e4f2ca",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

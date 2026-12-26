@@ -1,0 +1,42 @@
+resources/workbench/codex-request-optimizer/history_difference.py
+  s_b03c58b4bae433::t_f9d7c034424178 49-50,66,68-73,77-78,98,109-110
+  s_b03c58b4bae433::t_9bad6d779a94fc 1-48,51-65,67,74-76,79-97,99-108,111-116
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_b03c58b4bae433::t_e67ea06de83775 11,22,24,31-37,44,77,82,87-88
+  s_b03c58b4bae433::t_f9d7c034424178 29-30
+ref/orca-customizations/behaviors.js
+  s_b03c58b4bae433::t_58aef47314bf6d 204
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_b03c58b4bae433::t_e67ea06de83775 244,335-336
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_b03c58b4bae433::t_f9d7c034424178 131-141
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  s_b03c58b4bae433::t_e67ea06de83775 108,110-111,127-132,135-138,161,183-186
+  s_b03c58b4bae433::t_9bad6d779a94fc 7,133-134
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_b03c58b4bae433::t_e67ea06de83775 617
+resources/workbench/codex-request-optimizer/README.md
+  s_b03c58b4bae433::t_251ee4cb3b97ea 30-33
+resources/workbench/codex-request-optimizer/request_activity.py
+  s_b03c58b4bae433::t_e67ea06de83775 33-37,50
+ref/orca-customizations/README.md
+  s_b03c58b4bae433::t_58aef47314bf6d 39
+ref/upstream.md
+  s_b03c58b4bae433::t_58aef47314bf6d 217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9fbbac2617f46d24baf9206d05b35a4615940a34",
+  "prompts": {},
+  "sessions": {
+    "s_b03c58b4bae433": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27e6c-9c0f-7592-8e3d-36e668674e86",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

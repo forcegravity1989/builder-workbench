@@ -1,0 +1,108 @@
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 114
+docs/05-features/README.md
+  h_1dcaf127381c33 29
+docs/05-features/artifact-sharing/STATUS.md
+  h_1dcaf127381c33 19,28-30
+docs/05-features/artifact-sharing/prototype/index.html
+  h_1dcaf127381c33 853,1223-1232,1277,1283-1284,1322
+docs/05-features/artifact-sharing/spec.md
+  h_1dcaf127381c33 28,66-68,96
+docs/05-features/codex-request-optimization/spec.md
+  h_1dcaf127381c33 13
+docs/05-features/reviewer-agent/STATUS.md
+  h_1dcaf127381c33 1,3,5
+docs/05-features/reviewer-agent/intent.md
+  h_1dcaf127381c33 1,3,5,7
+docs/05-features/reviewer-agent/spec.md
+  h_1dcaf127381c33 1,3,5,7-10,12,14-18,20,22-24,26,28,30
+docs/05-features/team-collaboration/design.md
+  h_1dcaf127381c33 7
+docs/05-features/version-workspace/spec.md
+  h_1dcaf127381c33 49
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 29,33,43
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 670,672-673,680,929
+ref/upstream.md
+  h_1dcaf127381c33 139,188,290-291
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 18-19
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  h_1dcaf127381c33 72-73,80-81
+resources/workbench/codex-request-optimizer/smoke.py
+  h_1dcaf127381c33 141-173
+resources/workbench/codex-request-optimizer/upstream.patch
+  h_1dcaf127381c33 136-144,156-290
+skill-guides/bw.md
+  h_1dcaf127381c33 5,39-47
+src/cli/skills/bundled-skill-guides.ts
+  h_1dcaf127381c33 22,56-64,5629
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_1dcaf127381c33 43,87-104
+src/main/bots/bot-template-skill-text.ts
+  h_1dcaf127381c33 12,31
+src/main/bots/bot-template-skills/pr-review-checklist.ts
+  h_1dcaf127381c33 1,19,21-27
+src/main/bots/bot-template-skills/workbench-pr-review.ts
+  h_1dcaf127381c33 1-31
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_1dcaf127381c33 18,256
+src/main/workbench/team-collaboration/team-membership-client.ts
+  h_1dcaf127381c33 70,73-90,93,95,105-140,169,176-179
+src/renderer/src/components/artifacts/ArtifactPublishButton.tsx
+  h_1dcaf127381c33 16,59,93,116-123,154-162,169-176,369-371,379
+src/renderer/src/components/artifacts/ArtifactPublishedLinkPanel.tsx
+  h_1dcaf127381c33 6,12-13,19-20,30,45
+src/renderer/src/components/bots/templates/BotTemplateDetail.tsx
+  h_1dcaf127381c33 9-12,38-39
+src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+  h_1dcaf127381c33 52-56,156,160-165
+src/renderer/src/components/sidebar/worktree-list/listing/use-filters.ts
+  h_1dcaf127381c33 21-30,63-87,138-139,141
+src/renderer/src/components/sidebar/worktree-list/listing/use-host-visible-scope.ts
+  h_1dcaf127381c33 10,16,30,49-65,67-70
+src/renderer/src/components/sidebar/worktree-list/navigation/use-reveal-requests.ts
+  h_1dcaf127381c33 10,37
+src/renderer/src/i18n/en-runtime-required.json
+  h_1dcaf127381c33 1991,2087-2096,2606-2626
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 3-24,30374-30383,31898,31913
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 3-24,28047-28056,29273,29288
+src/renderer/src/lib/workspace/activation/worktree-jump-navigation.ts
+  h_1dcaf127381c33 53
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  h_1dcaf127381c33 325-334,402-424
+src/shared/bots/bot-template-catalog/coding.ts
+  h_1dcaf127381c33 4-24
+src/shared/bots/bot-template-text.ts
+  h_1dcaf127381c33 131-132
+src/shared/bots/bot-template-view.ts
+  h_1dcaf127381c33 15-16
+src/shared/bots/bot-templates.ts
+  h_1dcaf127381c33 19,34,143-147
+src/shared/sidebar-list/feed/sidebar-feed-rows.ts
+  h_1dcaf127381c33 13,30,182,186-189
+src/shared/sidebar-list/folders/folder-workspace-project-visibility.test.ts
+  h_1dcaf127381c33 1-68
+src/shared/sidebar-list/folders/folder-workspace-project-visibility.ts
+  h_1dcaf127381c33 1-55
+src/shared/workbench/codex-request-optimizer.ts
+  h_1dcaf127381c33 50-52
+src/shared/workbench/improvement-skill-package.json
+  h_1dcaf127381c33 4-7,9
+src/shared/workspace-view/workspace-row-filters.ts
+  h_1dcaf127381c33 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "696f369c13998d7fccb010f52e992721f8756eb2",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

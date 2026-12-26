@@ -1,0 +1,66 @@
+src/main/workbench/reporting/welink-onebox-client.ts
+  s_2ee96e42951242::t_40de1333d746ac 237-238,245,254,303-308,312,315-319,354,414-415
+src/preload/api/team-collaboration-bridge.ts
+  s_2ee96e42951242::t_9bd97584b96b2a 19-20
+src/main/workbench/team-collaboration/team-member-session.ts
+  s_2ee96e42951242::t_40de1333d746ac 1,3
+docs/05-features/team-collaboration/spec.md
+  s_2ee96e42951242::t_6151e96c6d444f 83
+src/main/ipc/team-collaboration.test-fixture.ts
+  s_2ee96e42951242::t_550ac9b1ff7d4d 1-199
+src/shared/team-directory.ts
+  s_2ee96e42951242::t_9bd97584b96b2a 47-51
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_2ee96e42951242::t_550ac9b1ff7d4d 1,4,12,314,317-320,346,349-357,408,412,414,423
+  s_2ee96e42951242::t_73bc679bfd7c56 321-323
+src/renderer/src/workbench/team-settings-save-flow.ts
+  s_2ee96e42951242::t_9bd97584b96b2a 1,113-114,122-124,142-147,149-150
+  s_2ee96e42951242::t_6151e96c6d444f 112,121
+src/main/workbench/team-collaboration/team-directory-merge.ts
+  s_2ee96e42951242::t_550ac9b1ff7d4d 1-244
+src/renderer/src/components/settings/integrations/team-settings-save-flow.test.tsx
+  s_2ee96e42951242::t_953da98cd7104e 95-121,123,233-235
+  s_2ee96e42951242::t_b9a0eae44f0204 88,230-232
+src/main/workbench/team-collaboration/team-directory-write.ts
+  s_2ee96e42951242::t_550ac9b1ff7d4d 1-49,53-78,80-83,87-118,122-123,127-169
+  s_2ee96e42951242::t_73bc679bfd7c56 50-52,79,84-86,119-121,124-126
+src/main/ipc/team-collaboration.ts
+  s_2ee96e42951242::t_16fe4a0ac9b00e 517-520,522
+  s_2ee96e42951242::t_9bd97584b96b2a 509-515
+src/main/workbench/team-collaboration/team-directory-merge.test.ts
+  s_2ee96e42951242::t_40de1333d746ac 1-116
+src/main/ipc/team-collaboration.test.ts
+  s_2ee96e42951242::t_af685b55a7ef60 1-9,11,36,54,56,75,92,99,116,121,155,171,183,209,219,247,249,259,266-273,279-286,291-294,296,298-305,313,315-317,324-327,337,341,391,402,414,486,515-518,526,538,659,670,676-681,686-693,698-701,709,711-713
+src/main/ipc/team-collaboration-write.test.ts
+  s_2ee96e42951242::t_fcd1cbc70788dc 1-148
+src/main/workbench/team-collaboration/team-directory-parse.ts
+  s_2ee96e42951242::t_550ac9b1ff7d4d 5,42,55
+src/shared/team-collaboration-error.ts
+  s_2ee96e42951242::t_c8eda895914541 175
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_2ee96e42951242::t_953da98cd7104e 62-63,93-95
+  s_2ee96e42951242::t_6151e96c6d444f 90
+  s_2ee96e42951242::t_9bd97584b96b2a 263,265,354,377,392-393,398,404-405
+src/renderer/src/workbench/team-project-registration.ts
+  s_2ee96e42951242::t_73bc679bfd7c56 62-65,67-79,104,109-113,115
+src/preload/api/team-collaboration-api.ts
+  s_2ee96e42951242::t_9bd97584b96b2a 63-65
+  s_2ee96e42951242::t_6151e96c6d444f 62
+  s_2ee96e42951242::t_953da98cd7104e 10-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "445420ca758135d8ec3737d25875fcc760cb75aa",
+  "prompts": {},
+  "sessions": {
+    "s_2ee96e42951242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad4d-cb24-79c1-998f-72a874549f93",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

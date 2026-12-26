@@ -1,0 +1,99 @@
+docs/05-features/team-collaboration/spec.md
+  s_54cafb821c23b3::t_04ac394b130ac7 24,26,144,146,148-150,156,162,184-185,187
+  s_54cafb821c23b3::t_abf97405941444 165,167
+  s_54cafb821c23b3::t_095ff735b2dbdf 174-175
+  s_54cafb821c23b3::t_1a3d180d3a5b3b 171,173,186,193-195
+  s_54cafb821c23b3::t_37fbea13b3cdc5 176-181,183
+  s_54cafb821c23b3::t_f76b975cb71c4e 190-191
+  s_54cafb821c23b3::t_ea3859b42a98b7 25,27,145,147,151-153,157-158,161,168,188
+  s_54cafb821c23b3::t_fc2171fc4dfb5a 154-155
+  s_54cafb821c23b3::t_ac9aa936685257 20,23
+  s_54cafb821c23b3::t_5dce4be3fb365a 160,170,172,182,189,192,196
+  s_54cafb821c23b3::t_348437c889c578 159,163-164,166,169
+src/renderer/src/workbench/TeamSettingsIdentity.tsx
+  s_54cafb821c23b3::t_d3bce6e327608c 1,5,22-61
+  s_54cafb821c23b3::t_993c9ad4b89376 2-4,6-21,62-92
+docs/05-features/team-collaboration/prototype/multi-team.css
+  s_54cafb821c23b3::t_04ac394b130ac7 56
+  s_54cafb821c23b3::t_ef5bd2407504eb 1-55,57-81,83-84,96,114-130,132,135-155,165-174
+  s_54cafb821c23b3::t_26bdbaf5f55c39 131,133-134,156-164
+  s_54cafb821c23b3::t_1442df617a442b 85-95
+  s_54cafb821c23b3::t_9b05cd6ff8300f 98
+  s_54cafb821c23b3::t_799fe19e3dc333 82,97,99-113
+  s_54cafb821c23b3::t_d287f6d2fa7fa9 175-177
+  s_1adbc33129343b::t_5ac20657d4dc47 178-612
+docs/05-features/team-collaboration/prototype/multi-team.js
+  s_54cafb821c23b3::t_d22b0b5ad91f8d 73-74,212-241,243,301,320,370-372,384,408-409,499-500,502-511,513-517,532-536,542,591,595,598-600,606-607,625,629-630
+  s_54cafb821c23b3::t_eee5793c2c5cb6 52,54,139-143,145-147,149-150,153-165,276,364,369,374-380,387-394,398-402,425-450,453-459,463,465,476,478-486,491-494,553,555,558,614
+  s_54cafb821c23b3::t_db9b0823600013 25,27-29,35,59,61,80,93-95,101-103,272,296-297,324,547
+  s_54cafb821c23b3::t_fc2171fc4dfb5a 501,592
+  s_54cafb821c23b3::t_5d88c89ee57db5 397
+  s_54cafb821c23b3::t_bba6b782f7c50f 22-23,26,42,78,289-291,303,327,338,340,348,529,548,649
+  s_54cafb821c23b3::t_1c89fdedd7df46 355-356,512,523,564,566,576-589,601-605,632-635,652
+  s_54cafb821c23b3::t_589413dc0fc0a9 1-12,14-15,18-21,24,30-31,34,37-41,43-44,47-51,57-58,60,64-72,75-76,84-90,127-128,131-134,151-152,167-168,172-176,178-182,201-211,242,244-260,263-271,273-275,277-280,282-288,292-295,299-300,302,304,306-319,321-323,325-326,335,347,357-363,365-368,373,381-383,385-386,395-396,403-407,410-413,417,419-424,495-498,518-522,524-528,530,537-541,543-546,550-552,559,561-562,565,568-570,590,596-597,608-613,615-622,631,638-642,644-648,650-651,655
+  s_54cafb821c23b3::t_26bdbaf5f55c39 53,487-490,554
+  s_54cafb821c23b3::t_222b1ddab4441f 13,55-56,281,451-452,460-462,464,466-467,469-470,472-475,477,556-557
+  s_54cafb821c23b3::t_ef5bd2407504eb 45-46,63
+  s_54cafb821c23b3::t_a00ea5b4dd3ab4 98-99,109,144,148,166,261-262,305,336,414-416,418,468,471,531,549,563,571-575,593-594,623-624,626-628,636-637,643
+  s_54cafb821c23b3::t_de7fe04b5fe47c 298,328-334,337,339,341-346,349-354
+  s_54cafb821c23b3::t_abf97405941444 560,567
+  s_54cafb821c23b3::t_7335f2ed2c5275 16-17,32-33,36,62,77,79,81-83,91-92,96-97,100,104-108,110-126,129-130,135-138,169-171,177,183-200
+  s_54cafb821c23b3::t_bf54345cef6ef1 653-654
+  s_54cafb821c23b3::t_cc37426a19e969 656-658
+  s_ad15ddf4b54aa3::t_dfbe89eafb0a70 659-945
+src/renderer/src/workbench/team-hosts.ts
+  s_54cafb821c23b3::t_516125bbe6206c 6,8,12-13,16,20,22-24,27
+docs/05-features/team-collaboration/prototype.html
+  s_54cafb821c23b3::t_47e31c8f6b5c5c 288,312
+src/renderer/src/workbench/TeamBindingForm.tsx
+  s_54cafb821c23b3::t_bf05c7c394ade7 1,22-23,60,97
+docs/05-features/team-collaboration/prototype/multi-team.html
+  s_54cafb821c23b3::t_ef5bd2407504eb 33-34,36-39,44
+  s_54cafb821c23b3::t_de7fe04b5fe47c 40,42-43
+  s_54cafb821c23b3::t_0ec48bf1d54fd9 25-26,50,52,81,87,91-97,99-110
+  s_54cafb821c23b3::t_fc2171fc4dfb5a 29
+  s_54cafb821c23b3::t_1442df617a442b 21-22,24,28,61-64,114
+  s_54cafb821c23b3::t_589413dc0fc0a9 1-18,27,30-32,45-49,51,53-60,65-80,82-86,88-90,111-113,115-119
+  s_54cafb821c23b3::t_26bdbaf5f55c39 19-20,35,41,98
+  s_54cafb821c23b3::t_bba6b782f7c50f 23
+docs/05-features/team-collaboration/intent.md
+  s_54cafb821c23b3::t_2d0147c4d83f02 30,32
+  s_54cafb821c23b3::t_1a3d180d3a5b3b 31,35
+  s_54cafb821c23b3::t_5dce4be3fb365a 34
+  s_54cafb821c23b3::t_348437c889c578 33
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_54cafb821c23b3::t_993c9ad4b89376 2,25,453-459
+  s_54cafb821c23b3::t_8d72c2dcc99e40 103,112,114,165-166,196,418,607
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4f92c0322d92d98fa10319c8e01574fb9b5416fd",
+  "prompts": {},
+  "sessions": {
+    "s_1adbc33129343b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27854-2f3b-7df3-baca-539ad60e8e21",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_ad15ddf4b54aa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278a2-5a83-7721-a0f0-5a54b28feff3",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

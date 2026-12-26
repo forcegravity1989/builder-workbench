@@ -1,0 +1,19 @@
+src/main/ipc/team-collaboration-write.test.ts
+  s_2ee96e42951242::t_792e15e4f915f9 1,17-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a5cae5446c931dfaaad4803eceb5562c7b1bda19",
+  "prompts": {},
+  "sessions": {
+    "s_2ee96e42951242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad4d-cb24-79c1-998f-72a874549f93",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

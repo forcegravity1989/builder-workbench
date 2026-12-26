@@ -1,0 +1,30 @@
+docs/05-features/codex-request-optimization/spec.md
+  h_1dcaf127381c33 13
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 18-19
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  h_1dcaf127381c33 72-73,78,80-81
+resources/workbench/codex-request-optimizer/smoke.py
+  h_1dcaf127381c33 141-173
+resources/workbench/codex-request-optimizer/upstream.patch
+  h_1dcaf127381c33 136-144,156-290
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 3-24
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 3-24
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  h_1dcaf127381c33 325-334,402-424
+src/shared/workbench/codex-request-optimizer.ts
+  h_1dcaf127381c33 50-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "bf0adede6894dacf5daadfcdbfdf105aebd15ab2",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

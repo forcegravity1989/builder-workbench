@@ -1,0 +1,348 @@
+src/renderer/src/i18n/locales/ru.json
+  s_54cafb821c23b3::t_b5829bde7d141b 19808-19809
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialog.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 74-77,97,125-128
+src/shared/workbench/codex-request-optimizer.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 18,67-73,84-85
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarFilter.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 37,41-46,75,101-103,108-114,118-120,124-125,129-139,141,143-144,146,148-149,311-312,315-317,322-324,327
+src/preload/index.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 38,156
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 14,322-327
+src/renderer/src/i18n/locales/en.json
+  s_54cafb821c23b3::t_b5829bde7d141b 63-66,101-161,19960-19961
+src/main/antigravity/antigravity-auto-compact.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-613
+services/bw-share/src/annotation-tray-row.css
+  s_54cafb821c23b3::t_b5829bde7d141b 126-165
+services/bw-share/README.md
+  s_54cafb821c23b3::t_b5829bde7d141b 43-59,76
+src/main/antigravity/antigravity-request-diagnostics.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-144
+src/main/workbench/metrics/collector-output.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 15-16,24-27,40,47,93-94,104,109-120
+src/shared/workbench/version-material-common.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 33-34,41-46,67-71,241-261
+src/main/pty/environment/windows-persisted-environment.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-131
+src/renderer/src/workbench/WorkbenchSidebarSectionHeader.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 17-19,26-27,30-47,51,57-67,89-92,98
+src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1,166-170,173-174
+src/renderer/src/components/sidebar/worktree-list/controls/use-workspace-options-filter-badge.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 6,15,21-26,31,36,42
+src/renderer/src/workbench/pr-review-notifications/transport.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-5,32-48,55,58-67,72-73,75,79-119,122-124
+src/renderer/src/components/browser-pane/describe-page/browser-annotation-geometry.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-5,30-38,41,43-44,47-60,62
+.bw/scripts/version-ops-metrics.py
+  s_54cafb821c23b3::t_b5829bde7d141b 1-517
+src/renderer/src/i18n/locales/de.json
+  s_54cafb821c23b3::t_b5829bde7d141b 19270-19271
+src/renderer/src/i18n/locales/ja.json
+  s_54cafb821c23b3::t_b5829bde7d141b 18361-18362
+.claude/skills/orca-sync/scripts/inventory.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 24-26,30-35,41-42,46-48,74,88
+docs/05-features/artifact-sharing/spec.md
+  s_54cafb821c23b3::t_b5829bde7d141b 35-36,38,41,73-74,80
+.bw/metrics.toml
+  s_54cafb821c23b3::t_b5829bde7d141b 3-5,8-9,12-13,16-17,20-22,25,28-31,33-34,37-39,41-42,44-48,50-51,54-56,58-59,62-65,67-68
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 24,271,285
+src/main/antigravity/antigravity-request-optimizer-config.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-35
+src/renderer/src/i18n/locales/ko.json
+  s_54cafb821c23b3::t_b5829bde7d141b 18533-18534
+docs/05-features/pr-review-notify/intent.md
+  s_54cafb821c23b3::t_b5829bde7d141b 7,16
+src/renderer/src/workbench/scoreboard-measure.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 9,11,13-14,18-30,41,44,46,48-49,53,56,58-61,82-99,102,104-106,109,112-113,118-151,192,202-205,207-214
+ref/orca-customizations/matrix.html
+  s_54cafb821c23b3::t_b5829bde7d141b 1-111
+.bw/scripts/collab-usage-metrics.py
+  s_54cafb821c23b3::t_b5829bde7d141b 1-428
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 3-4,7-8,12-28
+src/preload/api-types.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 13,134
+src/main/native-chat/agent-session-wire/publication/subscribers/agent-session-context-usage-delivery.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 21-23,27-35,46-48
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_54cafb821c23b3::t_b5829bde7d141b 110-177,180-195,210,219,228-236
+src/main/acp/launch/acp-structured-launch-skill-roots.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 6-9,28-31
+src/main/runtime/rpc/methods/projects/repo.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-73
+src/main/antigravity/native-windows-credentials.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-226
+services/bw-share/src/annotation-controls.d.mts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-7
+src/main/ipc/pty/spawn/windows-spawn-environment.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-5,7-23,26-32,35
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 28-34,37-41,77,147-190,289
+services/bw-share/src/viewer-template.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 7
+resources/workbench/codex-request-optimizer/README.md
+  s_54cafb821c23b3::t_b5829bde7d141b 18-19
+src/main/antigravity/antigravity-gzip-relay.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-352
+config/scripts/native-build/node-addons/ensure-native-runtime.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 336-339
+src/renderer/src/i18n/locales/zh-Hant.json
+  s_54cafb821c23b3::t_b5829bde7d141b 19060-19061
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsBody.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 1-239
+docs/04-design-system/guidance.md
+  s_54cafb821c23b3::t_dbb1f9e3f42361 87,90,108,114
+src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-project-filter-options.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-57
+src/main/workbench/review-delivery.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-89
+docs/05-features/pr-review-notify/design.md
+  s_54cafb821c23b3::t_b5829bde7d141b 9-15,31
+docs/05-features/team-collaboration/spec.md
+  s_54cafb821c23b3::t_b5829bde7d141b 34
+.claude/skills/orca-sync/assets/report.md
+  s_54cafb821c23b3::t_b5829bde7d141b 1-32
+src/main/antigravity/antigravity-auto-compact.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-392
+src/main/claude/child-process/claude-child-process-environment.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 6,80
+src/preload/api/team-collaboration-api.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1,9
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 1-186
+src/main/antigravity/antigravity-request-diagnostics.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-209
+docs/architecture.md
+  s_54cafb821c23b3::t_b5829bde7d141b 70
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-controller.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 17-18,21,24-28,31
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_54cafb821c23b3::t_b5829bde7d141b 74-78,81-82,90-91
+src/shared/shell/launch/environment-overlay.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 23-61
+ref/orca-customizations/README.md
+  s_54cafb821c23b3::t_dbb1f9e3f42361 9-17,36-37,39,44,51,93,95-110,112
+src/renderer/src/workbench/overview-zone-series.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 74-76,78,106-107,112-114,120-121,128-129
+src/renderer/src/components/activity/thread-list/activity-scope-filter-controls.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 89
+src/main/runtime/agent-session/launch/structured-agent-launch-support.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 35-38,144-149
+config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 574-576
+skill-guides/bw.md
+  s_54cafb821c23b3::t_b5829bde7d141b 5,39-52
+  s_54cafb821c23b3::t_04831b2af4319d 53
+src/renderer/src/components/browser-pane/annotate/delivery/pending-browser-annotation-card.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 172-180,190,200
+src/main/ipc/team-collaboration.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1,232-237
+src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 262-268,278,291,320-323,334
+src/main/ipc/pty/spawn/spawn-options-assembly.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 22-23,101-104
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 14,34-47,199,203-223,251
+AGENTS.md
+  s_54cafb821c23b3::t_b5829bde7d141b 18
+src/main/windows/windows-native-registry.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 13-14
+src/shared/workbench/review-delivery.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-19
+src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 29-32,85-86,208,210-219,230-235,290-291,295-299
+.claude/skills/orca-sync/scripts/catalog.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 1-81
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-144
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_54cafb821c23b3::t_b5829bde7d141b 18,64,204,210,300-301
+src/shared/workbench/antigravity-request-optimizer.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-124
+src/main/ipc/antigravity-request-optimizer-ipc.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-118
+docs/development.md
+  s_54cafb821c23b3::t_b5829bde7d141b 25-29,104-111
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 29,178
+.claude/skills/orca-sync/SKILL.md
+  s_54cafb821c23b3::t_b5829bde7d141b 3,6,8,10,12,14,16,18-21,23-27,29,31,33-35,37,39,41-46,48-66
+resources/workbench/codex-request-optimizer/smoke.py
+  s_54cafb821c23b3::t_b5829bde7d141b 10,30-31,63,90-99,164,170,173,185,196,266,297-303,325-328,330-375,388
+src/main/pty/environment/windows-persisted-environment.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-50
+services/bw-share/src/viewer.html
+  s_54cafb821c23b3::t_b5829bde7d141b 117,145,242-245,247,251-253,256-257,260,262,266,268,270-274,276,278-279,281-283,285-288,315-319,322,324,327-328,361,614-615,619-621,626,687,737,774-811,822-824,853,862,865-870,872,943-945,973,986-991,995,1001-1007,1011-1012,1018,1023,1029,1032-1047,1049-1050,1053-1065,1068,1070-1075,1079-1080,1084,1088,1102-1108,1120,1173-1177,1191-1192,1197-1199,1208,1227-1232,1248-1253,1266-1274,1409,1426,1435,1444,1463,1524-1529,1632-1633
+src/renderer/src/workbench/pr-review-notifications/prototype-transport.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1,55,59
+src/renderer/src/i18n/locales/pt.json
+  s_54cafb821c23b3::t_b5829bde7d141b 19475-19476
+src/renderer/src/workbench/workbench-overview.css
+  s_54cafb821c23b3::t_b5829bde7d141b 326-335,344,353-393,400-403
+src/main/ipc/settings/renderer-settings-update.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 21
+src/main/ipc/antigravity-request-optimizer-ipc.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-134
+docs/05-features/codex-request-optimization/spec.md
+  s_54cafb821c23b3::t_b5829bde7d141b 31-32
+src/main/runtime/agent-session/environment/structured-session-child-env.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 49-59,75,96
+.claude/skills/orca-sync/scripts/check-index.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 9-15,25-52
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 154-155
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 124,137,143-144,157-162,176-179
+.bw/planning/v1.5.0/data.json
+  s_54cafb821c23b3::t_b5829bde7d141b 1-67
+src/main/antigravity/native-windows-credentials.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 19-25,49-69,73,78-95,129,141,152,158,183,186-200,202-206,213,228
+src/main/runtime/rpc/workspace-client-views/repo-visibility-projection.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 9-11
+docs/05-features/pr-review-notify/prototype/review.css
+  s_54cafb821c23b3::t_b5829bde7d141b 1-199
+src/main/runtime/rpc/methods/projects/repo.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1,19,42-80,86-87
+native/windows-registry/src/addon.cc
+  s_54cafb821c23b3::t_b5829bde7d141b 38-44
+src/renderer/src/workbench/pr-review-notifications/store.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 132
+src/main/workbench/metrics/collector-service.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 16,144,156-159
+src/cli/skills/bundled-skill-guides.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 22,56-70,5644
+src/renderer/src/i18n/locales/tr.json
+  s_54cafb821c23b3::t_b5829bde7d141b 19270-19271
+src/renderer/src/i18n/locales/zh.json
+  s_54cafb821c23b3::t_b5829bde7d141b 63-66,101-161,18751-18754
+docs/05-features/pr-review-notify/plan.md
+  s_54cafb821c23b3::t_b5829bde7d141b 11-13,16,32,63
+src/main/antigravity/antigravity-incremental-gzip.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-242
+services/bw-share/src/bridge.js
+  s_54cafb821c23b3::t_b5829bde7d141b 36-37,63-65,118,125,143,149,155-163,165-166,176-177
+ref/orca-customizations/behaviors.js
+  s_54cafb821c23b3::t_dbb1f9e3f42361 1-190
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-165
+src/renderer/src/workbench/settings/AntigravityRequestOptimizationSetting.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 1-2,4-14,16-21,23-25,27-92,95-101,104-108,110,112-137,139-174,179-182,184-186,188-201,203-269,271-347,350-354,356-368,371-384,386
+resources/workbench/codex-request-optimizer/proxy_retry.py
+  s_54cafb821c23b3::t_b5829bde7d141b 1-74
+docs/05-features/artifact-sharing/STATUS.md
+  s_54cafb821c23b3::t_b5829bde7d141b 14,21-44
+docs/05-features/pr-review-notify/prototype/index.html
+  s_54cafb821c23b3::t_b5829bde7d141b 2,5-10,13-95
+config/tsconfig.tc.web.json
+  s_54cafb821c23b3::t_b5829bde7d141b 18
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 5,193-194,206,279,284-302,309,321,337
+src/main/daemon/pty-subprocess/spawn-environment.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 33,95,180
+src/main/workbench/metrics/collector-output.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 8,38-39,42,48-56
+src/preload/codex-request-optimizer.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 5
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-232
+src/renderer/src/workbench/pr-review-notifications/prototype-store.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 93-120,124-127,140
+.bw/scripts/pr-delivery-metrics.py
+  s_54cafb821c23b3::t_b5829bde7d141b 1-341
+src/renderer/src/workbench/settings/AntigravityRequestDiagnostics.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 1-2,4-9,12-21,23-34,36-37,40-53,55,57-58,61-66,68-72,74,76-77,80-94,97-102,104-122,124-140,142-163,165-172,174-192,194-195,197-209,213-231
+src/shared/git/commands/git-credential-prompt-env.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 2,10-11,13-16
+src/renderer/src/i18n/locales/fr.json
+  s_54cafb821c23b3::t_b5829bde7d141b 19191-19192
+src/preload/api/team-collaboration-bridge.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 6-7
+src/preload/antigravity-request-optimizer.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-9
+ref/orca-customizations/paths.tsv
+  s_54cafb821c23b3::t_b5829bde7d141b 99,120,146,215,364,379,441,495,769,778,987-1019
+docs/06-module/会话与执行.md
+  s_54cafb821c23b3::t_b5829bde7d141b 19-20
+src/main/provider-process/provider-process-launch.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 2-5,22-25,27
+src/main/providers/local-pty/local-pty-spawn-environment.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 18,64,83,104
+native/windows-registry/index.js
+  s_54cafb821c23b3::t_b5829bde7d141b 22-23
+src/main/pty/environment/windows-path-registry-reader.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 13-15
+services/bw-share/src/annotation-controls.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 1-22
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsFormat.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-55
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialogHost.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 10,54
+src/main/antigravity/antigravity-relay-upstream.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-308
+docs/05-features/pr-review-notify/spec.md
+  s_54cafb821c23b3::t_b5829bde7d141b 28-30,54
+src/main/antigravity/antigravity-auto-compact-host.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-189
+src/main/antigravity/antigravity-gzip-relay-launch.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-121
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 16-19,89-97
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarRepositoryFilterSection.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 9,13-19,24,27,34-35,49-50,62,69,73-86,88-94,96-101,144-145,147-148
+src/renderer/src/i18n/locales/es.json
+  s_54cafb821c23b3::t_b5829bde7d141b 18818-18819
+docs/05-features/pr-review-notify/prototype/README.md
+  s_54cafb821c23b3::t_b5829bde7d141b 5,7,9
+services/bw-share/test/annotations-http.test.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 26,29-34,38-40,74-75,79,93-98
+src/renderer/src/workbench/overview-zone-series.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 3,13-14,20,29-30,112-145,151-152,161-163
+docs/05-features/pr-review-notify/prototype/review.js
+  s_54cafb821c23b3::t_b5829bde7d141b 1-250
+src/main/antigravity/antigravity-gzip-relay.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-406
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-101
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 6-8
+native/windows-registry/index.d.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 18,21-22
+ref/upstream.md
+  s_54cafb821c23b3::t_dbb1f9e3f42361 14,189,192,211-214,295-296,301-317
+.claude/skills/orca-sync/scripts/review.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 1-165
+services/bw-share/src/annotations-store.mjs
+  s_54cafb821c23b3::t_b5829bde7d141b 3,17,32,63,91,112,128-130,287,398-400,432-439
+src/shared/settings/global-settings-base.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 3,55
+docs/05-features/pr-review-notify/STATUS.md
+  s_54cafb821c23b3::t_b5829bde7d141b 7
+src/main/workbench/metrics/collector-service.test.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 163-176
+.bw/scripts/test_key_feature_metrics.py
+  s_54cafb821c23b3::t_b5829bde7d141b 1-279
+src/main/antigravity/antigravity-incremental-gzip.ts
+  s_54cafb821c23b3::t_b5829bde7d141b 1-441
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarProjectFilterPanel.tsx
+  s_54cafb821c23b3::t_b5829bde7d141b 19,37,43-47,53-67,69-70,72-73,78-79,81-82,86,95-97,100,106-108,111,117-119,122,141-148,154,157,161,190,192-195,200-202,205,220-221,223-224,227,233,235,240-242,252,256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ba92f6483a07b80dc79601af1bddca48043728f7",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

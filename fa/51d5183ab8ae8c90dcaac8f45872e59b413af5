@@ -1,0 +1,14 @@
+.bw/planning/v1.5.0/data.json
+  h_1dcaf127381c33 35-36,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "fa51d5183ab8ae8c90dcaac8f45872e59b413af5",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

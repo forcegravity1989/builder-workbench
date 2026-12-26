@@ -1,0 +1,25 @@
+resources/workbench/codex-request-optimizer/request_activity.py
+  s_691eed081f1aae::t_5deea5fab70ad8 58,62-65
+ref/orca-customizations/behaviors.js
+  s_691eed081f1aae::t_b6ec21a78c4b66 169-172
+resources/workbench/codex-request-optimizer/smoke.py
+  s_691eed081f1aae::t_5deea5fab70ad8 405
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_691eed081f1aae::t_5deea5fab70ad8 204-211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b2bf4e16e6d710d877ea4be76476f5790ebe2197",
+  "prompts": {},
+  "sessions": {
+    "s_691eed081f1aae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cb2-cfef-7850-9031-e23bbbc3b0f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

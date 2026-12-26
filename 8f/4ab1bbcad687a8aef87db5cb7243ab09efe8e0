@@ -1,0 +1,35 @@
+src/main/rate-limits/service/service-full-cycle-application.ts
+  s_81bbbcb25ee98d::t_4be899bac74486 253-260
+src/main/rate-limits/providers/cursor/cursor-auth.test-fixture.ts
+  s_81bbbcb25ee98d::t_41fb6b35396292 1-17
+src/main/rate-limits/providers/cursor/cursor-request-session.ts
+  s_81bbbcb25ee98d::t_c17b6e2d3b2339 12,199-208
+  s_81bbbcb25ee98d::t_060d5b8d7ce253 209-210
+src/main/rate-limits/service/service-provider-refresh-races.test.ts
+  s_81bbbcb25ee98d::t_41fb6b35396292 15,18,155,158-162,183,199,205-208,222-238
+src/main/rate-limits/service/service-disabled-provider-usage.test.ts
+  s_81bbbcb25ee98d::t_41fb6b35396292 18,20,546-551,646-648,650,653,660,668
+src/main/rate-limits/providers/cursor/cursor-fetcher.ts
+  s_81bbbcb25ee98d::t_c17b6e2d3b2339 26,93,191-193,195-196
+src/main/rate-limits/service/service-result-policy.ts
+  s_81bbbcb25ee98d::t_c17b6e2d3b2339 15-20,119-139
+  s_81bbbcb25ee98d::t_e779c395c7a35b 140-141
+src/main/rate-limits/service/service-explicit-provider-cycles.ts
+  s_81bbbcb25ee98d::t_c17b6e2d3b2339 8,24-25,30,37,40-43,45-46,61,64-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "8f4ab1bbcad687a8aef87db5cb7243ab09efe8e0",
+  "prompts": {},
+  "sessions": {
+    "s_81bbbcb25ee98d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28726-4deb-76e2-a4d0-3140d831b9a2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

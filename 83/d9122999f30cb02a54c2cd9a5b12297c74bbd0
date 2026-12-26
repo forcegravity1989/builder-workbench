@@ -1,0 +1,29 @@
+src/main/ai-vault/parse-cache/session-parse-cache-schema.ts
+  s_b049bca5587d8f::t_7f247fcaec9da5 62-65
+src/main/ai-vault/scanners/dsh/session-scanner-dsh-parser.ts
+  s_b049bca5587d8f::t_4b9a34899995b1 49-54,57-58,192
+  s_b049bca5587d8f::t_7f247fcaec9da5 3,61-68,71-73,86-88,94-95,172-174,185-191,193-195,208-210
+  s_b049bca5587d8f::t_4c8b5ef053f018 55
+  s_b049bca5587d8f::t_6a8f94e1d76604 56
+src/main/ai-vault/scanners/dsh/session-scanner-dsh.test.ts
+  s_b049bca5587d8f::t_159215d2b289e3 562,577-579,606
+  s_b049bca5587d8f::t_d3df18492a2334 14,543-555,560-561,563-565,575-576,580-596,599-605,607-641
+  s_b049bca5587d8f::t_4c8b5ef053f018 556-559,566-574,597-598
+  s_b049bca5587d8f::t_1477fb4c70d2c9 642-643
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "83d9122999f30cb02a54c2cd9a5b12297c74bbd0",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

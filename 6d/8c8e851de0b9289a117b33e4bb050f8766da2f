@@ -1,0 +1,36 @@
+docs/05-features/team-collaboration/STATUS.md
+  s_3b9fee706edca3::t_e06ef7f1914dac 11
+ref/orca-customizations/behaviors.js
+  s_3b9fee706edca3::t_61045db175cffe 773-774,1194
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_3b9fee706edca3::t_ade66c12f78a06 345,406
+docs/05-features/team-collaboration/design.md
+  s_3b9fee706edca3::t_e06ef7f1914dac 7-8
+  s_3b9fee706edca3::t_61045db175cffe 9
+docs/05-features/team-collaboration/intent.md
+  s_3b9fee706edca3::t_e06ef7f1914dac 13
+docs/05-features/team-collaboration/spec.md
+  s_3b9fee706edca3::t_e06ef7f1914dac 27,29
+src/main/ipc/team-collaboration.test.ts
+  s_3b9fee706edca3::t_ade66c12f78a06 9,21-22,249,263,285,311-320,696,702,726-727
+src/main/workbench/team-collaboration/team-directory-write.ts
+  s_3b9fee706edca3::t_ef8c171b77ee20 49,70,77-85,89-99,123,134
+src/main/ipc/team-collaboration-write.test.ts
+  s_3b9fee706edca3::t_ade66c12f78a06 21,24,38,40-41,47-48,78-80,85-92,102,110-118,176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6d8c8e851de0b9289a117b33e4bb050f8766da2f",
+  "prompts": {},
+  "sessions": {
+    "s_3b9fee706edca3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0b6-c0bb-7643-ac62-613f0aa03572",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+src/main/persistence-workspace-default.test.ts
+  s_50adf077434849::t_bbfe918c3a7e4c 85,88,92
+src/main/runtime/repositories/default-create-project-parent.ts
+  s_50adf077434849::t_1229a628c9c0c0 36,38-40
+  s_50adf077434849::t_b84287a675e9fd 34-35,41-42
+docs/05-features/project-intake/spec.md
+  s_50adf077434849::t_b84287a675e9fd 27
+src/main/runtime/repositories/install-dir-project-location.test.ts
+  s_50adf077434849::t_1229a628c9c0c0 82-85,89-91,111,113,115-117
+  s_50adf077434849::t_3e7b7e08466379 24,43,55,64-65,92-97,110,114
+  s_50adf077434849::t_b84287a675e9fd 74-81,86-88
+src/main/startup/workbench-product.ts
+  s_50adf077434849::t_bbfe918c3a7e4c 23
+ref/orca-customizations/behaviors.js
+  s_ed216214db1b25::t_ac391ba9e3f640 255,389,1033,1065
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5b5f2de7ed05ef6388900d1bebb593a1092368a5",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_ed216214db1b25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2962b-58a8-7700-9866-7f8ad9ca9a32",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

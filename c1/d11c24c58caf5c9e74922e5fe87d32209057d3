@@ -1,0 +1,49 @@
+src/main/persistence/loading-store/profile-loading/loaded-cohort-migrations.ts
+  s_7329119b17aa98::t_5b6d31dbffa55c 14,174,182-184,188-199
+ref/orca-customizations/paths.tsv
+  s_7329119b17aa98::t_7bd666e2ea1bdb 339-340
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  s_7329119b17aa98::t_5b6d31dbffa55c 309
+docs/05-features/version-workspace/design.md
+  s_7329119b17aa98::t_8d84bab339fb57 13-14
+ref/orca-customizations/README.md
+  s_7329119b17aa98::t_eb0ed2aad83ed8 80,108
+docs/05-features/version-workspace/spec.md
+  s_7329119b17aa98::t_8d84bab339fb57 49,73-74
+docs/04-design-system/guidance.md
+  s_7329119b17aa98::t_eb0ed2aad83ed8 108
+src/main/persistence/existing-profile-navigation-defaults.test.ts
+  s_7329119b17aa98::t_3b731516b49dcb 1-67
+ref/upstream.md
+  s_7329119b17aa98::t_8d84bab339fb57 186
+ref/orca-customizations/behaviors.js
+  s_7329119b17aa98::t_eb0ed2aad83ed8 233,235,514,1076,1188
+tests/e2e/app-fixtures/workbench-app.ts
+  s_7329119b17aa98::t_770a10c774d734 193
+docs/05-features/version-workspace/STATUS.md
+  s_3e16066df25e31::t_57d7572841371f 50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c1d11c24c58caf5c9e74922e5fe87d32209057d3",
+  "prompts": {},
+  "sessions": {
+    "s_3e16066df25e31": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6e7-5c7f-7851-8983-343d6ef1fae7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_7329119b17aa98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6ea-da19-7d72-abdc-2473037041fa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

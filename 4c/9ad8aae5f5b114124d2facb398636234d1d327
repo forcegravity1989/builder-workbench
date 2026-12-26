@@ -1,0 +1,98 @@
+AGENTS.md
+  h_1dcaf127381c33 101
+CONTEXT.md
+  h_1dcaf127381c33 12
+docs/03-guide/issue-delivery/README.md
+  h_1dcaf127381c33 14
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 48,85
+docs/05-features/team-collaboration/spec.md
+  h_1dcaf127381c33 129,139
+ref/upstream.md
+  h_1dcaf127381c33 158
+skill-guides/bw.md
+  h_1dcaf127381c33 4-5,10,13,19,37,46,51
+skill-guides/orca-cli.md
+  h_1dcaf127381c33 28
+skill-guides/orca-cli/references/artifacts.md
+  h_1dcaf127381c33 23
+skill-guides/orca-cli/references/skill-sharing.md
+  h_1dcaf127381c33 37
+src/cli/artifacts/artifacts.ts
+  h_1dcaf127381c33 18
+src/cli/bots/maintenance-tick.ts
+  h_1dcaf127381c33 157
+src/cli/skills/bundled-skill-guides.ts
+  h_1dcaf127381c33 21-22,27,30,36,54,63,68,197,559,975,1872,5620
+src/main/bots/bot-template-bundle-skills.ts
+  h_1dcaf127381c33 40
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_1dcaf127381c33 17,24,26-27,190
+src/main/runtime/rpc/methods/workbench-skills.ts
+  h_1dcaf127381c33 17
+src/main/runtime/rpc/methods/workbench-support.ts
+  h_1dcaf127381c33 56
+src/main/workbench/reporting/report-submission.ts
+  h_1dcaf127381c33 97
+src/main/workbench/reporting/welink-onebox-client.ts
+  h_1dcaf127381c33 29,31,35
+src/renderer/src/components/feature-wall/setup/integrations/ConnectIntegrationsList.tsx
+  h_1dcaf127381c33 91
+src/renderer/src/components/onboarding/WeLinkRow.tsx
+  h_1dcaf127381c33 106
+src/renderer/src/components/settings/bw-cli-integration-cards.tsx
+  h_1dcaf127381c33 292
+src/renderer/src/components/settings/integrations/WorkbenchIntegrationsPane.tsx
+  h_1dcaf127381c33 44
+src/renderer/src/components/settings/integrations/integrations-search.ts
+  h_1dcaf127381c33 58
+src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts
+  h_1dcaf127381c33 164
+src/renderer/src/components/sidebar/sidebar-feedback/SidebarFeedbackDialog.tsx
+  h_1dcaf127381c33 273
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 8140,10204,12532,13475,17537,18356
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 7034,9051,11372,12370,16350,17164,31882
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  h_1dcaf127381c33 7,10,13,16,19
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_1dcaf127381c33 603
+src/renderer/src/workbench/WorkbenchWorktreeCopyDialog.tsx
+  h_1dcaf127381c33 43-45,55,63-66,69,72-104,110-118,226-228,234,236-252,423,442-443,467,471,497,504
+src/renderer/src/workbench/improvement/open-assistant.ts
+  h_1dcaf127381c33 38,80,96
+src/renderer/src/workbench/knowledge-demo-data.ts
+  h_1dcaf127381c33 60,75
+src/renderer/src/workbench/knowledge-doc-registry.ts
+  h_1dcaf127381c33 159
+src/renderer/src/workbench/task-port.test.ts
+  h_1dcaf127381c33 441
+src/renderer/src/workbench/task-port.ts
+  h_1dcaf127381c33 137
+src/renderer/src/workbench/task-reference-reader.ts
+  h_1dcaf127381c33 166
+src/renderer/src/workbench/task-scope-load.ts
+  h_1dcaf127381c33 72
+src/renderer/src/workbench/use-project-settings.ts
+  h_1dcaf127381c33 96,227
+src/shared/i18n/monica-product-copy.json
+  h_1dcaf127381c33 6,74-77
+src/shared/i18n/monica-product-copy.ts
+  h_1dcaf127381c33 32-35
+src/shared/keybindings/definitions-core-1.ts
+  h_1dcaf127381c33 38
+src/shared/remote-runtime/host-status/sharing-unavailable-on-host.ts
+  h_1dcaf127381c33 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "4c9ad8aae5f5b114124d2facb398636234d1d327",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

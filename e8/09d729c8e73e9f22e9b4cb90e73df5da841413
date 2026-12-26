@@ -1,0 +1,32 @@
+docs/05-features/team-collaboration/spec.md
+  s_54cafb821c23b3::t_4d1acf446825c7 149-156,158-160,167,173,188,190
+  s_54cafb821c23b3::t_395635d2aa6ad8 157
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_54cafb821c23b3::t_4d1acf446825c7 63,179,191,276,308-311
+docs/05-features/team-collaboration/prototype/multi-team.js
+  s_54cafb821c23b3::t_4d1acf446825c7 229-231,247,254,276,287-296,701
+docs/05-features/team-collaboration/prototype/multi-team.html
+  s_54cafb821c23b3::t_aa661733804008 24
+src/renderer/src/workbench/workspace-team-filter.ts
+  s_54cafb821c23b3::t_06920c866aa641 72
+src/renderer/src/workbench/use-team-directory-snapshots.ts
+  s_54cafb821c23b3::t_06920c866aa641 6,16-17,21-23,26,59,71-72
+src/renderer/src/workbench/use-wall-projects.ts
+  s_54cafb821c23b3::t_06920c866aa641 16,22-24,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e809d729c8e73e9f22e9b4cb90e73df5da841413",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

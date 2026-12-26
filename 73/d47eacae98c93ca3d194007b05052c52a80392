@@ -1,0 +1,19 @@
+.bw/planning/v1.6.0/data.json
+  s_e9dd523a527d23::t_38afee5b7684e6 44,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "73d47eacae98c93ca3d194007b05052c52a80392",
+  "prompts": {},
+  "sessions": {
+    "s_e9dd523a527d23": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296bd-50ae-7f12-bad9-191c9a71bb06",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
