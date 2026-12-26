@@ -32,7 +32,7 @@ export async function writeTeamProjectRegistrations(
   directory: TeamDirectory,
   memberId: string,
   repos: readonly Repo[],
-  shared: Project[] = [],
+  prepareShared?: (latest: TeamDirectory) => Promise<Project[]>,
   remove?: Project
 ) {
   const target = {
@@ -54,20 +54,30 @@ export async function writeTeamProjectRegistrations(
         ]
       : []
   })
-  const read = async () => {
-    const result = await window.api.teamCollaboration.readDirectory(target)
-    if (result.currentMemberId !== memberId) {
-      throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
-    }
-    return result
-  }
   const same = (entry: Project, project: Project) =>
     entry.repo_id === project.repo_id &&
     entry.source?.member_id === project.source?.member_id &&
     entry.source?.local_repo_id === project.source?.local_repo_id
-  const latest = await read()
+  // Prepare against the same remote revision used for the write, not the cached dialog draft.
+  const latest = await window.api.teamCollaboration.readDirectory(target)
+  if (latest.currentMemberId !== memberId) {
+    throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
+  }
   const current = latest.directory.projects
-  const projects = [...single, ...shared]
+  for (const project of single) {
+    const matches = (row: Project) =>
+      hasSource(row, memberId, project.source.local_repo_id) && !sharedProjectId(row.repo_id)
+    const previous = directory.projects.filter(matches)
+    const fresh = current.filter(matches)
+    if (
+      !fresh.some((row) => same(row, project)) &&
+      (previous.length !== fresh.length ||
+        previous.some((row) => !fresh.some((other) => same(row, other))))
+    ) {
+      throw new Error('登记来源已变化，请刷新团队目录后重试。')
+    }
+  }
+  const projects = [...single, ...((await prepareShared?.(latest.directory)) ?? [])]
   const missing = projects.filter(
     (project) =>
       !current.some((row) =>
@@ -91,22 +101,16 @@ export async function writeTeamProjectRegistrations(
       !missing.some(
         (project) =>
           !sharedProjectId(project.repo_id) &&
+          !sharedProjectId(entry.repo_id) &&
           project.source &&
           hasSource(entry, memberId, project.source.local_repo_id)
       )
   )
-  const next = [...retained, ...missing]
-  await window.api.teamCollaboration.writeDirectory(
-    { ...latest.directory, projects: next },
-    latest.fileId
+  const written = await window.api.teamCollaboration.writeDirectory(
+    { ...latest.directory, projects: [...retained, ...missing] },
+    latest.fileId,
+    latest.directory,
+    memberId
   )
-  const confirmed = await read()
-  const saved = confirmed.directory.projects
-  if (
-    saved.some((row) => row.repo_id === remove?.repo_id) ||
-    !next.every((project) => saved.some((row) => same(row, project)))
-  ) {
-    throw new Error('群空间未读回项目变更，请刷新团队目录后重试。')
-  }
-  return confirmed
+  return { ...written, currentMemberId: latest.currentMemberId }
 }

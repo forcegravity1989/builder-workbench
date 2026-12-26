@@ -14,6 +14,15 @@ describe('directionalCloseIds', () => {
     expect(directionalCloseIds(displayed, tabs, 'home', 'right')).toEqual(['a', 'b'])
   })
 
+  it('skips pinned tabs on the right and leaves the anchor and left tabs alone', () => {
+    expect(directionalCloseIds(['a', 'home', 'b'], tabs, 'a', 'right')).toEqual(['b'])
+  })
+
+  it('has no right-side candidates for the last tab or when only a pinned tab follows it', () => {
+    expect(directionalCloseIds(displayed, tabs, 'b', 'right')).toEqual([])
+    expect(directionalCloseIds(['a', 'b', 'home'], tabs, 'b', 'right')).toEqual([])
+  })
+
   it('closes only what is drawn on that side, never the pinned Home', () => {
     expect(directionalCloseIds(displayed, tabs, 'a', 'right')).toEqual(['b'])
     expect(directionalCloseIds(displayed, tabs, 'b', 'left')).toEqual(['a'])

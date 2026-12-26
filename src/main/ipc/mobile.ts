@@ -1,3 +1,4 @@
+import { notifyRuntimeAccessChange } from '../workbench/runtime-access-changes'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
@@ -300,6 +301,7 @@ export function registerMobileHandlers(
       if (!changed) {
         return { accessMode: current }
       }
+      notifyRuntimeAccessChange(device.deviceId)
       rpcServer.getRuntimeAccessAudit?.()?.record({
         at: Date.now(),
         deviceId: device.deviceId,

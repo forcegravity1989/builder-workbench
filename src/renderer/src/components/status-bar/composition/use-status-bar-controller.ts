@@ -266,6 +266,13 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     if (nextOpen) {
       usageMenuFocusHandoff.reset()
       recordFeatureInteraction('usage-tracking')
+      // Refresh stale or failed local readings when the menu opens in either compact or detailed mode.
+      if (
+        !remoteOwned &&
+        rosterProviders.some((p) => p.status === 'idle' || p.status === 'error')
+      ) {
+        void window.api.rateLimits.refreshOnOwnerReturn?.().catch(() => undefined)
+      }
     }
     setUsageMenuOpen(nextOpen)
   }

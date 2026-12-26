@@ -13,10 +13,20 @@ export type TeamCollaborationErrorKind =
   | 'network'
   | 'unknown'
 
+export type TeamCollaborationRecoveryAction =
+  | 'open-welink-integration'
+  | 'open-w3-settings'
+  | 'retry'
+  | null
+
 export type ResolvedTeamCollaborationError = {
   kind: TeamCollaborationErrorKind
-  /** User-facing primary reason, or null when network/unknown should fall back to caller copy. */
+  /** User-facing primary reason, or null when unknown should fall back to caller copy. */
   reason: string | null
+  /** Suggested one-click recovery action for inline error banners/alerts. */
+  action: TeamCollaborationRecoveryAction
+  /** Optional copyable CLI command for direct self-service recovery. */
+  cliCommand?: string
   /** Technical message with Electron IPC and Error class prefixes stripped. */
   unwrapped: string
 }
@@ -91,14 +101,16 @@ function ensureChineseSentencePunctuation(text: string): string {
 export function resolveTeamCollaborationError(error: unknown): ResolvedTeamCollaborationError {
   const unwrapped = unwrapTeamCollaborationErrorMessage(error)
   if (!unwrapped) {
-    return { kind: 'unknown', reason: null, unwrapped: '' }
+    return { kind: 'unknown', reason: null, action: 'retry', unwrapped: '' }
   }
 
   // Exact sentinel thrown by main IPC when the signed-in WeLink user is not in the group roster.
   if (unwrapped.includes(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)) {
     return {
       kind: 'member-not-matched',
-      reason: '当前 WeLink 账号不在该团队群中，请确认登录账号或更换团队群。',
+      reason: '当前本机 welink-cli 登录账号不在该团队群中，请核对 CLI 登录账号或更换团队群。',
+      action: 'open-welink-integration',
+      cliCommand: 'welink-cli auth login',
       unwrapped
     }
   }
@@ -111,7 +123,8 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'rate-limit',
-      reason: 'WeLink 接口限流，请稍后重试。',
+      reason: 'WeLink 接口触发限流（HTTP 429），请稍等几秒后重试。',
+      action: 'retry',
       unwrapped
     }
   }
@@ -123,7 +136,8 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'not-installed',
-      reason: '未检测到 welink-cli，请在「设置 → 集成」安装后重试。',
+      reason: '本机未检测到 welink-cli，无法读写团队目录，请前往「设置 → 集成」安装后重试。',
+      action: 'open-welink-integration',
       unwrapped
     }
   }
@@ -135,7 +149,8 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'cli-incompatible',
-      reason: 'Monica 与当前 welink-cli 版本不兼容，请更新 Monica 和 welink-cli 后重试。',
+      reason: 'Monica 与当前本机 welink-cli 版本不兼容，请更新 Monica 和 welink-cli 后重试。',
+      action: 'open-welink-integration',
       unwrapped
     }
   }
@@ -148,7 +163,8 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'timeout',
-      reason: 'WeLink 响应超时，请稍后重试。',
+      reason: 'WeLink 接口响应超时，请检查内网连接后稍后重试。',
+      action: 'retry',
       unwrapped
     }
   }
@@ -156,13 +172,19 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   // Preserve explicit self-contained Chinese business errors from team collaboration logic
   // (e.g. concurrent directory update, already-bound group, identity changed).
   if (
-    /此 WeLink 群已绑定|团队目录刚被其他成员更新|当前 WeLink 登录身份已变化|暂时无法确认 WeLink 登录身份|群空间未读回所有选中的项目|群目录已保存，但本机项目类型未更新/.test(
+    /未能确认团队目录|请重新打开团队设置|此 WeLink 群已绑定|团队目录刚被其他成员更新|当前 WeLink 登录身份已变化|暂时无法确认 WeLink 登录身份|群空间未读回所有选中的项目|群空间未读回项目变更|群目录已保存，但本机项目类型未更新/.test(
       unwrapped
     )
   ) {
     return {
       kind: 'business',
       reason: ensureChineseSentencePunctuation(unwrapped),
+      action: unwrapped.includes('暂时无法确认 WeLink 登录身份')
+        ? 'open-welink-integration'
+        : 'retry',
+      ...(unwrapped.includes('暂时无法确认 WeLink 登录身份')
+        ? { cliCommand: 'welink-cli auth login' }
+        : {}),
       unwrapped
     }
   }
@@ -174,7 +196,10 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'auth',
-      reason: 'WeLink 登录已失效或未登录，请重新登录 WeLink 后重试。',
+      reason:
+        '本机 welink-cli 未登录或登录已过期（与客户端 W3 登录相互独立），请前往「设置 → 集成」完成登录或在终端运行 welink-cli auth login 后重试。',
+      action: 'open-welink-integration',
+      cliCommand: 'welink-cli auth login',
       unwrapped
     }
   }
@@ -183,6 +208,7 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
     return {
       kind: 'not-found',
       reason: 'WeLink 群空间配置无效（空间不存在或无权限），请核对团队绑定或空间权限。',
+      action: null,
       unwrapped
     }
   }
@@ -194,7 +220,8 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'permission',
-      reason: '没有该 WeLink 群空间的访问权限，请确认群成员身份或空间权限。',
+      reason: '当前 welink-cli 账号没有该群空间的访问权限，请确认群成员身份或空间权限。',
+      action: null,
       unwrapped
     }
   }
@@ -207,6 +234,7 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
     return {
       kind: 'not-found',
       reason: 'WeLink 群空间或目录不存在，请核对团队绑定配置。',
+      action: null,
       unwrapped
     }
   }
@@ -216,22 +244,28 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
       unwrapped
     )
   ) {
-    return { kind: 'network', reason: null, unwrapped }
+    return {
+      kind: 'network',
+      reason: '无法连接 WeLink 内网接口，请确认已接入内网/VPN 且网络代理正常后重试。',
+      action: 'retry',
+      unwrapped
+    }
   }
 
   if (UNKNOWN_WELINK_REPORT_RE.test(unwrapped)) {
-    return { kind: 'unknown', reason: null, unwrapped }
+    return { kind: 'unknown', reason: null, action: 'retry', unwrapped }
   }
 
   if (isDirectChineseBusinessMessage(unwrapped)) {
     return {
       kind: 'business',
       reason: ensureChineseSentencePunctuation(unwrapped),
+      action: 'retry',
       unwrapped
     }
   }
 
-  return { kind: 'unknown', reason: null, unwrapped }
+  return { kind: 'unknown', reason: null, action: 'retry', unwrapped }
 }
 
 export function formatTeamCollaborationError(error: unknown, fallback: string): string {
@@ -246,7 +280,7 @@ export function formatTeamDirectorySaveError(error: unknown): {
   if (!reason) {
     return {
       banner: 'WeLink 群空间写入失败，你的修改已保留',
-      toast: '修改已保留；检查 WeLink 连接后重试保存。'
+      toast: '修改已保留；检查本机 welink-cli 登录与内网连接后重试保存。'
     }
   }
   const message = reason.includes('修改') ? reason : `${reason}你的修改已保留。`

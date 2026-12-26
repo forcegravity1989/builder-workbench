@@ -103,11 +103,13 @@ export function AiVaultPanelHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 @max-[300px]/ai-vault:gap-0.5">
-          <VaultHostScopeMenu
-            executionHostScope={executionHostScope}
-            hostOptions={hostScopeOptions}
-            onExecutionHostScopeChange={onExecutionHostScopeChange}
-          />
+          {hostScopeOptions.length > 2 && (
+            <VaultHostScopeMenu
+              executionHostScope={executionHostScope}
+              hostOptions={hostScopeOptions}
+              onExecutionHostScopeChange={onExecutionHostScopeChange}
+            />
+          )}
           <VaultViewMenu
             searching={searching}
             agents={agents}

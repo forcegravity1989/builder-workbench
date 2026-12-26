@@ -5,7 +5,7 @@
 // native session semantics for the sender who typed them.
 import { WelinkDelivery } from './welink-delivery'
 import type { findAttachment } from './welink-attachment-quote'
-import { COPY, isCommand, routeCommand } from './welink-commands'
+import { COPY, commandText, independentCommand, isCommand, routeCommand } from './welink-commands'
 import {
   accounts,
   context,
@@ -147,12 +147,16 @@ export class WelinkBotDriver {
   private async handleChat(invoke: WelinkInvoke): Promise<void> {
     const payload = (invoke.payload ?? {}) as Record<string, unknown>
     const toolSessionId = typeof payload.toolSessionId === 'string' ? payload.toolSessionId : ''
-    const text = typeof payload.text === 'string' ? payload.text.trim() : ''
+    const groupId =
+      typeof payload.imGroupId === 'string' && payload.imGroupId ? payload.imGroupId : null
+    const text = commandText(
+      typeof payload.text === 'string' ? payload.text.trim() : '',
+      groupId ? this.deps.getBot()?.name : undefined,
+      groupAddress(groupId).assistant
+    )
     if (!toolSessionId || !text) {
       return
     }
-    const groupId =
-      typeof payload.imGroupId === 'string' && payload.imGroupId ? payload.imGroupId : null
     const sender = typeof payload.sendUserAccount === 'string' ? payload.sendUserAccount : ''
     const welinkSessionId = invoke.welinkSessionId ?? toolSessionId
     await this.enqueueChat({
@@ -168,7 +172,7 @@ export class WelinkBotDriver {
 
   private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
     const mode = this.deps.conversations.mode()
-    const key = laneKey(input, mode, isCommand(input.text))
+    const key = laneKey(input, mode, independentCommand(input.text))
     return this.enqueue(key, () => {
       // A switch while waiting changes the lane as well as the mapping. Join the new lane so two
       // messages in the same mode cannot create separate sessions for the same conversation.

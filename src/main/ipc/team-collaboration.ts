@@ -1,4 +1,8 @@
-import { readTeamHostEnvironmentIds } from '../workbench/team-collaboration/team-host-environment-ids'
+import {
+  readTeamHostEnvironmentIds,
+  teamHostGroup,
+  requireTeamMembership
+} from '../workbench/team-collaboration/team-host-environment-ids'
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from '../../shared/team-directory'
 import { normalizeTeamName } from '../../shared/team-name'
 import { sendDirectReview } from '../workbench/review-delivery'
@@ -46,8 +50,10 @@ import {
 } from './team-collaboration-validation'
 
 /** How long the hidden warm-up page may take to seed the CSRF cookie. */
-const ONEBOX_WARMUP_TIMEOUT_MS = 8_000
+const ONEBOX_WARMUP_TIMEOUT_MS = 12_000
 const ONEBOX_WARMUP_POLL_INTERVAL_MS = 250
+/** If the SPA lands on OneBox with an unchanged CSRF cookie, allow brief settle before accepting. */
+const ONEBOX_SAME_CSRF_SETTLE_MS = 1_500
 /** Bound for each OneBox API round trip; a hung response must not wedge the IPC. */
 const ONEBOX_REQUEST_TIMEOUT_MS = 15_000
 
@@ -114,18 +120,27 @@ async function warmOneboxSession(
       )
     })
     const deadline = Date.now() + ONEBOX_WARMUP_TIMEOUT_MS
+    let sameCsrfSeenAt: number | null = null
     for (;;) {
       const cookies = await session
         .fromPartition(partition)
         .cookies.get({ name: CSRF_COOKIE_NAME, url: ONEBOX_ORIGIN })
       // A stale cookie can already be present before the SPA starts the SSO hop.
       const csrf = cookies[0]?.value
-      if (
-        window.webContents.getURL().startsWith(`${ONEBOX_ORIGIN}/`) &&
-        csrf &&
-        csrf !== previousCsrf
-      ) {
-        break
+      const onOnebox = window.webContents.getURL().startsWith(`${ONEBOX_ORIGIN}/`)
+      if (onOnebox && csrf) {
+        if (csrf !== previousCsrf) {
+          break
+        }
+        // OneBox SSO can refresh the session while keeping the same CSRF token value;
+        // do not spin the full timeout once the page has settled on OneBox.
+        if (sameCsrfSeenAt === null) {
+          sameCsrfSeenAt = Date.now()
+        } else if (Date.now() - sameCsrfSeenAt >= ONEBOX_SAME_CSRF_SETTLE_MS) {
+          break
+        }
+      } else {
+        sameCsrfSeenAt = null
       }
       if (Date.now() >= deadline) {
         break
@@ -235,8 +250,10 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       args: {
         groupId: string
         spaceId: string
+        memberSessionId?: string
         switching?: boolean
         refresh?: boolean
+        skipMembersRefresh?: boolean
         preview?: boolean
         resolveName?: boolean
       }
@@ -246,8 +263,6 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const switching = args.switching === true
       const previousBinding = activeBinding
       const signal = switching ? resetActiveReadController() : activeReadController?.signal
-      // Defer resolveWelinkRoute() until a cache miss so Disk SWR hits return in <5ms
-      // without waiting on CLI preflight probes.
       const result = await readTeamDirectory({
         resolveRoute: resolveWelinkRoute,
         groupId,
@@ -257,16 +272,13 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         // directory and rewrites the process binding, so it must not be served
         // the shared snapshot that background reads reuse.
         fresh: switching,
+        memberSessionId: args.memberSessionId,
         refresh: args.refresh === true,
+        skipMembersRefresh: args.skipMembersRefresh === true,
         signal
       })
       if (args.preview === true) {
-        if (result.currentMemberId === null) {
-          throw new Error('暂时无法确认 WeLink 登录身份，请重试。')
-        }
-        if (!result.directory.hosts.some((host) => host.member_id === result.currentMemberId)) {
-          throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-        }
+        requireTeamMembership(result)
         const groupName =
           args.resolveName === true
             ? await resolveMissingTeamGroupName(await resolveWelinkRoute(), groupId, spaceId)
@@ -319,8 +331,15 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         groupId: string
         spaceId: string
         refresh?: boolean
+        automatic?: boolean
         additionalTeams?: { groupId: string; spaceId: string }[]
         missingNameGroupIds?: string[]
+        preloadedDirectories?: {
+          groupId: string
+          spaceId: string
+          directory: TeamDirectory
+          currentMemberId: string | null
+        }[]
       }
     ) => {
       const groupId = requireId(args?.groupId, 'groupId')
@@ -332,7 +351,37 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           spaceId: requireId(team.spaceId, 'spaceId')
         }))
       ]
+      const preloadedByKey = new Map<
+        string,
+        { directory: TeamDirectory; fileId: string | null; currentMemberId: string | null }
+      >()
+      if (args.refresh !== true && Array.isArray(args.preloadedDirectories)) {
+        for (const entry of args.preloadedDirectories) {
+          if (!entry || typeof entry !== 'object') {
+            continue
+          }
+          const preloadedGroupId = requireId(entry.groupId, 'groupId')
+          const preloadedSpaceId = requireId(entry.spaceId, 'spaceId')
+          const validated = requireDirectory(entry.directory)
+          if (
+            validated.team_group_id !== preloadedGroupId ||
+            validated.team_space_id !== preloadedSpaceId
+          ) {
+            continue
+          }
+          const currentMemberId =
+            typeof entry.currentMemberId === 'string' && entry.currentMemberId.trim()
+              ? entry.currentMemberId.trim()
+              : null
+          preloadedByKey.set(`${preloadedGroupId}|${preloadedSpaceId}`, {
+            directory: validated,
+            fileId: null,
+            currentMemberId
+          })
+        }
+      }
       const multiTeam = teams.length > 1
+      const fromMenu = args.automatic !== undefined
       const previousBinding = activeBinding
       if (
         !multiTeam &&
@@ -349,20 +398,18 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         if (activeBinding !== previousBinding || signal?.aborted) {
           return { added: 0, updated: 0, failed: 0 }
         }
+        const preloaded = preloadedByKey.get(`${team.groupId}|${team.spaceId}`)
         try {
-          const value = await readTeamDirectory({
-            resolveRoute: resolveWelinkRoute,
-            ...team,
-            userDataPath,
-            refresh: args.refresh === true,
-            signal
-          })
-          if (
-            multiTeam &&
-            !value.directory.hosts.some((host) => host.member_id === value.currentMemberId)
-          ) {
-            throw new Error(TEAM_DIRECTORY_MEMBER_NOT_MATCHED)
-          }
+          const value =
+            preloaded ??
+            (await readTeamDirectory({
+              resolveRoute: resolveWelinkRoute,
+              ...team,
+              userDataPath,
+              refresh: args.refresh === true,
+              signal
+            }))
+          requireTeamMembership(value)
           results.push({ status: 'fulfilled', value })
         } catch (reason) {
           results.push({ status: 'rejected', reason })
@@ -372,7 +419,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         return { added: 0, updated: 0, failed: 0 }
       }
       const primary = results[0]
-      if (!multiTeam && primary.status === 'rejected') {
+      if (!multiTeam && !fromMenu && primary.status === 'rejected') {
         throw primary.reason
       }
       if (
@@ -393,8 +440,8 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const failedTeams = results.filter(({ status }) => status === 'rejected').length
       const synced = await syncTeamHosts(hosts, null, {
         userDataPath,
-        preserveOtherHosts: multiTeam,
-        refreshAddresses: args.refresh === true && failedTeams === 0,
+        preserveOtherHosts: multiTeam || failedTeams > 0,
+        refreshAddresses: args.refresh === true && !args.automatic && failedTeams === 0,
         isCurrentBinding: () => activeBinding === previousBinding,
         holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,
         invalidateTransport: invalidateRuntimeEnvironmentTransport,
@@ -421,6 +468,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
           return true
         }
       })
+      // Resolve each directory against the same post-sync list. A device can be
+      // published in several groups even though sync saves it only once.
+      const environments = await listEnvironments(userDataPath)
+      const groups = results.map((result, index) =>
+        teamHostGroup(teams[index], result, environments)
+      )
       const missingNameSet = new Set(
         Array.isArray(args.missingNameGroupIds)
           ? args.missingNameGroupIds.filter(
@@ -444,6 +497,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       }
       return {
         ...synced,
+        groups,
         ...(failedTeams ? { failedTeams } : {}),
         ...(Object.keys(resolvedNames).length > 0 ? { resolvedNames } : {})
       }
@@ -452,13 +506,20 @@ export function registerTeamCollaborationHandlers(store: Store): void {
 
   ipcMain.handle(
     'teamCollaboration:writeDirectory',
-    async (_event, directory: TeamDirectory, baseFileId?: string | null) => {
-      const safeDirectory = requireDirectory(directory)
+    async (
+      _event,
+      directory: TeamDirectory,
+      baseFileId: string | null | undefined,
+      baseDirectory: TeamDirectory,
+      memberId: string
+    ) => {
       return writeTeamDirectory({
+        directory: requireDirectory(directory),
+        baseDirectory: requireDirectory(baseDirectory),
+        memberId: requireText(memberId, 'memberId', 256),
+        baseFileId: typeof baseFileId === 'string' ? baseFileId : null,
         route: await resolveWelinkRoute(),
-        directory: safeDirectory,
-        userDataPath,
-        ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
+        userDataPath
       })
     }
   )

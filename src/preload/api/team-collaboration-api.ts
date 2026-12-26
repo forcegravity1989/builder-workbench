@@ -7,13 +7,24 @@ import type {
   ProjectIssuesRequest
 } from '../../shared/workbench/project-issues'
 import type { DirectReviewDelivery } from '../../shared/workbench/review-delivery'
-import type { TeamDirectory, TeamHostSyncResult } from '../../shared/team-directory'
+import type {
+  TeamDirectory,
+  TeamDirectoryWriteResult,
+  TeamHostSyncResult
+} from '../../shared/team-directory'
 import type {
   TeamGroupSpaceListResult,
   TeamGroupSpaceResolveResult
 } from '../../shared/team-group-discovery'
 
 import type { ProjectServiceRequest, PublishedProject } from '../../shared/workbench/team-project'
+
+export type PreloadedTeamDirectory = {
+  groupId: string
+  spaceId: string
+  directory: TeamDirectory
+  currentMemberId: string | null
+}
 
 export type TeamCollaborationApi = {
   projectMaterial: (input: ProjectMaterialRequest) => Promise<ProjectMaterialSnapshot | null>
@@ -24,8 +35,10 @@ export type TeamCollaborationApi = {
   readDirectory: (args: {
     groupId: string
     spaceId: string
+    memberSessionId?: string
     switching?: boolean
     refresh?: boolean
+    skipMembersRefresh?: boolean
     preview?: boolean
     resolveName?: boolean
   }) => Promise<{
@@ -39,13 +52,17 @@ export type TeamCollaborationApi = {
     groupId: string
     spaceId: string
     refresh?: boolean
+    automatic?: boolean
     additionalTeams?: { groupId: string; spaceId: string }[]
     missingNameGroupIds?: string[]
+    preloadedDirectories?: PreloadedTeamDirectory[]
   }) => Promise<TeamHostSyncResult>
   writeDirectory: (
     directory: TeamDirectory,
-    baseFileId?: string | null
-  ) => Promise<{ fileId: string }>
+    baseFileId: string | null,
+    baseDirectory: TeamDirectory,
+    memberId: string
+  ) => Promise<TeamDirectoryWriteResult>
   listGroupSpaces: () => Promise<TeamGroupSpaceListResult>
   resolveGroupSpace: (args: { spaceId: string }) => Promise<TeamGroupSpaceResolveResult>
 }

@@ -1,9 +1,19 @@
+export type TeamHostGroup = {
+  groupId: string
+  spaceId: string
+  members: { memberId: string; name?: string; registered: boolean; environmentIds: string[] }[]
+  failed?: boolean
+  revoked?: boolean
+}
+
 export type TeamHostSyncResult = {
   added: number
   updated: number
   failed: number
+  groups?: TeamHostGroup[]
   failedTeams?: number
   failures?: { name: string; reason: 'conflict' | 'preserved' | 'save' }[]
+  hostMembers?: { environmentId: string; memberId: string; name?: string }[]
   resolvedNames?: Record<string, string>
 }
 
@@ -33,4 +43,9 @@ export type TeamDirectory = {
   identity_source: 'welink-cli'
   hosts: TeamDirectoryMember[]
   projects: TeamDirectoryProject[]
+}
+
+export type TeamDirectoryWriteResult = {
+  fileId: string
+  directory: TeamDirectory
 }

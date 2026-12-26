@@ -144,10 +144,8 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
       'project-bot-conduct',
       'codehub-issues',
       'github-issues',
-      'group-history',
       'onebox-archive',
-      'repo-research',
-      'welink-push'
+      'repo-research'
     ],
     needsSetup:
       'A WeLink AI assistant’s AK/SK in the bot’s settings, and the project it serves bound to its memory.',
