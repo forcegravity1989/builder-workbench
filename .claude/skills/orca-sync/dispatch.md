@@ -29,6 +29,8 @@ node .claude/skills/orca-sync/scripts/queue.mjs eval <K> impact.json scope.json 
 
 ## 提取消失的代码
 
+评测封存前只用 `node .claude/skills/orca-sync/scripts/signals.mjs O B N C --blind`。它仅输出 src、native、config/scripts 下常用源码后缀的差异。主控先审允许范围，排除混入的任务说明、答案、矩阵与后续材料；必要时缩小范围再交给检视者。首次派工就写明自包含、禁读记忆和其他会话。发现越界立即作废该批，记录用量并用新上下文重派。全仓索引与下述分组只在同步侧及评测封存后使用。
+
 两侧分别从干净工具树运行 `node .claude/skills/orca-sync/scripts/signals.mjs O B N C`，输出仓外 UTF-8 JSONL。按 side 和 path 汇总，number 是 B 或 N 的行号。取 O 到该侧新增且该侧到 C 原位置消失的交集。优先查看消失的判断、参数、动作和断言，按调用链合并相邻行。二进制、仅删除的改动、未改行的依赖变化、两边都保留但互相冲突的逻辑仍须从四方清单和源码追查。读差异失败或输出不完整不得视为没有风险。
 
 同一命令末尾加 `--pack` 输出一个 JSON，给主控分发小段原始证据。batches 每组最多 20 个路径，约 150 行线索，单个大文件独立。每行依次是侧别、原行号、代码。仅挑选在 C 同路径仍存在的 src、config/scripts、native 下部分源码，略过部分注释、导入、测试和生成内容等。total 是全索引行数，selected 是挑出行数，files 是挑出路径数。不能用这个子集替代全量清单。

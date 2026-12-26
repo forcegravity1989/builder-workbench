@@ -9,10 +9,11 @@ const git = (...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 const args = process.argv.slice(2)
 const pack = args.at(-1) === '--pack'
-if (pack) {
+const blind = args.at(-1) === '--blind'
+if (pack || blind) {
   args.pop()
 }
-assert(args.length === 4, 'signals.mjs O B N C [--pack]')
+assert(args.length === 4, 'signals.mjs O B N C [--pack|--blind]')
 const [o, b, n, c] = args.map((ref) =>
   git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim()
 )
@@ -25,12 +26,14 @@ function lines(from, to, marker, visit) {
     '--no-ext-diff',
     '--no-textconv',
     '--no-renames',
+    '--inter-hunk-context=0',
     '--src-prefix=a/',
     '--dst-prefix=b/',
     '-U0',
     from,
     to,
-    '--'
+    '--',
+    ...(blind ? ['src/', 'native/', 'config/scripts/'] : [])
   )
   let path
   let number
@@ -38,16 +41,18 @@ function lines(from, to, marker, visit) {
   let header = false
   for (const line of diff.split('\n')) {
     if (line.startsWith('diff --git ')) {
+      assert.equal(left, 0, '差异块不完整')
       path = undefined
       header = true
       left = 0
-    } else if (left && line[0] === marker) {
-      if (path) {
+    } else if (left && (line[0] === marker || line[0] === ' ')) {
+      if (path && line[0] === marker) {
         visit(path, number, line.slice(1))
       }
       number++
       left--
     } else if (line.startsWith('@@ ')) {
+      assert.equal(left, 0, '差异块不完整')
       header = false
       const range = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line)
       assert(range, '无法读取差异范围')
@@ -59,9 +64,16 @@ function lines(from, to, marker, visit) {
       if (name !== '/dev/null') {
         assert(/^[ab]\//.test(name), `路径须回原始差异核对 ${name}`)
         path = name.slice(2)
+        if (
+          blind &&
+          !/^(src|native|config\/scripts)\/.+\.(tsx?|jsx?|[cm][jt]s|cpp|h|rs|swift|css)$/.test(path)
+        ) {
+          path = undefined
+        }
       }
     }
   }
+  assert.equal(left, 0, '末尾差异块不完整')
 }
 // Prioritize missing lines inside surviving source files. Keep the full index
 // separate: deletion, rename, tests, localization and generated output still matter.
