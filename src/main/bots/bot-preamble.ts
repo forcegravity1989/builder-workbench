@@ -11,6 +11,8 @@ import { workflowWaitRecipe } from '../../shared/automation-workflow-wait-recipe
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
+import { isWorkbenchProduct } from '../startup/workbench-product'
+import { WELINK_RULES, WELINK_TOOLS } from './welink-gateway/welink-prompt'
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
@@ -211,18 +213,21 @@ export function buildBotPreamble(input: {
 
 type BotRulesSections = Readonly<{ tools: string; rules: string; block: string }>
 
-const botRulesByKey = new Map<`${BotAgent}:${0 | 1}`, BotRulesSections>()
+const botRulesByKey = new Map<`${BotAgent}:${0 | 1}:${0 | 1}`, BotRulesSections>()
 
 /** Share the build-owned text across sessions on the same provider and sharing mode. */
 export function botRulesSections(agent: BotAgent): BotRulesSections {
   const sharing = teamSharingOn()
-  const key: `${BotAgent}:${0 | 1}` = `${agent}:${sharing ? 1 : 0}`
+  const workbench = isWorkbenchProduct()
+  const key: `${BotAgent}:${0 | 1}:${0 | 1}` = `${agent}:${sharing ? 1 : 0}:${workbench ? 1 : 0}`
   const cached = botRulesByKey.get(key)
   if (cached) {
     return cached
   }
-  const tools = `## Tools\n\n${BOT_TOOLS.join('\n')}`
-  const rules = `## Rules\n\n${botRules(agent, sharing).join('\n')}`
+  const toolLines = workbench ? [...BOT_TOOLS, ...WELINK_TOOLS] : BOT_TOOLS
+  const ruleLines = botRules(agent, sharing)
+  const tools = `## Tools\n\n${toolLines.join('\n')}`
+  const rules = `## Rules\n\n${(workbench ? [...ruleLines, ...WELINK_RULES] : ruleLines).join('\n')}`
   const sections = Object.freeze({ tools, rules, block: `${tools}\n\n${rules}` })
   botRulesByKey.set(key, sections)
   return sections
