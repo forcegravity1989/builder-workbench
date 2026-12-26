@@ -15,13 +15,19 @@ async function prepareBrowser(page: Page, firstVisit: boolean) {
     if (!state.activeWorktreeId || state.browserTabsByWorktree[state.activeWorktreeId]?.length) {
       throw new Error('需要尚未打开浏览器的本机工作树')
     }
-    state.setBrowserImportHintHidden(false)
-    state.setContextualToursAutoEligible(firstVisit)
-    store.setState({
-      contextualToursSeenIds: firstVisit
-        ? state.contextualToursSeenIds.filter((id) => id !== 'browser')
-        : state.contextualToursSeenIds
-    })
+    if (firstVisit) {
+      if (
+        !state.contextualToursAutoEligible ||
+        state.contextualToursSeenIds.includes('browser') ||
+        state.featureInteractions.browser ||
+        state.activeContextualTourId ||
+        state.browserImportHintHidden
+      ) {
+        throw new Error('首次浏览器引导的配置未就绪')
+      }
+    } else {
+      state.setBrowserImportHintHidden(false)
+    }
   }, firstVisit)
   return {
     panel: page.locator('[data-contextual-tour-panel="browser"]'),
@@ -52,7 +58,8 @@ async function prepareBrowser(page: Page, firstVisit: boolean) {
   }
 }
 
-test(
+const firstVisitTest = test.extend({ firstBrowserVisit: true })
+firstVisitTest(
   'M101-01 · 首次浏览器引导说明登录一次即可沿用，也可导入已有登录',
   {
     annotation: [
@@ -87,6 +94,24 @@ test(
           await expect(body).toHaveText(
             /登录一次.*保存在当前浏览器配置文件中.*重启或更新后仍然有效.*也可以.*导入浏览器数据.*Chrome.*Edge.*已有登录|Sign in once.*login is kept in this browser profile.*survives restarts and updates.*also import logins.*Chrome.*Edge/i
           )
+          // A toolbar popover can cover a mounted tour. Check the text area in
+          // the live window, not just the accessibility tree.
+          await expect
+            .poll(
+              () =>
+                body.evaluate((text) => {
+                  const box = text.getBoundingClientRect()
+                  return [0.25, 0.5, 0.75].every((fraction) => {
+                    const top = document.elementFromPoint(
+                      box.left + box.width * fraction,
+                      box.top + box.height / 2
+                    )
+                    return text.contains(top)
+                  })
+                }),
+              { message: '保持登录说明不能被菜单遮住' }
+            )
+            .toBe(true)
           return await panel.innerText()
         }
       )

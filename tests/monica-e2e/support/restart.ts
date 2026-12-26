@@ -2,6 +2,7 @@ import { once } from 'node:events'
 import { unlinkSync } from 'node:fs'
 import path from 'node:path'
 import type { Page, TestInfo } from '@playwright/test'
+import { removeUserDataDirAfterShutdown } from '../../e2e/app-fixtures/windows-ime-profile-cleanup'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { createRestartSession } from '../../e2e/desktop/electron-fixtures/orca-restart'
 
@@ -11,6 +12,8 @@ export async function withRestart(
   provideFixture: (shell: RestartShell) => Promise<void>,
   initialProfile: 'completed' | 'empty' = 'completed'
 ) {
+  // Two complete launches plus shutdown, matching Orca's restart journeys.
+  info.setTimeout(180_000)
   const session = createRestartSession(info, {
     WORKBENCH_SHELL: '1',
     VITE_WORKBENCH_SHELL: '1',
@@ -62,6 +65,31 @@ export async function withRestart(
       }
     })
   } finally {
-    await session.dispose(current?.app)
+    await dispose()
+  }
+
+  async function dispose() {
+    const last = current?.app.process()
+    try {
+      await session.dispose(current?.app)
+    } catch (error) {
+      // Only retry a Windows profile removal failure, never a failed app shutdown.
+      if (
+        !last ||
+        last.exitCode !== 0 ||
+        last.signalCode !== null ||
+        last.killed ||
+        process.platform !== 'win32' ||
+        !(error instanceof Error) ||
+        !('code' in error) ||
+        (error.code !== 'EPERM' && error.code !== 'EBUSY') ||
+        !('path' in error) ||
+        typeof error.path !== 'string' ||
+        path.toNamespacedPath(error.path) !== path.toNamespacedPath(session.userDataDir)
+      ) {
+        throw error
+      }
+      await removeUserDataDirAfterShutdown(session.userDataDir, 'restart')
+    }
   }
 }
