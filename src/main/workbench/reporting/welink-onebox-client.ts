@@ -69,40 +69,18 @@ const TRANSIENT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
 // renderer awaits the whole round).
 const TRANSIENT_RETRY_BUDGET_MS = 20_000
 
-/** Fast transient failures worth another attempt; everything else is deterministic. */
-const TRANSIENT_FAILURE_CATEGORIES: ReadonlySet<WelinkFailureCategory> =
-  new Set<WelinkFailureCategory>(['rate-limit', 'network'])
-
-/**
- * What may be re-run for a command that creates server-side state (`folder-new`,
- * `file-upload`): only an explicit rejection. A `network` failure there is
- * ambiguous — the server may already have applied the write and only the
- * response was lost, so re-running could leave a second folder or a second copy
- * of the team directory. Reads and deletes are safe to repeat.
- */
-const REJECTED_FAILURE_CATEGORIES: ReadonlySet<WelinkFailureCategory> =
-  new Set<WelinkFailureCategory>(['rate-limit'])
-
-/**
- * Whether a failed welink-cli attempt gets re-run: retryable category, retries
- * left, and the round still inside the cumulative budget. `unknown` is excluded
- * on purpose — it currently absorbs deterministic curl/proxy failures (#854),
- * so retrying it would only delay the same verdict.
- */
+// A network failure can hide a committed upload or folder creation.
+// Only an explicit rejection is safe to retry for those commands.
 export function shouldRetryWelinkFailure(
   error: unknown,
   attempt: number,
   elapsedMs: number,
   createsServerSideState = false
 ): boolean {
-  if (!(error instanceof WelinkReportError)) {
-    return false
-  }
-  const retryable = createsServerSideState
-    ? REJECTED_FAILURE_CATEGORIES
-    : TRANSIENT_FAILURE_CATEGORIES
   return (
-    retryable.has(error.category) &&
+    error instanceof WelinkReportError &&
+    (error.category === 'rate-limit' ||
+      (!createsServerSideState && error.category === 'network')) &&
     attempt < TRANSIENT_RETRY_DELAYS_MS.length &&
     elapsedMs < TRANSIENT_RETRY_BUDGET_MS
   )
@@ -251,42 +229,48 @@ export async function uploadOneboxFile(
   return fileId
 }
 
+type BeginAttempt = (budget?: 'per-upload') => { at: number; error: unknown } | undefined
+
 export async function withTransientRetry<T>(
-  fn: (deadline?: { at: number; error: unknown }) => Promise<T>,
+  fn: (begin: BeginAttempt) => Promise<T>,
   createsServerSideState: boolean,
   signal?: AbortSignal,
   retryEnabled = true
 ): Promise<T> {
-  const startedAt = Date.now()
-  const deadline = startedAt + TRANSIENT_RETRY_BUDGET_MS
-  let retry: { at: number; error: unknown } | undefined
+  let startedAt = Date.now()
+  let failure: unknown
   for (let attempt = 0; ; attempt++) {
+    let started = false
     try {
-      return await fn(retry)
+      return await fn((budget) => {
+        started = true
+        // Directory preparation has its own read retries. Only time the actual upload.
+        if (budget === 'per-upload') {
+          startedAt = Date.now()
+        }
+        return attempt ? { at: startedAt + TRANSIENT_RETRY_BUDGET_MS, error: failure } : undefined
+      })
     } catch (error) {
-      if (!retryEnabled || isAbortError(error) || signal?.aborted) {
+      if (!started || !retryEnabled || isAbortError(error) || signal?.aborted) {
         throw error
       }
       const now = Date.now()
-      const delay = TRANSIENT_RETRY_DELAYS_MS[attempt]
+      const elapsed = now - startedAt
+      if (!shouldRetryWelinkFailure(error, attempt, elapsed, createsServerSideState)) {
+        throw error
+      }
       const cooldownActive =
         error instanceof WelinkReportError &&
         error.category === 'rate-limit' &&
         isWelinkRateLimitCooldownActive(now)
-      // When the shared 429 cooldown window is already active, skip extra local sleep
-      // so we stay within the 20s retry budget while letting the pacer wait out cooldown.
-      const sleepMs = cooldownActive ? 0 : delay
-      if (
-        !shouldRetryWelinkFailure(error, attempt, now - startedAt, createsServerSideState) ||
-        sleepMs === undefined ||
-        now + sleepMs >= deadline
-      ) {
+      const delay = cooldownActive ? 0 : TRANSIENT_RETRY_DELAYS_MS[attempt]
+      if (delay === undefined || elapsed + delay >= TRANSIENT_RETRY_BUDGET_MS) {
         throw error
       }
-      if (sleepMs > 0) {
-        await sleepAbortable(sleepMs, signal)
+      if (delay > 0) {
+        await sleepAbortable(delay, signal)
       }
-      retry = { at: deadline, error }
+      failure = error
     }
   }
 }
@@ -309,8 +293,9 @@ export function runWelinkCliWithRetry(
 ): Promise<{ stdout: string; stderr: string }> {
   const signal = options?.signal
   return withTransientRetry(
-    (deadline = options?.deadline) =>
-      runPacedWelinkTask(
+    (begin) => {
+      const deadline = begin() ?? options?.deadline
+      return runPacedWelinkTask(
         async () => {
           const remaining = deadline ? deadline.at - Date.now() : timeoutMs
           if (deadline && remaining <= 0) {
@@ -321,7 +306,8 @@ export function runWelinkCliWithRetry(
           return result
         },
         { deadline, signal }
-      ),
+      )
+    },
     options?.createsServerSideState === true,
     signal,
     options?.retry

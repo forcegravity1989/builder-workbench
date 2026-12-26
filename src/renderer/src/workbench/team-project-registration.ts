@@ -78,12 +78,18 @@ export async function writeTeamProjectRegistrations(
     }
   }
   const projects = [...single, ...((await prepareShared?.(latest.directory)) ?? [])]
-  const missing = projects.filter(
-    (project) =>
-      !current.some((row) =>
-        sharedProjectId(project.repo_id) ? row.repo_id === project.repo_id : same(row, project)
-      )
-  )
+  const missing: Project[] = []
+  const requiredProjects = new Set<Project>()
+  for (const project of projects) {
+    const existing = current.find((row) =>
+      sharedProjectId(project.repo_id) ? row.repo_id === project.repo_id : same(row, project)
+    )
+    if (existing) {
+      requiredProjects.add(existing)
+    } else {
+      missing.push(project)
+    }
+  }
   if (
     remove &&
     (!sharedProjectId(remove.repo_id) ||
@@ -110,7 +116,8 @@ export async function writeTeamProjectRegistrations(
     { ...latest.directory, projects: [...retained, ...missing] },
     latest.fileId,
     latest.directory,
-    memberId
+    memberId,
+    [...requiredProjects]
   )
   return { ...written, currentMemberId: latest.currentMemberId }
 }

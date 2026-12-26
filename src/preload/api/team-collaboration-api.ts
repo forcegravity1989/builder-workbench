@@ -9,6 +9,7 @@ import type {
 import type { DirectReviewDelivery } from '../../shared/workbench/review-delivery'
 import type {
   TeamDirectory,
+  TeamDirectoryProject,
   TeamDirectoryWriteResult,
   TeamHostSyncResult
 } from '../../shared/team-directory'
@@ -61,7 +62,8 @@ export type TeamCollaborationApi = {
     directory: TeamDirectory,
     baseFileId: string | null,
     baseDirectory: TeamDirectory,
-    memberId: string
+    memberId: string,
+    requiredProjects?: readonly TeamDirectoryProject[]
   ) => Promise<TeamDirectoryWriteResult>
   listGroupSpaces: () => Promise<TeamGroupSpaceListResult>
   resolveGroupSpace: (args: { spaceId: string }) => Promise<TeamGroupSpaceResolveResult>

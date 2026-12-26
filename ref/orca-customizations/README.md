@@ -16,8 +16,8 @@
 
 在 [behaviors.js](behaviors.js) 复用原编号，新增用未占用的新号，退役号不再分配。优先核实改过的 Orca 原生入口。读来源 PR 或提交、采用版本的 Orca 与 Monica 实际调用链，对照认可的规格，确认每个差异为何存在、怎样判断、何时能撤掉。特别核对来源之后改变默认值、布局开关和权限的 PR。旧描述与当前规格不同时，在操作或环境中写清适用条件，不能把一种配置的结果要求到全部配置。
 
-- **历史待梳理**。只保留编号、组、标题、原缺口标记、旧来源和关联场景。操作、预期、环境留空，省略末列，不登记展示对象。用 `git show 3ce34524f38:ref/orca-customizations/behaviors.js` 查迁移前说明，按编号查行及原展示项。用 `git log -S M039 -- ref/orca-customizations/behaviors.js` 追增删，替换为实际编号。继续读回来源和现行实现，证据不足时在 PR 写明缺口。禁止新增待梳理行、将已核实项降级或删号。
-- **已核实**。在 `monicaBehaviors` 按制表符写十列，依次为编号、组、标题、操作、空列、环境、缺口、来源、关联场景、Orca 对照。第五列固定留空，预期从修改点读取。来源用空格分隔的本仓 PR 号或实现提交哈希，压缩合并后用可追溯的 PR 号。关联场景与下表逐字一致，多项用「；」分隔。
+- **历史待梳理**。只保留编号、组、标题、原缺口标记、旧来源和关联场景。操作、预期、环境留空，省略末列，不登记展示对象。用 `git show d0637de407a:ref/orca-customizations/behaviors.js` 查迁移前说明，按编号查行及原展示项。用 `git log -S M039 -- ref/orca-customizations/behaviors.js` 追增删，替换为实际编号。继续读回来源和现行实现，证据不足时在 PR 写明缺口。禁止新增待梳理行、将已核实项降级或删号。
+- **已核实**。在 `monicaBehaviors` 按制表符写十列，依次为编号、组、标题、操作、空列、环境、缺口、来源、关联场景、Orca 对照。第五列固定留空，预期从修改点读取。来源用空格分隔本仓 PR 号或实现提交哈希。核实数字链接确实打开对应 PR，检查文件差异，不能把提交标题中的 Issue 号当成 PR。无法确认 PR 时填经 git show 核对的实现提交。关联场景与下表逐字一致，多项用「；」分隔。
 - **逐点写判据**。在 `monicaBehaviorDisplay` 的静态 JSON（两空格缩进、键唯一）按编号写功能 `feature`、用户意图 `intent` 和修改点 `changes`。键以英文字母开头，后续用英文字母、数字或短横线，保持引用稳定。每点写动作 `label`、改动类型 `type`、原因与差异 `origin`、可观察结果 `expected`、行来源中的一项 `source`、当前维护方 `owner`（Monica 或 Orca）和退出条件 `exit`。按实际差异选择 Orca 原生改造、Orca 同步回归修复、Orca 原生缺陷修复、Monica 功能扩展或 Monica 独立新增。写清上游接管须满足的等效条件，独立能力写何时可撤销看护。
 - **关联与检查**。按[真机测试说明](../../tests/monica-e2e/README.md)在用例中引用实际覆盖的点，允许暂缺。改关联时从仓根执行 `node tests/monica-e2e/inventory.mjs --write` 生成 [case-index.js](case-index.js)，去掉 `--write` 核对。改矩阵或索引时执行 `node .claude/skills/orca-sync/scripts/review.mjs matrix <PR基线提交>`，检查结构、引用及相对基线的变化。来源、判据和覆盖范围由[独立检视](../../docs/development.md#独立检视)核实。
 

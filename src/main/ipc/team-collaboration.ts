@@ -511,17 +511,18 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       directory: TeamDirectory,
       baseFileId: string | null | undefined,
       baseDirectory: TeamDirectory,
-      memberId: string
-    ) => {
-      return writeTeamDirectory({
+      memberId: string,
+      requiredProjects?: Readonly<TeamDirectory['projects']>
+    ) =>
+      writeTeamDirectory({
         directory: requireDirectory(directory),
         baseDirectory: requireDirectory(baseDirectory),
         memberId: requireText(memberId, 'memberId', 256),
+        requiredProjects,
         baseFileId: typeof baseFileId === 'string' ? baseFileId : null,
         route: await resolveWelinkRoute(),
         userDataPath
       })
-    }
   )
 
   // Why the trust gate: these two enumerate every group the signed-in W3
