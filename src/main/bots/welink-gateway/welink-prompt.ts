@@ -1,7 +1,4 @@
-import { statSync } from 'node:fs'
-import { join } from 'node:path'
-import { welinkGatewayService } from './welink-gateway-lifecycle'
-import { welinkGatewayFolder } from './welink-gateway-paths'
+import { welinkPromptState } from './welink-prompt-state'
 
 const identity = {
   open: 'AK/SK 已配置，虚拟员工已连接。优先用该虚拟员工发送，发送前仍须核实授权、目标和服务可用性。',
@@ -12,26 +9,8 @@ const identity = {
   unknown: '暂时无法确认 AK/SK 配置或连接状态，请检查该 Bot 的 WeLink 设置。'
 }
 
-// A missing gateway instance also covers unreadable credentials. Never expose keys or errors.
 export function welinkIdentity(botId: string): string {
-  const state = welinkGatewayService()?.statusFor(botId).state
-  if (!state) {
-    return identity.unknown
-  }
-  if (state === 'unconfigured') {
-    try {
-      if (
-        statSync(join(welinkGatewayFolder(), `${botId}.welink-credentials.json`), {
-          throwIfNoEntry: false
-        })
-      ) {
-        return identity.unknown
-      }
-    } catch {
-      return identity.unknown
-    }
-  }
-  return identity[state]
+  return identity[welinkPromptState(botId) ?? 'unknown']
 }
 
 export const WELINK_TOOLS = [
