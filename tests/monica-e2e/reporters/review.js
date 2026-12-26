@@ -3,7 +3,13 @@ const search = form.querySelector('input')
 const filters = [...form.querySelectorAll('select')]
 const rows = [...document.querySelectorAll('article')].map((node) => ({
   node,
-  text: node.textContent.toLowerCase(),
+  text: [...node.querySelectorAll('.case > summary,.lead,footer,section,.basis [data-condition]')]
+    .map((el) => el.textContent)
+    .join(' ')
+    .toLowerCase(),
+  conditions: [...node.querySelectorAll('[data-condition]')].map((el) =>
+    el.dataset.condition.toLowerCase()
+  ),
   points: new Map(JSON.parse(node.dataset.points))
 }))
 for (const field of filters) {
@@ -34,9 +40,11 @@ for (const field of filters) {
 function filter() {
   const query = search.value.trim().toLowerCase()
   let count = 0
-  for (const { node, text, points } of rows) {
+  for (const { node, text, points, conditions } of rows) {
     node.hidden =
-      !text.includes(query) ||
+      !(query.includes('/') && /^m\d+\//.test(query)
+        ? conditions.includes(query) || [...points.keys()].some((id) => id.toLowerCase() === query)
+        : text.includes(query)) ||
       !filters.every(
         ({ name, value }) =>
           !value || (name === 'points' ? points.has(value) : node.dataset[name] === value)

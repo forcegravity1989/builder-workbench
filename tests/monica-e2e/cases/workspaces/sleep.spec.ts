@@ -6,7 +6,7 @@ test(
   'M039-02 · 从卡片休眠工作树',
   {
     annotation: [
-      ...pointNotes('M039', ['sleep']),
+      ...pointNotes('M039', { 'sleep/local': '点击快捷休眠' }),
       {
         type: '场景',
         description:
@@ -43,7 +43,8 @@ test(
         '点击快捷休眠',
         '卡片变暗，仅该树的会话消失，主工作树原会话仍在，Git 工作树、分支和提交保持原样。',
         workspace.card,
-        workspace.sleep
+        workspace.sleep,
+        ['M039/sleep/local']
       )
     } finally {
       await proof.close()

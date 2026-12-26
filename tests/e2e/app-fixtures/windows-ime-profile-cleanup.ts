@@ -26,7 +26,9 @@ export async function removeUserDataDirAfterShutdown(
   // deadline. Use one traversal at a time and bound retries for the whole tree.
   await expect(() => removeProfileKeepingLockedHelperFiles(root)).toPass({
     intervals: [250, 500, 750, 1000],
-    timeout: 3000
+    // Chromium can hold its DIPS and cache files briefly after shutdown under load.
+    // Retry cleanup only. Persistent locks must still fail the case.
+    timeout: 10_000
   })
 }
 

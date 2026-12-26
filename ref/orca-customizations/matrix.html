@@ -54,6 +54,9 @@ summary{cursor:pointer;width:fit-content}
 summary:hover,a{color:#12584b;text-decoration:underline;text-underline-offset:3px}
 details p{margin:6px 0}
 .change+.change{margin-top:5px}
+.condition{display:flex;align-items:baseline;gap:4px 12px;justify-content:space-between;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.condition .cases{margin:0}
+.change code{overflow-wrap:anywhere}
 .change[open],.trace[open]{background:var(--color-neutral-100);border-radius:6px;padding:10px}
 .trace[open]{grid-column:1/-1}
 .blank{text-align:center;padding:30px;border:1px dashed var(--line);border-radius:10px}
@@ -115,7 +118,7 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <div id="content"><div class="blank">请确认 behaviors.js 与此页面在同一目录，并在浏览器中启用 JavaScript。</div></div></div>
 </div>
 </main>
-<footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。仅统计已核实行为的关联用例，同一行为内按编号去重。实测结论见当次验证报告。</footer>
+<footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。仅统计已核实行为的关联用例，同一行为内按编号去重。专项关联只代表写了相应步骤。同步评测另查，实测结论见当次验证报告。</footer>
 <script src="behaviors.js"></script>
 <script src="case-index.js"></script>
 <script>
@@ -130,14 +133,18 @@ const entries = globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line => {
   const changes = organized ? Object.entries(item.changes).map(([key, change]) => ({
     ...change,
     key,
-    cases: caseIndex?.[id + '/' + key] ?? []
+    cases: caseIndex?.[id + '/' + key] ?? [],
+    checks: Object.entries(change.conditions ?? {}).map(([name,label]) => {
+      const tag = id + '/' + key + '/' + name
+      return {tag,label,ids:caseIndex?.[tag] ?? []}
+    })
   })) : []
   const cases = [...new Set(changes.flatMap(c => c.cases))].sort((a,b) => a.localeCompare(b,'en',{numeric:true}))
   const caseStatus = !organized || !caseIndex ? 'unknown' : cases.length ? 'yes' : 'no'
   const status = organized ? '已核实' : '待梳理'
   const refs = [sources, ...changes.map(c => c.source)].join(' ').split(/\s+/)
   const text = [id,group,title,gap,scenes,status,...refs]
-  if (organized) text.push(item.feature,item.intent,action,env,orca,...changes.flatMap(c => [c.label,c.type,c.origin,c.expected,c.owner,c.exit,...c.cases]))
+  if (organized) text.push(item.feature,item.intent,action,env,orca,...changes.flatMap(c => [c.label,c.type,c.origin,c.expected,c.owner,c.exit,...c.cases,...c.checks.flatMap(v=>[v.tag,v.label]),...Object.entries(c.dependencies??{}).flat()]))
   return {id,group,title,action,env,gap,sources,scenes,orca,item,changes,cases,caseStatus,status,refs,text:text.join(' ').toLowerCase()}
 })
 const groups = [...new Set(entries.map(x => x.group))]
@@ -163,12 +170,18 @@ function sourceLinks(s){
 
 function changeDetails(c) {
   const e = escapeHtml
-  return '<details class="change"><summary><strong>'+e(c.label)+'</strong> · '+e(c.type)+'</summary>'
-    +'<p>'+e(c.expected)+'</p>'
+  const linked = c.checks.filter(v=>v.ids.length)
+  const counts = c.checks.length && caseIndex ? ' · '+linked.length+'/'+c.checks.length+' 条件已关联专项' : ''
+  const checks = c.checks.map(v=>'<div class="condition" title="'+e(v.tag)+'"><span>'+e(v.label)+'</span><span class="'+(v.ids.length?'cases':'muted')+'">'+(caseIndex ? v.ids.map(e).join('、')||'未关联专项' : '关联未知')+'</span></div>').join('')
+  const direct = c.cases.filter(id=>!linked.some(v=>v.ids.includes(id)))
+  const dependencies = Object.entries(c.dependencies??{})
+  return '<details class="change"><summary><strong>'+e(c.label)+'</strong> · '+e(c.type)+counts+'</summary>'
+    +'<p>'+e(c.expected)+'</p>'+checks
+    +(dependencies.length?'<details><summary>关键依赖</summary>'+dependencies.map(([symbol,rule])=>'<p><code>'+e(symbol)+'</code>　'+e(rule)+'</p>').join('')+'</details>':'')
     +'<p>改动原因 · '+e(c.origin)+'</p>'
     +'<p>维护方 · '+e(c.owner)+'　来源 · '+sourceLinks(c.source)+'</p>'
     +'<p>退出条件 · '+e(c.exit)+'</p>'
-    +'<p>用例 · '+(caseIndex ? c.cases.map(e).join('、') || '暂无关联' : '未知')+'</p></details>'
+    +(c.checks.length ? (direct.length?'<p>仅关联修改点 · '+direct.map(e).join('、')+'</p>':'') : '<p>用例 · '+(caseIndex ? c.cases.map(e).join('、') || '暂无关联' : '未知')+'</p>')+'</details>'
 }
 
 function row(r) {

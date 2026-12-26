@@ -44,11 +44,36 @@ function visit(suite) {
       assert.equal(rules.length, 1, `${id} 缺少唯一判据 ${point}`)
       assert.equal(
         rules[0].description,
-        JSON.stringify([change.label, change.expected]),
+        JSON.stringify([change.label, change.expected, change.conditions ?? {}]),
         `${id} 判据与矩阵不一致 ${point}`
       )
     }
-    const entry = { id, title: match[3], file: spec.file, points }
+    const conditions = {}
+    for (const { type, description } of annotations) {
+      if (!type.startsWith('验收条件/')) {
+        continue
+      }
+      const path = type.slice('验收条件/'.length)
+      const [row, key, name] = path.split('/')
+      assert(
+        path === [row, key, name].join('/') &&
+          name &&
+          points.includes(`${row}/${key}`) &&
+          Object.hasOwn(behavior.changes[key].conditions ?? {}, name),
+        `${id} 验收条件不存在 ${path}`
+      )
+      const steps = JSON.parse(description)
+      assert(
+        !Object.hasOwn(conditions, path) &&
+          Array.isArray(steps) &&
+          steps.length &&
+          new Set(steps).size === steps.length &&
+          steps.every((step) => typeof step === 'string' && step.trim()),
+        `${id} 重复或缺少操作 ${path}`
+      )
+      conditions[path] = steps
+    }
+    const entry = { id, title: match[3], file: spec.file, points, conditions }
     for (const key of ['模块', '改动类型', '场景', '改动依据', '环境', '前提', '范围']) {
       const notes = annotations.filter((a) => a.type === key)
       assert(notes.length === 1 && notes[0].description?.trim(), `${id} 需填写唯一的${key}`)
@@ -65,8 +90,8 @@ function visit(suite) {
 visit(discovery)
 assert(cases.size, '未发现用例')
 const index = new Map()
-for (const { id, points } of cases.values()) {
-  for (const point of points) {
+for (const { id, points, conditions } of cases.values()) {
+  for (const point of [...points, ...Object.keys(conditions)]) {
     if (!index.has(point)) {
       index.set(point, [])
     }
@@ -126,6 +151,16 @@ if (mode === '--review') {
         '·',
         index.get(tag)?.join(' ') ?? '未关联专项用例'
       )
+      for (const [symbol, reason] of Object.entries(point.dependencies ?? {})) {
+        console.log('  依赖', symbol, reason)
+      }
+      for (const [name, label] of Object.entries(point.conditions ?? {})) {
+        const path = `${tag}/${name}`
+        const routes = (index.get(path) ?? []).map(
+          (key) => `${key} · ${cases.get(key).conditions[path].join(' → ')}`
+        )
+        console.log(' ', path, label, routes.join('、') || '未关联专项步骤')
+      }
     }
     for (const c of linked) {
       console.log(c.id, c.title, `· cases/${c.file}`, '·', c.范围)

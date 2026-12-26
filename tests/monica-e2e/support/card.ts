@@ -94,6 +94,17 @@ export async function prepareCard(page: Page, repo: string) {
   }
 }
 
+export async function expectVisibleContent(target: Locator) {
+  await expect
+    .poll(() =>
+      target.evaluate((element) =>
+        element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+      )
+    )
+    .toBe(true)
+  await expect(target).toHaveCSS('opacity', '1')
+}
+
 // A version row can finish loading above this tree after the pointer lands.
 // Reacquire only the hover target. Never repeat a click that changes the tree.
 export async function hoverActions(card: Locator, ...buttons: Locator[]) {
@@ -104,6 +115,7 @@ export async function hoverActions(card: Locator, ...buttons: Locator[]) {
     await expect(actions).toHaveCSS('pointer-events', 'auto', { timeout: 1500 })
     // All targets must be reachable in the same hover, even if the list reflows between probes.
     for (const button of buttons) {
+      await expectVisibleContent(button)
       await button.click({ trial: true, timeout: 1500 })
     }
   }).toPass({ timeout: 10000 })

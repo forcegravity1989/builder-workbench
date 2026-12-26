@@ -8,7 +8,7 @@ test(
   'M039-05 · 快捷固定和取消固定让卡片往返原分组',
   {
     annotation: [
-      ...pointNotes('M039', ['pin']),
+      ...pointNotes('M039', { 'pin/pin': '点击固定', 'pin/unpin': '点击取消固定' }),
       { type: '场景', description: '固定「审阅草稿」后卡片进入已固定区，取消固定后回到原分组。' },
       { type: '环境', description: '本机工作树' },
       {
@@ -37,13 +37,20 @@ test(
           await hoverActions(card, pin)
           await pin.click()
           return checkGroup('pinned')
-        }
+        },
+        ['M039/pin/pin']
       )
-      await proof.check('点击取消固定', '卡片回到原分组，重新提供固定按钮。', card, async () => {
-        await hoverActions(card, unpin)
-        await unpin.click()
-        return checkGroup(original)
-      })
+      await proof.check(
+        '点击取消固定',
+        '卡片回到原分组，重新提供固定按钮。',
+        card,
+        async () => {
+          await hoverActions(card, unpin)
+          await unpin.click()
+          return checkGroup(original)
+        },
+        ['M039/pin/unpin']
+      )
     } finally {
       await proof.close()
     }

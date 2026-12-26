@@ -37,6 +37,25 @@ function validate(item, id, refs) {
     }
     assert(types.has(p.type) && ['Orca', 'Monica'].includes(p.owner), `未知类型或维护方 ${tag}`)
     assert(refs.includes(p.source), `修改点来源未登记 ${tag}`)
+    for (const field of ['conditions', 'dependencies']) {
+      if (!Object.hasOwn(p, field)) {
+        continue
+      }
+      const map = p[field]
+      assert(
+        map && typeof map === 'object' && !Array.isArray(map) && Object.keys(map).length,
+        `无效 ${tag} ${field}`
+      )
+      const values = new Set()
+      for (const [name, value] of Object.entries(map)) {
+        assert(required(value) && !values.has(value.trim()), `缺少或重复说明 ${tag}/${name}`)
+        values.add(value.trim())
+        assert(
+          field === 'conditions' ? /^[a-zA-Z][a-zA-Z0-9-]*$/.test(name) : required(name),
+          `无效键 ${tag}/${name}`
+        )
+      }
+    }
   }
 }
 
@@ -64,13 +83,20 @@ export function checkTransition(previous, behaviors, retire = []) {
     for (const key of Object.keys(verified[id]?.changes ?? {})) {
       if (!Object.hasOwn(behaviors.get(id).changes ?? {}, key)) {
         missing.push(`${id}/${key}`)
+        continue
+      }
+      const current = behaviors.get(id).changes[key].conditions ?? {}
+      for (const name of Object.keys(verified[id].changes[key].conditions ?? {})) {
+        if (!Object.hasOwn(current, name)) {
+          missing.push(`${id}/${key}/${name}`)
+        }
       }
     }
   }
   assert.deepEqual(
     [...retire].sort(),
     missing.sort(),
-    '行为或修改点移除清单不符。先向人说明影响并逐项确认，按矩阵维护说明复核。'
+    '行为、修改点或验收条件移除清单不符。先向人说明影响并逐项确认，按矩阵维护说明复核。'
   )
   for (const row of behaviors.values()) {
     if (row.verified) {

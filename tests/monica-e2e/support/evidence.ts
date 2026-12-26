@@ -91,7 +91,13 @@ export async function evidence(page: Page, info: TestInfo) {
     await image(`局部-${action}`, PNG.sync.write(detail))
   }
   return {
-    async check(action: string, expected: string, target: Locator, verify: () => Promise<string>) {
+    async check(
+      action: string,
+      expected: string,
+      target: Locator,
+      verify: () => Promise<string>,
+      ids: string[] = []
+    ) {
       await test.step(action, async () => {
         await info.attach('预期', {
           body: JSON.stringify({ action, expected }),
@@ -104,6 +110,19 @@ export async function evidence(page: Page, info: TestInfo) {
           }
           await info.attach('实测', { body: actual, contentType: 'text/plain' })
           await capture(action, target)
+          if (ids.length) {
+            const declared = conditionSteps(info)
+            if (
+              new Set(ids).size !== ids.length ||
+              ids.some((id) => !declared.some((c) => c.id === id && c.steps.includes(action)))
+            ) {
+              throw new Error(`操作与验收条件不符 ${action} ${ids.join('、')}`)
+            }
+            await info.attach('已核对条件', {
+              body: JSON.stringify({ action, ids }),
+              contentType: 'application/json'
+            })
+          }
         } catch (error) {
           // Capture before the caller restores its fixtures. Preserve the original failure.
           await screen('失败现场').catch(() => {})
@@ -115,11 +134,32 @@ export async function evidence(page: Page, info: TestInfo) {
     close: () => cdp.detach()
   }
 }
+function conditionSteps(info: TestInfo) {
+  return info.annotations
+    .filter((a) => a.type.startsWith('验收条件/'))
+    .map((a) => ({
+      id: a.type.slice('验收条件/'.length),
+      steps: JSON.parse(a.description!) as string[]
+    }))
+}
 test.afterEach(async ({ workbenchPage }, info) => {
+  // A renamed or skipped step must not leave an apparently passing case in the index.
+  if (info.status === 'passed') {
+    const observed = info.attachments
+      .filter((a) => a.name === '已核对条件')
+      .map((a) => JSON.parse(a.body!.toString()) as { action: string; ids: string[] })
+    for (const { id, steps } of conditionSteps(info)) {
+      const actual = observed.filter((a) => a.ids.includes(id)).map((a) => a.action)
+      if (JSON.stringify(steps) !== JSON.stringify(actual)) {
+        throw new Error(`${id} 验收步骤不符，声明 ${steps.join(' → ')}，实测 ${actual.join(' → ')}`)
+      }
+    }
+  }
   const page = active.get(info) ?? workbenchPage
   if (
     (info.status === 'failed' || info.status === 'timedOut') &&
     !info.attachments.some((a) => a.name === '失败现场') &&
+    page &&
     !page.isClosed()
   ) {
     const capture = await evidence(page, info).catch(() => null)

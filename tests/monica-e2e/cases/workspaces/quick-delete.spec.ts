@@ -6,7 +6,7 @@ test(
   'M039-03 · 只有普通工作树卡片提供快捷删除',
   {
     annotation: [
-      ...pointNotes('M039', ['delete']),
+      ...pointNotes('M039', { 'delete/hover': '悬停普通工作树', 'delete/main': '悬停主工作树' }),
       {
         type: '场景',
         description: '直接悬停「审阅草稿」就能看到删除按钮，移到主工作树时只有其他快捷操作。'
@@ -31,13 +31,15 @@ test(
         '悬停普通工作树',
         '无需按修饰键，「审阅草稿」的删除按钮可见且可点击。',
         workspace.card,
-        () => checkDeleteAction(workspace.card, true)
+        () => checkDeleteAction(workspace.card, true),
+        ['M039/delete/hover']
       )
       await proof.check(
         '悬停主工作树',
         '主工作树显示休眠等快捷操作，没有删除按钮。',
         workspace.main,
-        () => checkDeleteAction(workspace.main, false)
+        () => checkDeleteAction(workspace.main, false),
+        ['M039/delete/main']
       )
     } finally {
       await proof.close()

@@ -28,7 +28,12 @@ for (const { title, mode, start, result } of routes) {
     title,
     {
       annotation: [
-        ...pointNotes('M096', [mode === 'current' ? 'current' : 'split']),
+        ...pointNotes(
+          'M096',
+          mode === 'current'
+            ? { 'current/links': ['点击项目手册', '切回原终端标签页'] }
+            : { [mode === 'split' ? 'split/linksNew' : 'split/linksReuse']: '点击项目手册' }
+        ),
         { type: '场景', description: `从状态栏点击常用链接「项目手册」。${result}` },
         { type: '环境', description: '本机工作树' },
         { type: '前提', description: `临时项目有终端和回环网页，状态栏显示常用链接。${start}` },
@@ -49,13 +54,20 @@ for (const { title, mode, start, result } of routes) {
           browser.panel,
           browser.prepare
         )
-        await proof.check('点击项目手册', result, browser.web, () => browser.open(manual.heading))
+        await proof.check('点击项目手册', result, browser.web, () => browser.open(manual.heading), [
+          mode === 'current'
+            ? 'M096/current/links'
+            : mode === 'reuse'
+              ? 'M096/split/linksReuse'
+              : 'M096/split/linksNew'
+        ])
         if (mode === 'current') {
           await proof.check(
             '切回原终端标签页',
             '原终端在同一窗格恢复显示。',
             browser.terminal,
-            browser.returnToTerminal
+            browser.returnToTerminal,
+            ['M096/current/links']
           )
         }
       } finally {

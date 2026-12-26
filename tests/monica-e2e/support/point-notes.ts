@@ -8,6 +8,7 @@ type Point = {
   source: string
   owner: string
   exit: string
+  conditions?: Record<string, string>
 }
 
 // behaviors.js supplies the same two globals to the HTML matrix and Playwright.
@@ -18,7 +19,9 @@ declare const monicaBehaviorDisplay: Record<
 >
 
 // Keep point IDs independent of test numbers. One gesture can check several actions.
-export function pointNotes(behavior: string, keys: string[]) {
+export function pointNotes(behavior: string, scope: string[] | Record<string, string | string[]>) {
+  const bindings = Array.isArray(scope) ? [] : Object.entries(scope)
+  const keys = Array.isArray(scope) ? scope : [...new Set(bindings.map(([id]) => id.split('/')[0]))]
   const row = monicaBehaviors.split('\n').find((line) => line.startsWith(`${behavior}\t`))
   const item = monicaBehaviorDisplay[behavior]
   if (
@@ -47,7 +50,23 @@ export function pointNotes(behavior: string, keys: string[]) {
     }
     return point
   })
+  const conditions = bindings.map(([path, action]) => {
+    const [key, name] = path.split('/')
+    const steps = Array.isArray(action) ? action : [action]
+    if (
+      path !== `${key}/${name}` ||
+      !name ||
+      !Object.hasOwn(item.changes[key].conditions ?? {}, name) ||
+      !steps.length ||
+      !steps.every((s) => s.trim()) ||
+      new Set(steps).size !== steps.length
+    ) {
+      throw new Error(`无效验收条件或操作 ${behavior}/${path}`)
+    }
+    return { type: `验收条件/${behavior}/${path}`, description: JSON.stringify(steps) }
+  })
   return [
+    ...conditions,
     { type: '模块', description: `${fields[1]} / ${item.feature}` },
     { type: '改动类型', description: [...new Set(points.map((p) => p.type))].join('、') },
     {
@@ -62,7 +81,7 @@ export function pointNotes(behavior: string, keys: string[]) {
     ...keys.map((key) => ({ type: '修改点', description: `${behavior}/${key}` })),
     ...points.map((p, i) => ({
       type: `判据/${behavior}/${keys[i]}`,
-      description: JSON.stringify([p.label, p.expected])
+      description: JSON.stringify([p.label, p.expected, p.conditions ?? {}])
     })),
     { type: '关联操作', description: points.map((p) => p.label).join('、') }
   ]

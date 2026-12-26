@@ -167,6 +167,14 @@ export async function placement(page: Page, mode: 'current' | 'split' | 'reuse',
         .toEqual([url, heading])
       const state = await snapshot(page)
       expect(state.tree).toBe(initial.tree)
+      expect(state.tabs).toContainEqual(
+        expect.objectContaining({
+          id: original,
+          groupId: left,
+          contentType: 'terminal',
+          entityId: terminalId
+        })
+      )
       expect(state.browsers).toHaveLength(1)
       const [{ id }] = state.browsers
       await expect(page.locator(`[data-browser-overlay-tab-id="${id}"] webview`)).toBeVisible()
@@ -185,6 +193,9 @@ export async function placement(page: Page, mode: 'current' | 'split' | 'reuse',
         }
         expect(state.layout).toMatchObject(horizontal(destination.id))
         await expect(pane(left)).toBeVisible()
+        await expect(
+          page.locator(`[data-terminal-overlay-tab-id="${terminalId}"] .xterm-screen:visible`)
+        ).toBeVisible()
         expect(state.groups.find((g) => g.id === left)).toMatchObject({
           activeTabId: source.activeTabId,
           tabOrder: source.tabOrder

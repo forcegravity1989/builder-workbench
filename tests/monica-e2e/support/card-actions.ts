@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
-import { hoverActions, prepareWorktree } from './card'
+import { expectVisibleContent, hoverActions, prepareWorktree } from './card'
 
 export async function prepareActions(page: Page, repo: string) {
   const tree = await prepareWorktree(page, repo, '审阅草稿')
@@ -19,6 +19,7 @@ export async function prepareActions(page: Page, repo: string) {
     await expect(actions).toHaveCSS('opacity', '0')
     await expect(actions).toHaveCSS('pointer-events', 'none')
     await expect(time).toBeVisible()
+    await expectVisibleContent(time)
     await expect(time).toHaveText(/\S/)
     return `快捷操作已收起，卡片右侧显示时间「${await time.innerText()}」。`
   }

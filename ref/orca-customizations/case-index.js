@@ -32,15 +32,43 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M039-04",
     "M039-06"
   ],
+  "M039/delete/hover": [
+    "M039-03",
+    "M039-04"
+  ],
+  "M039/delete/main": [
+    "M039-03"
+  ],
+  "M039/delete/rename": [
+    "M039-06"
+  ],
   "M039/pin": [
     "M039-04",
+    "M039-05"
+  ],
+  "M039/pin/hover": [
+    "M039-04"
+  ],
+  "M039/pin/pin": [
+    "M039-05"
+  ],
+  "M039/pin/unpin": [
     "M039-05"
   ],
   "M039/sleep": [
     "M039-02",
     "M039-04"
   ],
+  "M039/sleep/hover": [
+    "M039-04"
+  ],
+  "M039/sleep/local": [
+    "M039-02"
+  ],
   "M039/title": [
+    "M039-01"
+  ],
+  "M039/title/default": [
     "M039-01"
   ],
   "M040/hidden": [
@@ -58,8 +86,17 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M096/current": [
     "M096-01"
   ],
+  "M096/current/links": [
+    "M096-01"
+  ],
   "M096/split": [
     "M096-02",
+    "M096-03"
+  ],
+  "M096/split/linksNew": [
+    "M096-02"
+  ],
+  "M096/split/linksReuse": [
     "M096-03"
   ],
   "M097/current": [

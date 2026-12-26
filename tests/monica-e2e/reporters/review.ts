@@ -44,6 +44,7 @@ function checkout() {
 type Step = {
   warning?: boolean
   action: string
+  conditions?: string[]
   expected: string
   actual?: string
   full?: string
@@ -59,6 +60,11 @@ function collect(result: TestResult) {
       steps.push({ action, expected })
     } else if (step && a.name === '实测' && a.body) {
       step.actual = a.body.toString()
+    } else if (step && a.name === '已核对条件' && a.body) {
+      const { action, ids } = JSON.parse(a.body.toString())
+      if (step.actual && step.action === action) {
+        step.conditions = ids
+      }
     } else if (step && a.name === '截图待复核') {
       step.warning = true
     } else if (step && a.contentType === 'image/png' && a.path && result.status === 'passed') {
@@ -98,7 +104,40 @@ function panels(id: string, steps: Step[], pre: string) {
   return `<section>${tabs}${figures}</section>`
 }
 
-type Point = { id: string; label: string; expected: string }
+type Point = { id: string; label: string; expected: string; conditions: Record<string, string> }
+
+function scopeOf(test: TestCase, point: Point, steps: Step[], passed: boolean) {
+  const names = Object.entries(point.conditions)
+  if (!names.length) {
+    return ''
+  }
+  const rows: string[] = []
+  const rest: string[] = []
+  for (const [key, label] of names) {
+    const id = `${point.id}/${key}`
+    const note = test.annotations.find((a) => a.type === `验收条件/${id}`)
+    if (!note?.description) {
+      rest.push(html(label))
+      continue
+    }
+    const observed = steps.filter((step) => step.conditions?.includes(id))
+    const complete = passed && JSON.stringify(observed.map((s) => s.action)) === note.description
+    const result = complete ? '关联步骤通过' : '关联步骤未完整通过'
+    const order = observed.map((step) => steps.indexOf(step) + 1).join('、')
+    rows.push(
+      `<p data-condition="${html(id)}"><b>${result}</b>　${html(label)}${order ? ` · 第 ${order} 步` : ''}</p>`
+    )
+  }
+  if (!rows.length) {
+    return '<p>仅关联修改点，未登记具体验收条件。</p>'
+  }
+  return (
+    rows.join('') +
+    (rest.length
+      ? `<details class="untested"><summary>本例未验的其他条件（${rest.length}）</summary>${rest.join('、')}</details>`
+      : '')
+  )
+}
 
 function render(test: TestCase, result: TestResult, steps: Step[], points: Point[]) {
   const note = (type: string) =>
@@ -127,12 +166,16 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
 
   const [id, ...title] = test.title.split(' · ')
   const state = passed ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
-  const criteria = points.map((p) => `<p><b>${html(p.label)}</b>${html(p.expected)}</p>`).join('')
+  const criteria = points
+    .map(
+      (p) => `<p><b>${html(p.label)}</b>　${html(p.expected)}</p>${scopeOf(test, p, steps, passed)}`
+    )
+    .join('')
   return `<article id="case-${html(test.id)}" data-state="${state}" data-module="${note('模块')}" data-type="${note('改动类型')}" data-env="${note('环境')}" data-points="${html(JSON.stringify(points.map(({ id, label }) => [id, label])))}">
  <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small>${warning ? '<small class="bad">截图待复核</small>' : ''}</summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
  <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
  <p class="lead">${note('场景')}</p>
- <details class="basis"><summary>改动依据与验收点</summary>${note('改动依据')}${criteria}</details>
+ <details class="basis"><summary>逐项查看验收条件与改动依据</summary>${note('改动依据')}${criteria}</details>
  ${panels(html(test.id), steps, note('前提'))}
  ${passed ? `<strong class="ok">本轮结果　</strong>${html(steps.at(-1)?.actual ?? '')}` : `<p class="bad">${html(safe)}</p>`}
  <footer>环境　${note('环境')}　·　${note('范围')}</footer></details></article>`
@@ -192,13 +235,17 @@ export default class Review implements Reporter {
       const data: unknown = JSON.parse(change.description)
       if (
         !Array.isArray(data) ||
-        data.length !== 2 ||
-        !data.every((value) => typeof value === 'string' && value.trim())
+        data.length !== 3 ||
+        !data.slice(0, 2).every((value) => typeof value === 'string' && value.trim()) ||
+        !data[2] ||
+        typeof data[2] !== 'object' ||
+        Array.isArray(data[2]) ||
+        !Object.values(data[2]).every((value) => typeof value === 'string' && value.trim())
       ) {
         throw new Error(`修改点判据格式无效 ${id}`)
       }
-      const [label, expected] = data
-      points.push({ id, label, expected })
+      const [label, expected, conditions] = data
+      points.push({ id, label, expected, conditions })
     }
     this.sections.push(render(test, result, steps, points))
     if (result.status === 'passed') {

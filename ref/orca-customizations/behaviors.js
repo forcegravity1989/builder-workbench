@@ -118,7 +118,13 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "可移入「已固定」，取消后回到原分组。",
         "source": "656",
         "owner": "Monica",
-        "exit": "原生卡片支持快捷固定与取消，往返后所在分组正确。"
+        "exit": "原生卡片支持快捷固定与取消，往返后所在分组正确。",
+        "conditions": {
+          "hover": "悬停出现固定，移开恢复时间",
+          "focus": "键盘聚焦显示固定",
+          "pin": "固定后移入已固定区",
+          "unpin": "取消固定后回到原组"
+        }
       },
       "sleep": {
         "label": "休眠",
@@ -127,16 +133,35 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "只关闭目标树的活动面板，保留工作树和其他树的会话。",
         "source": "656",
         "owner": "Monica",
-        "exit": "原生入口可直接休眠，双树终端与 Git 状态复验等效。"
+        "exit": "原生入口可直接休眠，双树终端与 Git 状态复验等效。",
+        "conditions": {
+          "hover": "悬停出现休眠，移开恢复时间",
+          "focus": "键盘聚焦显示休眠",
+          "local": "仅关闭目标树的本机终端，另一树终端保留，Git 仍列出目标树，分支和提交不变"
+        }
       },
       "delete": {
         "label": "删除",
         "type": "Orca 原生改造",
         "origin": "Orca 需按 Alt 或 Option。Monica 让普通树直接显示删除入口。",
-        "expected": "沿用删除确认。主树无入口，改名、删除中或主机不可达时禁止快捷删除。",
+        "expected": "本机普通工作树沿用默认的删除确认设置。主树无入口，改名、删除中或主机不可达时禁止快捷删除。",
         "source": "656",
         "owner": "Monica",
-        "exit": "原生入口无需辅助键，确认流程、主树及受限状态保护均等效。"
+        "exit": "原生入口无需辅助键，确认流程、主树及受限状态保护均等效。",
+        "conditions": {
+          "hover": "普通树悬停显示删除入口，无需按辅助键",
+          "focus": "键盘聚焦显示删除",
+          "main": "主工作树不提供删除",
+          "rename": "改名时隐藏，取消改名后恢复",
+          "pending": "正在删除时不能再次删除",
+          "offline": "主机不可达时禁止快捷删除",
+          "confirm": "本机默认设置下先确认，取消时保留普通工作树",
+          "remove": "本机确认删除普通工作树后，目标消失，其他工作树保留"
+        },
+        "dependencies": {
+          "showDeleteQuickAction": "普通树和受限状态共用可见性判断，需追查主树、改名中、删除中及主机状态。",
+          "handleWorkspaceQuickAction": "沿 runWorktreeDelete 核对宿主、工作树实例与确认流程，避免删错同名工作树。"
+        }
       },
       "title": {
         "label": "标题",
@@ -145,7 +170,12 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "默认卡片名称只显示一次，分支信息可独立开关。",
         "source": "1151",
         "owner": "Monica",
-        "exit": "去掉本地修复后，分支显示开关两种状态下标题仍唯一。"
+        "exit": "去掉本地修复后，分支显示开关两种状态下标题仍唯一。",
+        "conditions": {
+          "default": "默认卡片各自的名称只出现一次",
+          "branchOn": "显示分支后标题仍唯一",
+          "branchOff": "关闭分支后标题仍唯一"
+        }
       }
     }
   },
@@ -217,7 +247,18 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "首次使用或选「当前窗格展示」后，打开的正文出现在原窗格的新标签页，不新增窗格，原内容仍可切回。",
         "source": "917",
         "owner": "Monica",
-        "exit": "上游默认在当前窗格打开，且四个入口都保留原内容时，可移除本地落点处理。"
+        "exit": "上游默认在当前窗格打开，且四个入口都保留原内容时，可移除本地落点处理。",
+        "conditions": {
+          "default": "新配置默认在当前窗格打开",
+          "editor": "编辑器预览 HTML",
+          "tree": "文件树右键打开 HTML",
+          "report": "打开验收报告",
+          "links": "点击状态栏常用链接，切回原标签"
+        },
+        "dependencies": {
+          "openLinksAndPreviewsInSideTabEnabled": "编辑器与常用链接分别读取展示偏好，默认值应指向当前窗格。",
+          "openWorkspaceFilePreviewEntry": "文件树和验收报告共用文件预览入口，检查原工作树和活动分组。"
+        }
       },
       "split": {
         "label": "分屏对照",
@@ -226,7 +267,29 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "选「分屏展示」后，当前窗格为空就原地打开；已有内容时优先用邻窗，没有邻窗才向右新建。原内容和工作树保持不变。",
         "source": "917",
         "owner": "Monica",
-        "exit": "四个入口均能沿用原生分屏逻辑，空窗、邻窗和单窗的落点一致后，可撤掉对应适配。"
+        "exit": "四个入口均能沿用原生分屏逻辑，空窗、邻窗和单窗的落点一致后，可撤掉对应适配。",
+        "conditions": {
+          "editorNew": "编辑器 · 没有邻窗时新建右窗",
+          "editorReuse": "编辑器 · 复用已有空白右窗",
+          "editorOccupied": "编辑器 · 复用有内容的邻窗并保留原内容",
+          "treeNew": "文件树 · 没有邻窗时新建右窗",
+          "treeReuse": "文件树 · 复用已有空白右窗",
+          "treeOccupied": "文件树 · 复用有内容的邻窗并保留原内容",
+          "treeEmpty": "文件树 · 来源窗格为空时原地打开",
+          "reportNew": "验收报告 · 没有邻窗时新建右窗",
+          "reportReuse": "验收报告 · 复用已有空白右窗",
+          "reportOccupied": "验收报告 · 复用有内容的邻窗并保留原内容",
+          "reportEmpty": "验收报告 · 来源窗格为空时原地打开",
+          "linksNew": "常用链接 · 没有邻窗时新建右窗",
+          "linksReuse": "常用链接 · 复用已有空白右窗",
+          "linksOccupied": "常用链接 · 复用有内容的邻窗并保留原内容",
+          "linksEmpty": "常用链接 · 来源窗格为空时原地打开"
+        },
+        "dependencies": {
+          "resolveEntrySidePlacement": "文件树、验收报告和常用链接从活动分组找落点。",
+          "resolveLinkOpenSidePlacement": "检查常用链接、文件树和验收报告对空来源、已有邻窗和无邻窗的处理。",
+          "sideGroupPlacement": "编辑器预览从文件所在组经 findSiblingGroupId 找邻窗，需单独核对。"
+        }
       },
       "preference": {
         "label": "升级后保留展示选择",
@@ -235,7 +298,17 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "旧配置按原开关恢复当前窗格或分屏，即使旧开关关闭而社区字段仍是分屏。重新选择后，重启仍沿用最后的选择。",
         "source": "1198",
         "owner": "Monica",
-        "exit": "原生加载和保存能识别旧版两种选择，且冲突配置及重启复验通过后，可移除旧开关兼容。"
+        "exit": "原生加载和保存能识别旧版两种选择，且冲突配置及重启复验通过后，可移除旧开关兼容。",
+        "conditions": {
+          "off": "仅有旧开关且关闭，升级后使用当前窗格",
+          "on": "仅有旧开关且开启，升级后分屏",
+          "conflict": "旧开关关闭，社区字段为分屏，升级后使用当前窗格",
+          "restart": "改选后重启沿用新选择"
+        },
+        "dependencies": {
+          "normalizeLoadedLinkPlacementSettings": "升级时旧字段与社区字段可能不一致，检查加载优先级。",
+          "normalizeLinkPlacementUpdate": "写入时两种字段应同步，重启不能反弹。"
+        }
       }
     }
   },
