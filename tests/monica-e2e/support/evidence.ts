@@ -48,6 +48,29 @@ export async function evidence(page: Page, info: TestInfo) {
     return bytes
   }
   async function capture(action: string, target: Locator) {
+    // As in Orca's palette fixture, let the dialog finish entering before measuring it.
+    // Ignore looping spinners and leave the actual UI and animation settings untouched.
+    await target.evaluate(
+      async (element) => {
+        const dialog = element.closest(
+          '[role="dialog"], [role="alertdialog"], [data-onboarding-modal]'
+        )
+        if (!dialog) {
+          return
+        }
+        await document.fonts.ready
+        const entering = dialog
+          .getAnimations({ subtree: true })
+          .filter(
+            (animation) =>
+              animation.playState === 'running' &&
+              Number(animation.effect?.getComputedTiming().endTime) <= 1000
+          )
+        await Promise.allSettled(entering.map((animation) => animation.finished))
+      },
+      undefined,
+      { timeout: 3000 }
+    )
     const before = await region(target)
     const bytes = await screen(`全屏-${action}`)
     const after = await region(target)
