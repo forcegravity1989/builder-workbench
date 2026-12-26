@@ -1,5 +1,14 @@
 globalThis.monicaCaseIndex = JSON.parse(String.raw`
 {
+  "M015/feedback": [
+    "M015-01"
+  ],
+  "M015/sharedLinks": [
+    "M015-01"
+  ],
+  "M015/utilities": [
+    "M015-01"
+  ],
   "M039/delete": [
     "M039-03",
     "M039-04",
