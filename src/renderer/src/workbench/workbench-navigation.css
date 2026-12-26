@@ -1,12 +1,14 @@
 .workbench-navigation--rail {
-  --workbench-rail-button-size: 40px;
-  --workbench-navigation-icon-size: 18px;
+  --workbench-rail-button-size: 24px;
+  --workbench-navigation-icon-size: var(--workbench-titlebar-logo-size, 20px);
+  --workbench-rail-button-gap: 16px;
   display: flex;
   width: var(--workbench-rail-width);
   flex: 1;
   min-height: 0;
   flex-direction: column;
   align-items: center;
+  gap: var(--workbench-rail-button-gap);
   overflow: auto;
   padding-block: 10px;
   scrollbar-width: none;
@@ -65,23 +67,26 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--workbench-rail-button-gap);
 }
 
 .workbench-navigation--rail .workbench-navigation__destinations {
+  position: relative;
   width: 100%;
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--worktree-sidebar-border);
+}
+
+.workbench-navigation--rail .workbench-navigation__destinations::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + var(--workbench-rail-button-gap) / 2 - 0.5px);
+  height: 1px;
+  background: var(--worktree-sidebar-border);
+  pointer-events: none;
+  content: '';
 }
 
 .workbench-navigation--rail .workbench-navigation__utilities {
   margin-top: auto;
-}
-
-.workbench-navigation--rail .workbench-navigation__utilities,
-.workbench-navigation--rail .workbench-navigation__utilities > div {
-  gap: 2px;
 }
 
 .workbench-navigation button {
@@ -106,8 +111,8 @@
 }
 
 .workbench-navigation--rail button[data-app-rail-item='activity'] > span[aria-hidden='true'] {
-  top: 7px;
-  right: 7px;
+  top: 2px;
+  right: 2px;
   width: 5px;
   height: 5px;
 }
@@ -115,7 +120,7 @@
 .workbench-navigation--rail button[aria-current='page']::before {
   position: absolute;
   pointer-events: none;
-  inset: 10px auto 10px calc((var(--workbench-rail-button-size) - var(--workbench-rail-width)) / 2);
+  inset: 0 auto 0 calc((var(--workbench-rail-button-size) - var(--workbench-rail-width)) / 2);
   width: 2px;
   border-radius: 1px;
   background: currentColor;

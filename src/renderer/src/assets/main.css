@@ -2682,7 +2682,6 @@ html.native-shell .app-layout {
   /* Match resources/logo.svg's tight viewBox so height follows the width at any size. */
   aspect-ratio: 774.75 / 742.24;
   flex-shrink: 0;
-  margin: 0 4px 0 10px;
   background-color: currentColor;
   opacity: 0.75;
   -webkit-mask-position: center;
@@ -3610,6 +3609,15 @@ html.native-shell .app-layout {
     var(--worktree-sidebar-border)
   );
   background: color-mix(in srgb, var(--worktree-sidebar-foreground) 14%, var(--worktree-sidebar));
+}
+
+/* The leading usage content starts 10px in, including 4px of button padding. */
+[data-workbench-status-bar] > [data-usage-area]:first-child {
+  margin-inline-start: -8px;
+}
+
+[data-workbench-status-bar] > [data-usage-area]:first-child [data-usage-row] > button:first-child {
+  padding-inline-start: 4px;
 }
 
 /* Opaque token-based gradient lifts the callout above surrounding chrome. */

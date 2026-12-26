@@ -21,7 +21,7 @@ import {
 import { useShortcutLabel } from '../../lib/keyboard/useShortcutLabel'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
-import { selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
+import { APP_RAIL_WIDTH, selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
@@ -169,12 +169,17 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             {workbenchShell ? (
               <span
                 aria-hidden
-                className="workbench-titlebar-logo"
-                style={{
-                  WebkitMaskImage: `url("${logo}")`,
-                  maskImage: `url("${logo}")`
-                }}
-              />
+                className="grid shrink-0 place-items-center"
+                style={{ width: APP_RAIL_WIDTH }}
+              >
+                <span
+                  className="workbench-titlebar-logo"
+                  style={{
+                    WebkitMaskImage: `url("${logo}")`,
+                    maskImage: `url("${logo}")`
+                  }}
+                />
+              </span>
             ) : (
               <img src={logo} alt="" aria-hidden className="titlebar-logo" />
             )}
