@@ -1,0 +1,21 @@
+src/main/workbench/team-collaboration/project-material-sync.ts
+  s_fea36eddce10e8::t_63ab3c89cafbdf 18,225-293,323,341-344,348,417-431,434
+src/main/workbench/team-collaboration/project-material-git.ts
+  s_fea36eddce10e8::t_27e6cf6a2d8623 213-220,222-226,228-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3917b7b37468990286ad8fff45300ceb59d38b30",
+  "prompts": {},
+  "sessions": {
+    "s_fea36eddce10e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b025-c6b2-7910-8849-0c411b780b04",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
