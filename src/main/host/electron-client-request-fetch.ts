@@ -37,6 +37,24 @@ function buildElectronResponseHeaders(
   return headers
 }
 
+function resolveResponseUrl(url: string, base?: string): string {
+  try {
+    const resolved = base ? new URL(url, base) : new URL(url)
+    resolved.hash = ''
+    return resolved.href
+  } catch {
+    return url
+  }
+}
+
+function withResponseMetadata(response: Response, url: string, redirected: boolean): Response {
+  Object.defineProperties(response, {
+    url: { value: url },
+    redirected: { value: redirected }
+  })
+  return response
+}
+
 /** Mirror Electron net.fetch with proxy login and manual-redirect support; net.fetch cancels both. */
 export function fetchWithElectronClientRequest(
   request: Request,
@@ -82,19 +100,33 @@ export function fetchWithElectronClientRequest(
     answerProxyLoginOnce(native, proxySession, () => {
       proxyAuthenticationFailed = true
     })
-    if (request.redirect === 'manual') {
-      native.on('redirect', (statusCode, _method, redirectUrl, responseHeaders) => {
+    let responseUrl = resolveResponseUrl(request.url)
+    let redirected = false
+    native.on('redirect', (statusCode, _method, redirectUrl, responseHeaders) => {
+      if (request.redirect === 'manual') {
         try {
           const headers = buildElectronResponseHeaders(responseHeaders, redirectUrl)
-          const redirectResponse = new Response(null, { headers, status: statusCode })
+          const redirectResponse = withResponseMetadata(
+            new Response(null, { headers, status: statusCode }),
+            responseUrl,
+            false
+          )
           settle(() => resolve(redirectResponse))
           native.abort()
         } catch (error) {
           native.abort()
           settle(() => reject(error))
         }
-      })
-    }
+        return
+      }
+      if (request.redirect !== 'follow') {
+        return
+      }
+      // Why: attaching a redirect listener makes Electron wait for followRedirect before continuing.
+      responseUrl = resolveResponseUrl(redirectUrl, responseUrl)
+      redirected = true
+      native.followRedirect()
+    })
     native.on('response', (response) => {
       if (!(response instanceof Readable)) {
         native.abort()
@@ -112,11 +144,15 @@ export function fetchWithElectronClientRequest(
         const headers = buildElectronResponseHeaders(response.headers)
         const bodyless = NULL_BODY_STATUSES.has(response.statusCode) || request.method === 'HEAD'
         const body = bodyless ? null : toWebBody(response, () => native.abort())
-        const webResponse = new Response(body, {
-          headers,
-          status: response.statusCode,
-          statusText: response.statusMessage
-        })
+        const webResponse = withResponseMetadata(
+          new Response(body, {
+            headers,
+            status: response.statusCode,
+            statusText: response.statusMessage
+          }),
+          responseUrl,
+          redirected
+        )
         if (bodyless) {
           native.abort()
         } else {
@@ -134,9 +170,7 @@ export function fetchWithElectronClientRequest(
       }
     })
     native.on('error', (error) => {
-      settle(() =>
-        reject(proxyAuthenticationFailed ? new ProxyAuthenticationError() : error)
-      )
+      settle(() => reject(proxyAuthenticationFailed ? new ProxyAuthenticationError() : error))
     })
     if (request.mode && (request.mode !== 'cors' || origin)) {
       native.setHeader('Sec-Fetch-Mode', request.mode)

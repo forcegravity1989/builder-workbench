@@ -12,6 +12,7 @@ type CapturedNativeRequest = {
     redirect?: string
   }
   aborted: boolean
+  followRedirectCalls: number
   emitLogin: (authInfo: AuthInfo) => LoginResult
   emitRedirect: (
     statusCode: number,
@@ -61,6 +62,9 @@ vi.mock('electron', () => ({
         }),
         {
           setHeader: () => {},
+          followRedirect: () => {
+            captured.followRedirectCalls += 1
+          },
           abort: () => {
             captured.aborted = true
           }
@@ -69,6 +73,7 @@ vi.mock('electron', () => ({
       const captured: CapturedNativeRequest = {
         options,
         aborted: false,
+        followRedirectCalls: 0,
         emitLogin(authInfo) {
           let result: LoginResult = { called: false }
           req.emit('login', authInfo, (username?: string, password?: string) => {
@@ -149,8 +154,36 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(nativeRequests[0]?.options.redirect).toBe('manual')
     expect(nativeRequests[0]?.aborted).toBe(true)
     expect(response.status).toBe(302)
+    expect(response.url).toBe('https://auth.example/start')
+    expect(response.redirected).toBe(false)
     expect(response.headers.get('location')).toBe('/callback')
     expect(response.headers.getSetCookie()).toEqual(['a=1; Path=/', 'b=2; Path=/'])
+    expect(nativeRequests[0]?.followRedirectCalls).toBe(0)
+  })
+
+  it('preserves final URL and redirect metadata when following redirects in ClientRequest', async () => {
+    onNativeEnd = (req) => {
+      req.emitRedirect(302, 'GET', 'https://api.example/v2', { location: ['/v2'] })
+      req.emitResponse(200)
+    }
+
+    const response = await electronHttpClient.fetch('https://api.example/v1#section')
+
+    expect(response.status).toBe(200)
+    expect(response.url).toBe('https://api.example/v2')
+    expect(response.redirected).toBe(true)
+    expect(nativeRequests[0]?.followRedirectCalls).toBe(1)
+  })
+
+  it('preserves the request URL and non-redirected metadata for direct responses', async () => {
+    onNativeEnd = (req) => {
+      req.emitResponse(200, { 'content-type': 'text/plain' }, ['ok'])
+    }
+
+    const response = await electronHttpClient.fetch('https://api.example/status#section')
+
+    expect(response.url).toBe('https://api.example/status')
+    expect(response.redirected).toBe(false)
   })
 
   it('byte-string-encodes non-Latin-1 header values on manual-redirect responses like net.fetch', async () => {
@@ -189,6 +222,8 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
       { called: true, username: undefined, password: undefined }
     ])
     expect(response.status).toBe(307)
+    expect(response.url).toBe('https://api.example/v1')
+    expect(response.redirected).toBe(false)
     expect(response.headers.get('location')).toBe('https://api.example/v2')
     expect(getEventListeners(request.signal, 'abort')).toHaveLength(0)
   })

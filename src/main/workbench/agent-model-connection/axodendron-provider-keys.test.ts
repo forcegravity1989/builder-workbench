@@ -221,7 +221,7 @@ async function expectTemporaryLoginWaitsForProxy() {
 describe('Axodendron proxy behavior', () => {
   beforeEach(resetHarness)
 
-  it('applies the configured proxy policy and surfaces API proxy authentication failures', async () => {
+  it('applies the configured proxy policy and surfaces account proxy authentication failures', async () => {
     const account = createAxodendronAccount()
     await account.status()
     expect(harness.proxyApply).toHaveBeenCalledWith(harness.accountPartition, {
@@ -252,9 +252,9 @@ describe('Axodendron proxy behavior', () => {
     await authFailedKeys.prepare(provider)
     expect(authFailedKeys.current(provider.id).status).toBe('proxy-auth-failed')
     await expectStaleProxyFailuresIgnoredAfterSignOut()
-  })
 
-  it('surfaces proxy failures from the initial W3 status check and ignores stale results', async () => {
+    resetHarness()
+
     harness.request.mockResolvedValue({
       status: 200,
       body: { user: { id: 'axodendron-user', username: 'person' } }
@@ -263,9 +263,9 @@ describe('Axodendron proxy behavior', () => {
       state: 'failed',
       reason: 'proxy-auth-failed'
     })
-    const account = createAxodendronAccount()
-    await expect(account.status()).resolves.toEqual({ kind: 'proxy-auth-failed' })
-    expect(account.snapshot()).toEqual({ kind: 'proxy-auth-failed' })
+    const w3Account = createAxodendronAccount()
+    await expect(w3Account.status()).resolves.toEqual({ kind: 'proxy-auth-failed' })
+    expect(w3Account.snapshot()).toEqual({ kind: 'proxy-auth-failed' })
     expect(harness.readW3LinkSubject).not.toHaveBeenCalled()
 
     let finishW3Status:
