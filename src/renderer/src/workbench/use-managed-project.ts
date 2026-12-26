@@ -7,7 +7,7 @@ import {
   type ProjectManifest,
   projectExecutionRepos
 } from '../../../shared/workbench/team-project'
-import { readManagedCopy, virtualAddress } from './managed-project-copy'
+import { refreshPublishedVersions, readManagedCopy, virtualAddress } from './managed-project-copy'
 import { notifyWorkbenchError } from './error-feedback'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { decode, type Loaded } from './shared-project-data'
@@ -22,10 +22,11 @@ import {
 } from './shared-project-versions'
 
 // Team cards can preview a shared project before the first explicit open.
-export function useManagedProject(id: string, refresh = 0) {
+export function useManagedProject(id: string, refresh?: number) {
   const [copy, setRecord] = useState<(Loaded & { virtual?: Repo; localManifest?: string }) | null>(
     null
   )
+  const [syncStatus, setSyncStatus] = useState<'pending' | 'failed'>()
   const [settledId, setSettledId] = useState<string>()
   const [retry, setRetry] = useState(0)
   const repos = useAppStore((state) => state.repos)
@@ -61,12 +62,14 @@ export function useManagedProject(id: string, refresh = 0) {
     let active = true
     const last = previous.current
     previous.current = { id, refresh, retry }
+    setSyncStatus(refresh !== undefined ? 'pending' : undefined)
     if (!anchorId) {
       const force = last.id === id && (last.refresh !== refresh || last.retry !== retry)
       const request =
         !force && sharedProjectVersions(id)?.preview ? Promise.resolve() : restoreProjectPreview(id)
       void request.then(() => {
         if (active) {
+          setSyncStatus(undefined)
           setSettledId(id)
         }
       })
@@ -109,7 +112,18 @@ export function useManagedProject(id: string, refresh = 0) {
       }
     }
     document.addEventListener('visibilitychange', resume)
-    void load()
+    void load().then(async () => {
+      if (refresh === undefined || !active) {
+        return
+      }
+      const updated = await refreshPublishedVersions(anchorId)
+      if (active && updated) {
+        await load()
+      }
+      if (active) {
+        setSyncStatus(updated === false ? 'failed' : undefined)
+      }
+    })
     return () => {
       active = false
       document.removeEventListener('visibilitychange', resume)
@@ -122,6 +136,7 @@ export function useManagedProject(id: string, refresh = 0) {
     current,
     anchor,
     localRepos,
+    syncStatus,
     failed: settledId === id && !data,
     retry,
     reload: () => setRetry((n) => n + 1)

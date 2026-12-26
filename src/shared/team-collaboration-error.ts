@@ -172,7 +172,7 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   // Preserve explicit self-contained Chinese business errors from team collaboration logic
   // (e.g. concurrent directory update, already-bound group, identity changed).
   if (
-    /此 WeLink 群已绑定|团队目录刚被其他成员更新|当前 WeLink 登录身份已变化|暂时无法确认 WeLink 登录身份|群空间未读回所有选中的项目|群空间未读回项目变更|群目录已保存，但本机项目类型未更新/.test(
+    /未能确认团队目录|请重新打开团队设置|此 WeLink 群已绑定|团队目录刚被其他成员更新|当前 WeLink 登录身份已变化|暂时无法确认 WeLink 登录身份|群空间未读回所有选中的项目|群空间未读回项目变更|群目录已保存，但本机项目类型未更新/.test(
       unwrapped
     )
   ) {

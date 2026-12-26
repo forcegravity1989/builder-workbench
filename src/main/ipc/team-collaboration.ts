@@ -48,7 +48,7 @@ import { resolveSignedInW3Partition } from './w3-account-ipc'
 import {
   NUMERIC_ID,
   requireNumericId as requireId,
-  requireTeamDirectory as requireDirectory,
+  requireTeamDirectoryWrite,
   readPreloadedTeamDirectories,
   requireText
 } from './team-collaboration-validation'
@@ -259,6 +259,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       args: {
         groupId: string
         spaceId: string
+        memberSessionId?: string
         switching?: boolean
         refresh?: boolean
         skipMembersRefresh?: boolean
@@ -271,8 +272,6 @@ export function registerTeamCollaborationHandlers(store: Store): void {
       const switching = args.switching === true
       const previousBinding = activeBinding
       const signal = switching ? resetActiveReadController() : activeReadController?.signal
-      // Defer resolveWelinkRoute() until a cache miss so Disk SWR hits return in <5ms
-      // without waiting on CLI preflight probes.
       const result = await readTeamDirectory({
         resolveRoute: resolveTeamWelinkRoute,
         groupId,
@@ -282,6 +281,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
         // directory and rewrites the process binding, so it must not be served
         // the shared snapshot that background reads reuse.
         fresh: switching,
+        memberSessionId: args.memberSessionId,
         refresh: args.refresh === true,
         skipMembersRefresh: args.skipMembersRefresh === true,
         signal
@@ -398,7 +398,7 @@ export function registerTeamCollaborationHandlers(store: Store): void {
                 ...team,
                 userDataPath,
                 refresh: args.refresh === true,
-                forHostRefresh: args.refresh === true,
+                forHostRefresh: args.refresh === true && args.automatic !== true,
                 signal
               }))
             requireTeamMembership(value)
@@ -513,15 +513,12 @@ export function registerTeamCollaborationHandlers(store: Store): void {
 
   ipcMain.handle(
     'teamCollaboration:writeDirectory',
-    async (_event, directory: TeamDirectory, baseFileId?: string | null) => {
-      const safeDirectory = requireDirectory(directory)
-      return writeTeamDirectory({
+    async (_event, ...args: Parameters<typeof requireTeamDirectoryWrite>) =>
+      writeTeamDirectory({
+        ...requireTeamDirectoryWrite(...args),
         route: await resolveTeamWelinkRoute(),
-        directory: safeDirectory,
-        userDataPath,
-        ...(typeof baseFileId === 'string' || baseFileId === null ? { baseFileId } : {})
+        userDataPath
       })
-    }
   )
 
   // Why the trust gate: these two enumerate every group the signed-in W3

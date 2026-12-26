@@ -1,48 +1,43 @@
-import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { saveDirectory, type DirectoryWrite } from './team-directory-write'
 import { withSpan, type ActiveSpan } from '../../observability/tracer'
 import { isWelinkRateLimitCooldownActive } from '../reporting/welink-cli-pacing'
+import { WelinkReportError, type WelinkRoute } from '../reporting/welink-onebox-client'
 import {
-  listFolder,
-  removeReportFile,
-  WelinkReportError,
-  type WelinkRoute,
-  uploadOneboxFile
-} from '../reporting/welink-onebox-client'
+  findTeamDirectoryFileViaSearch,
+  getOneboxFileInfo
+} from '../reporting/welink-onebox-metadata'
 import {
   backfillRosterDisplayProfiles,
-  hasAllMemberNames,
-  hasTeamFile,
-  mergeTeamMembers,
-  readSavedTeamDirectory,
-  resolveTeamFolder,
-  type TeamFileCacheEntry
+  downloadTeamDirectoryFile,
+  findTeamDirectoryFileByListing,
+  mergeTeamMembers
 } from './team-directory-parse'
 import {
+  type TeamDirectoryReadResult,
+  directorySnapshots,
+  snapshotKey,
+  toReadResult,
   DIRECTORY_FRESH_TTL_MS,
   DIRECTORY_STALE_TTL_MS,
-  findCachedBwFolderId,
   invalidateCachedTeamSpace,
-  MEMBERS_CACHE_TTL_MS,
   readCachedTeamEntry,
   writeCachedTeamEntry,
   type PersistedTeamEntry
 } from './team-directory-cache'
 import {
-  _resetTeamMembershipClientForTests,
-  invalidateCurrentMemberCache,
-  startTeamMembershipRead
-} from './team-membership-client'
-import type { TeamDirectory } from '../../../shared/team-directory'
+  currentAccount,
+  checkedRoster,
+  refreshHostRoster,
+  selectRoster,
+  resetMemberSessionsForTests
+} from './team-member-session'
+import { _resetTeamMembershipClientForTests, withMemberProfiles } from './team-membership-client'
+import {
+  TEAM_DIRECTORY_MEMBER_NOT_MATCHED,
+  type TeamDirectory
+} from '../../../shared/team-directory'
+export type { TeamDirectoryReadResult } from './team-directory-cache'
 export type { TeamDirectory } from '../../../shared/team-directory'
-
-export type TeamDirectoryReadResult = {
-  directory: TeamDirectory
-  fileId: string | null
-  currentMemberId: string | null
-}
 
 /** Team-link failures must be readable from the trace bundle like workbench.reporting.* (#870). */
 function failTeamSpan(span: ActiveSpan, error: unknown): void {
@@ -55,149 +50,131 @@ function failTeamSpan(span: ActiveSpan, error: unknown): void {
   span.setAttribute('errorCode', 'unexpected')
 }
 
-type InFlightDirectoryRead = {
-  promise: Promise<TeamDirectoryReadResult>
-  controller: AbortController
-  background: boolean
-  forHostRefresh: boolean
-}
-
-const directorySnapshots = new Map<
+const selectingGroups = new Map<
   string,
-  { at: number; result: TeamDirectoryReadResult; profilesHydrated: boolean }
+  { session?: string; pending: Promise<TeamDirectoryReadResult> }
 >()
-const directoryInFlight = new Map<string, InFlightDirectoryRead>()
-let snapshotEpoch = 0
+const directoryInFlight = new Map<
+  string,
+  { pending: Promise<TeamDirectoryReadResult>; hostRefresh: boolean; background?: AbortController }
+>()
+// A refresh in one group must not discard another group's verified membership.
+const spaceEpochs = new Map<string, symbol>()
 
-function abortBackgroundInFlight(spaceId?: string): void {
-  for (const [key, entry] of directoryInFlight) {
-    if (!spaceId || key.endsWith(`|${spaceId}`)) {
-      if (entry.background) {
-        entry.controller.abort()
-      }
-      directoryInFlight.delete(key)
-    }
-  }
-}
-
-function toReadResult(entry: PersistedTeamEntry): TeamDirectoryReadResult {
-  return {
-    directory: entry.directory,
-    fileId: entry.fileId,
-    currentMemberId: entry.currentMemberId
-  }
-}
-
-type TeamDirectoryReadArgs = {
+type ReadTeamDirectoryArgs = {
   route?: WelinkRoute
   resolveRoute?: () => Promise<WelinkRoute>
   groupId: string
   spaceId: string
   userDataPath?: string
-  /** Bypass dedupe and snapshot: an explicit bind/switch needs a real read. */
   fresh?: boolean
-  /** An explicit refresh must validate against OneBox and refresh members. */
-  refresh?: boolean
-  /** Refresh the roster and file, without forcing display-profile network reads. */
-  forHostRefresh?: boolean
-  /** On post-write readback confirmation, reuse fresh cached members to avoid extra CLI bursts. */
   skipMembersRefresh?: boolean
+  memberSessionId?: string
+  refresh?: boolean
+  forHostRefresh?: boolean
   signal?: AbortSignal
 }
+type ResolvedRead = ReadTeamDirectoryArgs & { route: WelinkRoute; account: string; key: string }
 
 export async function readTeamDirectory(
-  args: TeamDirectoryReadArgs
+  input: ReadTeamDirectoryArgs
 ): Promise<TeamDirectoryReadResult> {
-  const key = `${args.groupId}|${args.spaceId}`
-  const persisted = args.fresh
-    ? null
-    : await readCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId)
-
-  if (args.fresh) {
-    invalidateCurrentMemberCache()
-    directorySnapshots.clear()
-    abortBackgroundInFlight()
-    snapshotEpoch += 1
-  } else if (args.refresh) {
+  const route =
+    input.route ??
+    (input.resolveRoute && (await withSpan('workbench.team.resolveRoute', input.resolveRoute))) ??
+    {}
+  const account = await currentAccount(route)
+  const key = snapshotKey(input.userDataPath, route, account, input.groupId, input.spaceId)
+  const args = {
+    ...input,
+    route,
+    account,
+    key,
+    ...(input.skipMembersRefresh ? { fresh: false, memberSessionId: undefined } : {})
+  }
+  const selecting = args.fresh || args.memberSessionId
+  const hostRefresh = args.refresh && args.forHostRefresh && !selecting
+  const persisted = await readCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId)
+  const active = selectingGroups.get(key)
+  if (active && (!selecting || (args.memberSessionId && active.session === args.memberSessionId))) {
+    return active.pending
+  }
+  const running = directoryInFlight.get(key)
+  if (hostRefresh && running?.hostRefresh) {
+    return running.pending
+  }
+  if (!selecting && (!hostRefresh || persisted?.currentMemberId)) {
+    checkedRoster(persisted, account)
+  }
+  if (selecting || args.refresh) {
     invalidateTeamDirectorySnapshot(args.spaceId)
   } else {
     const now = Date.now()
     const snapshot = directorySnapshots.get(key)
-    if (
-      snapshot &&
-      (Boolean(args.forHostRefresh) || snapshot.profilesHydrated) &&
-      now - snapshot.at < DIRECTORY_FRESH_TTL_MS
-    ) {
+    const profilesHydrated = persisted && persisted.membersSyncedAt > 0
+    if (profilesHydrated && snapshot && now - snapshot.at < DIRECTORY_FRESH_TTL_MS) {
       return snapshot.result
     }
-    if (persisted && persisted.currentMemberId) {
+    if (persisted) {
       const age = now - persisted.syncedAt
       const cachedResult = toReadResult(persisted)
-      const profilesHydrated = Boolean(args.forHostRefresh) || persisted.membersSyncedAt > 0
       if (profilesHydrated && age < DIRECTORY_FRESH_TTL_MS) {
-        directorySnapshots.set(key, {
-          at: persisted.syncedAt,
-          result: cachedResult,
-          profilesHydrated: persisted.membersSyncedAt > 0
-        })
+        directorySnapshots.set(key, { at: persisted.syncedAt, result: cachedResult })
         return cachedResult
       }
-      if (
-        (profilesHydrated && age < DIRECTORY_STALE_TTL_MS) ||
-        isWelinkRateLimitCooldownActive(now)
-      ) {
-        if (!isWelinkRateLimitCooldownActive(now) && !directoryInFlight.has(key)) {
+      const coolingDown = isWelinkRateLimitCooldownActive(now)
+      if ((profilesHydrated && age < DIRECTORY_STALE_TTL_MS) || coolingDown) {
+        if (!coolingDown && !running) {
           void startSingleFlightRead(args, persisted, true).catch(() => undefined)
         }
         return cachedResult
       }
     }
-    const running = directoryInFlight.get(key)
-    if (running) {
-      if (!running.forHostRefresh || args.forHostRefresh) {
-        return running.promise
-      }
-      await running.promise.catch(() => undefined)
-      return readTeamDirectory(args)
+    if (running && !running.hostRefresh) {
+      return running.pending
+    }
+    if (running?.hostRefresh) {
+      await running.pending.catch(() => undefined)
+      return readTeamDirectory(input)
     }
   }
 
-  return startSingleFlightRead(args, persisted, false)
+  const pending = startSingleFlightRead(args, persisted)
+  if (selecting) {
+    selectingGroups.set(key, { session: args.memberSessionId, pending })
+    const clear = (): void => {
+      if (selectingGroups.get(key)?.pending === pending) {
+        selectingGroups.delete(key)
+      }
+    }
+    pending.then(clear, clear)
+  }
+  return pending
 }
 
 function startSingleFlightRead(
-  args: TeamDirectoryReadArgs,
+  args: ResolvedRead,
   persisted: PersistedTeamEntry | null,
-  background: boolean
+  background = false
 ): Promise<TeamDirectoryReadResult> {
-  const key = `${args.groupId}|${args.spaceId}`
-  const epochAtStart = snapshotEpoch
-  const controller = new AbortController()
-  const onCallerAbort = (): void => controller.abort()
-  if (args.signal?.aborted) {
-    controller.abort()
-  } else {
-    args.signal?.addEventListener('abort', onCallerAbort, { once: true })
-  }
-  const pending = readTeamDirectoryTraced(
-    { ...args, signal: controller.signal },
-    persisted,
-    epochAtStart
-  )
+  const key = args.key
+  const epochAtStart = spaceEpochs.get(args.spaceId)
+  const controller = background ? new AbortController() : undefined
+  const signal =
+    controller && args.signal
+      ? AbortSignal.any([controller.signal, args.signal])
+      : (controller?.signal ?? args.signal)
+  const pending = readTeamDirectoryTraced({ ...args, signal }, persisted, epochAtStart)
     .then((result) => {
-      // Also seed the in-memory snapshot after fresh bind/switch reads so an immediate
-      // post-bind syncTeamHosts() hits the fresh snapshot instead of firing a second CLI burst (#1296).
-      // When `forHostRefresh` leaves any member unnamed, mark profiles unhydrated so an ordinary
-      // directory read within 10 minutes still hydrates missing display profiles.
-      if (epochAtStart === snapshotEpoch) {
-        const profilesHydrated = !args.forHostRefresh || hasAllMemberNames(result.directory.hosts)
-        directorySnapshots.set(key, { at: Date.now(), result, profilesHydrated })
+      if (epochAtStart === spaceEpochs.get(args.spaceId)) {
+        directorySnapshots.set(key, { at: Date.now(), result })
       }
       return result
     })
     .catch((error: unknown) => {
       if (
         !args.fresh &&
+        !args.memberSessionId &&
         !args.refresh &&
         persisted &&
         error instanceof WelinkReportError &&
@@ -207,15 +184,11 @@ function startSingleFlightRead(
       }
       throw error
     })
-    .finally(() => {
-      args.signal?.removeEventListener('abort', onCallerAbort)
-    })
   if (!args.fresh) {
-    const entry: InFlightDirectoryRead = {
-      promise: pending,
-      controller,
-      background,
-      forHostRefresh: Boolean(args.forHostRefresh)
+    const entry = {
+      pending,
+      hostRefresh: Boolean(args.refresh && args.forHostRefresh),
+      background: controller
     }
     directoryInFlight.set(key, entry)
     const clear = (): void => {
@@ -230,35 +203,31 @@ function startSingleFlightRead(
 
 /** Drop any cached read so the next one after a save reflects it. */
 export function invalidateTeamDirectorySnapshot(spaceId: string, userDataPath?: string): void {
-  snapshotEpoch += 1
+  spaceEpochs.set(spaceId, Symbol())
   teamFileCache.delete(spaceId)
-  for (const key of directorySnapshots.keys()) {
-    if (key.endsWith(`|${spaceId}`)) {
-      directorySnapshots.delete(key)
+  for (const cache of [directorySnapshots, directoryInFlight, selectingGroups]) {
+    for (const key of cache.keys()) {
+      if (key.endsWith(`|${spaceId}`)) {
+        directoryInFlight.get(key)?.background?.abort()
+        cache.delete(key)
+      }
     }
   }
-  abortBackgroundInFlight(spaceId)
   if (userDataPath) {
     void invalidateCachedTeamSpace(userDataPath, spaceId)
   }
 }
 
 function readTeamDirectoryTraced(
-  args: TeamDirectoryReadArgs,
+  args: ResolvedRead,
   persisted: PersistedTeamEntry | null,
-  epochAtStart: number
+  epochAtStart: symbol | undefined
 ): Promise<TeamDirectoryReadResult> {
   return withSpan('workbench.team.readDirectory', async (span) => {
     span.setAttribute('groupId', args.groupId)
     span.setAttribute('spaceId', args.spaceId)
     try {
-      const route =
-        args.route ??
-        (args.resolveRoute
-          ? await withSpan('workbench.team.resolveRoute', () => args.resolveRoute!())
-          : undefined) ??
-        {}
-      return await performReadTeamDirectory({ ...args, route }, persisted, epochAtStart)
+      return await performReadTeamDirectory(args, persisted, epochAtStart)
     } catch (error) {
       failTeamSpan(span, error)
       throw error
@@ -267,120 +236,230 @@ function readTeamDirectoryTraced(
 }
 
 async function performReadTeamDirectory(
-  args: TeamDirectoryReadArgs & { route: WelinkRoute },
+  args: ResolvedRead,
   persisted: PersistedTeamEntry | null,
-  epochAtStart: number
+  epochAtStart: symbol | undefined
 ): Promise<TeamDirectoryReadResult> {
-  const now = Date.now()
-  const childController = new AbortController()
-  const onParentAbort = (): void => childController.abort()
-  if (args.signal?.aborted) {
-    childController.abort()
-  } else {
-    args.signal?.addEventListener('abort', onParentAbort, { once: true })
-  }
-
-  const canReuseMembers =
-    !args.fresh &&
-    (!args.refresh || Boolean(args.skipMembersRefresh)) &&
-    persisted !== null &&
-    persisted.members.length > 0 &&
-    persisted.membersSyncedAt > 0 &&
-    now - persisted.membersSyncedAt < MEMBERS_CACHE_TTL_MS
-
+  const child = new AbortController()
+  const signal = args.signal ? AbortSignal.any([args.signal, child.signal]) : child.signal
+  signal.throwIfAborted()
   try {
-    const { members, currentMemberId } = startTeamMembershipRead(args.route, args.groupId, {
-      cachedRoster: canReuseMembers ? persisted.members : undefined,
-      userDataPath: args.userDataPath,
-      forceProfiles: Boolean(args.refresh) && !args.forHostRefresh,
-      cachedProfilesOnly: Boolean(args.forHostRefresh),
-      signal: childController.signal
-    })
-    const savedPromise = readSavedTeamDirectory({
-      route: args.route,
-      groupId: args.groupId,
-      spaceId: args.spaceId,
-      persisted,
-      fileCache: teamFileCache,
-      cacheTtlMs: TEAM_FILE_CACHE_TTL_MS,
-      isCurrentEpoch: () => epochAtStart === snapshotEpoch,
-      signal: childController.signal
-    })
-
-    // Cancel sibling branches immediately if either remote branch fails, preventing zombie CLI calls.
-    const abortOnFailure = <T>(promise: Promise<T>): Promise<T> =>
-      promise.catch((error: unknown) => {
-        childController.abort()
-        throw error
-      })
-
-    const [rawRoster, memberId, saved] = await Promise.all([
-      abortOnFailure(members),
-      abortOnFailure(currentMemberId),
-      abortOnFailure(savedPromise)
+    const hostRefresh = args.refresh && args.forHostRefresh && !args.fresh && !args.memberSessionId
+    const checked =
+      !args.fresh && !args.memberSessionId && !hostRefresh
+        ? checkedRoster(persisted, args.account)
+        : undefined
+    const sameAccount = (persisted?.accountId ?? persisted?.currentMemberId) === args.account
+    const { members, currentMemberId, membersSyncedAt } =
+      checked ??
+      (hostRefresh
+        ? await refreshHostRoster(args, args.account, signal)
+        : await selectRoster(args, args.account, signal))
+    signal.throwIfAborted()
+    // Older snapshots only contain the visible hosts. Download once to recover the full file.
+    const cache =
+      persisted && !Array.isArray(persisted.remoteHosts)
+        ? { ...persisted, fileMd5: null }
+        : persisted
+    const saved = await readSavedDirectory(args.route, args.groupId, args.spaceId, cache, signal)
+    const remoteHosts = saved?.directory.hosts ?? []
+    const profiles =
+      checked && !checked.membersSyncedAt
+        ? await withMemberProfiles(args.route, members, { userDataPath: args.userDataPath, signal })
+        : members
+    const display = backfillRosterDisplayProfiles(profiles, [
+      sameAccount ? (persisted?.members ?? []) : [],
+      remoteHosts
     ])
-
-    const { roster, allNamed } = backfillRosterDisplayProfiles(rawRoster, [
-      persisted?.members ?? [],
-      saved?.directory.hosts ?? []
-    ])
+    signal.throwIfAborted()
     const syncedAt = Date.now()
-    const profilesHydrated = !args.forHostRefresh || allNamed
-    const membersSyncedAt = !profilesHydrated
-      ? 0
-      : canReuseMembers
-        ? persisted.membersSyncedAt
-        : args.forHostRefresh
-          ? persisted?.membersSyncedAt || syncedAt
-          : syncedAt
-
     const directory: TeamDirectory = saved
-      ? { ...saved.directory, hosts: mergeTeamMembers(roster, saved.directory.hosts) }
+      ? { ...saved.directory, hosts: mergeTeamMembers(display.members, remoteHosts) }
       : {
           schema_version: 1,
           team_group_id: args.groupId,
           team_space_id: args.spaceId,
           identity_source: 'welink-cli',
-          hosts: roster,
+          hosts: display.members,
           projects: []
         }
 
     const result: TeamDirectoryReadResult = {
       directory,
       fileId: saved?.fileId ?? null,
-      currentMemberId: memberId
+      currentMemberId
     }
 
-    if (args.userDataPath && epochAtStart === snapshotEpoch) {
+    // Host discovery alone does not authorize future settings reads or writes.
+    const canPersistRoster = !hostRefresh || (sameAccount && Boolean(persisted?.currentMemberId))
+    if (args.userDataPath && canPersistRoster && epochAtStart === spaceEpochs.get(args.spaceId)) {
       await writeCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId, {
         directory,
         fileId: saved?.fileId ?? null,
         bwFolderId: saved?.bwFolderId ?? persisted?.bwFolderId ?? null,
         fileMd5: saved?.fileMd5 ?? null,
-        currentMemberId: memberId,
+        currentMemberId,
         syncedAt,
-        membersSyncedAt,
-        members: roster
-      }).catch(() => undefined)
+        accountId: args.account,
+        remoteHosts,
+        membersSyncedAt: hostRefresh && !display.allNamed ? 0 : membersSyncedAt || syncedAt,
+        members: display.members
+      })
     }
     return result
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === TEAM_DIRECTORY_MEMBER_NOT_MATCHED &&
+      persisted &&
+      args.userDataPath &&
+      epochAtStart === spaceEpochs.get(args.spaceId)
+    ) {
+      invalidateTeamDirectorySnapshot(args.spaceId)
+      await writeCachedTeamEntry(args.userDataPath, args.groupId, args.spaceId, {
+        ...persisted,
+        currentMemberId: null,
+        members: [],
+        syncedAt: 0
+      })
+    }
+    throw error
   } finally {
-    args.signal?.removeEventListener('abort', onParentAbort)
+    child.abort()
   }
 }
 
 const TEAM_FILE_CACHE_TTL_MS = 30 * 60_000
-const teamFileCache = new Map<string, TeamFileCacheEntry>()
+const teamFileCache = new Map<
+  string,
+  { fileId: string; bwFolderId: string | null; expiresAt: number }
+>()
 
-const pendingDirectoryWrites = new Map<string, Promise<{ fileId: string }>>()
-
-export function writeTeamDirectory(args: {
-  route: WelinkRoute
+type SavedDirectoryResult = {
   directory: TeamDirectory
-  userDataPath?: string
-  /** The team.json the draft was read from; `null` means no file existed. Omit to skip the check. */
-  baseFileId?: string | null
-}): Promise<{ fileId: string }> {
+  fileId: string
+  bwFolderId: string | null
+  fileMd5: string | null
+}
+
+async function readSavedDirectory(
+  route: WelinkRoute,
+  groupId: string,
+  spaceId: string,
+  persisted: PersistedTeamEntry | null,
+  signal?: AbortSignal
+): Promise<SavedDirectoryResult | null> {
+  const epochAtStart = spaceEpochs.get(spaceId)
+  const cached = teamFileCache.get(spaceId)
+  const knownFileId =
+    (cached && cached.expiresAt > Date.now() ? cached.fileId : null) ?? persisted?.fileId ?? null
+  const knownFolderId =
+    (cached && cached.expiresAt > Date.now() ? cached.bwFolderId : null) ??
+    persisted?.bwFolderId ??
+    null
+
+  if (knownFileId) {
+    const pathChanged = new Error('团队目录文件已变化，请重新核对。')
+    try {
+      const info = await getOneboxFileInfo(route, spaceId, knownFileId, { signal })
+      if (
+        info.id !== knownFileId ||
+        info.name !== 'team.json' ||
+        (knownFolderId && info.parent && info.parent !== knownFolderId)
+      ) {
+        throw pathChanged
+      }
+      if (info.md5 && persisted?.fileMd5 && info.md5 === persisted.fileMd5) {
+        return {
+          directory: {
+            ...persisted.directory,
+            hosts: persisted.remoteHosts ?? persisted.directory.hosts
+          },
+          fileId: info.id,
+          bwFolderId: info.parent ?? knownFolderId,
+          fileMd5: info.md5
+        }
+      }
+      const downloaded = await downloadTeamDirectoryFile(route, groupId, spaceId, info.id, signal)
+      if (epochAtStart === spaceEpochs.get(spaceId)) {
+        teamFileCache.set(spaceId, {
+          fileId: info.id,
+          bwFolderId: info.parent ?? knownFolderId,
+          expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS
+        })
+      }
+      return {
+        ...downloaded,
+        bwFolderId: info.parent ?? knownFolderId,
+        fileMd5: downloaded.fileMd5
+      }
+    } catch (error) {
+      if (
+        signal?.aborted ||
+        (error !== pathChanged &&
+          !(
+            error instanceof WelinkReportError &&
+            (error.category === 'cli-incompatible' ||
+              /This file does not exist|NoSuchKey|文件不存在/i.test(error.detail))
+          ))
+      ) {
+        throw error
+      }
+      if (epochAtStart === spaceEpochs.get(spaceId)) {
+        teamFileCache.delete(spaceId)
+      }
+    }
+  }
+
+  let searched: { id: string; md5: string | null; folderId: string | null } | null = null
+  try {
+    searched = await findTeamDirectoryFileViaSearch(route, spaceId, { signal })
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      !(error instanceof WelinkReportError && error.category === 'cli-incompatible')
+    ) {
+      throw error
+    }
+    const listed = await findTeamDirectoryFileByListing(route, spaceId, signal)
+    searched = listed ? { id: listed.id, md5: null, folderId: listed.folderId } : null
+  }
+
+  if (!searched) {
+    if (epochAtStart === spaceEpochs.get(spaceId)) {
+      teamFileCache.delete(spaceId)
+    }
+    return null
+  }
+  if (epochAtStart === spaceEpochs.get(spaceId)) {
+    teamFileCache.set(spaceId, {
+      fileId: searched.id,
+      bwFolderId: searched.folderId,
+      expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS
+    })
+  }
+  if (searched.md5 && persisted?.fileMd5 && searched.md5 === persisted.fileMd5) {
+    return {
+      directory: {
+        ...persisted.directory,
+        hosts: persisted.remoteHosts ?? persisted.directory.hosts
+      },
+      fileId: searched.id,
+      bwFolderId: searched.folderId ?? knownFolderId,
+      fileMd5: searched.md5
+    }
+  }
+  const saved = await downloadTeamDirectoryFile(route, groupId, spaceId, searched.id, signal)
+  return {
+    ...saved,
+    bwFolderId: searched.folderId ?? knownFolderId,
+    fileMd5: saved.fileMd5
+  }
+}
+
+const pendingDirectoryWrites = new Map<string, ReturnType<typeof saveDirectory>>()
+
+export function writeTeamDirectory(args: DirectoryWrite) {
   const spaceId = args.directory.team_space_id
   const previous = pendingDirectoryWrites.get(spaceId)
   const write = Promise.resolve(previous)
@@ -389,7 +468,7 @@ export function writeTeamDirectory(args: {
       withSpan('workbench.team.writeDirectory', async (span) => {
         span.setAttribute('spaceId', args.directory.team_space_id)
         try {
-          return await performWriteTeamDirectory(args)
+          return await saveDirectory(args, () => invalidateTeamDirectorySnapshot(spaceId))
         } catch (error) {
           failTeamSpan(span, error)
           throw error
@@ -406,99 +485,11 @@ export function writeTeamDirectory(args: {
   return write
 }
 
-async function performWriteTeamDirectory(args: {
-  route: WelinkRoute
-  directory: TeamDirectory
-  userDataPath?: string
-  baseFileId?: string | null
-}): Promise<{ fileId: string }> {
-  const spaceId = args.directory.team_space_id
-  const root = await mkdtemp(join(tmpdir(), 'bw-team-directory-write-'))
-  const path = join(root, 'team.json')
-  try {
-    const serialized = `${JSON.stringify(args.directory, null, 2)}\n`
-    const writtenMd5 = createHash('md5').update(serialized, 'utf8').digest('hex')
-    await writeFile(path, serialized, 'utf8')
-
-    // Reuse cached BW folder ID and list it once, avoiding double root folder-list calls.
-    let folderId =
-      teamFileCache.get(spaceId)?.bwFolderId ??
-      (await findCachedBwFolderId(args.userDataPath, spaceId))
-    let previous: { id: string; name: string } | null = null
-    if (folderId) {
-      try {
-        const listing = await listFolder(args.route, spaceId, folderId, hasTeamFile)
-        previous = listing.files.find((entry) => entry.name === 'team.json') ?? null
-      } catch {
-        folderId = null
-      }
-    }
-    if (!folderId) {
-      folderId = await resolveTeamFolder(args.route, spaceId)
-      const listing = await listFolder(args.route, spaceId, folderId, hasTeamFile)
-      previous = listing.files.find((entry) => entry.name === 'team.json') ?? null
-    }
-
-    if (args.baseFileId !== undefined && (previous?.id ?? null) !== args.baseFileId) {
-      invalidateTeamDirectorySnapshot(spaceId, args.userDataPath)
-      throw new Error(
-        '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。'
-      )
-    }
-    const fileId = await uploadOneboxFile(args.route, spaceId, folderId, path)
-    try {
-      if (previous && previous.id !== fileId) {
-        await removeReportFile(args.route, spaceId, previous.id)
-      }
-    } finally {
-      invalidateTeamDirectorySnapshot(spaceId)
-    }
-    teamFileCache.set(spaceId, {
-      fileId,
-      bwFolderId: folderId,
-      expiresAt: Date.now() + TEAM_FILE_CACHE_TTL_MS
-    })
-    const existing = await readCachedTeamEntry(
-      args.userDataPath,
-      args.directory.team_group_id,
-      spaceId
-    )
-    const now = Date.now()
-    const key = `${args.directory.team_group_id}|${spaceId}`
-    const currentMemberId = existing?.currentMemberId ?? null
-    const profilesHydrated =
-      (existing?.membersSyncedAt ?? 0) > 0 || hasAllMemberNames(args.directory.hosts)
-    if (currentMemberId) {
-      directorySnapshots.set(key, {
-        at: now,
-        result: { directory: args.directory, fileId, currentMemberId },
-        profilesHydrated
-      })
-      if (args.userDataPath) {
-        await writeCachedTeamEntry(args.userDataPath, args.directory.team_group_id, spaceId, {
-          directory: args.directory,
-          fileId,
-          bwFolderId: folderId,
-          fileMd5: writtenMd5,
-          currentMemberId,
-          syncedAt: now,
-          membersSyncedAt: profilesHydrated ? existing?.membersSyncedAt || now : 0,
-          members: existing?.members ?? args.directory.hosts
-        }).catch(() => undefined)
-      }
-    } else if (args.userDataPath) {
-      await invalidateCachedTeamSpace(args.userDataPath, spaceId).catch(() => undefined)
-    }
-    return { fileId }
-  } finally {
-    await rm(root, { recursive: true, force: true })
-  }
-}
-
 export function _resetTeamDirectoryClientForTests(): void {
-  snapshotEpoch += 1
+  spaceEpochs.clear()
   directorySnapshots.clear()
   directoryInFlight.clear()
+  selectingGroups.clear()
+  resetMemberSessionsForTests()
   teamFileCache.clear()
-  _resetTeamMembershipClientForTests()
 }

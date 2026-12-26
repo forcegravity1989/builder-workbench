@@ -143,13 +143,15 @@ export function useHostGroups(): TeamHostGroup[] {
   return useSnapshotCache(hostGroups)
 }
 
-let refresh: { key: string; request: Promise<TeamHostSyncResult | null> } | undefined
+let refresh:
+  | { key: string; automatic: boolean; request: Promise<TeamHostSyncResult | null> }
+  | undefined
 
 export function refreshHostGroups(automatic: boolean): Promise<TeamHostSyncResult | null> {
   const key = JSON.stringify(
     rememberedTeamBindings().map(({ groupId, spaceId }) => [groupId, spaceId])
   )
-  if (refresh?.key === key) {
+  if (refresh?.key === key && (automatic || !refresh.automatic)) {
     return refresh.request
   }
   const request = syncTeamHosts({ refresh: true, automatic }).finally(() => {
@@ -157,7 +159,7 @@ export function refreshHostGroups(automatic: boolean): Promise<TeamHostSyncResul
       refresh = undefined
     }
   })
-  refresh = { key, request }
+  refresh = { key, automatic, request }
   return request
 }
 

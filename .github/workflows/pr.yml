@@ -182,6 +182,13 @@ jobs:
           native-runtime: node
           cache-electron-package: 'true'
 
+      - name: Check Monica behavior changes and test references
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node .claude/skills/orca-sync/scripts/review.mjs matrix ${BASE_SHA:+"$BASE_SHA"}
+          node tests/monica-e2e/inventory.mjs
+
       - name: Check generated declarative plugin bundles
         run: pnpm run generate:plugin-declarative-runtime --check
 

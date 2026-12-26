@@ -92,6 +92,22 @@ export function requireTeamDirectory(value: unknown): TeamDirectory {
   }
 }
 
+export function requireTeamDirectoryWrite(
+  directory: unknown,
+  baseFileId: unknown,
+  baseDirectory: unknown,
+  memberId: unknown,
+  requiredProjects?: Readonly<TeamDirectory['projects']>
+) {
+  return {
+    directory: requireTeamDirectory(directory),
+    baseDirectory: requireTeamDirectory(baseDirectory),
+    memberId: requireText(memberId, 'memberId', 256),
+    requiredProjects,
+    baseFileId: typeof baseFileId === 'string' ? baseFileId : null
+  }
+}
+
 export function readPreloadedTeamDirectories(entries: unknown) {
   const byKey = new Map<
     string,

@@ -11,58 +11,16 @@ import {
 } from '../reporting/welink-onebox-client'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
 import { parseRecentConversationGroupNames } from '../../../shared/team-name'
-import { hasResolvedMemberName } from './team-directory-parse'
 import {
   _resetTeamMemberProfilesForTests,
   parseWelinkContacts,
   parseWelinkJsonPayload,
-  rememberProfileLookupContext,
   resolveMemberName,
   withMemberProfiles
 } from './team-member-profiles'
-import { withSpan } from '../../observability/tracer'
 import { readLocalWelinkCredentials } from './welink-credentials-reader'
 
 export { resolveMemberName, withMemberProfiles }
-
-export function startTeamMembershipRead(
-  route: WelinkRoute,
-  groupId: string,
-  options: {
-    cachedRoster?: TeamDirectoryMember[]
-    userDataPath?: string
-    forceProfiles?: boolean
-    cachedProfilesOnly?: boolean
-    signal?: AbortSignal
-  }
-) {
-  const { signal } = options
-  rememberProfileLookupContext(route, options.userDataPath)
-  const identity = withSpan('workbench.team.lookupIdentity', () => queryCurrentMemberId(route))
-  const roster = options.cachedRoster
-    ? Promise.resolve(options.cachedRoster)
-    : queryGroupMembers(route, groupId, { signal })
-  const needsProfiles =
-    !options.cachedRoster ||
-    (!options.cachedProfilesOnly &&
-      options.cachedRoster.some((member) => !hasResolvedMemberName(member)))
-  const members = needsProfiles
-    ? roster.then((rows) =>
-        withMemberProfiles(route, rows, {
-          userDataPath: options.userDataPath,
-          signal,
-          forceRefresh: options.forceProfiles,
-          cachedOnly: options.cachedProfilesOnly
-        })
-      )
-    : roster
-  const currentMemberId = Promise.all([roster, identity]).then(([rows, memberId]) =>
-    withSpan('workbench.team.matchIdentity', () =>
-      resolveCurrentTeamMemberId(route, rows, memberId, { signal })
-    )
-  )
-  return { members, currentMemberId }
-}
 
 export async function queryGroupMembers(
   route: WelinkRoute,
@@ -73,7 +31,7 @@ export async function queryGroupMembers(
     route,
     ['im', 'query-group-member', '--group-id', groupId],
     30_000,
-    { signal: options?.signal }
+    { signal: options?.signal, retry: false }
   )
   const parsed = parseWelinkJsonPayload(stdout)
   if (!parsed) {
