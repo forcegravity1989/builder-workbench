@@ -5,6 +5,8 @@ import { botContextNoteOf } from '../../shared/bots/bot-context-note'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { botSessionInstructions } from './bot-session-instructions'
 import { createBotTurnContext } from './bot-turn-context'
+import * as gateway from './welink-gateway/welink-gateway-lifecycle'
+import { botRulesSections } from './bot-preamble'
 import { TAKEN } from './bot-turn-rules.test-fixture'
 
 const FOLDER = '/home/me/.orca/bots/scout'
@@ -221,3 +223,31 @@ it.each(['person', 'mail'] as const)(
     expect(await chat.turn()).toEqual({ soulSent: false, named: [] })
   }
 )
+
+it('updates only the current bot’s WeLink identity on changed status and on a resumed chat', async () => {
+  vi.stubEnv('WORKBENCH_SHELL', '1')
+  let connected = false
+  const service = vi.spyOn(gateway, 'welinkGatewayService').mockReturnValue({
+    statusFor: (id: string) => ({
+      state: connected && id === 'b1' ? 'open' : 'closed',
+      reason: 'hidden-detail'
+    })
+  } as NonNullable<ReturnType<typeof gateway.welinkGatewayService>>)
+  try {
+    const chat = bot('Be brief.', 'Notes')
+    await chat.started()
+    await chat.send()
+    connected = true
+    const changed = (await chat.send())?.text ?? ''
+    expect(changed).toContain('虚拟员工已连接')
+    expect(changed).not.toContain('hidden-detail')
+    expect(botRulesSections('claude', 'b2').block).toContain('虚拟员工未连接')
+    expect((await chat.send())?.text ?? '').not.toContain('虚拟员工已连接')
+    connected = false
+    await chat.resumed()
+    expect((await chat.send(true, 'mail'))?.text).toContain('虚拟员工未连接')
+  } finally {
+    service.mockRestore()
+    vi.unstubAllEnvs()
+  }
+})
