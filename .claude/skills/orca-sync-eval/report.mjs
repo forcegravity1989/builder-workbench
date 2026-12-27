@@ -403,6 +403,13 @@ const evaluationCss = `
 }
 `
 const html = matrix
+  .replace('<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>', () => {
+    const steps = source('tests/monica-e2e/cases/sharing/assisted.js').replace(
+      /<\/script/gi,
+      '<\\/script'
+    )
+    return `<script>${steps}</script>`
+  })
   .replace('<script src="case-index.js"></script>', () => {
     const index = source('ref/orca-customizations/case-index.js').replace(
       /<\/script/gi,
