@@ -17,9 +17,7 @@ const PROXY_AUTH_ERROR_CODES = [
 
 function isProxyAuthenticationNetworkError(error: unknown): boolean {
   const code =
-    typeof error === 'object' && error !== null && 'code' in error
-      ? String((error as { code?: unknown }).code ?? '')
-      : ''
+    typeof error === 'object' && error !== null && 'code' in error ? String(error.code ?? '') : ''
   const message = error instanceof Error ? error.message : String(error)
   return PROXY_AUTH_ERROR_CODES.some(
     (candidate) => code === candidate || message.includes(candidate)
@@ -223,7 +221,7 @@ export function fetchWithElectronClientRequest(
                   yield chunk
                 }
               } catch (error) {
-                throw classifyRequestError(error as Error)
+                throw error instanceof Error ? classifyRequestError(error) : error
               }
             })()
           )
