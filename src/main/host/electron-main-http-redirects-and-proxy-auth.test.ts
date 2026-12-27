@@ -161,10 +161,17 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(nativeRequests[0]?.followRedirectCalls).toBe(0)
   })
 
-  it('preserves final URL and redirect metadata when following redirects in ClientRequest', async () => {
+  it('preserves final URL and redirect metadata for successful and origin-407 responses', async () => {
+    let responseIndex = 0
     onNativeEnd = (req) => {
       req.emitRedirect(302, 'GET', 'https://api.example/v2', { location: ['/v2'] })
-      req.emitResponse(200)
+      if (responseIndex++ === 0) {
+        req.emitResponse(200)
+      } else {
+        req.emitResponse(407, { 'content-type': 'text/plain', 'x-origin-response': 'origin-407' }, [
+          'origin said 407'
+        ])
+      }
     }
 
     const response = await electronHttpClient.fetch('https://api.example/v1#section')
@@ -173,6 +180,14 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(response.url).toBe('https://api.example/v2')
     expect(response.redirected).toBe(true)
     expect(nativeRequests[0]?.followRedirectCalls).toBe(1)
+
+    const originErrorResponse = await electronHttpClient.fetch('https://api.example/v1')
+
+    expect(originErrorResponse.status).toBe(407)
+    expect(originErrorResponse.url).toBe('https://api.example/v2')
+    expect(originErrorResponse.redirected).toBe(true)
+    expect(originErrorResponse.headers.get('x-origin-response')).toBe('origin-407')
+    await expect(originErrorResponse.text()).resolves.toBe('origin said 407')
   })
 
   it('preserves the request URL and non-redirected metadata for direct responses', async () => {
@@ -200,7 +215,7 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(await response.text()).toBe('ok')
   })
 
-  it('answers a 407 proxy challenge once in fetchWithElectronClientRequest and detaches the abort listener', async () => {
+  it('answers proxy challenges, preserves rejected-407 classification, and detaches abort listeners', async () => {
     setElectronProxyCredentialsForSession(session.defaultSession, PROXY_CREDENTIALS)
     const loginResults: LoginResult[] = []
     onNativeEnd = (req) => {
@@ -226,6 +241,22 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(response.redirected).toBe(false)
     expect(response.headers.get('location')).toBe('https://api.example/v2')
     expect(getEventListeners(request.signal, 'abort')).toHaveLength(0)
+
+    onNativeEnd = (req) => {
+      loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
+      loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
+      req.emitResponse(407)
+    }
+    const rejectedRequest = new Request('https://api.example/v1')
+
+    await expect(
+      fetchWithElectronClientRequest(rejectedRequest, session.defaultSession)
+    ).rejects.toMatchObject({ name: 'ProxyAuthenticationError' })
+    expect(loginResults.slice(2)).toEqual([
+      { called: true, username: 'alice', password: 'secret' },
+      { called: true, username: undefined, password: undefined }
+    ])
+    expect(getEventListeners(rejectedRequest.signal, 'abort')).toHaveLength(0)
   })
 
   it('answers 407 challenges in fetchWithElectronManualRedirects and aborts the request when the body is cancelled', async () => {

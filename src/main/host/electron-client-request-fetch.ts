@@ -133,7 +133,7 @@ export function fetchWithElectronClientRequest(
         settle(() => reject(new TypeError('Electron response is not a readable stream')))
         return
       }
-      if (response.statusCode === 407) {
+      if (response.statusCode === 407 && proxyAuthenticationFailed) {
         response.destroy()
         native.abort()
         settle(() => reject(new ProxyAuthenticationError()))
