@@ -1,5 +1,5 @@
 import { getEventListeners } from 'node:events'
-import { Readable, Writable } from 'node:stream'
+import { PassThrough, Readable, Writable } from 'node:stream'
 import { session, type AuthInfo } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,8 +23,16 @@ type CapturedNativeRequest = {
   emitResponse: (
     statusCode: number,
     headers?: Record<string, string | string[]>,
-    chunks?: string[]
+    chunks?: string[],
+    error?: Error
   ) => void
+  emitResponseThenError: (
+    statusCode: number,
+    headers: Record<string, string | string[]>,
+    chunks: string[],
+    error: Error
+  ) => void
+  emitError: (error: Error) => void
 }
 
 type FakeSession = {
@@ -87,7 +95,8 @@ vi.mock('electron', () => ({
         emitResponse(
           statusCode,
           responseHeaders = { 'content-type': 'application/json' },
-          chunks = ['{}']
+          chunks = ['{}'],
+          error
         ) {
           const response = Object.assign(Readable.from(chunks.map((chunk) => Buffer.from(chunk))), {
             statusCode,
@@ -95,6 +104,29 @@ vi.mock('electron', () => ({
             headers: responseHeaders
           })
           req.emit('response', response)
+          if (error) {
+            response.destroy(error)
+          }
+        },
+        emitError(error) {
+          req.emit('error', error)
+        },
+        emitResponseThenError(statusCode, responseHeaders, chunks, error) {
+          const response = Object.assign(new PassThrough(), {
+            statusCode,
+            statusMessage: 'Proxy Authentication Required',
+            headers: responseHeaders
+          })
+          req.emit('response', response)
+          response.once('data', () => {
+            setImmediate(() => {
+              response.destroy(error)
+              req.emit('error', error)
+            })
+          })
+          for (const chunk of chunks) {
+            response.write(Buffer.from(chunk))
+          }
         }
       }
       nativeRequests.push(captured)
@@ -163,14 +195,29 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
 
   it('preserves final URL and redirect metadata for successful and origin-407 responses', async () => {
     let responseIndex = 0
+    let originLoginResult: LoginResult | null = null
     onNativeEnd = (req) => {
-      req.emitRedirect(302, 'GET', 'https://api.example/v2', { location: ['/v2'] })
-      if (responseIndex++ === 0) {
+      const currentResponseIndex = responseIndex++
+      const isOrigin407 = currentResponseIndex !== 0
+      req.emitRedirect(302, 'GET', `${isOrigin407 ? 'http' : 'https'}://api.example/v2`, {
+        location: ['/v2']
+      })
+      if (currentResponseIndex === 0) {
         req.emitResponse(200)
+      } else if (currentResponseIndex === 1) {
+        originLoginResult = req.emitLogin(PROXY_AUTH_INFO)
+        req.emitResponse(
+          407,
+          {
+            'content-type': 'text/plain',
+            'proxy-authenticate': ['Basic realm="origin"'],
+            'x-origin-response': 'origin-407'
+          },
+          ['origin said 407']
+        )
       } else {
-        req.emitResponse(407, { 'content-type': 'text/plain', 'x-origin-response': 'origin-407' }, [
-          'origin said 407'
-        ])
+        originLoginResult = req.emitLogin(PROXY_AUTH_INFO)
+        req.emitResponse(407, { 'proxy-authenticate': ['Basic realm="origin"'] }, [])
       }
     }
 
@@ -181,13 +228,21 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(response.redirected).toBe(true)
     expect(nativeRequests[0]?.followRedirectCalls).toBe(1)
 
-    const originErrorResponse = await electronHttpClient.fetch('https://api.example/v1')
+    const originErrorResponse = await electronHttpClient.fetch('http://api.example/v1')
 
+    expect(originLoginResult).toEqual({ called: true, username: undefined, password: undefined })
     expect(originErrorResponse.status).toBe(407)
-    expect(originErrorResponse.url).toBe('https://api.example/v2')
+    expect(originErrorResponse.url).toBe('http://api.example/v2')
     expect(originErrorResponse.redirected).toBe(true)
     expect(originErrorResponse.headers.get('x-origin-response')).toBe('origin-407')
     await expect(originErrorResponse.text()).resolves.toBe('origin said 407')
+
+    const emptyOriginErrorResponse = await electronHttpClient.fetch('http://api.example/v1')
+
+    expect(originLoginResult).toEqual({ called: true, username: undefined, password: undefined })
+    expect(emptyOriginErrorResponse.status).toBe(407)
+    expect(emptyOriginErrorResponse.url).toBe('http://api.example/v2')
+    await expect(emptyOriginErrorResponse.text()).resolves.toBe('')
   })
 
   it('preserves the request URL and non-redirected metadata for direct responses', async () => {
@@ -215,7 +270,7 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(await response.text()).toBe('ok')
   })
 
-  it('answers proxy challenges, preserves rejected-407 classification, and detaches abort listeners', async () => {
+  it('answers proxy challenges, classifies rejected-auth request errors, and detaches abort listeners', async () => {
     setElectronProxyCredentialsForSession(session.defaultSession, PROXY_CREDENTIALS)
     const loginResults: LoginResult[] = []
     onNativeEnd = (req) => {
@@ -245,7 +300,14 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     onNativeEnd = (req) => {
       loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
       loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
-      req.emitResponse(407)
+      const error = new Error('proxy-auth-failed')
+      req.emitResponse(
+        407,
+        { 'proxy-authenticate': ['Basic realm="proxy"'] },
+        ['proxy 407 body'],
+        error
+      )
+      req.emitError(error)
     }
     const rejectedRequest = new Request('https://api.example/v1')
 
@@ -257,6 +319,27 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
       { called: true, username: undefined, password: undefined }
     ])
     expect(getEventListeners(rejectedRequest.signal, 'abort')).toHaveLength(0)
+
+    onNativeEnd = (req) => {
+      loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
+      loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
+      req.emitResponseThenError(
+        407,
+        { 'proxy-authenticate': ['Basic realm="proxy"'] },
+        ['proxy 407 body'],
+        new Error('proxy-auth-failed-after-response-data')
+      )
+    }
+    const rejectedAfterDataRequest = new Request('https://api.example/v1')
+
+    await expect(
+      fetchWithElectronClientRequest(rejectedAfterDataRequest, session.defaultSession)
+    ).rejects.toMatchObject({ name: 'ProxyAuthenticationError' })
+    expect(loginResults.slice(4)).toEqual([
+      { called: true, username: 'alice', password: 'secret' },
+      { called: true, username: undefined, password: undefined }
+    ])
+    expect(getEventListeners(rejectedAfterDataRequest.signal, 'abort')).toHaveLength(0)
   })
 
   it('answers 407 challenges in fetchWithElectronManualRedirects and aborts the request when the body is cancelled', async () => {

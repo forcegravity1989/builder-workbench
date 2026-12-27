@@ -83,12 +83,15 @@ export function fetchWithElectronClientRequest(
     })
 
     let settled = false
+    let cleanupPendingResponse: ((keepResponseError?: boolean) => void) | null = null
     const settle = (fn: () => void): void => {
       if (settled) {
         return
       }
       settled = true
       signal.removeEventListener('abort', onPreResponseAbort)
+      cleanupPendingResponse?.(true)
+      cleanupPendingResponse = null
       fn()
     }
     const onPreResponseAbort = (): void => {
@@ -133,41 +136,77 @@ export function fetchWithElectronClientRequest(
         settle(() => reject(new TypeError('Electron response is not a readable stream')))
         return
       }
+      const resolveResponse = (responseBody: Readable | null, responseFinished = false): void => {
+        // Why: a throw here escapes through Electron's emitter and quits main (e.g. a proxy's status 0).
+        try {
+          const headers = buildElectronResponseHeaders(response.headers)
+          const bodyless =
+            responseBody === null ||
+            NULL_BODY_STATUSES.has(response.statusCode) ||
+            request.method === 'HEAD'
+          const body = bodyless ? null : toWebBody(responseBody ?? response, () => native.abort())
+          const webResponse = withResponseMetadata(
+            new Response(body, {
+              headers,
+              status: response.statusCode,
+              statusText: response.statusMessage
+            }),
+            responseUrl,
+            redirected
+          )
+          if (bodyless) {
+            if (!responseFinished) {
+              native.abort()
+            }
+          } else {
+            const stream = responseBody ?? response
+            const onStreamAbort = (): void => {
+              stream.destroy(abortSignalReason(signal))
+              native.abort()
+            }
+            signal.addEventListener('abort', onStreamAbort, { once: true })
+            stream.once('close', () => signal.removeEventListener('abort', onStreamAbort))
+          }
+          settle(() => resolve(webResponse))
+        } catch (error) {
+          native.abort()
+          settle(() => reject(error))
+        }
+      }
       if (response.statusCode === 407 && proxyAuthenticationFailed) {
-        response.destroy()
-        native.abort()
-        settle(() => reject(new ProxyAuthenticationError()))
+        // Why: Chromium can surface an origin 407 as a proxy login; wait for the complete stream to distinguish it from a failed proxy challenge.
+        const responseChunks: Buffer[] = []
+        const onResponseData = (chunk: Buffer): void => {
+          responseChunks.push(chunk)
+        }
+        const onResponseEnd = (): void => {
+          cleanup()
+          resolveResponse(responseChunks.length > 0 ? Readable.from(responseChunks) : null, true)
+        }
+        const onResponseError = (): void => {
+          cleanup()
+          native.abort()
+          settle(() => reject(new ProxyAuthenticationError()))
+        }
+        const cleanup = (keepResponseError = false): void => {
+          response.off('data', onResponseData)
+          response.off('end', onResponseEnd)
+          if (keepResponseError) {
+            response.once('close', () => response.off('error', onResponseError))
+          } else {
+            response.off('error', onResponseError)
+          }
+          if (cleanupPendingResponse === cleanup) {
+            cleanupPendingResponse = null
+          }
+        }
+        cleanupPendingResponse = cleanup
+        response.on('data', onResponseData)
+        response.once('end', onResponseEnd)
+        response.once('error', onResponseError)
         return
       }
-      // Why: a throw here escapes through Electron's emitter and quits main (e.g. a proxy's status 0).
-      try {
-        const headers = buildElectronResponseHeaders(response.headers)
-        const bodyless = NULL_BODY_STATUSES.has(response.statusCode) || request.method === 'HEAD'
-        const body = bodyless ? null : toWebBody(response, () => native.abort())
-        const webResponse = withResponseMetadata(
-          new Response(body, {
-            headers,
-            status: response.statusCode,
-            statusText: response.statusMessage
-          }),
-          responseUrl,
-          redirected
-        )
-        if (bodyless) {
-          native.abort()
-        } else {
-          const onStreamAbort = (): void => {
-            response.destroy(abortSignalReason(signal))
-            native.abort()
-          }
-          signal.addEventListener('abort', onStreamAbort, { once: true })
-          response.once('close', () => signal.removeEventListener('abort', onStreamAbort))
-        }
-        settle(() => resolve(webResponse))
-      } catch (error) {
-        native.abort()
-        settle(() => reject(error))
-      }
+      resolveResponse(response)
     })
     native.on('error', (error) => {
       settle(() => reject(proxyAuthenticationFailed ? new ProxyAuthenticationError() : error))
