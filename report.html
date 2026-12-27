@@ -147,12 +147,22 @@
     .kpi-grid, .shots { grid-template-columns: minmax(0, 1fr); }
     th, td { padding: 6px 3px; font-size: 11px; }
   }
+  .recheck code { overflow-wrap: anywhere; color: #0f172a; }
 </style>
 </head>
 <body>
 <main>
+  <section class="recheck" aria-labelledby="recheck-title">
+    <h1 id="recheck-title">刷新团队主机 · 主干同步复验</h1>
+    <p>冻结提交：<code>05ab4b18702a5cef4b8bc3de40dbeca1f91cb26b</code></p>
+    <p>主干基线：<code>689b4d3c570dd3560f6f40d07f8ceb302cdc7ff3</code></p>
+    <p><strong>冲突仅涉及公开指标快照的自动生成清单。</strong>保留主干发布的时间、校验值及原格式。与上一次冻结提交对照，主机刷新、缓存、名片补齐及错误提示代码没有变化。</p>
+    <p>本轮重新执行目录读写、缓存、主机刷新及设置保存等相关单测，并进行类型检查。远端构建和 Electron 验收以主验证评论中的该提交检查为准。</p>
+    <p><strong>以下图表与 5 张原图均为历史真机证据。</strong>本轮未复测真实远端延迟、限流或双机重连。此前有缓存 P50 为 1,100.6 ms，未达到 500 ms；本轮不沿用为新实测结论。</p>
+  </section>
   <header>
-    <h1>远程主机「刷新团队主机」性能优化与物理瓶颈实测报告</h1>
+    <p><strong>历史真机证据 · 非本轮测量</strong></p>
+    <h2>远程主机「刷新团队主机」性能优化与物理瓶颈实测报告</h2>
     <p>在 Windows 隔离隐藏桌面（零前景抢焦点）中运行真实桌面客户端与真实企业即时通讯 / 云空间接口，将<strong>缓存首显可用</strong>与<strong>真实远端目录校验完成（最新列表已渲染且核对提示消失）</strong>分开计时验收。</p>
     <div class="badges">
       <span class="badge badge-pass">有缓存列表首显可用：P50 9.0 ms（≤ 500 ms 已达）</span>
