@@ -7,6 +7,25 @@ import {
 import { NULL_BODY_STATUSES, toWebBody } from '../network/readable-web-body'
 import { abortSignalReason } from '../../shared/concurrency/abort-signal-reason'
 
+const CHALLENGED_407_BUFFER_LIMIT_BYTES = 64 * 1024
+const CHALLENGED_407_BUFFER_TIMEOUT_MS = 250
+const PROXY_AUTH_ERROR_CODES = [
+  'ERR_PROXY_AUTH_REQUESTED',
+  'ERR_PROXY_AUTH_REQUESTED_WITH_NO_CONNECTION',
+  'ERR_PROXY_AUTH_UNSUPPORTED'
+]
+
+function isProxyAuthenticationNetworkError(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : ''
+  const message = error instanceof Error ? error.message : String(error)
+  return PROXY_AUTH_ERROR_CODES.some(
+    (candidate) => code === candidate || message.includes(candidate)
+  )
+}
+
 // Why: matches net.fetch's toByteString; Headers rejects code points above 255 that Chromium can deliver.
 function toHeaderByteString(value: string): string {
   for (let i = 0; i < value.length; i++) {
@@ -84,6 +103,12 @@ export function fetchWithElectronClientRequest(
 
     let settled = false
     let cleanupPendingResponse: ((keepResponseError?: boolean) => void) | null = null
+    let pendingRejectedChallengeError: ((error: Error) => void) | null = null
+    let activeResponseBody: Readable | null = null
+    const classifyRequestError = (error: Error): Error =>
+      proxyAuthenticationFailed && isProxyAuthenticationNetworkError(error)
+        ? new ProxyAuthenticationError()
+        : error
     const settle = (fn: () => void): void => {
       if (settled) {
         return
@@ -160,12 +185,18 @@ export function fetchWithElectronClientRequest(
             }
           } else {
             const stream = responseBody ?? response
+            activeResponseBody = stream
             const onStreamAbort = (): void => {
               stream.destroy(abortSignalReason(signal))
               native.abort()
             }
             signal.addEventListener('abort', onStreamAbort, { once: true })
-            stream.once('close', () => signal.removeEventListener('abort', onStreamAbort))
+            stream.once('close', () => {
+              signal.removeEventListener('abort', onStreamAbort)
+              if (activeResponseBody === stream) {
+                activeResponseBody = null
+              }
+            })
           }
           settle(() => resolve(webResponse))
         } catch (error) {
@@ -174,21 +205,35 @@ export function fetchWithElectronClientRequest(
         }
       }
       if (response.statusCode === 407 && proxyAuthenticationFailed) {
-        // Why: Chromium can surface an origin 407 as a proxy login; wait for the complete stream to distinguish it from a failed proxy challenge.
-        const responseChunks: Buffer[] = []
-        const onResponseData = (chunk: Buffer): void => {
-          responseChunks.push(chunk)
-        }
-        const onResponseEnd = (): void => {
-          cleanup()
-          resolveResponse(responseChunks.length > 0 ? Readable.from(responseChunks) : null, true)
-        }
-        const onResponseError = (): void => {
-          cleanup()
-          native.abort()
-          settle(() => reject(new ProxyAuthenticationError()))
-        }
+        // Why: Chromium can surface an origin 407 as a proxy login; bound the decision window before streaming the body.
+        let responseChunks: Buffer[] = []
+        let bufferedBytes = 0
+        let responseDecisionPending = true
+        let decisionTimer: ReturnType<typeof setTimeout> | undefined
+        let requestErrorHandler: ((error: Error) => void) | null = null
+
+        const streamResponseBody = (prefixChunks: Buffer[]): Readable =>
+          Readable.from(
+            (async function* () {
+              for (const chunk of prefixChunks) {
+                yield chunk
+              }
+              try {
+                for await (const chunk of response) {
+                  yield chunk
+                }
+              } catch (error) {
+                throw classifyRequestError(error as Error)
+              }
+            })()
+          )
+
         const cleanup = (keepResponseError = false): void => {
+          responseDecisionPending = false
+          if (decisionTimer !== undefined) {
+            clearTimeout(decisionTimer)
+            decisionTimer = undefined
+          }
           response.off('data', onResponseData)
           response.off('end', onResponseEnd)
           if (keepResponseError) {
@@ -196,20 +241,83 @@ export function fetchWithElectronClientRequest(
           } else {
             response.off('error', onResponseError)
           }
+          if (pendingRejectedChallengeError === requestErrorHandler) {
+            pendingRejectedChallengeError = null
+          }
           if (cleanupPendingResponse === cleanup) {
             cleanupPendingResponse = null
           }
         }
+
+        const commitStreamingResponse = (suffixChunks: Buffer[] = []): void => {
+          if (!responseDecisionPending) {
+            return
+          }
+          response.pause()
+          cleanup(true)
+          const prefixChunks = [...responseChunks, ...suffixChunks]
+          responseChunks = []
+          resolveResponse(streamResponseBody(prefixChunks))
+        }
+
+        const finishWithError = (error: Error, fromResponseStream: boolean): void => {
+          if (!responseDecisionPending) {
+            return
+          }
+          cleanup(!fromResponseStream)
+          native.abort()
+          settle(() => reject(classifyRequestError(error)))
+        }
+
+        const onResponseData = (chunk: Buffer): void => {
+          const remainingBytes = CHALLENGED_407_BUFFER_LIMIT_BYTES - bufferedBytes
+          if (chunk.byteLength <= remainingBytes) {
+            responseChunks.push(chunk)
+            bufferedBytes += chunk.byteLength
+            return
+          }
+          const prefix = remainingBytes > 0 ? chunk.subarray(0, remainingBytes) : null
+          const suffix = chunk.subarray(Math.max(remainingBytes, 0))
+          if (prefix) {
+            responseChunks.push(prefix)
+            bufferedBytes += prefix.byteLength
+          }
+          commitStreamingResponse(suffix.byteLength > 0 ? [suffix] : [])
+        }
+
+        const onResponseEnd = (): void => {
+          cleanup()
+          resolveResponse(responseChunks.length > 0 ? Readable.from(responseChunks) : null, true)
+          responseChunks = []
+        }
+
+        const onResponseError = (error: Error): void => finishWithError(error, true)
+        requestErrorHandler = (error): void => finishWithError(error, false)
+        pendingRejectedChallengeError = requestErrorHandler
         cleanupPendingResponse = cleanup
         response.on('data', onResponseData)
         response.once('end', onResponseEnd)
         response.once('error', onResponseError)
+        decisionTimer = setTimeout(
+          () => commitStreamingResponse(),
+          CHALLENGED_407_BUFFER_TIMEOUT_MS
+        )
+
         return
       }
       resolveResponse(response)
     })
-    native.on('error', (error) => {
-      settle(() => reject(proxyAuthenticationFailed ? new ProxyAuthenticationError() : error))
+    native.on('error', (error: Error) => {
+      if (pendingRejectedChallengeError) {
+        pendingRejectedChallengeError(error)
+        return
+      }
+      const classifiedError = classifyRequestError(error)
+      if (settled) {
+        activeResponseBody?.destroy(classifiedError)
+        return
+      }
+      settle(() => reject(classifiedError))
     })
     if (request.mode && (request.mode !== 'cors' || origin)) {
       native.setHeader('Sec-Fetch-Mode', request.mode)

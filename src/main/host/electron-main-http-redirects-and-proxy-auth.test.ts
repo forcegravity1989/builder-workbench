@@ -32,6 +32,11 @@ type CapturedNativeRequest = {
     chunks: string[],
     error: Error
   ) => void
+  emitOpenResponse: (
+    statusCode: number,
+    headers: Record<string, string | string[]>,
+    chunks: Buffer[]
+  ) => PassThrough
   emitError: (error: Error) => void
 }
 
@@ -127,6 +132,18 @@ vi.mock('electron', () => ({
           for (const chunk of chunks) {
             response.write(Buffer.from(chunk))
           }
+        },
+        emitOpenResponse(statusCode, responseHeaders, chunks) {
+          const response = Object.assign(new PassThrough(), {
+            statusCode,
+            statusMessage: 'Proxy Authentication Required',
+            headers: responseHeaders
+          })
+          req.emit('response', response)
+          for (const chunk of chunks) {
+            response.write(chunk)
+          }
+          return response
         }
       }
       nativeRequests.push(captured)
@@ -300,7 +317,7 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     onNativeEnd = (req) => {
       loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
       loginResults.push(req.emitLogin(PROXY_AUTH_INFO))
-      const error = new Error('proxy-auth-failed')
+      const error = new Error('net::ERR_PROXY_AUTH_REQUESTED_WITH_NO_CONNECTION')
       req.emitResponse(
         407,
         { 'proxy-authenticate': ['Basic realm="proxy"'] },
@@ -327,7 +344,7 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
         407,
         { 'proxy-authenticate': ['Basic realm="proxy"'] },
         ['proxy 407 body'],
-        new Error('proxy-auth-failed-after-response-data')
+        new Error('net::ERR_PROXY_AUTH_REQUESTED')
       )
     }
     const rejectedAfterDataRequest = new Request('https://api.example/v1')
@@ -340,6 +357,98 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
       { called: true, username: undefined, password: undefined }
     ])
     expect(getEventListeners(rejectedAfterDataRequest.signal, 'abort')).toHaveLength(0)
+
+    for (const message of [
+      'net::ERR_TUNNEL_CONNECTION_FAILED',
+      'net::ERR_INVALID_AUTH_CREDENTIALS'
+    ]) {
+      onNativeEnd = (req) => {
+        req.emitLogin(PROXY_AUTH_INFO)
+        req.emitLogin(PROXY_AUTH_INFO)
+        req.emitError(new Error(message))
+      }
+      await expect(
+        fetchWithElectronClientRequest(new Request('http://api.example/v1'), session.defaultSession)
+      ).rejects.toMatchObject({ message })
+    }
+
+    onNativeEnd = (req) => {
+      req.emitLogin(PROXY_AUTH_INFO)
+      req.emitLogin(PROXY_AUTH_INFO)
+      req.emitResponseThenError(
+        407,
+        { 'proxy-authenticate': ['Basic realm="origin"'] },
+        ['origin body prefix'],
+        new Error('net::ERR_CONNECTION_RESET')
+      )
+    }
+    const resetRequest = new Request('http://api.example/v1')
+
+    await expect(
+      fetchWithElectronClientRequest(resetRequest, session.defaultSession)
+    ).rejects.toMatchObject({ message: 'net::ERR_CONNECTION_RESET' })
+    expect(getEventListeners(resetRequest.signal, 'abort')).toHaveLength(0)
+
+    const largeOriginBody = Buffer.alloc(128 * 1024, 0x78)
+    const largeOriginStream: { current: PassThrough | null } = { current: null }
+    onNativeEnd = (req) => {
+      req.emitLogin(PROXY_AUTH_INFO)
+      largeOriginStream.current = req.emitOpenResponse(
+        407,
+        { 'proxy-authenticate': ['Basic realm="origin"'] },
+        [largeOriginBody]
+      )
+    }
+    const largeOriginResponse = await fetchWithElectronClientRequest(
+      new Request('http://api.example/v1'),
+      session.defaultSession
+    )
+
+    expect(largeOriginResponse.status).toBe(407)
+    expect(largeOriginStream.current?.readableEnded).toBe(false)
+    const largeOriginBodyRead = largeOriginResponse.arrayBuffer()
+    largeOriginStream.current?.end()
+    expect(Buffer.from(await largeOriginBodyRead)).toEqual(largeOriginBody)
+
+    const neverEndingOriginStream: { current: PassThrough | null } = { current: null }
+    onNativeEnd = (req) => {
+      req.emitLogin(PROXY_AUTH_INFO)
+      neverEndingOriginStream.current = req.emitOpenResponse(
+        407,
+        { 'proxy-authenticate': ['Basic realm="origin"'] },
+        [Buffer.from('never ending origin body')]
+      )
+    }
+    const neverEndingOriginResponse = await fetchWithElectronClientRequest(
+      new Request('http://api.example/v1'),
+      session.defaultSession
+    )
+
+    expect(neverEndingOriginResponse.status).toBe(407)
+    expect(neverEndingOriginStream.current?.readableEnded).toBe(false)
+    const neverEndingOriginBodyRead = neverEndingOriginResponse.text()
+    neverEndingOriginStream.current?.end()
+    await expect(neverEndingOriginBodyRead).resolves.toBe('never ending origin body')
+
+    const erroredNativeRequest: { current: CapturedNativeRequest | null } = { current: null }
+    onNativeEnd = (req) => {
+      req.emitLogin(PROXY_AUTH_INFO)
+      req.emitLogin(PROXY_AUTH_INFO)
+      erroredNativeRequest.current = req
+      req.emitOpenResponse(407, { 'proxy-authenticate': ['Basic realm="origin"'] }, [
+        Buffer.from('origin response body')
+      ])
+    }
+    const erroredOriginResponse = await fetchWithElectronClientRequest(
+      new Request('http://api.example/v1'),
+      session.defaultSession
+    )
+    const erroredOriginBodyRead = erroredOriginResponse.text()
+    erroredNativeRequest.current?.emitError(new Error('net::ERR_CONNECTION_RESET'))
+
+    await expect(erroredOriginBodyRead).rejects.toMatchObject({
+      message: 'net::ERR_CONNECTION_RESET'
+    })
   })
 
   it('answers 407 challenges in fetchWithElectronManualRedirects and aborts the request when the body is cancelled', async () => {

@@ -76,7 +76,7 @@ vi.mock('electron', () => ({
             (username?: string, password?: string) => {
               answeredProxyChallenges.push({ username, password })
               if (!username && !password) {
-                req.emit('error', new Error('proxy-auth-failed'))
+                req.emit('error', new Error('net::ERR_PROXY_AUTH_REQUESTED'))
               }
             }
           )
