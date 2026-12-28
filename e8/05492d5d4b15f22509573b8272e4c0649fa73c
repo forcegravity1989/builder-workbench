@@ -1,0 +1,19 @@
+src/main/trae/trae-acp-launch-spec.ts
+  s_f6b9fc1fe0cc92::t_c345f04221f904 1,45-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "e805492d5d4b15f22509573b8272e4c0649fa73c",
+  "prompts": {},
+  "sessions": {
+    "s_f6b9fc1fe0cc92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1cf-c21a-7e62-9c36-a8075e535a91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
