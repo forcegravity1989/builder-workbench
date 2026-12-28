@@ -46,7 +46,7 @@ function parseSaveRequest(value: unknown): QuickLinksSaveRequest | null {
     return null
   }
   // The store re-validates each link against the shared schema before writing.
-  return { ...project, links: value.links as QuickLinksSaveRequest['links'] }
+  return { ...project, links: value.links }
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
