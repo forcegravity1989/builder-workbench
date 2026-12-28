@@ -444,8 +444,8 @@ export function NewBotDialog({
                 />
               </div>
             ) : null}
-            {isWelinkProject ? (
-              <NewBotWelinkProjectFields value={welink} onChange={setWelink} />
+            {isWelinkProject && open ? (
+              <NewBotWelinkProjectFields creating={creating} value={welink} onChange={setWelink} />
             ) : null}
           </div>
           <NewBotDialogFooter

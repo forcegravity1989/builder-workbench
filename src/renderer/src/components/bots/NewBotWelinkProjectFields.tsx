@@ -2,6 +2,7 @@
 // project is picked from this computer's projects, so its name, path and repo identity come with
 // it instead of being typed. Both stay optional here — the bot's settings page edits them later,
 // and a bot without credentials simply stays unconnected.
+import { WelinkQr } from './WelinkQr'
 import {
   Select,
   SelectContent,
@@ -13,6 +14,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useLocalProjectPicks, type LocalProjectPick } from './use-local-project-picks'
 
 export type NewBotWelinkDraft = {
+  autoFilled?: boolean
   ak: string
   sk: string
   project: LocalProjectPick | null
@@ -53,11 +55,13 @@ function CredentialField({
 }
 
 export function NewBotWelinkProjectFields({
+  creating,
   value,
   onChange
 }: {
   value: NewBotWelinkDraft
-  onChange: (value: NewBotWelinkDraft) => void
+  creating: boolean
+  onChange: React.Dispatch<React.SetStateAction<NewBotWelinkDraft>>
 }): React.JSX.Element {
   const t = useTranslate()
   const picks = useLocalProjectPicks()
@@ -72,19 +76,24 @@ export function NewBotWelinkProjectFields({
           )}
         </p>
       </div>
+      <WelinkQr
+        autoFilled={value.autoFilled}
+        enabled={!creating && !value.ak && !value.sk}
+        update={onChange}
+      />
       <div className="grid grid-cols-2 gap-3">
         <CredentialField
           label={t('bots.new.welink.ak', 'AK')}
           required={Boolean(value.sk.trim())}
           value={value.ak}
-          onChange={(ak) => onChange({ ...value, ak })}
+          onChange={(ak) => onChange({ ...value, ak, autoFilled: false })}
         />
         <CredentialField
           label={t('bots.new.welink.sk', 'SK')}
           type="password"
           required={Boolean(value.ak.trim())}
           value={value.sk}
-          onChange={(sk) => onChange({ ...value, sk })}
+          onChange={(sk) => onChange({ ...value, sk, autoFilled: false })}
         />
       </div>
       <div className="space-y-1">
@@ -95,7 +104,10 @@ export function NewBotWelinkProjectFields({
           value={value.project?.repoId ?? ''}
           disabled={picks.length === 0}
           onValueChange={(repoId) =>
-            onChange({ ...value, project: picks.find((pick) => pick.repoId === repoId) ?? null })
+            onChange((current) => ({
+              ...current,
+              project: picks.find((pick) => pick.repoId === repoId) ?? null
+            }))
           }
         >
           <SelectTrigger className="w-full" aria-label={t('bots.new.welink.project', 'Project')}>
