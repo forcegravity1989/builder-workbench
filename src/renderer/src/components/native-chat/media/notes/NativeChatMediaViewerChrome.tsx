@@ -1,5 +1,13 @@
 import { useRef } from 'react'
-import { ChevronLeft, ChevronRight, MessageSquare, X, ZoomIn, ZoomOut } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+  X,
+  ZoomIn,
+  ZoomOut
+} from 'lucide-react'
 import { hasCustomTitleBar, hasMacTrafficLights } from '@/app-shell/chrome/app-window-chrome'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
@@ -14,12 +22,14 @@ import { nativeChatNoteTimeDigits } from './native-chat-media-notes'
 import type { NativeChatMediaViewerStep } from './native-chat-media-viewport-keys'
 import type { NativeChatNotesConfirm, NativeChatNotesEditor } from './use-native-chat-notes-editor'
 
-/** Quiet top bar: title clear of macOS traffic lights, and a single Close button clear of Windows/Linux controls. */
+/** 图片预览用返回操作，避免与窗口关闭按钮混淆。 */
 export function NativeChatMediaViewerTopBar({
+  isVideo,
   title,
   noteCount,
   onClose
 }: {
+  isVideo: boolean
   title: string
   noteCount: number
   onClose: () => void
@@ -40,6 +50,20 @@ export function NativeChatMediaViewerTopBar({
       )}
     >
       {reserveMacTrafficLights ? <div className="titlebar-traffic-light-pad" aria-hidden /> : null}
+      {!isVideo && (
+        <Button
+          type="button"
+          className="pointer-events-auto shrink-0"
+          onClick={onClose}
+          aria-description={closeLabel}
+          title={closeLabel}
+          variant="media-tool"
+          size="sm"
+        >
+          <ArrowLeft aria-hidden />
+          {t('components.native-chat.notes.back', 'Back')}
+        </Button>
+      )}
       <div
         className="pointer-events-auto min-w-0 truncate text-xs font-medium text-media-canvas-foreground/80"
         title={title}
@@ -47,18 +71,20 @@ export function NativeChatMediaViewerTopBar({
         {title}
       </div>
       <div className="flex-1" />
-      <span className="pointer-events-auto">
-        <Button
-          type="button"
-          onClick={onClose}
-          aria-label={closeLabel}
-          title={closeLabel}
-          variant="media-tool"
-          size="icon-sm"
-        >
-          <X className="size-3.5" />
-        </Button>
-      </span>
+      {isVideo && (
+        <span className="pointer-events-auto">
+          <Button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            title={closeLabel}
+            variant="media-tool"
+            size="icon-sm"
+          >
+            <X className="size-3.5" />
+          </Button>
+        </span>
+      )}
       {hasCustomTitleBar ? <div className="window-controls-titlebar-spacer" aria-hidden /> : null}
     </div>
   )
