@@ -1,11 +1,10 @@
 import { AccountWelcomeCard, AccountWaitingCard, AccountSignedInCards } from './W3PreviewCards'
 import { WorkbenchIntegrationsPane } from '@/components/settings/integrations/WorkbenchIntegrationsPane'
 import { IntegrationCardShell } from '@/components/integrations/presentation/integration-card-shell'
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Button } from '@/components/ui/button'
 import {
-  User,
   Github,
   MessageSquare,
   Terminal,
@@ -13,17 +12,12 @@ import {
   Monitor,
   Plus,
   ChevronDown,
-  Layers,
   Folder,
   FolderGit2,
-  FolderOpen,
-  GitBranch,
-  History,
   Check,
   ChevronRight,
   Download,
   KeyRound,
-  Search,
   LoaderCircle
 } from 'lucide-react'
 import './proposal.css'
@@ -32,11 +26,6 @@ import { YoloPermissionsControl } from '@/components/onboarding/YoloPermissionsC
 const params = new URLSearchParams(location.search)
 const repos = ['monica-web', 'design-system', 'gateway']
 const root = 'D:/Projects/'
-const sessions = [
-  { title: '修复登录页的键盘焦点', branch: 'fix/login-focus', time: '12 分钟前' },
-  { title: '整理导航栏组件', branch: 'feat/navigation', time: '昨天' },
-  { title: '补全深色主题的对比度测试', branch: 'test/dark-mode', time: '周一', missing: true }
-]
 function Action({ main, ...props }) {
   return <Button variant={main ? 'default' : 'outline'} size="sm" {...props} />
 }
@@ -52,172 +41,8 @@ function Row({ icon, title, detail, children, done }) {
     </div>
   )
 }
-function Workspace({ f }) {
-  const { patch, project, mode, session } = f
-  const switchMode = (mode) => patch({ mode, session: null, error: '', confirm: false })
-  if (!project) {
-    return (
-      <div className="empty">
-        <FolderOpen />
-        请先添加项目，再打开工作区。
-      </div>
-    )
-  }
-  return (
-    <div className="desk box">
-      <div className="bar line">
-        <Layers />
-        工作区
-        <ChevronRight />
-        {f.group && (
-          <>
-            {f.group.name}
-            <ChevronRight />
-          </>
-        )}
-        {project}
-      </div>
-      <nav>
-        <strong>项目与工作树</strong>
-        {f.projects.map(({ name: x }) => (
-          <div key={x}>
-            <button
-              className="line"
-              aria-pressed={project === x}
-              onClick={() => {
-                switchMode('main')
-                patch({ project: x, query: '', name: '' })
-              }}
-            >
-              {x === project ? <ChevronDown /> : <ChevronRight />}
-              {x}
-            </button>
-            {x === project && (
-              <>
-                <button
-                  className="line indent"
-                  aria-pressed={mode === 'main'}
-                  onClick={() => switchMode('main')}
-                >
-                  <GitBranch />
-                  main
-                </button>
-                <button
-                  className="line indent"
-                  aria-pressed={mode === 'create'}
-                  onClick={() => switchMode('create')}
-                >
-                  <Plus />
-                  新建工作树
-                </button>
-              </>
-            )}
-          </div>
-        ))}
-      </nav>
-      <div className="form">
-        {mode === 'create' ? (
-          <>
-            <strong>新建工作树</strong>
-            <p>从现有分支创建独立的工作目录，和主工作树互不影响。</p>
-            <label>
-              基础分支
-              <select value={f.branch} onChange={(e) => patch({ branch: e.target.value })}>
-                <option>main</option>
-                <option>develop</option>
-                <option>release</option>
-              </select>
-            </label>
-            <label>
-              工作树名称
-              <input
-                placeholder="例如 login-fix"
-                value={f.name}
-                onChange={(e) => patch({ name: e.target.value, error: '' })}
-              />
-            </label>
-            <p>
-              新分支　{f.name || '与工作树同名'}
-              <br />
-              {f.path}
-              {f.name || '…'}
-            </p>
-          </>
-        ) : mode === 'main' ? (
-          <>
-            <strong>主工作树</strong>
-            <p>直接在项目原目录中工作。</p>
-            <div className="line">
-              <GitBranch />
-              main
-            </div>
-            <p>{root + project}</p>
-          </>
-        ) : (
-          <>
-            <strong>恢复会话</strong>
-            <p>{session.title}</p>
-            <div className="line">
-              <GitBranch />
-              {session.branch}
-            </div>
-            <p>{f.path + session.branch.split('/').pop()}</p>
-            {session.missing ? (
-              <div className="warn">
-                {f.confirm
-                  ? '确认从原分支重建？未提交的改动无法找回。'
-                  : '原工作树已删除，原分支仍在。可重建后恢复终端会话。'}
-                {f.confirm && <Action onClick={() => patch({ confirm: false })}>取消重建</Action>}
-              </div>
-            ) : (
-              <p>将打开原工作树，继续上次的 Claude Code 对话。</p>
-            )}
-            {!f.ready && <p>恢复前需先设置 Claude Code。</p>}
-          </>
-        )}
-      </div>
-      <aside>
-        <div className="line">
-          <History />
-          <strong>智能体会话历史</strong>
-        </div>
-        <label className="line search">
-          <Search />
-          <input
-            placeholder="搜索会话或分支"
-            value={f.query}
-            onChange={(e) => patch({ query: e.target.value })}
-          />
-        </label>
-        {f.results.map((x) => (
-          <button
-            key={x.title}
-            aria-pressed={session === x || session?.branch === x.branch}
-            onClick={() => patch({ mode: 'history', session: x, confirm: false, error: '' })}
-          >
-            <div className="line small">
-              <AgentIcon agent="claude" size={16} />
-              Claude Code · {x.time}
-            </div>
-            {x.title}
-            <p>
-              {x.branch}
-              {x.missing ? ' · 工作树缺失' : ''}
-            </p>
-          </button>
-        ))}
-        {!f.results.length && (
-          <p>
-            {f.history.length
-              ? '没有匹配的会话'
-              : '暂无历史会话。创建工作树并开始对话后，可从这里继续。'}
-          </p>
-        )}
-      </aside>
-    </div>
-  )
-}
 import { createRoot } from 'react-dom/client'
+import { useAppStore } from '@/store'
 import { useOnboardingFlow, hint } from './host'
 import { OnboardingStepper } from '@/components/onboarding/OnboardingStepper'
 import { OnboardingFooter } from '@/components/onboarding/OnboardingFooter'
@@ -241,7 +66,7 @@ window.api = {
     listGroupSpaces: async () => ({
       ok: true,
       truncated: false,
-      spaces: ['研发协作组', '设计系统小组'].map((name, i) => ({
+      spaces: ['Monica PL 群', '研发协作组', '设计系统小组'].map((name, i) => ({
         name,
         spaceId: String(1001 + i),
         ownerName: '林晓',
@@ -268,18 +93,23 @@ const pages = {
   apps: ['连接集成', '连接集成', '按需连接。未登录的服务可以稍后在设置中补充。'],
   windows_terminal: ['Windows 终端', '设置 Windows 终端', '选择新终端默认使用的 Shell。'],
   sound: ['设置通知', stepCopy.notifications.title, stepCopy.notifications.subtitle],
-  projects: ['添加项目', '添加项目', '选择项目类型。'],
-  team: [
-    '连接团队',
-    '连接团队',
-    '绑定 WeLink 群后可以查看成员和已登记的主机。访问主机仍需单独授权。'
+  projects: [
+    '添加项目',
+    '添加项目',
+    <>
+      选择本机的项目文件夹、Git 仓库，或包含多个项目的文件夹。
+      <br />
+      也可以克隆远程仓库，或在本机创建空项目。
+    </>
   ],
-  desk: ['工作区', '体验工作区', '工作区是你编辑文件、运行终端和继续对话的地方。']
+  team: [
+    '团队设置',
+    '团队设置',
+    '添加你所在的 WeLink PL 群，方便查找团队成员、对接他们的 Bot。也可以稍后再添加。'
+  ]
 }
 const entry = params.get('page')
-const team = entry === 'team'
 const login = params.has('connected') || params.has('denied') || params.has('sync')
-const seed = team || params.has('git')
 function Setup() {
   const base = useOnboardingFlow()
   const [d, set] = useState({
@@ -296,26 +126,35 @@ function Setup() {
           ? 'claude'
           : 'codex',
     selections: [],
-    projects: seed ? [{ name: repos[0], kind: team ? '团队' : '个人' }] : [],
-    project: seed ? repos[0] : '',
-    mode: 'main',
-    query: '',
-    name: '',
-    branch: 'main',
-
+    projects: entry === 'team' ? [{ name: repos[0] }] : [],
     fail: params.has('fail'),
     deny: params.has('denied'),
     sync: params.has('sync')
   })
   const patch = useCallback((x) => set((s) => ({ ...s, ...x })), [])
+  useLayoutEffect(() => {
+    window.api.w3Account.status = async () => ({ state: d.w3 ? 'signed-in' : 'signed-out' })
+    useAppStore.setState(({ preflightStatus }) => ({
+      preflightStatus: {
+        ...preflightStatus,
+        welink: { installed: true, authenticated: d.WeLink === 'ok' }
+      }
+    }))
+  }, [d.w3, d.WeLink])
   const { page, modal, end } = d
-  const steps = Object.keys(pages).filter(
-    (k) => k !== 'team' || d.projects.some((x) => x.kind === '团队')
-  )
+  const steps = Object.keys(pages)
   const i = steps.indexOf(page)
   const go = (page) => patch({ page, modal: null, returnTo: null, pending: null })
-  const next = () =>
-    d.returnTo ? go(d.returnTo) : steps[i + 1] ? go(steps[i + 1]) : patch({ end: '已完成初始设置' })
+  const next = () => {
+    const target = d.returnTo || steps[i + 1]
+    if (target) {
+      return go(target)
+    }
+    if (d.selections.length && !d.bound) {
+      return patch({ remind: true })
+    }
+    patch({ end: '已进入工作区' })
+  }
   const back = () => go(d.returnTo || steps[i - 1])
   const exit = () => patch({ modal: '退出引导' })
   useEffect(() => {
@@ -333,11 +172,8 @@ function Setup() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const activeProject = d.projects.find((x) => x.name === d.project)
   const f = {
     ...d,
-    folder: activeProject?.folder,
-    group: activeProject?.group,
     patch,
     base,
     go,
@@ -429,11 +265,7 @@ function Setup() {
           onBack={back}
           showPrimary
           primaryLabel={
-            d.returnTo
-              ? `返回${pages[d.returnTo][0]}`
-              : page === 'desk'
-                ? '开始使用 Monica'
-                : '继续'
+            d.returnTo ? `返回${pages[d.returnTo][0]}` : page === 'team' ? '去工作区' : '继续'
           }
           shortcutModifierLabel="Ctrl"
           onPrimary={next}
@@ -466,7 +298,7 @@ function Panel({ f }) {
   if (page === 'team') {
     return <Team f={f} />
   }
-  return <Desk f={f} />
+  return null
 }
 function Accounts({ f: { patch, w3 } }) {
   const [syncing, setSyncing] = useState(false)
@@ -803,60 +635,30 @@ function Integration({ id, f }) {
   )
 }
 function Projects({ f }) {
-  const { patch, projects, project } = f
-  function remove(name) {
-    const rest = projects.filter((x) => x.name !== name)
-    patch({
-      projects: rest,
-      ...(project === name
-        ? {
-            project: rest[0]?.name || '',
-            mode: 'main',
-            session: null,
-            query: '',
-            name: '',
-            confirm: false
-          }
-        : {}),
-      ...(!rest.some((x) => x.kind === '团队')
-        ? { bound: null, selections: [], failed: false }
-        : {})
-    })
-  }
+  const { patch, projects } = f
   return (
     <>
-      <div className="pairs">
-        {['个人', '团队'].map((k) => (
-          <button
-            className="box pick"
-            key={k}
-            onClick={() => patch({ kind: k, modal: '添加项目' })}
-          >
-            <div className="line">
-              <span className="badgeIcon">{k === '个人' ? <User /> : <Users />}</span>
-              <strong className="grow">{k}项目</strong>
-              <ChevronRight />
-            </div>
-            <p>
-              {k === '个人'
-                ? '只在自己的项目墙显示。'
-                : '与团队共享项目，有访问权限的成员可在项目墙查看。'}
-            </p>
-          </button>
-        ))}
+      <div className="box">
+        <Row icon={<FolderGit2 />} title="本地或远程项目" detail="添加的项目会显示在下方。">
+          <Action main onClick={() => patch({ modal: '添加项目' })}>
+            <Plus />
+            添加项目
+          </Action>
+        </Row>
       </div>
       {projects.length > 0 && (
         <div className="box">
-          {projects.map(({ name, kind, folder, group }) => (
+          {projects.map(({ name, folder, group }) => (
             <Row
               key={name}
               icon={folder ? <Folder /> : <FolderGit2 />}
               title={name}
-              detail={[`${kind}项目`, group?.name, folder ? '普通文件夹' : 'Git 仓库']
-                .filter(Boolean)
-                .join(' · ')}
+              detail={[group?.name, folder ? '普通文件夹' : 'Git 仓库'].filter(Boolean).join(' · ')}
             >
-              <Action aria-label={`移除 ${name}`} onClick={() => remove(name)}>
+              <Action
+                aria-label={`移除 ${name}`}
+                onClick={() => patch({ projects: projects.filter((x) => x.name !== name) })}
+              >
                 移除
               </Action>
             </Row>
@@ -870,18 +672,21 @@ function Team({ f }) {
   const { patch, w3, WeLink, visit, selections, bound } = f
   if (w3 && WeLink === 'ok' && !bound) {
     return (
-      <TeamBindingForm
-        selections={selections}
-        onSelectionChange={(selections) => patch({ selections, failed: false })}
-        excludedSpaceIds={[]}
-        multiple
-        switching={false}
-        editedLocally={false}
-        loading={false}
-        failed={f.failed}
-        onCancel={() => {}}
-        onSubmit={() => patch(f.deny ? { failed: true, deny: false } : { bound: selections })}
-      />
+      <>
+        {f.remind && <p role="alert">请先绑定所选群聊，或取消选择后再去工作区。</p>}
+        <TeamBindingForm
+          selections={selections}
+          onSelectionChange={(selections) => patch({ selections, failed: false, remind: false })}
+          excludedSpaceIds={[]}
+          multiple
+          switching={false}
+          editedLocally={false}
+          loading={false}
+          failed={f.failed}
+          onCancel={() => {}}
+          onSubmit={() => patch(f.deny ? { failed: true, deny: false } : { bound: selections })}
+        />
+      </>
     )
   }
   return (
@@ -908,132 +713,11 @@ function Team({ f }) {
             key={group.spaceId}
             icon={<Users />}
             title={group.name}
-            detail="已绑定 · 3 名成员 · 2 台主机"
+            detail="已绑定 · 3 名成员 · 2 台主机。绑定群不会自动分享本机链接。"
           />
         ))
       )}
     </div>
-  )
-}
-function Desk({ f }) {
-  const { project, mode, session, patch, name } = f
-  if (!project) {
-    return (
-      <>
-        <div className="line spread">
-          <p>示例预览 · 尚未添加项目，不会创建文件。</p>
-          <Action onClick={() => f.go('projects')}>返回添加项目</Action>
-        </div>
-        <div className="desk box">
-          <div className="bar line">
-            <Layers />
-            工作区　/　monica-web　/　main
-          </div>
-          <nav>
-            <strong>项目与工作树</strong>
-            <div className="mini line">
-              <FolderGit2 />
-              monica-web
-            </div>
-            　└　main
-          </nav>
-          <div className="form">
-            <strong>在这里开始任务</strong>
-            <p>打开项目文件，在聊天界面或终端里与智能体协作。需要隔离改动时，可以新建工作树。</p>
-            <div className="sample">
-              你　·　帮我梳理登录页的代码
-              <br />
-              <br />
-              智能体　·　我先查看项目结构和登录入口。
-            </div>
-          </div>
-          <aside>
-            <strong>最近会话</strong>
-            <div className="mini">修复键盘焦点</div>
-            <p>从上次停下的地方继续。</p>
-          </aside>
-        </div>
-      </>
-    )
-  }
-  const history = project === repos[0] ? sessions : []
-  const ready = f.tools.includes('claude') && (!f.newInstall || f.config)
-  const invalid =
-    mode === 'create' && (!/^[\w-]+$/.test(name) || ['main', 'develop', 'release'].includes(name))
-  const title = f.folder
-    ? '打开文件夹'
-    : mode === 'main'
-      ? '打开主工作树'
-      : mode === 'create'
-        ? '创建工作树'
-        : session.missing
-          ? f.confirm
-            ? '确认重建并恢复'
-            : '重建工作树'
-          : '恢复会话'
-  return (
-    <>
-      {f.folder && f.projects.length > 1 && (
-        <select
-          aria-label="切换项目"
-          value={project}
-          onChange={(e) =>
-            patch({ project: e.target.value, mode: 'main', session: null, name: '', query: '' })
-          }
-        >
-          {f.projects.map((x) => (
-            <option key={x.name}>{x.name}</option>
-          ))}
-        </select>
-      )}
-      {f.folder ? (
-        <div className="box">
-          <Row
-            icon={<FolderOpen />}
-            title={project}
-            detail="直接在此文件夹中编辑文件、打开终端或开始聊天。"
-          />
-        </div>
-      ) : (
-        <Workspace
-          f={{
-            ...f,
-            ready,
-            history,
-            results: history.filter((x) =>
-              (x.title + x.branch).toLowerCase().includes(f.query.toLowerCase())
-            ),
-            path: `D:/Worktrees/${project}/`
-          }}
-        />
-      )}
-      <div className="line spread">
-        <p>
-          {invalid
-            ? '请输入未占用的名称，仅使用字母、数字、短横线或下划线。'
-            : mode === 'history'
-              ? '使用原会话的 Claude Code。'
-              : f.agent
-                ? `打开后启动 ${tools[f.agent]}`
-                : '仅打开工作区，之后可选择智能体。'}
-        </p>
-        {mode === 'history' && !ready ? (
-          <Action onClick={() => f.visit('agents')}>设置智能体</Action>
-        ) : (
-          <Action
-            main
-            disabled={invalid}
-            onClick={() =>
-              session?.missing && !f.confirm
-                ? patch({ confirm: true })
-                : patch({ end: `${project} · 已模拟${title}` })
-            }
-          >
-            {title}
-          </Action>
-        )}
-      </div>
-    </>
   )
 }
 function Popup({ f }) {
@@ -1067,19 +751,11 @@ function Popup({ f }) {
   function add(names, folder = false, group = false) {
     const added = names
       .filter((n) => !exists(n))
-      .map((name) => ({ name, kind: f.kind, folder, group: group ? { name: 'Projects' } : null }))
+      .map((name) => ({ name, folder, group: group ? { name: 'Projects' } : null }))
     if (!added.length) {
       return
     }
-    close({
-      projects: [...f.projects, ...added],
-      project: added[0].name,
-      session: null,
-      mode: 'main',
-      query: '',
-      name: '',
-      confirm: false
-    })
+    close({ projects: [...f.projects, ...added] })
   }
   const clone = m === '从 URL 克隆'
   const name = clone
