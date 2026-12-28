@@ -1108,6 +1108,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M215/source/markdown": [
     "M215-03"
   ],
+  "M218/scope": [
+    "M218-01"
+  ],
+  "M218/scope/browse": [
+    "M218-01"
+  ],
+  "M218/scope/global": [
+    "M218-01"
+  ],
+  "M218/scope/manual": [
+    "M218-01"
+  ],
   "M219/many": [
     "M219-02",
     "M219-03"

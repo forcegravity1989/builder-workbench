@@ -1,31 +1,11 @@
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { projectLinks } from '../../support/project-links'
-import { isolatedTaskEnv, taskSources } from '../../support/task-sources'
-import { git, notes, versionTest } from '../../support/version-projects'
-import type { Page, TestInfo } from '@playwright/test'
+import { taskTest, taskSources, finishTaskSources } from '../../support/task-sources'
+import { notes } from '../../support/version-projects'
+import type { Page } from '@playwright/test'
 
-const test = versionTest((a, b) => {
-  git(a, 'remote', 'add', 'origin', 'https://github.com/monica-fixture/project-A.git')
-  git(b, 'remote', 'add', 'origin', 'https://codehub.example.invalid/fixture/project-B.git')
-}).extend({
-  launchEnv: async ({ projects }, provideFixture) => provideFixture(isolatedTaskEnv(projects.A)),
-  workbenchAppExtraArgs: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost']
-})
-
-async function finish(source: Awaited<ReturnType<typeof taskSources>>, info: TestInfo) {
-  try {
-    const state = await source.jsonValue()
-    await info.attach('任务来源请求', {
-      body: JSON.stringify(state),
-      contentType: 'application/json'
-    })
-    expect(state.blocked, '任务页请求不能持续循环').toBe('')
-    expect(state.wrong).toEqual([])
-  } finally {
-    await source.dispose()
-  }
-}
+const test = taskTest()
 
 async function register(page: Page, projects: { A: string; B: string }) {
   // Reuse the two-project helper's actual repo registration and main-tree check.
@@ -176,7 +156,7 @@ test(
       )
     } finally {
       await proof.close()
-      await finish(service, info)
+      await finishTaskSources(service, info)
     }
   }
 )
@@ -319,7 +299,7 @@ test(
       )
     } finally {
       await proof.close()
-      await finish(service, info)
+      await finishTaskSources(service, info)
     }
   }
 )

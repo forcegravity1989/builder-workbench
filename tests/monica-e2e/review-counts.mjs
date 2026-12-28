@@ -51,8 +51,15 @@ export function reviewCounts(base, target, entries, behaviors) {
       }
     }
   }
-  console.log('需复核单跑理由', multiple.join(' ') || '无')
-  console.log('同一细分条件增加重叠', overlap.join(' ') || '无')
+  for (const [label, paths] of [
+    ['需复核单跑理由', multiple],
+    ['同一细分条件增加重叠', overlap]
+  ]) {
+    console.log(label, paths.length)
+    for (const path of paths) {
+      console.log(' ', path, current[path].join(' '))
+    }
+  }
   const missing = []
   const partial = []
   let count = 0
@@ -73,7 +80,10 @@ export function reviewCounts(base, target, entries, behaviors) {
       }
     }
   }
-  console.log(`已梳理的 Orca 修改点 ${count} · 未关联专项步骤 ${missing.length}`, missing.join(' '))
+  console.log(
+    `已梳理的 Orca 修改点 ${count} · 有专项步骤 ${count - missing.length} · 未关联专项步骤 ${missing.length}`,
+    missing.join(' ')
+  )
   console.log(`仅关联部分条件 ${partial.length}`, partial.join(' '))
   console.log('仅检查登记。独立评测、核心操作是否验到及真机结果须另核。')
 }

@@ -1,3 +1,5 @@
+import { git, versionTest } from './version-projects'
+import type { TestInfo } from '@playwright/test'
 import type { ElectronApplication } from '@stablyai/playwright-test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -6,7 +8,7 @@ import type { CodeHubListTasksArgs, CodeHubListTasksResult } from '../../../src/
 import type { GitHubWorkItem } from '../../../src/shared/github/work-items/work-item-types'
 
 // Keep startup probes away from real provider clients, before IPC fixtures can be installed.
-export function isolatedTaskEnv(project: string) {
+function isolatedTaskEnv(project: string) {
   const root = path.dirname(project)
   const bin = path.join(root, 'offline-bin')
   mkdirSync(bin)
@@ -150,4 +152,32 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
     })
     return state
   }, ids)
+}
+
+export function taskTest(seed?: (parent: string) => void) {
+  return versionTest((a, b) => {
+    seed?.(path.dirname(b))
+    git(a, 'remote', 'add', 'origin', 'https://github.com/monica-fixture/project-A.git')
+    git(b, 'remote', 'add', 'origin', 'https://codehub.example.invalid/fixture/project-B.git')
+  }).extend({
+    launchEnv: async ({ projects }, provideFixture) => provideFixture(isolatedTaskEnv(projects.A)),
+    workbenchAppExtraArgs: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost']
+  })
+}
+
+export async function finishTaskSources(
+  source: Awaited<ReturnType<typeof taskSources>>,
+  info: TestInfo
+) {
+  try {
+    const state = await source.jsonValue()
+    await info.attach('任务来源请求', {
+      body: JSON.stringify(state),
+      contentType: 'application/json'
+    })
+    expect(state.blocked, '任务页请求不能持续循环').toBe('')
+    expect(state.wrong).toEqual([])
+  } finally {
+    await source.dispose()
+  }
 }
