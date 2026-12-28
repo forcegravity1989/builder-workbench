@@ -1,0 +1,19 @@
+src/main/workbench/quick-links-store.test.ts
+  s_c8c2dacdbf4e8c::t_15d3a6b2f11064 5,28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0ab35fe4489c262fba13f5d55da10526d610c829",
+  "prompts": {},
+  "sessions": {
+    "s_c8c2dacdbf4e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba9f-a3d3-7383-ab57-a5d62de89ac0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
