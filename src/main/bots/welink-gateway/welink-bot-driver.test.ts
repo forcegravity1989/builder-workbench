@@ -426,6 +426,8 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
           body: JSON.stringify({ assistant: 'bot', groupId, groupName: 'Alpha', ...extra })
         })
       expect(await (await lookup('12345')).json()).toEqual({ success: true, spaceId: '88' })
+      expect((await lookup('12345', { groupName: undefined })).status).toBe(200)
+      expect((await lookup('12345', { groupName: 42 })).status).toBe(400)
       expect((await lookup('12346')).status).toBe(409)
       expect((await lookup(12345)).status).toBe(400)
       expect((await lookup('12345', { text: 'no' })).status).toBe(400)

@@ -70,13 +70,12 @@ export function createWelinkPushServer(
         !assistant.trim() ||
         typeof groupId !== 'string' ||
         !/^\d+$/.test(groupId) ||
-        typeof groupName !== 'string' ||
-        !groupName.trim()
+        (groupName !== undefined && typeof groupName !== 'string')
       ) {
         return finish(400, 'INVALID_FIELDS')
       }
       try {
-        const result = await lookup(assistant, groupId, groupName.trim())
+        const result = await lookup(assistant, groupId, groupName?.trim() ?? '')
         if (!result.ok) {
           return finish(409, result.reason)
         }

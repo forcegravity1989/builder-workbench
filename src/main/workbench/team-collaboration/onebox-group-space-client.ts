@@ -18,8 +18,8 @@
 // - `teamSpaceList` has no server-side name filter (`name`, `keyword`,
 //   `searchValue`, `query` are all ignored), so the whole list is fetched once
 //   and matched in the renderer;
-// - the list carries no group-chat id, so `openGetTeamInfo` is called only for
-//   the single space the user picked.
+// - the list carries no group-chat id, so `openGetTeamInfo` resolves
+//   a selected space or verifies candidates for an exact group-id lookup.
 
 import type {
   TeamGroupSpaceListFailure,
@@ -375,17 +375,29 @@ export async function findGroupSpace(
   if (!listed.ok) {
     return listed
   }
-  const candidates = listed.spaces.filter((space) => space.name === groupName)
-  const unknown = { ok: false, reason: 'SPACE_UNVERIFIED' } as const
-  if (listed.truncated || candidates.length !== 1) {
-    return unknown
+  const { sleep } = resolveDeps(oneboxDeps)
+  const candidates = listed.spaces.sort(
+    (a, b) => Number(b.name === groupName) - Number(a.name === groupName)
+  )
+  let incomplete = listed.truncated
+  for (const [index, { spaceId }] of candidates.entries()) {
+    if (index > 0) {
+      await sleep(350)
+    }
+    const result = await resolveTeamGroupId(oneboxDeps, spaceId)
+    if (!result.ok) {
+      if (result.reason === 'not-a-group-space') {
+        continue
+      }
+      if (result.reason === 'parse-failed') {
+        incomplete = true
+        continue
+      }
+      return result
+    }
+    if (result.groupId === groupId && result.spaceId === spaceId) {
+      return { ok: true, spaceId } as const
+    }
   }
-  const { spaceId } = candidates[0]
-  const result = await resolveTeamGroupId(oneboxDeps, spaceId)
-  if (!result.ok) {
-    return result
-  }
-  return result.groupId === groupId && result.spaceId === spaceId
-    ? ({ ok: true, spaceId } as const)
-    : unknown
+  return { ok: false, reason: incomplete ? 'SPACE_INCOMPLETE' : 'SPACE_NOT_VISIBLE' } as const
 }
