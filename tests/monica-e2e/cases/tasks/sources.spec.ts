@@ -2,6 +2,7 @@ import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { projectLinks } from '../../support/project-links'
 import { taskTest, taskSources, finishTaskSources } from '../../support/task-sources'
+import { pointNotes } from '../../support/point-notes'
 import { notes } from '../../support/version-projects'
 import type { Page } from '@playwright/test'
 
@@ -22,6 +23,71 @@ async function register(page: Page, projects: { A: string; B: string }) {
     return { A: id(paths.A), B: id(paths.B) }
   }, projects)
 }
+
+test(
+  'M068-01 · 任务设置只列 GitHub 和 CodeHub，从 CodeHub 卡片进入对应集成',
+  {
+    annotation: [
+      ...pointNotes('M068', ['settings']),
+      { type: '场景', description: '在设置的任务页查看可用来源，从 CodeHub 卡片打开集成。' },
+      { type: '前提', description: '临时项目和隔离配置，使用本机替代命令，不读取个人账号。' },
+      { type: '环境', description: '双项目' },
+      { type: '范围', description: '核对来源及 CodeHub 跳转目标，不执行安装、登录或联网读取。' }
+    ]
+  },
+  async ({ workbenchPage: page }, info) => {
+    const proof = await evidence(page, info)
+    const title = page.locator('p:visible').filter({ hasText: /^CodeHub$/ })
+    const card = title.locator('../../..')
+    try {
+      await proof.check('查看任务来源', '只提供 GitHub 和 CodeHub。', card, async () => {
+        await page.evaluate(() => {
+          const state = window.__store!.getState()
+          state.openSettingsPage()
+          state.openSettingsTarget({ pane: 'tasks', repoId: null })
+        })
+        await expect(title).toBeVisible()
+        await expect(page.locator('p:visible').filter({ hasText: /^GitHub$/ })).toBeVisible()
+        await expect(
+          page.locator('p:visible').filter({ hasText: /^(Linear|Jira|GitLab)$/i })
+        ).toHaveCount(0)
+        return 'GitHub 和 CodeHub 可见，未出现 Linear、Jira 或 GitLab。'
+      })
+      const destination = page.locator('#integrations-codehub')
+      await proof.check(
+        '点击 CodeHub 卡片的集成按钮',
+        '打开集成设置并定位到 CodeHub 卡片。',
+        destination,
+        async () => {
+          // The settings page consumes and clears navigation targets during rendering.
+          const observed = await page.evaluateHandle(() => {
+            const targets: string[] = []
+            const stop = window.__store!.subscribe(({ settingsNavigationTarget: target }) => {
+              if (target?.pane === 'integrations' && target.sectionId) {
+                targets.push(target.sectionId)
+              }
+            })
+            return { targets, stop }
+          })
+          try {
+            await card.getByRole('button').click()
+            await expect(destination).toBeInViewport()
+            await expect(destination).toContainText('CodeHub')
+            expect(await observed.evaluate(({ targets }) => targets)).toContain(
+              'integrations-codehub'
+            )
+            return '集成设置已定位到 CodeHub。'
+          } finally {
+            await observed.evaluate(({ stop }) => stop())
+            await observed.dispose()
+          }
+        }
+      )
+    } finally {
+      await proof.close()
+    }
+  }
+)
 
 const setup = '两个临时 Git 仓有同号议题。A 用 GitHub，B 用 CodeHub。隔离主进程提供可控的任务响应。'
 

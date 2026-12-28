@@ -179,6 +179,46 @@ export const onboardingCase = (selected) => (ctx) =>
         for (let i = 0; i < 6; i++) {
           const step = await advance()
           steps.push(step)
+          if (step === '连接集成') {
+            setStep('检查首次集成的代码托管和可选 WeLink，直接继续')
+            const tools = await until(
+              () =>
+                page.evaluate(() => {
+                  const state = window.__store.getState()
+                  if (
+                    !state.preflightStatusChecked ||
+                    state.preflightStatusLoading ||
+                    state.preflightStatusError
+                  ) {
+                    return false
+                  }
+                  const status = state.preflightStatus
+                  if (!status?.gh || !status.codehub || !status.welink) {
+                    return false
+                  }
+                  const label = (tool) =>
+                    !tool.installed ? 'CLI 未安装' : tool.authenticated ? '已连接' : '需要登录'
+                  return {
+                    GitHub: label(status.gh),
+                    CodeHub: label(status.codehub),
+                    WeLink: label(status.welink)
+                  }
+                }),
+              30000
+            )
+            for (const [name, expected] of Object.entries(tools)) {
+              const heading = modal.getByRole('heading', { name, exact: true })
+              await heading.waitFor({ state: 'visible' })
+              const row = heading.locator('..')
+              await row.getByText(expected, { exact: true }).waitFor({ state: 'visible' })
+              if (name === 'WeLink') {
+                assert.ok(await row.getByText('（可选）', { exact: true }).isVisible())
+              }
+            }
+            record('初始设置的三项状态与当前检查一致，WeLink 标为可选', tools)
+            await shot(modal, 'first-launch-integrations')
+            setStep('不操作集成，继续到添加项目')
+          }
           if (step === '添加项目') {
             break
           }

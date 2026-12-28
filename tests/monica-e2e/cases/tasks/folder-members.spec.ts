@@ -166,50 +166,68 @@ scanTest(
   async ({ workbenchPage: page, projects }, info) => {
     const parentPath = path.dirname(projects.A)
     const c = path.join(parentPath, 'project-C')
-    const projectId = await page.evaluate(
-      async ({ parentPath, projects }) => {
-        const store = window.__store!
-        const imported = await store.getState().importNestedRepos({
+    const imported = await page.evaluate(
+      ({ parentPath, projects }) =>
+        window.__store!.getState().importNestedRepos({
           parentPath,
           projectPaths: [projects.A, projects.B],
           groupName: 'Business',
           mode: 'project',
           runtimeEnvironmentId: null
-        })
-        if (imported?.importedCount !== 1 || imported.failedCount) {
-          throw new Error('未能导入双仓父目录')
-        }
-        const state = store.getState()
-        const folder = state.repos.find((r) => r.kind === 'folder' && r.displayName === 'Business')
-        const setup = state.projectHostSetups.find((s) => s.repoId === folder?.id)
-        const project = state.projects.find((p) => p.id === setup?.projectId)
-        if (!folder || !project?.members) {
-          throw new Error('未能定位父目录项目')
-        }
-        const scan = await window.api.projectGroups.scanNested({ path: parentPath })
-        const b = scan.repos.find((r) => r.displayName === 'project-B')
-        if (!b) {
-          throw new Error('未发现成员 B')
-        }
-        if (/^[A-Za-z]:/.test(b.path)) {
-          const old = b.path.includes('\\')
-            ? b.path.replaceAll('\\', '/')
-            : b.path.replaceAll('/', '\\')
-          const members = project.members.map((m) =>
-            m.displayName === 'project-B' ? { ...m, sourcePath: old } : m
-          )
-          await state.updateProject(project.id, { members }, 'local')
-          const saved = store.getState().projects.find((p) => p.id === project.id)
-          if (saved?.members?.find((m) => m.displayName === 'project-B')?.sourcePath !== old) {
-            throw new Error('未能准备 B 的旧路径写法')
-          }
-        }
-        state.openSettingsTarget({ pane: 'repo', repoId: folder.id, hostId: 'local' })
-        state.openSettingsPage()
-        return project.id
-      },
+        }),
       { parentPath, projects }
     )
+    expect(imported).toMatchObject({ importedCount: 1, failedCount: 0 })
+    // A concurrent repos:changed fetch may supersede the import's catalog refresh.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const state = window.__store!.getState()
+            const folder = state.repos.find(
+              (r) => r.kind === 'folder' && r.displayName === 'Business'
+            )
+            const setup = state.projectHostSetups.find((s) => s.repoId === folder?.id)
+            return state.projects
+              .find((p) => p.id === setup?.projectId)
+              ?.members?.filter((m) => m.kind === 'git')
+              .map((m) => m.displayName)
+              .sort()
+          }),
+        { message: '等待父目录项目载入 A、B 两个成员', timeout: 20000 }
+      )
+      .toEqual(['project-A', 'project-B'])
+    const projectId = await page.evaluate(async (parentPath) => {
+      const store = window.__store!
+      const state = store.getState()
+      const folder = state.repos.find((r) => r.kind === 'folder' && r.displayName === 'Business')
+      const setup = state.projectHostSetups.find((s) => s.repoId === folder?.id)
+      const project = state.projects.find((p) => p.id === setup?.projectId)
+      if (!folder || !project?.members) {
+        throw new Error('未能定位父目录项目')
+      }
+      const scan = await window.api.projectGroups.scanNested({ path: parentPath })
+      const b = scan.repos.find((r) => r.displayName === 'project-B')
+      if (!b) {
+        throw new Error('未发现成员 B')
+      }
+      if (/^[A-Za-z]:/.test(b.path)) {
+        const old = b.path.includes('\\')
+          ? b.path.replaceAll('\\', '/')
+          : b.path.replaceAll('/', '\\')
+        const members = project.members.map((m) =>
+          m.displayName === 'project-B' ? { ...m, sourcePath: old } : m
+        )
+        await state.updateProject(project.id, { members }, 'local')
+        const saved = store.getState().projects.find((p) => p.id === project.id)
+        if (saved?.members?.find((m) => m.displayName === 'project-B')?.sourcePath !== old) {
+          throw new Error('未能准备 B 的旧路径写法')
+        }
+      }
+      state.openSettingsTarget({ pane: 'repo', repoId: folder.id, hostId: 'local' })
+      state.openSettingsPage()
+      return project.id
+    }, parentPath)
     const title = /仓库与文件夹|Repositories & folders/i
     await page.getByRole('button', { name: title }).click()
     const section = page.getByRole('heading', { name: title, level: 3 }).locator('../../..')

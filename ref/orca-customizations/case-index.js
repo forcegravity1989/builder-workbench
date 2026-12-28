@@ -462,6 +462,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M048/stop/partial": [
     "M048-06"
   ],
+  "M068/settings": [
+    "M068-01"
+  ],
   "M070/restore": [
     "M070-01"
   ],
@@ -1056,6 +1059,27 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M193/menu": [
     "M193-01"
+  ],
+  "M194/icons": [
+    "M194-01"
+  ],
+  "M194/icons/changed": [
+    "M194-01"
+  ],
+  "M194/icons/initial": [
+    "M194-01"
+  ],
+  "M194/list": [
+    "M194-01"
+  ],
+  "M194/list/changed": [
+    "M194-01"
+  ],
+  "M194/list/personal": [
+    "M194-01"
+  ],
+  "M194/list/unset": [
+    "M194-01"
   ],
   "M198/duplicate": [
     "M198-02"

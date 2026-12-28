@@ -11,7 +11,7 @@ import type { BrowserWorkspace } from '../../../../../../shared/browser/workspac
 import type { AppState } from '../../../types'
 import { resolveNewBrowserTabProfile } from './browser-new-tab-profile'
 
-import { buildBrowserPage } from '../pages/browser-page-records'
+import { buildBrowserPage, buildWorkspaceFromPage } from '../pages/browser-page-records'
 import {
   allowW3InitialNavigation,
   discardW3InitialNavigation,
@@ -248,12 +248,8 @@ describe('W3 browser profile routing & label', () => {
   it('空白页首次提交内网地址时，等 W3 配置切换成功后才发起导航', () => {
     setW3LocalBrowserDefault(W3_PROFILE)
     const tree = 'repo-1::wt-1'
-    const tab = {
-      id: 'blank',
-      sessionProfileId: null,
-      sessionPartition: 'persist:orca-browser'
-    } as BrowserWorkspace
-    const page = buildBrowserPage(tab.id, tree, 'about:blank', '', null, 'initial-page')
+    const page = buildBrowserPage('blank', tree, 'about:blank', '', null, 'initial-page')
+    const tab = buildWorkspaceFromPage('blank', tree, page, [page.id], null, 'persist:orca-browser')
     const state = makeState({
       browserTabsByWorktree: { [tree]: [tab] },
       browserPagesByWorkspace: { [tab.id]: [page] }

@@ -51,6 +51,21 @@ test(
               `[data-bot-settings-root] [data-settings-page="${entry}"]:visible`
             )
             await expect(row).toBeVisible({ timeout: 15000 })
+            if (key === 'settings') {
+              const root = page.locator('[data-bot-settings-root]:visible')
+              await proof.check(
+                '查看文档助手设置首页的分享入口',
+                '文档助手和连接器入口可见，没有新建社区分享的按钮。',
+                root.locator(':scope > div').first(),
+                async () => {
+                  await expect(owner).toHaveText(bot.name)
+                  await expect(row).toContainText(/连接器|Connectors/i)
+                  const share = root.getByRole('button', { name: /^(分享|Share)$/i })
+                  await expect(share).toHaveCount(0)
+                  return `当前助手「${await owner.innerText()}」，设置首页分享按钮 ${await share.count()} 个。`
+                }
+              )
+            }
             const screen = page.getByRole('region', {
               name: key === 'settings' ? /^(连接器|Connectors)$/i : /^(谁可以提问|Who can ask)$/i
             })
