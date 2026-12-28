@@ -1,0 +1,31 @@
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_f6b9fc1fe0cc92::t_a153e364d2f6bd 112,127-152,199-202
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_f6b9fc1fe0cc92::t_43bd0a10939f0b 28-29
+src/shared/workbench/bot-skill-digests.json
+  s_f6b9fc1fe0cc92::t_422171d77a7531 7-8,35-36
+src/shared/workbench/project-bot-skill-package.json
+  s_f6b9fc1fe0cc92::t_8f81e76de0d9d8 4-7,9
+standard/skills/group-history/SKILL.md
+  s_f6b9fc1fe0cc92::t_0521b98ff572a4 5,12-13
+standard/skills/group-history/scripts/history.mjs
+  s_f6b9fc1fe0cc92::t_28ab0521745241 43,46-50,104-109,139-193,196-199,202-206
+standard/skills/welink-push/SKILL.md
+  s_f6b9fc1fe0cc92::t_aa025ebaac5bca 5,21-22,31,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "9ab3636463312304c9a91ecde78593450f5ce0d7",
+  "prompts": {},
+  "sessions": {
+    "s_f6b9fc1fe0cc92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1cf-c21a-7e62-9c36-a8075e535a91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
