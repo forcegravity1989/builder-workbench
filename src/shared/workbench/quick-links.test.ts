@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest'
-import { defaultQuickLinks, mergeDefaultQuickLinks, type QuickLink } from './quick-links'
+import {
+  defaultQuickLinks,
+  mergeDefaultQuickLinks,
+  resolveQuickLinksAccountStatus,
+  type QuickLink
+} from './quick-links'
 
 const custom: QuickLink = {
   id: 'custom-w3',
@@ -31,4 +36,9 @@ it('uses a directly usable login entry when account status is not signed in', ()
     name: 'W3 登录',
     url: 'https://w3.huawei.com/next/indexa.html'
   })
+})
+
+it('returns unknown status when the W3 account API is unavailable', async () => {
+  await expect(resolveQuickLinksAccountStatus(undefined)).resolves.toBeNull()
+  await expect(resolveQuickLinksAccountStatus({})).resolves.toBeNull()
 })

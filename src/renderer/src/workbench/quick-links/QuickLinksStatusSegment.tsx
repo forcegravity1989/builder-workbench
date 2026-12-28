@@ -14,6 +14,7 @@ import {
   defaultQuickLinks,
   generateQuickLinkId,
   mergeDefaultQuickLinks,
+  resolveQuickLinksAccountStatus,
   validateQuickLinkDraft,
   type QuickLink
 } from '../../../../shared/workbench/quick-links'
@@ -62,8 +63,7 @@ export function QuickLinksStatusSegment({
       setCorrupt(false)
       return
     }
-    const accountStatus =
-      window.api?.w3Account?.status?.().catch(() => null) ?? Promise.resolve(null)
+    const accountStatus = resolveQuickLinksAccountStatus(window.api?.w3Account)
     void Promise.all([loadQuickLinks(repoPath, connectionId), accountStatus])
       .then(([result, status]) => {
         if (cancelled) {

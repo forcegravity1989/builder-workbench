@@ -31,6 +31,12 @@ const W3_HOME_URL = 'https://w3.huawei.com/'
 const W3_LOGIN_URL = 'https://w3.huawei.com/next/indexa.html'
 const W3_EMEETING_URL = 'https://w3.huawei.com/emeeting/#/'
 
+export function resolveQuickLinksAccountStatus(
+  accountApi: { status?: () => Promise<W3AccountStatus> } | null | undefined
+): Promise<W3AccountStatus | null> {
+  return Promise.resolve(accountApi?.status?.() ?? null).catch(() => null)
+}
+
 /** Common entries are added only when a project has no entry for the same URL. */
 export function defaultQuickLinks(status: W3AccountStatus | null | undefined): QuickLink[] {
   const signedIn = status?.state === 'signed-in'
