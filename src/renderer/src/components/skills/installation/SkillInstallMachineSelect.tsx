@@ -5,7 +5,10 @@ export function SkillInstallMachineSelect(props: {
   onChange(value: string): void
   localLabel: string
   environments: readonly { id: string; name: string }[]
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  if (props.environments.length === 0 && props.value === 'local') {
+    return null
+  }
   return (
     <HostCombobox
       value={props.value}

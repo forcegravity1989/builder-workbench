@@ -32,6 +32,7 @@ import {
   updateAutoSaveDelayDraftState
 } from './auto-save-delay-draft'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { PresentationSettingsSection } from './PresentationSettingsSection'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 
 type GeneralEditorSettingsSectionProps = {
@@ -397,6 +398,7 @@ export function GeneralEditorSettingsSection({
           />
         </SearchableSetting>
       </SettingsGroup>
+      <PresentationSettingsSection settings={settings} updateSettings={updateSettings} />
     </div>
   )
 }

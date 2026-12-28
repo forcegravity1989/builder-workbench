@@ -230,6 +230,9 @@
             `${title}检视 · ${review.coverage} · ${review.verdict} · ${review.reason} · ${review.evidence}`
           )
         }
+        if (review?.historyBasis) {
+          make('p', details, `历史依据 · ${review.historyBasis}`)
+        }
         const run = row?.[key]
         if (!run) {
           continue

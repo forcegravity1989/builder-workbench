@@ -100,8 +100,44 @@ export function isPlaceholderTeamName(name: string | null | undefined, groupId: 
   )
 }
 
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' '
+}
+
+const HTML_ENTITY_RE = /&(?:(amp|lt|gt|quot|apos|nbsp)|#(\d+)|#x([0-9a-fA-F]+));/gi
+
+/** Single-pass decode of HTML entities returned by OneBox/WeLink group APIs (e.g. `&amp;`, `&#39;`, `&#x2f;`). */
+export function decodeTeamNameEntities(value: string): string {
+  if (!value.includes('&')) {
+    return value
+  }
+  return value.replace(
+    HTML_ENTITY_RE,
+    (match, named: string | undefined, dec: string | undefined, hex: string | undefined) => {
+      if (named) {
+        return NAMED_HTML_ENTITIES[named.toLowerCase()] ?? match
+      }
+      const codePoint = dec ? Number.parseInt(dec, 10) : hex ? Number.parseInt(hex, 16) : Number.NaN
+      if (
+        !Number.isInteger(codePoint) ||
+        codePoint < 0x20 ||
+        codePoint > 0x10ffff ||
+        (codePoint >= 0xd800 && codePoint <= 0xdfff)
+      ) {
+        return match
+      }
+      return String.fromCodePoint(codePoint)
+    }
+  )
+}
+
 export function normalizeTeamName(name: string | null | undefined, groupId: string): string {
-  const trimmed = typeof name === 'string' ? name.trim() : ''
+  const trimmed = typeof name === 'string' ? decodeTeamNameEntities(name).trim() : ''
   return isPlaceholderTeamName(trimmed, groupId) ? '' : trimmed
 }
 

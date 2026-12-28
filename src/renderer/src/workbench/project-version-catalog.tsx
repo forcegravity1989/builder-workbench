@@ -7,7 +7,7 @@ import {
   parseExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { projectVersionKey } from './project-remote-key'
 import { isWallRowVisible } from './workbench-wall-projects'
 import { resolveProjectSource } from './project-source-resolution'
 import { useVersionCatalogForRepo, type VersionCatalogState } from './use-version-catalog'
@@ -68,14 +68,14 @@ export function useProjectVersionCatalog(
     if (!primaryRepo || primaryRepo.kind === 'folder') {
       return []
     }
-    const identity = versionRepoIdentity(primaryRepo)
+    const identity = projectVersionKey(primaryRepo)
     return repos.flatMap((repo) => {
       if (registrationOnly && !isSameRepoRow(repo, primaryRepo)) {
         return []
       }
       if (
         !sameRegistration(repo, primaryRepo) &&
-        (!identity || versionRepoIdentity(repo) !== identity)
+        (!identity || projectVersionKey(repo) !== identity)
       ) {
         return []
       }

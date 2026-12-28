@@ -93,6 +93,23 @@
   Pop $R0
 !macroend
 
+; For visible in-app updates reuse the scope chosen by initMultiUser.
+; The assisted installer already skips the directory page for --updated.
+!ifndef BUILD_UNINSTALLER
+!if "${PRODUCT_NAME}" == "Monica"
+  !macro customInstallMode
+    ${If} ${isUpdated}
+    ${AndIf} ${isForceRun}
+      ${If} $installMode == "all"
+        StrCpy $isForceMachineInstall "1"
+      ${Else}
+        StrCpy $isForceCurrentInstall "1"
+      ${EndIf}
+    ${EndIf}
+  !macroend
+!endif
+!endif
+
 !macro customInstall
   !insertmacro ORCA_RESTORE_INSTALL_USER_CONTENT
   !insertmacro ORCA_REGISTER_DOCUMENT_PROGID "${MARKDOWN_PROGID}" "Markdown Document"
@@ -108,6 +125,16 @@
   ; Why: Explorer caches the association list until told otherwise.
   System::Call "shell32::SHChangeNotify(i,i,i,i) (0x08000000, 0x1000, 0, 0)"
   !insertmacro ORCA_REMOVE_INSTALL_LOCK
+  ; Assisted setup normally waits on Finish. Silent updates already relaunch upstream.
+  !if "${PRODUCT_NAME}" == "Monica"
+    ${If} ${isUpdated}
+    ${AndIf} ${isForceRun}
+    ${AndIfNot} ${Silent}
+      HideWindow
+      Call StartApp
+      !insertmacro quitSuccess
+    ${EndIf}
+  !endif
 !macroend
 
 ; Relocated hosts escape $INSTDIR’s process/file sweep, surviving updates but requiring real-uninstall cleanup.

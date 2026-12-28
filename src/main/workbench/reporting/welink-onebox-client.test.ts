@@ -3,7 +3,8 @@ import type * as PreflightCommandExec from '../../ipc/preflight/preflight-comman
 import { _resetWelinkCliPacingForTests, isWelinkRateLimitCooldownActive } from './welink-cli-pacing'
 import {
   _setLocalWelinkCliBinaryCacheForTests,
-  probeWindowsWelinkCliExe
+  probeWindowsWelinkCliExe,
+  resolveFastWelinkRoute
 } from './welink-cli-executable'
 import {
   classifyWelinkErrorText,
@@ -44,6 +45,17 @@ describe('welink onebox output protocol', () => {
       )
     ).resolves.toMatch(/node_modules[\\/]@welink[\\/]welink-cli[\\/]welink-cli\.exe$/)
     await expect(probeWindowsWelinkCliExe({ PATH: 'C:\\empty' }, () => false)).resolves.toBeNull()
+    _setLocalWelinkCliBinaryCacheForTests('C:\\npm\\welink-cli.exe')
+    const fallbackSpy = vi.fn(async () => ({ wslDistro: 'Ubuntu' }))
+    if (process.platform === 'win32') {
+      await expect(resolveFastWelinkRoute(fallbackSpy)).resolves.toEqual({})
+      expect(fallbackSpy).not.toHaveBeenCalled()
+    }
+    _setLocalWelinkCliBinaryCacheForTests(null)
+    if (process.platform === 'win32') {
+      await expect(resolveFastWelinkRoute(fallbackSpy)).resolves.toEqual({ wslDistro: 'Ubuntu' })
+      expect(fallbackSpy).toHaveBeenCalledTimes(1)
+    }
 
     // P1: file-info & node-search --with-path metadata parsing
     expect(
@@ -415,6 +427,37 @@ describe('welink onebox output protocol', () => {
       await vi.advanceTimersByTimeAsync(2_000)
       await expect(first).resolves.toBe('/tmp/bw-team')
       expect(execLocalMock).toHaveBeenCalledTimes(1)
+
+      // Production default pacing: serializes in-flight calls with 0ms post-completion idle sleep
+      // across the initial 3-slot burst window instead of forcing a 1.4s inter-claim wait.
+      _resetWelinkCliPacingForTests()
+      execLocalMock.mockReset()
+      let releaseFirst!: () => void
+      let releaseSecond!: () => void
+      execLocalMock
+        .mockImplementationOnce(
+          () =>
+            new Promise<{ stdout: string; stderr: string }>((resolve) => {
+              releaseFirst = () => resolve({ stdout: 'Download completed!', stderr: '' })
+            })
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise<{ stdout: string; stderr: string }>((resolve) => {
+              releaseSecond = () => resolve({ stdout: 'Download completed!', stderr: '' })
+            })
+        )
+      const burstPair = Promise.all([
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team'),
+        downloadOneboxFile({}, '20065474', '355', '/tmp/bw-team')
+      ])
+      await vi.advanceTimersByTimeAsync(10)
+      expect(execLocalMock).toHaveBeenCalledTimes(1)
+      releaseFirst()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(execLocalMock).toHaveBeenCalledTimes(2)
+      releaseSecond()
+      await expect(burstPair).resolves.toHaveLength(2)
 
       // Global 429 circuit breaker: a 429 opens the 6s shared cooldown so queued callers wait.
       _resetWelinkCliPacingForTests(5_500, 1_400, 6_000, 0)

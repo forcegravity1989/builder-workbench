@@ -311,6 +311,7 @@ function ViewerBody({
   return (
     <>
       <NativeChatMediaViewerTopBar
+        isVideo={isVideo}
         title={title}
         noteCount={notes.length}
         onClose={() => void close()}

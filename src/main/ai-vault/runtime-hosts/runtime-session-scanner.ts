@@ -1,3 +1,4 @@
+import { isReadOnlyHost } from '../../../shared/workbench/execution-access'
 import { aiVaultScanIssueText } from '../../../shared/ai-vault/scanning/ai-vault-scan-issue-copy'
 import { AiVaultChatForkSourceSchema } from '../../../shared/ai-vault/contracts/ai-vault-chat-fork-contract'
 import { z } from 'zod'
@@ -15,6 +16,7 @@ import {
   listEnvironments,
   resolveEnvironment
 } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
+import { getRuntimeEnvironmentStatusSnapshot } from '../../ipc/runtime-environments/connections/runtime-environment-request-connections'
 import { callRuntimeEnvironment } from '../../ipc/runtime-environments/requests/runtime-environment-transport-routing'
 import type {
   AiVaultPrepareSessionResumeRequest,
@@ -57,7 +59,13 @@ export async function getSavedRuntimeAiVaultHostInfos(
   userDataPath: string
 ): Promise<readonly RuntimeAiVaultHostInfo[]> {
   return (await listEnvironments(userDataPath))
-    .filter((environment) => !isGatedOffWslHost(environment))
+    .filter(
+      (environment) =>
+        !isReadOnlyHost(
+          environment.accessMode,
+          getRuntimeEnvironmentStatusSnapshot(environment.id)?.status?.accessMode
+        ) && !isGatedOffWslHost(environment)
+    )
     .map((environment) => ({
       environmentId: environment.id,
       executionHostId: toRuntimeExecutionHostId(environment.id),

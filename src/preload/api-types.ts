@@ -16,6 +16,7 @@ import type { CodeHubApi } from '../shared/codehub-api'
 import type { AntigravityRequestOptimizerApi } from '../shared/workbench/antigravity-request-optimizer'
 import type { ModelConnectionApi } from '../shared/workbench/agent-model-connection'
 import type { CodexRequestOptimizerApi } from '../shared/workbench/codex-request-optimizer'
+import type { QuickLinksApi } from '../shared/workbench/quick-links'
 import type { MilestoneRecoveryApi } from '../shared/workbench/milestone-recovery'
 import type { TeamCollaborationApi } from './api/team-collaboration-api'
 import type { WelinkProjectBotApi } from './api/welink-project-bot-api'
@@ -37,6 +38,7 @@ import type { OrcaUninstallApi } from './api/orca-uninstall/orca-uninstall-api'
 import type { CrashReportsApi, FeedbackApi } from './api/diagnostics/crash-report-api'
 import type { DashboardApi, TerminalPreviewApi } from './api/window-ui/dashboard-api'
 import type { DocPreviewApi } from './api/document-preview/doc-preview-api'
+import type { PresentationApi } from './api/document-preview/presentation-bridge'
 import type { EmulatorApi } from './api/emulator/emulator-api'
 import type { EphemeralVmApi } from './api/cloud-workspaces/ephemeral-vm-api'
 import type { ExportApi, FilesystemApi } from './api/filesystem/filesystem-api'
@@ -130,6 +132,7 @@ export type PreloadApi = {
   workspaceCleanup: WorkspaceCleanupApi
   workspaceSpace: WorkspaceSpaceApi
   workspacePorts: WorkspacePortsApi
+  quickLinks: QuickLinksApi
   linkPreview: LinkPreviewApi
   pty: PtyApi
   feedback: FeedbackApi
@@ -201,6 +204,7 @@ export type PreloadApi = {
   updater: UpdaterApi
   notebook: FilesystemApi['notebook']
   docPreview: DocPreviewApi['docPreview']
+  presentation: PresentationApi
   stats: StatsApi
   memory: MemoryApi
   claudeUsage: ClaudeUsageApi

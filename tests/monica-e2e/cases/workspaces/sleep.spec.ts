@@ -1,3 +1,4 @@
+import { pointNotes } from '../../support/point-notes'
 import { test, evidence } from '../../support/evidence'
 import { prepareSleep } from '../../support/sleep'
 
@@ -5,17 +6,11 @@ test(
   'M039-02 · 从卡片休眠工作树',
   {
     annotation: [
-      { type: '模块', description: '工作区与版本侧栏 / 工作树卡片' },
-      { type: '改动类型', description: 'Orca 原生改造' },
+      ...pointNotes('M039', ['sleep']),
       {
         type: '场景',
         description:
           '休眠「校对文稿」只释放它的终端，主工作树的终端继续运行，文稿分支和提交都保留。'
-      },
-      {
-        type: '改动依据',
-        description:
-          'Monica 在工作树卡片上提供快捷操作，同步后仍需保留休眠入口及其效果（#1151，f017374）。'
       },
       { type: '环境', description: '双工作树终端' },
       {

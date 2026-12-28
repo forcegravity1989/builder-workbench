@@ -190,7 +190,7 @@ function profileList(report, params, features, q, basePath = '') {
   const cards = people.slice((page - 1) * 10, page * 10).map((profile) => {
     const favorite = [...profile.features].sort(([, a], [, b]) => b.count - a.count)[0]?.[0]
     return `<a class="person" href="${link(params, { person: profile.key }, '', basePath)}">
-      <div class="identity"><span class="avatar" aria-hidden="true">${html([...profile.user][0])}</span><b>${html(profile.user)}</b></div>
+      <div class="identity"><span class="avatar" aria-hidden="true">${html([...profile.user][0])}</span><b>${html(profile.user)}</b>${profile.inferred ? '<small>含推断</small>' : ''}</div>
       <div class="stats">${[
         ['活跃天', profile.days.size],
         ['功能', profile.features.size],
@@ -267,9 +267,9 @@ export function operationsOverview(report, params, query, basePath = '') {
       <div><small>跨天使用占比</small><strong>${share(repeat, report.activeUsers)}</strong><small>${count(repeat)} / ${count(report.activeUsers)} 位活跃用户</small></div>
       <div><small>使用至少 3 项功能</small><strong>${share(breadth, report.activeUsers)}</strong><small>${count(report.activeUsers == null ? null : breadth)} / ${count(report.activeUsers)} 位活跃用户</small></div>
       <div><small>活跃安装</small><strong>${count(report.activeInstalls)}</strong><small>含未识别活动 ${count(report.installsWithUnidentifiedActivity)} 个安装</small></div></aside></div>
-    <p class="note">首次观察以保留记录为准。折线断点表示当天无可用活动记录。最早可用日期 ${report.dataAvailableFrom ?? '—'}。推广版默认开启遥测，采集覆盖可能随升级变化。切换日期待确认。</p></section>
+    <p class="note">${report.hasInferredActivity ? '部分记录按安装名单推断归属，可能影响人数和历史对比。' : ''}首次观察以保留记录为准。折线断点表示当天无可用活动记录。最早可用日期 ${report.dataAvailableFrom ?? '—'}。推广版默认开启遥测，采集覆盖可能随升级变化。切换日期待确认。</p></section>
     ${profileList(report, params, features, query, basePath)}
-    <section><div class="row"><h2>功能使用人数</h2><small>各类按 W3 用户去重</small></div>
+    <section><div class="row"><h2>功能使用人数</h2><small>${report.hasInferredActivity ? '按用户名去重，含推断' : '各类按 W3 用户去重'}</small></div>
     <div class="ranks">${featureRanks(report, features, basePath)}</div></section>`)
 }
 
@@ -285,7 +285,7 @@ export function operationsPerson(report, params, profile, basePath = '') {
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   const pages = Math.ceil(logs.length / 50)
   const page = pageNumber(params.get('logPage'), pages)
-  return shell(`<a href="${back}">← 返回用户画像</a><h1>${html(profile.user)}</h1>
+  return shell(`<a href="${back}">← 返回用户画像</a><h1>${html(profile.user)}${profile.inferred ? ' · 含推断' : ''}</h1>
     <small>${report.start} — ${report.end} · 北京时间 · 使用版本 ${html([...profile.versions].sort().join('、'))}</small>
     <div class="kpis">${tile('活跃天数', profile.days.size)}${tile('使用功能', profile.features.size)}
       ${tile('功能动作记录', profile.actions, '含按日采集的使用记录')}${tile('Agent 异常记录', profile.errors)}</div>
@@ -305,10 +305,10 @@ export function operationsPerson(report, params, profile, basePath = '') {
         logs
           .slice((page - 1) * 50, page * 50)
           .map(
-            ({ at, version, feature, error, agent }) =>
+            ({ at, version, feature, error, agent, inferred }) =>
               `<div class="log"><time>${displayTime(at)}</time><b class="${error ? 'warn' : ''}">${
                 error ? `Agent 异常${agent ? ` · ${html(agent)}` : ''}` : html(feature)
-              }</b><small>${html(version)}</small></div>`
+              }${inferred ? ' · 推断' : ''}</b><small>${html(version)}</small></div>`
           )
           .join('') || '<p>没有符合条件的记录。</p>'
       }

@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useMemo, useSyncExternalStore } from 'react'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -84,7 +85,7 @@ function useDefaultWorktreeHostOptions(
   t: Translate
 ): DefaultWorktreeHostOption[] {
   const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
-  const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const { runtimeEnvironments } = useExecutionAccess()
   const relayManagedSshTargetKey = useAppStore(selectRelayManagedSshTargetKey)
   const relayedWslHosts = useSyncExternalStore(
     subscribeRelayedWslHosts,
@@ -162,7 +163,9 @@ export function DefaultWorktreeHostSetting({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const hostOptions = useDefaultWorktreeHostOptions(settings.hostSettingOverrides, t)
-  const savedHostId = normalizeDefaultWorktreeHostId(settings.defaultWorktreeHostId)
+  const { denied } = useExecutionAccess()
+  const saved = normalizeDefaultWorktreeHostId(settings.defaultWorktreeHostId)
+  const savedHostId = saved && denied.has(saved) ? null : saved
   if (isWebClientLocation() || (hostOptions.length <= 1 && savedHostId === null)) {
     return null
   }

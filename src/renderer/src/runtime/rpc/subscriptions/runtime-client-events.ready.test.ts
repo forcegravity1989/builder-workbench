@@ -26,9 +26,11 @@ it('tells the caller the stream was admitted on its ready, never on a refusal', 
   // A ready also tells this window's pages the host's settings may have moved.
   vi.stubGlobal('window', new EventTarget())
   const onReady = vi.fn()
+  const onAccessChanged = vi.fn()
   const onError = vi.fn()
   await subscribeRuntimeClientEvents('relayed-wsl:win:Ubuntu', vi.fn(), onError, undefined, {
     hostsBrowserPages: false,
+    onAccessChanged,
     onReady
   })
   const [stream] = streams
@@ -46,5 +48,18 @@ it('tells the caller the stream was admitted on its ready, never on a refusal', 
     result: { type: 'ready' },
     _meta: { runtimeId: 'wsl-runtime' }
   })
-  expect(onReady).toHaveBeenCalledTimes(1)
+  expect(onAccessChanged).not.toHaveBeenCalled()
+  for (const result of [
+    { type: 'runtimeAccessChanged' },
+    { type: 'ready', snapshot: { accessMode: 'team-read' } }
+  ]) {
+    stream!.onResponse({
+      id: 'runtime.clientEvents.subscribe',
+      ok: true,
+      result,
+      _meta: { runtimeId: 'wsl-runtime' }
+    })
+  }
+  expect(onAccessChanged.mock.calls).toEqual([[], ['team-read']])
+  expect(onReady).toHaveBeenCalledTimes(2)
 })

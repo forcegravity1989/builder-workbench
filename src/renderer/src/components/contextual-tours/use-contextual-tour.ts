@@ -19,6 +19,7 @@ const TOUR_SOURCES = {
   'workbench-plan': 'version_plan_visible',
   'workbench-acceptance': 'version_acceptance_visible',
   'workbench-version-overview': 'version_overview_visible',
+  'workbench-workspace': 'workbench_workspace_visible',
   'workbench-versions': 'version_sidebar_visible',
   'workbench-source-control': 'workbench_source_control_visible',
   'workspace-board': 'workspace_board_visible',
