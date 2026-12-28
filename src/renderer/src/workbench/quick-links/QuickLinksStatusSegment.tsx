@@ -11,7 +11,9 @@ import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-ke
 import { translate } from '@/i18n/i18n'
 import {
   displayQuickLinkUrl,
+  defaultQuickLinks,
   generateQuickLinkId,
+  mergeDefaultQuickLinks,
   validateQuickLinkDraft,
   type QuickLink
 } from '../../../../shared/workbench/quick-links'
@@ -60,14 +62,25 @@ export function QuickLinksStatusSegment({
       setCorrupt(false)
       return
     }
-    void loadQuickLinks(repoPath, connectionId)
-      .then((result) => {
+    const accountStatus =
+      window.api?.w3Account?.status?.().catch(() => null) ?? Promise.resolve(null)
+    void Promise.all([loadQuickLinks(repoPath, connectionId), accountStatus])
+      .then(([result, status]) => {
         if (cancelled) {
           return
         }
-        setLinks(result.links)
+        const nextLinks = result.corrupt
+          ? result.links
+          : mergeDefaultQuickLinks(result.links, defaultQuickLinks(status))
+        setLinks(nextLinks)
         setCorrupt(result.corrupt)
         setLoadError(result.error ?? null)
+        if (!result.corrupt && nextLinks.length !== result.links.length) {
+          void saveQuickLinks(repoPath, connectionId, nextLinks).catch(() => {
+            // Keep the defaults visible for this session. The next load will
+            // retry persistence without changing the user's existing links.
+          })
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
