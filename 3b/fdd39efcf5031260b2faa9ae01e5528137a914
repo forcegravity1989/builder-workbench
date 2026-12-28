@@ -1,0 +1,26 @@
+src/renderer/src/workbench/WorkbenchSidebarSectionHeader.tsx
+  s_3e38cc1fd064e8::t_104cb5fcf591a5 1,21,86
+src/renderer/src/workbench/version-nav-group.tsx
+  s_3e38cc1fd064e8::t_104cb5fcf591a5 117
+  s_3e38cc1fd064e8::t_d2b34fc45b02cf 7-10
+src/renderer/src/workbench/SharedVersionNav.tsx
+  s_3e38cc1fd064e8::t_104cb5fcf591a5 148
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_3e38cc1fd064e8::t_104cb5fcf591a5 1,316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3bfdd39efcf5031260b2faa9ae01e5528137a914",
+  "prompts": {},
+  "sessions": {
+    "s_3e38cc1fd064e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba7c-7c13-7c62-bdb9-d7c13492c407",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
