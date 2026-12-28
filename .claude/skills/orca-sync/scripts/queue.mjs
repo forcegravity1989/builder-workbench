@@ -52,10 +52,12 @@ assert(
 const conflicts = new Set(scope.conflicts)
 const touched = new Set()
 const intersections = new Map()
+const text = (v) => typeof v === 'string' && v.trim()
+const unassigned = new Map()
 const tasks = new Map()
 function add(key, role, risk, group, subject) {
   assert(!tasks.has(key), `重复任务 ${key}`)
-  tasks.set(key, { key, role, risk, group, subject })
+  tasks.set(key, { key, role, risk, group, subject, paths: [] })
 }
 // Identity proves transport only. Escalate dependencies separately from path equality.
 let exact = 0
@@ -82,22 +84,32 @@ for (const r of rows) {
     exact++
     continue
   }
-  add(
-    `file/${path}`,
-    'upstream',
-    conflict || ['monica', 'upstream', 'removed-upstream'].includes(candidateResult) ? 2 : 1,
-    path.slice(0, path.lastIndexOf('/') + 1),
-    { ...r, conflict }
-  )
+  // Where both sides changed independently, an adaptation can lose either promise.
+  const needs = []
+  if (
+    !['candidate-only', 'upstream-only'].includes(group) &&
+    !['monica', 'both-match'].includes(candidateResult)
+  ) {
+    needs.push('B')
+  }
+  if (
+    !['candidate-only', 'monica-only'].includes(group) &&
+    !['upstream', 'removed-upstream', 'both-match'].includes(candidateResult)
+  ) {
+    needs.push('N')
+  }
+  unassigned.set(path, { ...r, conflict, needs })
 }
 for (const path of conflicts) {
-  add(`file/${path}`, 'upstream', 2, 'conflict', { path, conflict: true })
+  unassigned.set(path, { path, conflict: true, needs: [] })
 }
 for (const row of behaviors.values()) {
   const risk =
     !row.verified ||
     row.gap ||
-    /权限|授权|跨主机|重启|迁移|持久|删除|只读/.test(row.title + row.expected + row.environment)
+    /权限|授权|跨主机|重启|迁移|持久|删除|只读/.test(
+      row.title + row.action + row.expected + row.environment
+    )
       ? 2
       : row.scenes.some((s) => touched.has(s))
         ? 1
@@ -106,18 +118,47 @@ for (const row of behaviors.values()) {
     add(
       req.key,
       side === 'sync' ? 'preservation' : 'regression',
-      req.dependencies ? 2 : risk,
+      req.dependencies || req.condition ? 2 : risk,
       row.group,
-      { ...req, title: row.title, action: row.action, sources: row.sources }
+      {
+        ...req,
+        title: row.title,
+        action: row.action,
+        environment: row.environment,
+        sources: row.sources,
+        history: row.history
+      }
     )
   }
 }
-for (const { id, reason } of scope.extra) {
+for (const { id, action, expected, reason, role } of scope.extra) {
+  assert([id, action, expected, reason].every(text), '补查须有编号、动作、预期及依据')
+  assert(['upstream', side === 'sync' ? 'impact' : 'challenge'].includes(role), '补查角色不符')
+  add(`extra/${id}`, role, 2, 'extra', { action, expected, reason })
+}
+// A file can support several independent outcomes. Never dispatch a directory as a verdict.
+const paths = new Set(unassigned.keys())
+assert(Array.isArray(scope.routes), '缺少路径分配表')
+for (const { key, paths: assigned } of scope.routes) {
+  const task = tasks.get(key)
   assert(
-    typeof id === 'string' && id.trim() && typeof reason === 'string' && reason.trim(),
-    '缺少独立发现或依据'
+    task && Array.isArray(assigned) && assigned.length && !task.paths.length,
+    `无效或重复分配 ${key}`
   )
-  add(`extra/${id}`, side === 'sync' ? 'impact' : 'challenge', 2, 'extra', { reason })
+  assert(new Set(assigned).size === assigned.length, `路径重复 ${key}`)
+  for (const path of assigned) {
+    assert(paths.has(path), `不在待解释差异内 ${path}`)
+    const entry = unassigned.get(path)
+    if (entry) {
+      const direction = task.role === 'upstream' ? 'N' : 'B'
+      entry.needs = entry.needs.filter((side) => side !== direction)
+      if (!entry.needs.length) {
+        unassigned.delete(path)
+      }
+    }
+  }
+  task.paths = assigned
+  task.risk = 2
 }
 const fingerprint = createHash('sha256')
   .update(JSON.stringify({ side, k, digest, commits, rows, scope, tasks: [...tasks.values()] }))
@@ -125,6 +166,7 @@ const fingerprint = createHash('sha256')
 const total = tasks.size
 const unresolved = []
 if (answersFile) {
+  assert(!unassigned.size, '仍有差异未分配到具体操作')
   const answers = read(answersFile)
   assert(answers.fingerprint === fingerprint && Array.isArray(answers.items), '输入已变，重新核对')
   for (const item of answers.items) {
@@ -132,33 +174,33 @@ if (answersFile) {
     const task = tasks.get(key)
     assert(tasks.delete(key), `重复或未知回传 ${key}`)
     assert(
-      ['已核', '发现', '未核'].includes(status) &&
-        [location, trigger, result, agent].every((v) => typeof v === 'string' && v.trim()),
-      `缺少逐项依据 ${key}`
+      ['已核', '发现', '未核'].includes(status) && [result, agent].every(text),
+      `缺少结论或执行记录 ${key}`
     )
+    if (status !== '未核') {
+      assert(text(trigger), `缺少实际操作 ${key}`)
+      if (task.paths.length) {
+        assert(
+          location && typeof location === 'object' && !Array.isArray(location),
+          `须逐路径举证 ${key}`
+        )
+        assert.deepEqual(
+          Object.keys(location).sort(),
+          [...task.paths].sort(),
+          `路径证据不符 ${key}`
+        )
+        assert(Object.values(location).every(text), `缺少路径依据 ${key}`)
+      } else {
+        assert(text(location), `缺少定位依据 ${key}`)
+      }
+    }
     if (status !== '已核') {
       unresolved.push(item)
     } else if (task.risk > 0) {
-      assert(
-        [basis, challenge].every((v) => typeof v === 'string' && v.trim()),
-        `需给出对照版本的依据及具体反例核对结果 ${key}`
-      )
+      assert([basis, challenge].every(text), `需给出对照版本的依据及具体反例核对结果 ${key}`)
     }
   }
 }
-const groups = new Map()
-for (const task of [...tasks.values()].sort((a, b) => b.risk - a.risk)) {
-  const { role, risk, group } = task
-  const key = JSON.stringify([role, risk, group])
-  const list = groups.get(key) ?? []
-  const limit = risk === 2 ? 2 : role === 'upstream' ? 3 : [12, 6][risk]
-  if (!list.length || list.at(-1).length >= limit) {
-    list.push([])
-  }
-  list.at(-1).push(task)
-  groups.set(key, list)
-}
-const batches = [...groups.values()].flat()
 const scenes = [...intersections]
   .map(([scene, paths]) => ({
     scene,
@@ -179,7 +221,8 @@ console.log(
       scenes,
       pending: tasks.size,
       unresolved,
-      batches
+      unassigned: [...unassigned.values()],
+      operations: [...tasks.values()].sort((a, b) => b.risk - a.risk)
     },
     null,
     2

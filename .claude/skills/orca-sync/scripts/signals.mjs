@@ -101,20 +101,9 @@ function packetWriter(candidate) {
     selected++
   }
   function finish() {
-    const batches = []
-    let size = 0
-    for (const path of [...files.keys()].sort()) {
-      const rows = files.get(path)
-      if (!batches.length || batches.at(-1).length >= 20 || size + rows.length > 150) {
-        batches.push([])
-        size = 0
-      }
-      batches.at(-1).push({ path, rows })
-      size += rows.length
-    }
-    console.log(
-      JSON.stringify({ commits: [o, b, n, c], total, selected, files: files.size, batches })
-    )
+    // The caller attaches these lines to operations, not to fixed-size review batches.
+    const byPath = Object.fromEntries(files)
+    console.log(JSON.stringify({ commits: [o, b, n, c], total, selected, byPath }))
   }
   return { collect, finish }
 }
