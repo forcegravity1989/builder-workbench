@@ -58,10 +58,10 @@ test(
     // These handlers live only in the disposable test process. Never launch a system browser.
     const probe = await electronApp.evaluateHandle(
       ({ ipcMain }, { marker, issue, repo }) => {
-        const calls = {
-          urls: [] as string[],
-          details: [] as Parameters<CodeHubApi['viewTask']>[0][]
-        }
+        const calls: {
+          urls: string[]
+          details: Parameters<CodeHubApi['viewTask']>[0][]
+        } = { urls: [], details: [] }
         ipcMain.removeHandler('shell:openUrl')
         ipcMain.handle('shell:openUrl', (_event, url: string) => {
           calls.urls.push(url)
