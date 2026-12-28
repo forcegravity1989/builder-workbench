@@ -9,7 +9,7 @@ metadata:
 
 ## 前置检查（每次执行前）
 
-发群先按 welink-push 判断能否复用，需上传时先检查本群绑定，再检查登录。优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。仅确认需上传且本群未绑定时回复：“文件还没发，本群尚未绑定群空间。请从 WeLink 群设置 → 群空间 → 分享链接中取 spaceId，或请群主查看。只发 ID 即可。”核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。
+发群先按 welink-push 判断能否复用，需上传时先检查本群绑定，再检查登录。优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。查询群空间或需上传且本群未绑定时，按 welink-push 核验实例和 HEAD /push 后，向同一端口 POST /group-space（application/json，仅 assistant 助手名、groupId 群号、groupName 本群准确名称，均为字符串）。只采信 success=true 的 spaceId。W3 未配置、未登录或 OneBox 未授权时请用户在设置 → 内网账户 → 使用华为 W3 登录后重试。无法唯一核实时请用户从 WeLink 群设置 → 群空间分享链接提供 spaceId，暂停上传。只读查询不写记忆。发文件受阻时说明“文件还没发”。仅在需要上传时核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。
 
 1. 已按 project-bot-conduct 读取绑定项目的 `AGENTS.md`/`CLAUDE.md`；项目对产物归档位置或命名有约定时以项目约定为准。
 2. `welink-cli auth status`——未登录 → 回复：❌ welink-cli 未登录，请在 bot 所在主机执行 `welink-cli auth login` 扫码

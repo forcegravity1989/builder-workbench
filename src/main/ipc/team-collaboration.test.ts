@@ -27,6 +27,7 @@ import {
 } from '../workbench/team-collaboration/team-directory-client'
 import { resolveMemberName } from '../workbench/team-collaboration/team-membership-client'
 import {
+  findGroupSpace,
   listTeamGroupSpaces,
   ONEBOX_ORIGIN,
   SSO_LOGIN_MARKER
@@ -596,6 +597,33 @@ describe('WeLink P0+P1 team sync architecture', () => {
   })
 
   it('Item ③: covers cold first open, stale-cookie delayed update, real signed-out states, and persistent 401/403 with actual HTTP requests', async () => {
+    const content = [{ id: '200001', name: 'Alpha' }]
+    const lookup = (id: string, signedIn = true) =>
+      findGroupSpace(
+        {
+          resolvePartition: async () =>
+            signedIn ? { partition: 'persist:w3-demo' } : { failure: 'w3-not-signed-in' },
+          warmSession: async () => ({ finalUrl: ONEBOX_ORIGIN }),
+          readCsrfCookie: async () => 'csrf',
+          fetch: async (_partition, url) => ({
+            status: 200,
+            url,
+            text: async () =>
+              JSON.stringify({
+                data: url.includes('openGetTeamInfo')
+                  ? { extendedAttributes: [{ name: 'customId', value: '100001' }] }
+                  : { content }
+              })
+          })
+        },
+        id,
+        'Alpha'
+      )
+    expect(await lookup('100001')).toEqual({ ok: true, spaceId: '200001' })
+    expect(await lookup('100002')).toEqual({ ok: false, reason: 'SPACE_UNVERIFIED' })
+    expect(await lookup('100001', false)).toEqual({ ok: false, reason: 'w3-not-signed-in' })
+    content.push({ id: '200002', name: 'Alpha' })
+    expect(await lookup('100001')).toEqual({ ok: false, reason: 'SPACE_UNVERIFIED' })
     // Scenario 1: Cold first open (no prior CSRF) succeeds without reopening dropdown.
     let coldFetchCalls = 0
     let coldCsrf: string | null = null

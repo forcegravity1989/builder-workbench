@@ -364,3 +364,28 @@ export async function resolveTeamGroupId(
     ...(parsed.name ? { name: parsed.name } : {})
   }
 }
+
+// Only return the ID confirmed by OneBox. A name alone never authorizes a space.
+export async function findGroupSpace(
+  oneboxDeps: OneboxGroupSpaceDeps,
+  groupId: string,
+  groupName: string
+) {
+  const listed = await listTeamGroupSpaces(oneboxDeps)
+  if (!listed.ok) {
+    return listed
+  }
+  const candidates = listed.spaces.filter((space) => space.name === groupName)
+  const unknown = { ok: false, reason: 'SPACE_UNVERIFIED' } as const
+  if (listed.truncated || candidates.length !== 1) {
+    return unknown
+  }
+  const { spaceId } = candidates[0]
+  const result = await resolveTeamGroupId(oneboxDeps, spaceId)
+  if (!result.ok) {
+    return result
+  }
+  return result.groupId === groupId && result.spaceId === spaceId
+    ? ({ ok: true, spaceId } as const)
+    : unknown
+}

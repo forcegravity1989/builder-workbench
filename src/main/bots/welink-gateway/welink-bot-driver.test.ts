@@ -408,8 +408,10 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   it('主动推送仅投递已建立的目标群，拒绝网页、空群号和错误目标', async () => {
     await driver.handleInvoke(chatInvoke('hello', '12345#dig_self'))
     sent.length = 0
-    const server = createWelinkPushServer((_name, group, text, list) =>
-      driver.push(group, text, list)
+    const server = createWelinkPushServer(
+      (_name, group, text, list) => driver.push(group, text, list),
+      async (_assistant, id) =>
+        id === '12345' ? { ok: true, spaceId: '88' } : { ok: false, reason: 'GROUP_NOT_BOUND' }
     )
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     try {
@@ -417,6 +419,16 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       if (!address || typeof address === 'string') {
         throw new Error('Missing listener')
       }
+      const lookup = (groupId: unknown, extra = {}) =>
+        fetch(`http://127.0.0.1:${address.port}/group-space`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ assistant: 'bot', groupId, groupName: 'Alpha', ...extra })
+        })
+      expect(await (await lookup('12345')).json()).toEqual({ success: true, spaceId: '88' })
+      expect((await lookup('12346')).status).toBe(409)
+      expect((await lookup(12345)).status).toBe(400)
+      expect((await lookup('12345', { text: 'no' })).status).toBe(400)
       const probe = await fetch(`http://127.0.0.1:${address.port}/push`, { method: 'HEAD' })
       expect(probe.headers.get('X-Monica-Push')).toBe('1')
       const post = (groupId?: string, headers = {}, text = '通知', atAccountList?: unknown) =>
