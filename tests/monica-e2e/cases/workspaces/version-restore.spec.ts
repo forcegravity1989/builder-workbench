@@ -44,7 +44,7 @@ async function checkEntry(
   )
 }
 
-for (const mode of ['unique', 'many', 'offline'] as const) {
+for (const mode of ['unique', 'many', 'offline', 'partial'] as const) {
   const test = versionTest((repo, other) => {
     plan(repo, version)
     for (const flow of flows) {
@@ -56,31 +56,56 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
       git(repo, 'clone', '--bare', other, `${other}-copy.git`)
       git(repo, 'remote', 'add', 'backup', `${other}-copy.git`)
     }
+    if (mode === 'partial') {
+      git(
+        repo,
+        'clone',
+        '--bare',
+        '--single-branch',
+        '--branch',
+        branch('acceptance'),
+        other,
+        `${other}-copy.git`
+      )
+      git(repo, 'remote', 'add', 'backup', `${other}-copy.git`)
+    }
     if (mode === 'offline') {
       git(repo, 'remote', 'add', 'backup', `${other}-absent`)
     }
   })
   const action = '初始化版本工作区'
-  const success = mode === 'unique'
+  const partial = mode === 'partial'
+  const retry = '消除验收分支歧义，重试初始化'
+  const success = mode === 'unique' || partial
   const key = mode === 'many' ? 'stop/many' : 'stop/offline'
-  const result = success
-    ? '从唯一远端恢复计划和验收工作区，分别使用对应的远端提交'
-    : mode === 'many'
-      ? '提示多个远端有同名分支，不创建工作树'
-      : '提示无法核实另一远端的分支，不创建工作树'
-  const description = success
-    ? '唯一的远端仓库中，计划和验收分支分别指向不同的提交'
-    : mode === 'many'
-      ? '两个远端仓库都有同名的计划和验收分支'
-      : '一个远端仓库有计划和验收分支，另一个无法访问'
+  const result = partial
+    ? '保留已恢复的计划树，重试补齐验收树'
+    : success
+      ? '从唯一远端恢复计划和验收工作区，分别使用对应的远端提交'
+      : mode === 'many'
+        ? '提示多个远端有同名分支，不创建工作树'
+        : '提示无法核实另一远端的分支，不创建工作树'
+  const description = partial
+    ? '只有验收分支在两个远端同名，计划分支只在 source'
+    : success
+      ? '唯一的远端仓库中，计划和验收分支分别指向不同的提交'
+      : mode === 'many'
+        ? '两个远端仓库都有同名的计划和验收分支'
+        : '一个远端仓库有计划和验收分支，另一个无法访问'
   test(
-    `${{ unique: 'M048-01', many: 'M048-02', offline: 'M048-03' }[mode]} · 初始化版本工作区，${result}`,
+    `${{ unique: 'M048-01', many: 'M048-02', offline: 'M048-03', partial: 'M048-06' }[mode]} · 初始化版本工作区，${result}`,
     notes(
       'M048',
-      success ? { 'restore/plan': action, 'restore/acceptance': action } : { [key]: action },
+      partial
+        ? { 'stop/partial': [action, retry] }
+        : success
+          ? { 'restore/plan': action, 'restore/acceptance': action }
+          : { [key]: action },
       '展开 v7.1，点击「初始化 v7.1 工作区」，检查计划和验收分支的来源。',
       `本地没有计划或验收分支，也没有远端跟踪记录。${description}。`,
-      '仅访问临时 Git 仓库，不核对远端在获取期间改变、部分成功重试或已绑定树改名。'
+      partial
+        ? '仅用临时本地仓库模拟两个远端，在两次初始化之间消除歧义。'
+        : '仅访问临时 Git 仓库，不核对远端在获取期间改变、部分成功重试或已绑定树改名。'
     ),
     async ({ workbenchPage: page, projects }, info) => {
       const { A, repos } = await directory(page, projects)
@@ -103,13 +128,59 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
       const proof = await evidence(page, info)
       try {
         await checkEntry(proof, A, group, init)
+        const kept: { saved?: { id: string; dir: string } } = {}
+        if (partial) {
+          const backup = `${projects.B}-copy.git`
+          const acceptance = branch('acceptance')
+          const marker = 'keep-plan.txt'
+          expect(git(backup, 'for-each-ref', '--format=%(refname:short)', 'refs/heads')).toBe(
+            acceptance
+          )
+          await proof.check(
+            action,
+            '提示验收分支有多个来源。只有计划树就绪，仍可重试。',
+            error,
+            async () => {
+              await init.click()
+              await expect(error).toBeVisible({ timeout: 45000 })
+              await error.hover()
+              await error.locator('summary').click()
+              await expect(error.locator('details > div')).toContainText(
+                `多个远端存在分支 ${acceptance}`
+              )
+              await expect(init).toBeEnabled()
+              const rows = await bound(page, repos[0], version)
+              expect(rows.map((t) => t.workflow)).toEqual(['plan'])
+              const [{ id, dir }] = rows
+              expect(trees(repo)).toEqual([
+                before[0],
+                { dir, head: heads[0], branch: branch('plan') }
+              ])
+              expect(git(dir, 'rev-parse', '--abbrev-ref', '@{upstream}')).toBe(
+                `source/${branch('plan')}`
+              )
+              expect(git(repo, 'branch', '--list', acceptance)).toBe('')
+              kept.saved = { id, dir }
+              return '验收分支来源冲突。计划树已登记且跟踪 source，未建验收分支。'
+            },
+            ['M048/stop/partial']
+          )
+          if (!kept.saved) {
+            throw new Error('计划工作区未登记')
+          }
+          writeFileSync(path.join(kept.saved.dir, marker), 'preserve')
+          git(backup, 'branch', '-m', acceptance, 'archived-acceptance')
+          expect(git(repo, 'ls-remote', '--heads', 'backup', acceptance)).toBe('')
+        }
         await proof.check(
-          action,
-          success
-            ? '计划和验收工作区都登记在 v7.1 下，各自跟踪对应的远端分支，提交与远端一致。'
-            : mode === 'many'
-              ? '展开提示可见多个远端有同名分支，本地没有新增计划或验收分支、远端跟踪记录或工作树。'
-              : '展开提示可见无法核实远端是否有该分支，本地没有新增计划或验收分支、远端跟踪记录或工作树。',
+          partial ? retry : action,
+          partial
+            ? '保留原计划树、登记及未提交文件，只补齐验收树，两者都跟踪 source。'
+            : success
+              ? '计划和验收工作区都登记在 v7.1 下，各自跟踪对应的远端分支，提交与远端一致。'
+              : mode === 'many'
+                ? '展开提示可见多个远端有同名分支，本地没有新增计划或验收分支、远端跟踪记录或工作树。'
+                : '展开提示可见无法核实远端是否有该分支，本地没有新增计划或验收分支、远端跟踪记录或工作树。',
           success ? group : error,
           async () => {
             await init.click()
@@ -138,6 +209,11 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
             expect(disk).toHaveLength(3)
             expect(disk[0]).toEqual(before[0])
             const registry = await bound(page, repos[0], version)
+            const { saved } = kept
+            if (saved) {
+              expect(registry.find((t) => t.workflow === 'plan')).toMatchObject(saved)
+              expect(readFileSync(path.join(saved.dir, 'keep-plan.txt'), 'utf8')).toBe('preserve')
+            }
             const results = []
             for (const [i, flow] of flows.entries()) {
               const tree = registry.find((t) => t.workflow === flow)!
@@ -154,7 +230,11 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
             }
             return `${results.join('，')}。均已登记，主干为 ${before[0].head.slice(0, 10)}。`
           },
-          success ? ['M048/restore/plan', 'M048/restore/acceptance'] : [`M048/${key}`]
+          partial
+            ? ['M048/stop/partial']
+            : success
+              ? ['M048/restore/plan', 'M048/restore/acceptance']
+              : [`M048/${key}`]
         )
       } finally {
         await proof.close()

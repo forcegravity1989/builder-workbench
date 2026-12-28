@@ -298,3 +298,121 @@ test(
     }
   }
 )
+
+test(
+  'M085-02 · 主机短暂停服后自动连回，原工作树读到停服期间的新内容',
+  {
+    annotation: [
+      ...pointNotes('M085', ['recover']),
+      { type: '场景', description: '保持客户端在线，在原端口重启隔离主机并检查连接和文件。' },
+      { type: '环境', description: '本机双进程' },
+      {
+        type: '前提',
+        description: 'Windows 隔离桌面配对回环主机，只有一条主机记录和一棵远程工作树。'
+      },
+      {
+        type: '范围',
+        description: '只验原行状态与原工作树文件接口读回。未验物理断网、编辑器或跨机。'
+      }
+    ]
+  },
+  async ({ host, desktop, projects }, info) => {
+    test.setTimeout(180000)
+    const page = desktop.page
+    await verifyRuntimeListener(desktop.userDataDir, desktop.pid)
+    const list = async () =>
+      (
+        await host.client.call<{ worktrees: { id: string }[] }>('worktree.list', {})
+      ).result.worktrees.map((w) => w.id)
+    await expect.poll(list, { timeout: 20000 }).toHaveLength(1)
+    const [tree] = await list()
+    expect(tree).toBeTruthy()
+    const relativePath = 'interrupted.txt'
+    const file = path.join(projects.A, relativePath)
+    writeFileSync(file, '停服前')
+    const local = path.join(projects.B, relativePath)
+    writeFileSync(local, '停服前')
+    const id = await selectPairedRuntimeEnvironment(page, {
+      name: '短时失联测试机',
+      pairingUrl: host.offer.pairingUrl,
+      reusedProfile: false
+    })
+    await servers(page)
+    const row = page.locator(`[data-settings-section="${id}"]`)
+    const online = async () => {
+      const {
+        result: { runtimeId }
+      } = await host.client.call<{ runtimeId: string }>('status.get', {})
+      expect(runtimeId).toBeTruthy()
+      await expect(row.getByText(/^(已连接|Connected)$/)).toBeVisible({ timeout: 90000 })
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (key) =>
+              window.__store!.getState().runtimeStatusByEnvironmentId.get(key)?.status?.runtimeId,
+            id
+          )
+        )
+        .toBe(runtimeId)
+      expect(
+        await page.evaluate(async () =>
+          (await window.api.runtimeEnvironments.list()).map((r) => r.id)
+        )
+      ).toEqual([id])
+      expect(await list()).toEqual([tree])
+      const result = (await callEnvironment(page, id, 'files.read', {
+        worktree: `id:${tree}`,
+        relativePath
+      })) as { content: string }
+      expect(result.content).toBe(readFileSync(file, 'utf8'))
+      return result.content
+    }
+    expect(await online()).toBe('停服前')
+    const proof = await evidence(page, info)
+    try {
+      let failure: unknown
+      await host.restartServeProcess({
+        betweenProcesses: async () => {
+          try {
+            await proof.check(
+              '暂停主机服务并改写原工作树文件',
+              '原行显示失联，保留客户端和原配对。',
+              row,
+              async () => {
+                const lost = row.getByText(/^(已断开连接|Disconnected|无法访问|Unreachable)$/)
+                await expect(lost).toBeVisible({ timeout: 30000 })
+                writeFileSync(file, '停服期间写入')
+                expect(readFileSync(local, 'utf8')).toBe('停服前')
+                expect(readFileSync(file, 'utf8')).toBe('停服期间写入')
+                return `原行显示「${await lost.innerText()}」，主机文件已更新。`
+              }
+            )
+          } catch (error) {
+            failure = error
+          }
+        }
+      })
+      await verifyRuntimeListener(
+        host.userDataDir,
+        await host.app.evaluate(() => process.pid),
+        host.pinnedPort
+      )
+      if (failure) {
+        throw failure
+      }
+      await proof.check(
+        '原端口恢复服务后等待客户端自行连回',
+        '未点连接，原行恢复在线，无重复记录，原工作树返回新内容。',
+        row,
+        async () => {
+          const content = await online()
+          expect(content).toBe('停服期间写入')
+          expect(readFileSync(local, 'utf8')).toBe('停服前')
+          return `唯一原记录已连接，原工作树读到「${content}」。`
+        }
+      )
+    } finally {
+      await proof.close()
+    }
+  }
+)

@@ -70,6 +70,10 @@ export async function workspaceOptions(page: Page, repo: string) {
   return {
     sidebar,
     menu,
+    trigger,
+    rows,
+    clear,
+    trees,
     async empty() {
       await expect(empty).toBeVisible()
       await expect(clear).toBeVisible()

@@ -156,6 +156,27 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M036/upgrade/saveRail": [
     "M036-06"
   ],
+  "M037/access": [
+    "M037-02"
+  ],
+  "M037/access/card": [
+    "M037-02"
+  ],
+  "M037/access/host": [
+    "M037-02"
+  ],
+  "M037/access/project": [
+    "M037-02"
+  ],
+  "M037/access/review": [
+    "M037-02"
+  ],
+  "M037/access/sort": [
+    "M037-02"
+  ],
+  "M037/access/status": [
+    "M037-02"
+  ],
   "M037/header": [
     "M037-01"
   ],
@@ -252,6 +273,15 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M040/entry/rail": [
     "M040-04"
   ],
+  "M040/filter": [
+    "M040-05"
+  ],
+  "M040/filter/cancel": [
+    "M040-05"
+  ],
+  "M040/filter/confirm": [
+    "M040-05"
+  ],
   "M040/hidden": [
     "M040-03"
   ],
@@ -319,7 +349,13 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M044/choose/acceptance": [
     "M044-01"
   ],
+  "M044/choose/linked": [
+    "M044-01"
+  ],
   "M044/choose/manual": [
+    "M044-01"
+  ],
+  "M044/choose/multiple": [
     "M044-01"
   ],
   "M044/choose/plan": [
@@ -339,13 +375,21 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M045/create": [
     "M045-01",
-    "M045-02"
+    "M045-02",
+    "M045-03",
+    "M045-04"
+  ],
+  "M045/create/all": [
+    "M045-03"
   ],
   "M045/create/change": [
     "M045-02"
   ],
   "M045/create/current": [
     "M045-02"
+  ],
+  "M045/create/outside": [
+    "M045-04"
   ],
   "M045/create/single": [
     "M045-01"
@@ -380,13 +424,17 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M048/stop": [
     "M048-02",
-    "M048-03"
+    "M048-03",
+    "M048-06"
   ],
   "M048/stop/many": [
     "M048-02"
   ],
   "M048/stop/offline": [
     "M048-03"
+  ],
+  "M048/stop/partial": [
+    "M048-06"
   ],
   "M078/cardReview": [
     "M078-01"
@@ -409,6 +457,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M085/hold/desktop": [
     "M085-01"
+  ],
+  "M085/recover": [
+    "M085-02"
   ],
   "M085/resume": [
     "M085-01"
@@ -645,10 +696,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M100/confirm": [
     "M100-01",
-    "M100-03"
+    "M100-03",
+    "M100-07",
+    "M100-08"
   ],
   "M100/confirm/domain": [
     "M100-03"
+  ],
+  "M100/confirm/error": [
+    "M100-08"
+  ],
+  "M100/confirm/frame": [
+    "M100-07"
   ],
   "M100/confirm/restart": [
     "M100-01"
@@ -658,6 +717,32 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M100/confirm/session": [
     "M100-03"
+  ],
+  "M100/importCert": [
+    "M100-05",
+    "M100-06"
+  ],
+  "M100/importCert/ca": [
+    "M100-06"
+  ],
+  "M100/importCert/duplicate": [
+    "M100-05"
+  ],
+  "M100/importCert/invalid": [
+    "M100-05"
+  ],
+  "M100/importCert/site": [
+    "M100-05"
+  ],
+  "M100/revoke": [
+    "M100-09",
+    "M100-10"
+  ],
+  "M100/revoke/ca": [
+    "M100-10"
+  ],
+  "M100/revoke/site": [
+    "M100-09"
   ],
   "M100/trust": [
     "M100-01",
@@ -683,18 +768,40 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M101/tour": [
     "M101-01"
   ],
+  "M123/compact": [
+    "M123-02"
+  ],
+  "M123/compact/expand": [
+    "M123-02"
+  ],
+  "M123/compact/fold": [
+    "M123-02"
+  ],
+  "M123/compact/restore": [
+    "M123-02"
+  ],
   "M123/ordinal": [
     "M123-01"
   ],
   "M123/ordinal/unique": [
     "M123-01"
   ],
+  "M124/catalog": [
+    "M124-03"
+  ],
+  "M124/catalog/search": [
+    "M124-03"
+  ],
   "M124/open": [
     "M124-01",
-    "M124-02"
+    "M124-02",
+    "M124-04"
   ],
   "M124/open/empty": [
     "M124-02"
+  ],
+  "M124/open/panel": [
+    "M124-04"
   ],
   "M124/open/settings": [
     "M124-01"
@@ -773,10 +880,24 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M198-01"
   ],
   "M198/multi": [
-    "M198-01"
+    "M198-01",
+    "M198-02"
+  ],
+  "M198/multi/saved": [
+    "M198-02"
   ],
   "M198/multi/selection": [
     "M198-01"
+  ],
+  "M198/retry": [
+    "M198-03",
+    "M198-04"
+  ],
+  "M198/retry/all": [
+    "M198-03"
+  ],
+  "M198/retry/partial": [
+    "M198-04"
   ],
   "M199/fallback": [
     "M199-01"
@@ -841,6 +962,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M219/many/partial": [
     "M219-03"
+  ],
+  "M219/name": [
+    "M219-01"
   ],
   "M219/single": [
     "M219-01"

@@ -18,15 +18,19 @@ const context = (scenario: string, setup: string, scope: string) => [
 ]
 
 test(
-  'M219-01 · 首次只绑定研发组，原窗口直接显示成员、主机和登记项目入口',
+  'M219-01 · 首次只绑定研发组，同窗继续登记，重开已登记多仓项目显示名片名',
   {
     annotation: [
-      ...pointNotes('M219', ['single']),
-      ...context('选群后继续配置团队。', '研发组 101 的成员甲有一条主机地址。', '不登记项目。')
+      ...pointNotes('M219', ['single', 'name']),
+      ...context(
+        '选群后继续配置团队。',
+        '研发组 101 有甲的主机地址、已登记的多仓项目和单仓项目。名片名、登记名和仓库清单名不同。',
+        '模拟项目服务提供名片原文，不验登记写入。'
+      )
     ]
   },
   async ({ electronApp, workbenchPage: page }, info) => {
-    const ui = await prepareTeams(electronApp, page)
+    const ui = await prepareTeams(electronApp, page, [], true)
     const proof = await evidence(page, info)
     try {
       await proof.check('在连接团队只选择甲的研发组', '只选中群 101，空间 501。', ui.dialog, () =>
@@ -45,6 +49,31 @@ test(
           await ui.submitted([a])
           await ui.bindings([a])
           return `${detail}，同窗可登记项目`
+        }
+      )
+      const directory = ui.dialog.getByRole('table', { name: '团队项目目录' })
+      await proof.check(
+        '关闭详情后从团队设置重开研发组',
+        '多仓项目显示名片名「云杉协作平台」，另一行仍是「独立仓库」。',
+        directory,
+        async () => {
+          await ui.close.click()
+          await expect(ui.dialog).toBeHidden()
+          await expect
+            .poll(async () => (await ui.observed()).projects)
+            .toContain('3df0227a-c643-46d7-a280-b07439f724b1')
+          await ui.trigger.click()
+          await page.getByRole('menuitem', { name: a.name, exact: true }).click()
+          await ui.detail(a)
+          const rows = directory.locator('tbody tr')
+          await expect(rows).toHaveCount(2)
+          const project = rows.filter({ hasText: '多仓项目' })
+          await expect(project.getByText('云杉协作平台', { exact: true })).toBeVisible()
+          await expect(project).not.toContainText(/研发目录旧名|仓库清单名/)
+          await expect(
+            rows.filter({ hasNotText: '多仓项目' }).getByText('独立仓库', { exact: true })
+          ).toBeVisible()
+          return (await rows.allInnerTexts()).join('，')
         }
       )
     } finally {

@@ -1,7 +1,8 @@
+import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
-import { projectTest } from '../../support/project-links'
+import { projectLinks, projectTest } from '../../support/project-links'
 import {
   git,
   bound,
@@ -20,64 +21,117 @@ function form(page: Page) {
   return { dialog, project: dialog.locator('select'), name: dialog.getByPlaceholder('例如 v0.9') }
 }
 
-for (const dual of [false, true]) {
-  const action = dual ? '在新建版本中改选项目 B' : '从折叠的版本栏新建版本'
-  const testName = dual
-    ? 'M045-02 · 新建版本时从项目 A 改选 B，只有 B 新增计划和验收工作区'
-    : 'M045-01 · 从折叠的版本栏新建版本，重新进入计划和验收时保留原工作树和标签'
+for (const mode of ['single', 'change', 'outside', 'all'] as const) {
+  const dual = mode !== 'single'
+  const initial = mode === 'outside' ? 'project-C' : mode === 'all' ? 'project-B' : 'project-A'
+  const setting = {
+    all: '不筛选项目，当前在 B。',
+    outside: '当前在 A，先选 C 再选 B，筛选顺序与字母顺序相反。',
+    single: '只筛选项目 A。',
+    change: '先选项目 B，再选 A，当前在 A。'
+  }[mode]
+  const action =
+    mode === 'all'
+      ? '未筛选时新建版本'
+      : mode === 'outside'
+        ? '当前项目在筛选范围外时新建版本'
+        : dual
+          ? '在新建版本中改选项目 B'
+          : '从折叠的版本栏新建版本'
+  const testName =
+    mode === 'all'
+      ? 'M045-03 · 无项目筛选时预选当前项目 B，只有 B 新增工作区'
+      : mode === 'outside'
+        ? 'M045-04 · 当前项目不在筛选范围内，预选首个已选项目 C 并创建工作区'
+        : dual
+          ? 'M045-02 · 新建版本时从项目 A 改选 B，只有 B 新增计划和验收工作区'
+          : 'M045-01 · 从折叠的版本栏新建版本，重新进入计划和验收时保留原工作树和标签'
   const test = projectTest
   test(
     testName,
     notes(
       'M045',
-      dual
-        ? { 'create/current': action, 'create/change': action }
-        : {
-            'create/single': action,
-            'return/plan': '重进计划工作区',
-            'return/acceptance': '重进验收工作区'
-          },
+      mode === 'outside' || mode === 'all'
+        ? { [`create/${mode}`]: action }
+        : dual
+          ? { 'create/current': action, 'create/change': action }
+          : {
+              'create/single': action,
+              'return/plan': '重进计划工作区',
+              'return/acceptance': '重进验收工作区'
+            },
       '从折叠的版本栏准备计划树和验收树。',
-      dual ? '先选项目 B，再选 A，当前在 A。' : '只筛选项目 A。',
+      setting,
       dual
-        ? '核对两个项目的工作树和打开的计划页面，未重新进入计划或验收。'
+        ? '核对各个项目的工作树和打开的计划页面，未重新进入计划或验收。'
         : '重进空白计划和验收，核对原树和标签，不启动智能体，未验分屏、历史或终端输入。',
       dual
     ),
     async ({ workbenchPage: page, projects }, info) => {
       const { header, section, A, B, repos } = await directory(page, projects, dual)
-      if (dual) {
-        // Keep the current project distinct from the first filtered project.
-        await page.evaluate(
-          (ids) => window.__store!.getState().setFilterRepoIds(ids),
-          [repos[1], repos[0]]
-        )
+      const third = path.join(path.dirname(projects.A), 'project-C')
+      if (mode === 'outside') {
+        git(projects.A, 'init', '--initial-branch=main', third)
+        git(third, 'commit', '--allow-empty', '-m', 'seed')
+        await projectLinks(page, { A: projects.A, B: third })
       }
-      const target = dual ? B : A
-      const repo = dual ? projects.B : projects.A
-      const id = dual ? repos[1] : repos[0]
+      const thirdId =
+        mode === 'outside'
+          ? await page.evaluate(
+              async (base) => {
+                const state = window.__store!.getState()
+                const repo = state.repos.find((r) => r.displayName === 'project-C')!
+                await state.updateRepo(repo.id, {
+                  externalWorktreeVisibility: 'show',
+                  worktreeBasePath: base
+                })
+                await state.fetchWorktrees(repo.id)
+                return repo.id
+              },
+              path.join(path.dirname(projects.A), 'managed-C')
+            )
+          : null
+      const filters = thirdId ? [thirdId, repos[1]] : mode === 'all' ? [] : repos.toReversed()
+      await page.evaluate((ids) => window.__store!.getState().setFilterRepoIds(ids), filters)
+      if (mode === 'all') {
+        const main = await page.evaluate(
+          (id) => window.__store!.getState().worktreesByRepo[id].find((t) => t.isMainWorktree)!.id,
+          repos[1]
+        )
+        await page
+          .locator(`[data-worktree-sidebar] [role=option][data-worktree-id="${main}"]`)
+          .click()
+      }
+      const target = thirdId
+        ? section
+            .locator('[data-workbench-versions]')
+            .filter({ has: page.getByText('project-C', { exact: true }) })
+        : dual
+          ? B
+          : A
+      const repo = thirdId ? third : dual ? projects.B : projects.A
+      const id = thirdId ?? (dual ? repos[1] : repos[0])
       const { title } = release(target, version)
       const { dialog, project, name } = form(page)
       const proof = await evidence(page, info)
       try {
-        expect(await page.evaluate(() => window.__store!.getState().activeRepoId)).toBe(repos[0])
+        await expect
+          .poll(() => page.evaluate(() => window.__store!.getState().activeRepoId))
+          .toBe(mode === 'all' ? repos[1] : repos[0])
         await expand(header, false)
         await proof.check(
           action,
-          '默认选中项目 A，仅提交时所选项目新增计划和验收工作区，打开计划屏。',
+          `默认选中 ${initial}，仅提交时所选项目新增计划和验收工作区，打开计划屏。`,
           title,
           async () => {
             expect(trees(repo)).toHaveLength(1)
             await header.hover()
             await section.getByRole('button', { name: '新建版本', exact: true }).click()
-            if (dual) {
-              expect(await page.evaluate(() => window.__store!.getState().filterRepoIds)).toEqual([
-                repos[1],
-                repos[0]
-              ])
-            }
-            await expect(project.locator('option:checked')).toHaveText('project-A')
-            if (dual) {
+            expect(await page.evaluate(() => window.__store!.getState().filterRepoIds)).toEqual(
+              filters
+            )
+            await expect(project.locator('option:checked')).toHaveText(initial)
+            if (mode === 'change') {
               await project.selectOption({ label: 'project-B' })
               await expect(project.locator('option:checked')).toHaveText('project-B')
             }
@@ -107,12 +161,19 @@ for (const dual of [false, true]) {
               expect(await bound(page, repos[0], version)).toEqual([])
               await expect(release(A, version).title).toHaveCount(0)
             }
-            return `预选 project-A，实际在 ${dual ? 'project-B' : 'project-A'} 创建 ${disk
+            if (thirdId) {
+              expect(trees(projects.B)).toHaveLength(1)
+              expect(await bound(page, repos[1], version)).toEqual([])
+              await expect(release(B, version).title).toHaveCount(0)
+            }
+            return `预选 ${initial}，实际在 ${mode === 'change' ? 'project-B' : initial} 创建 ${disk
               .slice(1)
               .map((t) => t.branch)
               .join('、')}，已打开本版计划。`
           },
-          dual ? ['M045/create/current', 'M045/create/change'] : ['M045/create/single']
+          mode === 'change'
+            ? ['M045/create/current', 'M045/create/change']
+            : [`M045/create/${mode}`]
         )
         if (!dual) {
           const { group } = release(A, version)

@@ -1,3 +1,4 @@
+import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 import { projectTest as test } from '../../support/project-links'
@@ -96,6 +97,128 @@ test(
       await proof.check('清除项目筛选', '原先四张卡片都回到各自区域。', ui.sidebar, ui.clear, [
         'M038/rows/clear'
       ])
+    } finally {
+      await proof.close()
+    }
+  }
+)
+
+const hideCurrent = '进入乙的主工作区，再只选项目甲'
+const ask = '点击显示当前项'
+const cancel = '保留筛选条件'
+const confirm = '再次定位并选择调整并显示'
+
+test(
+  'M040-05 · 当前工作区被项目筛选隐藏时先询问，确认后保留原项目并高亮当前项',
+  {
+    annotation: [
+      ...pointNotes('M040', {
+        'filter/cancel': [hideCurrent, ask, cancel],
+        'filter/confirm': [hideCurrent, confirm]
+      }),
+      { type: '场景', description: '只看甲后尝试定位乙。先取消，再确认扩大项目范围。' },
+      { type: '环境', description: '本机工作树' },
+      { type: '前提', description: '甲乙各有普通和固定工作区，隐藏分离头工作区，当前项未固定。' },
+      {
+        type: '范围',
+        description:
+          '核对本机项目范围和当前项。短暂高亮仅依据 DOM 属性出现和消失判定，截图在高亮结束后采集。未验跨主机或其他隐藏原因。'
+      }
+    ]
+  },
+  async ({ workbenchPage: page, projects }, info) => {
+    const ui = await twoProjectRows(page, projects)
+    const [a, b] = ui.repos
+    const target = ui.sidebar.locator(`[role=option][data-worktree-id="${b.main}"]`)
+    const reveal = page.getByRole('button', { name: /^(显示当前项|Reveal current)$/i })
+    const dialog = page.getByRole('dialog', { name: /显示隐藏的工作区|Reveal hidden workspace/i })
+    const adjust = dialog.getByRole('button', { name: /调整并显示|Adjust & reveal/i })
+    const keep = dialog.getByRole('button', { name: /保留筛选条件|Keep filters/i })
+    const proof = await evidence(page, info)
+    async function selected(expanded: boolean) {
+      const read = () =>
+        page.evaluate(() => {
+          const state = window.__store!.getState()
+          return {
+            selected: [...state.filterRepoIds].sort(),
+            active: state.activeWorktreeId,
+            detached: state.hideDetachedHeadWorkspaces
+          }
+        })
+      await expect.poll(read).toEqual({
+        selected: expanded ? [a.id, b.id].sort() : [a.id],
+        active: b.main,
+        detached: true
+      })
+      await expect(ui.sidebar.locator('[role=option][data-worktree-id]')).toHaveCount(
+        expanded ? 4 : 2
+      )
+      await expect(ui.sidebar.locator(`[role=option][data-worktree-id="${a.main}"]`)).toBeVisible()
+      await expect(target).toHaveCount(expanded ? 1 : 0)
+      return `当前仍为乙的主工作区，已选项目 ${(await read()).selected.length} 个，分离头筛选保持开启。`
+    }
+    const cancelId = 'M040/filter/cancel'
+    const confirmId = 'M040/filter/confirm'
+    try {
+      await page.evaluate(() => window.__store!.getState().setHideDetachedHeadWorkspaces(true))
+      await ui.before()
+      await proof.check(
+        hideCurrent,
+        '仅剩甲的两张卡片，乙的主工作区仍为当前项。',
+        ui.sidebar,
+        async () => {
+          await target.click()
+          await expect(target).toHaveAttribute('aria-current', 'page')
+          const rows = await ui.select()
+          return rows + (await selected(false))
+        },
+        [cancelId, confirmId]
+      )
+      await proof.check(
+        ask,
+        '显示保留或调整筛选条件的选择，尚未改变项目范围。',
+        dialog,
+        async () => {
+          await reveal.click()
+          await expect(keep).toBeEnabled()
+          await expect(adjust).toBeEnabled()
+          return `${await dialog.innerText()}。${await selected(false)}`
+        },
+        [cancelId]
+      )
+      await proof.check(
+        cancel,
+        '弹窗关闭，仍只显示甲。',
+        ui.sidebar,
+        async () => {
+          await keep.click()
+          await expect(dialog).toBeHidden()
+          return selected(false)
+        },
+        [cancelId]
+      )
+      await proof.check(
+        confirm,
+        '甲乙均保留，乙主工作区滚到视野内并短暂高亮，无关筛选不变。',
+        target,
+        async () => {
+          await reveal.click()
+          await expect(dialog).toBeVisible()
+          await selected(false)
+          await Promise.all([
+            target
+              .and(page.locator('[data-scroll-reveal-highlight="true"]'))
+              .waitFor({ state: 'visible', timeout: 8000 }),
+            adjust.click()
+          ])
+          await expect(dialog).toBeHidden()
+          await expect(target).toBeInViewport({ ratio: 0.95 })
+          await expect(target).toHaveAttribute('aria-current', 'page')
+          await expect(target).not.toHaveAttribute('data-scroll-reveal-highlight', 'true')
+          return `乙主工作区的 DOM 高亮标记已出现并消失，截图记录高亮结束后的四张卡片。${await selected(true)}`
+        },
+        [confirmId]
+      )
     } finally {
       await proof.close()
     }

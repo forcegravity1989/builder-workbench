@@ -28,14 +28,16 @@ test(
     {
       'choose/plan': '查看计划分支的绑定选项',
       'choose/acceptance': '查看验收分支的绑定选项',
+      'choose/linked': '右键查看唯一关联议题的绑定选项',
+      'choose/multiple': ['右键查看多张关联议题的绑定选项', '选择第二张关联议题'],
       'choose/manual': '查看普通树的绑定选项',
       'move/bind': '绑定第一版目标',
       'move/change': '改绑第二版目标',
       'move/remove': '解除第二版绑定'
     },
-    '比较三棵树的右键选项，给无会话的普通树更改归属。',
-    '两版已合入的计划各有一个目标，两棵流程分支未绑定。',
-    '流程分支只查看选项，不保存。未验议题写回、子树和已有会话的保留。'
+    '比较三棵树的右键选项，给无会话的普通树更改归属，解除后分别关联一张和两张议题。',
+    '两版已合入的计划各有一个目标，两棵流程分支未绑定。测试议题仅有编号和示例地址，未指定当前议题。',
+    '流程分支和关联议题只查看选项，不保存。未验议题写回、子树和已有会话的保留。'
   ),
   async ({ workbenchPage: page, projects }, info) => {
     const { A, repos, side } = await directory(page, projects)
@@ -177,6 +179,92 @@ test(
         },
         ['M044/move/remove']
       )
+      const attachment = dialog.locator('#wb-bind-attachment')
+      for (const multiple of [false, true]) {
+        // A number and URL without a title model an attachment without a preselected rich issue.
+        const numbers = multiple ? [71, 72] : [71]
+        await page.evaluate(
+          async ({ id, numbers }) => {
+            const s = window.__store!.getState()
+            const result = await s.updateWorktreeMeta(
+              id,
+              {
+                linkedItems: numbers.map((number) => ({
+                  provider: 'github' as const,
+                  type: 'issue' as const,
+                  number,
+                  url: `https://example.invalid/project/issues/${number}`
+                }))
+              },
+              { executionHostId: 'local' }
+            )
+            if (!result.ok) {
+              throw new Error(result.error)
+            }
+          },
+          { id: tree.id, numbers }
+        )
+        const links = () =>
+          page.evaluate((id) => {
+            const current = window.__store!.getState().getKnownWorktreeById(id)
+            return {
+              numbers: current?.linkedItems?.map((item) => item.number),
+              selected: current?.linkedWorkItem?.number ?? null,
+              bound: current?.workbenchVersionBinding ?? null
+            }
+          }, tree.id)
+        const initial = { numbers, selected: null, bound: null }
+        await expect.poll(links).toEqual(initial)
+        const key = multiple ? 'M044/choose/multiple' : 'M044/choose/linked'
+        await proof.check(
+          multiple ? '右键查看多张关联议题的绑定选项' : '右键查看唯一关联议题的绑定选项',
+          multiple
+            ? '用途固定为 Issue 工作区，只提供已关联的 71 和 72。'
+            : '用途固定为 Issue 工作区，直接显示 71，无需再选议题。',
+          multiple ? page.getByRole('listbox') : dialog,
+          async () => {
+            await menu(tree.id, '绑定版本…')
+            await expect(dialog.getByText('Issue 工作区', { exact: true })).toBeVisible()
+            await expect(dialog.locator('#wb-bind-workflow,#wb-bind-issue')).toHaveCount(0)
+            if (!multiple) {
+              await expect(attachment).toHaveCount(0)
+              await expect(dialog.getByText('#71', { exact: true })).toBeInViewport()
+              return '唯一关联的 #71 直接显示，未出现用途或议题选择框。'
+            }
+            await expect(attachment).toHaveText('选择已关联的 Issue')
+            await attachment.click()
+            const choices = page.getByRole('listbox').getByRole('option')
+            await expect(choices).toHaveCount(2)
+            for (const number of numbers) {
+              await expect(
+                choices.filter({
+                  hasText: `#${number} · https://example.invalid/project/issues/${number}`
+                })
+              ).toBeVisible()
+            }
+            return `仅可从已有议题选择，共 ${await choices.count()} 项，编号为 71 和 72。`
+          },
+          [key]
+        )
+        if (multiple) {
+          await proof.check(
+            '选择第二张关联议题',
+            '选择框只保留 72，未提交绑定。',
+            dialog,
+            async () => {
+              await page.getByRole('option', { name: /^#72/ }).click()
+              await expect(attachment).toHaveText('#72 · https://example.invalid/project/issues/72')
+              await expect.poll(links).toEqual(initial)
+              return '本次选择为 #72，两条原关联未改变。'
+            },
+            [key]
+          )
+        }
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        await expect.poll(links).toEqual(initial)
+        await unstarted()
+      }
     } finally {
       await proof.close()
     }

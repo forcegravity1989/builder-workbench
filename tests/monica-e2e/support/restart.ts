@@ -1,6 +1,7 @@
 import { once } from 'node:events'
 import { unlinkSync } from 'node:fs'
 import path from 'node:path'
+import type { LaunchOptions } from '../../e2e/desktop/electron-fixtures/orca-restart-launch-options'
 import type { Page, TestInfo } from '@playwright/test'
 import { removeUserDataDirAfterShutdown } from '../../e2e/app-fixtures/windows-ime-profile-cleanup'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
@@ -13,7 +14,8 @@ export type RestartShell = { page: Page; restart: (afterExit?: () => unknown) =>
 export async function withRestart(
   info: TestInfo,
   provideFixture: (shell: RestartShell) => Promise<void>,
-  initialProfile: 'completed' | 'empty' | ((userDataDir: string) => void) = 'completed'
+  initialProfile: 'completed' | 'empty' | ((userDataDir: string) => void) = 'completed',
+  beforeFirstWindow?: LaunchOptions['beforeFirstWindow']
 ) {
   // Two complete launches plus shutdown, matching Orca's restart journeys.
   info.setTimeout(180_000)
@@ -25,7 +27,7 @@ export async function withRestart(
   })
   let current: Awaited<ReturnType<typeof session.launch>> | undefined
   async function launch() {
-    current = await session.launch({ extraArgs: workbenchFrameFlags })
+    current = await session.launch({ extraArgs: workbenchFrameFlags, beforeFirstWindow })
     observePage(info, current.page)
     expect(await current.app.evaluate(({ app }) => app.getPath('userData'))).toBe(
       session.userDataDir

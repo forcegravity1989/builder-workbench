@@ -111,40 +111,65 @@ export async function twoProjectRows(page: Page, projects: { A: string; B: strin
     )
   }
   await projectLinks(page, projects)
-  const repos = await page.evaluate(
-    async (paths) => {
-      const store = window.__store!
-      const result = []
-      store.getState().setGroupBy('repo')
-      await store.getState().updateSettingsOrThrow({ showPinnedWorktreesInGroups: false })
-      for (const dir of paths) {
-        const repo = store.getState().repos.find((r) => r.path.replaceAll('\\', '/') === dir)
-        if (!repo) {
-          throw new Error('未加载测试项目')
-        }
-        await store.getState().fetchWorktrees(repo.id)
-        const trees = store.getState().worktreesByRepo[repo.id]
-        const main = trees.find((w) => w.isMainWorktree)
-        const draft = trees.find((w) => w.path.replaceAll('\\', '/') === `${dir}-draft`)
-        if (!main || !draft) {
-          throw new Error('未加载主工作树或草稿')
-        }
-        const saved = await store
-          .getState()
-          .updateWorktreeMeta(
-            draft.id,
-            { isPinned: true },
-            { executionHostId: draft.hostId ?? 'local' }
-          )
-        if (!saved.ok) {
-          throw new Error(saved.error)
-        }
-        result.push({ id: repo.id, main: main.id, draft: draft.id, name: repo.displayName })
+  const paths = [projects.A, projects.B].map((dir) => dir.replaceAll('\\', '/'))
+  // 项目 A 在 Electron 启动后才新增草稿，项目 B 也可能先返回只有主树的快照。
+  for (const dir of paths) {
+    const name = dir.split('/').pop()
+    await page.evaluate(async (dir) => {
+      const state = window.__store!.getState()
+      const repo = state.repos.find((r) => r.path.replaceAll('\\', '/') === dir)
+      if (!repo) {
+        throw new Error('未加载测试项目')
       }
-      return result
-    },
-    [projects.A, projects.B].map((dir) => dir.replaceAll('\\', '/'))
-  )
+      await state.updateRepo(repo.id, { externalWorktreeVisibility: 'show' })
+    }, dir)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async (dir) => {
+            const store = window.__store!
+            const repo = store.getState().repos.find((r) => r.path.replaceAll('\\', '/') === dir)!
+            await store.getState().fetchWorktrees(repo.id)
+            const trees = store.getState().worktreesByRepo[repo.id] ?? []
+            return {
+              main: trees.some((t) => t.isMainWorktree),
+              draft: trees.some((t) => t.path.replaceAll('\\', '/') === `${dir}-draft`)
+            }
+          }, dir),
+        { message: `等待 ${name} 发现主树和草稿`, timeout: 20000 }
+      )
+      .toEqual({ main: true, draft: true })
+  }
+  const repos = await page.evaluate(async (paths) => {
+    const store = window.__store!
+    const result = []
+    store.getState().setGroupBy('repo')
+    await store.getState().updateSettingsOrThrow({ showPinnedWorktreesInGroups: false })
+    for (const dir of paths) {
+      const repo = store.getState().repos.find((r) => r.path.replaceAll('\\', '/') === dir)
+      if (!repo) {
+        throw new Error('未加载测试项目')
+      }
+      const trees = store.getState().worktreesByRepo[repo.id]
+      const main = trees.find((w) => w.isMainWorktree)
+      const draft = trees.find((w) => w.path.replaceAll('\\', '/') === `${dir}-draft`)
+      if (!main || !draft) {
+        throw new Error('未加载主工作树或草稿')
+      }
+      const saved = await store
+        .getState()
+        .updateWorktreeMeta(
+          draft.id,
+          { isPinned: true },
+          { executionHostId: draft.hostId ?? 'local' }
+        )
+      if (!saved.ok) {
+        throw new Error(saved.error)
+      }
+      result.push({ id: repo.id, main: main.id, draft: draft.id, name: repo.displayName })
+    }
+    return result
+  }, paths)
   const sidebar = page.locator('[data-worktree-sidebar-container]')
   const trigger = page.getByRole('button', { name: /^(工作区选项|Workspace options)/i })
   const menu = page.getByRole('menu').filter({ hasText: /分组依据|Group by/i })
@@ -202,6 +227,7 @@ export async function twoProjectRows(page: Page, projects: { A: string; B: strin
   }
   return {
     sidebar,
+    repos,
     before: () => check(false),
     select: () => choose(false),
     clear: () => choose(true)
