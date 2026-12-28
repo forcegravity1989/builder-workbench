@@ -2,6 +2,39 @@ import type { ContextualTour } from './contextual-tours'
 
 export const WORKBENCH_CONTEXTUAL_TOURS = [
   {
+    id: 'workbench-workspace',
+    markSeenOn: 'dismiss',
+    steps: [
+      {
+        id: 'workbench-workspace-start',
+        title: '从这里开始工作',
+        body: '项目旁的「＋」可以为新任务创建独立的工作区。已有工作区也可以直接打开。',
+        targetSelector:
+          '[data-tour-add-project] button, [data-tour-create-workspace], body:not(:has([data-tour-create-workspace], [data-tour-add-project])) [data-contextual-tour-target="workspace-create-control"]',
+        requiredForStart: true,
+        preferredPlacement: 'right',
+        targetPulse: true
+      },
+      {
+        id: 'workbench-workspace-resume',
+        title: '继续之前的工作',
+        body: '右侧栏的「智能体」里有历史会话，选中对话就能接着聊。',
+        targetSelector: 'button[data-activity-item-id="vault"], [data-tour-vault-overflow]',
+        preferredPlacement: 'left',
+        targetPulse: true
+      },
+      {
+        id: 'workbench-workspace-bot',
+        title: '创建你的专属 Bot',
+        body: '为 Bot 配置身份和工作职责，让它帮你处理日常任务，也可以与团队成员的 Bot 协作。',
+        targetSelector: '[data-tour-create-bot]',
+        preferredPlacement: 'right',
+        targetPulse: true,
+        secondaryAction: { kind: 'create-bot', label: '创建 Bot' }
+      }
+    ]
+  },
+  {
     id: 'workbench-wall',
     markSeenOn: 'dismiss',
     steps: [

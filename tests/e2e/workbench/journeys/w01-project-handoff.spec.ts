@@ -107,6 +107,33 @@ test.describe('BW first-run project handoff', () => {
     await expect(
       workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
     ).toBeVisible()
+    const tour = workbenchPage.locator('[data-contextual-tour-panel="workbench-workspace"]')
+    await expect(tour).toContainText('添加你的第一个项目')
+    await expect(
+      workbenchPage.locator('[data-tour-add-project] button:visible').first()
+    ).toBeVisible()
+    await tour.getByRole('button', { name: /下一步|Next/ }).click()
+    await expect(tour).toContainText('打开工作区后')
+    await expect(
+      workbenchPage
+        .locator(
+          'button[data-activity-item-id="vault"]:visible, [data-tour-vault-overflow]:visible'
+        )
+        .first()
+    ).toBeVisible()
+    await tour.getByRole('button', { name: /下一步|Next/ }).click()
+    await expect(tour).toContainText('创建你的专属 Bot')
+    await expect(workbenchPage.locator('[data-tour-create-bot]')).toBeVisible()
+    await tour.locator('[data-contextual-tour-skip]').click()
+    await expect(tour).toBeHidden()
+    await expect
+      .poll(() =>
+        workbenchPage.evaluate(async () =>
+          (await window.api.ui.get()).contextualToursSeenIds?.includes('workbench-workspace')
+        )
+      )
+      .toBe(true)
+
     await workbenchPage.getByRole('button', { name: '项目墙', exact: true }).click()
     const wall = workbenchPage.locator('[data-screen="wall"]')
     const dialog = workbenchPage.getByRole('dialog', { name: /^(Add a project|添加项目)$/ })

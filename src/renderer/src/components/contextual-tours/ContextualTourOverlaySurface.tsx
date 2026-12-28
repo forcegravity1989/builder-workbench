@@ -1,3 +1,4 @@
+import { useWorkspaceGuide } from '@/workbench/use-workspace-guide'
 import { createPortal } from 'react-dom'
 import {
   useLayoutEffect,
@@ -130,6 +131,8 @@ export function ContextualTourOverlaySurface({
     'fixed w-[min(20rem,calc(100vw-1.5rem))]'
   )
 
+  const workspaceGuide = activeTourId === 'workbench-workspace'
+  const workspaceCopy = useWorkspaceGuide(workspaceGuide, renderState.targetElement)
   const stepKey = `${activeTourId}-${renderState.progress.current}`
   const defaultPrimaryAction = {
     kind: renderState.isLastStep ? 'complete' : 'next',
@@ -137,7 +140,11 @@ export function ContextualTourOverlaySurface({
       ? t('auto.components.contextual.tours.ContextualTourOverlaySurface.complete', 'Finish')
       : t('auto.components.contextual.tours.contextual.tour.overlay.measurement.38b3155418', 'Next')
   } satisfies ContextualTourStepAction
-  const primaryAction = renderState.primaryAction ?? defaultPrimaryAction
+  const primaryAction =
+    renderState.primaryAction ??
+    (workspaceGuide && renderState.isLastStep
+      ? { kind: 'complete' as const, label: '知道了' }
+      : defaultPrimaryAction)
   const showTargetRings = renderState.targetPulse === true
   const targetRingStyle = showTargetRings
     ? ({
@@ -177,7 +184,7 @@ export function ContextualTourOverlaySurface({
     <section
       ref={panelRef}
       aria-live="polite"
-      aria-label={renderState.title}
+      aria-label={workspaceCopy.title ?? renderState.title}
       data-contextual-tour-panel={activeTourId}
       data-placement={floatingPosition?.panelPlacement ?? undefined}
       role="dialog"
@@ -197,16 +204,19 @@ export function ContextualTourOverlaySurface({
           size="icon-xs"
           data-contextual-tour-dismiss=""
           data-contextual-tour-skip
+          title={workspaceGuide ? '跳过全部' : undefined}
           aria-label={
-            renderState.isLastStep
-              ? t(
-                  'auto.components.contextual.tours.ContextualTourOverlaySurface.d974f32a83',
-                  'Dismiss tour'
-                )
-              : t(
-                  'auto.components.contextual.tours.ContextualTourOverlaySurface.4f86e2a10b',
-                  'Skip tour'
-                )
+            workspaceGuide
+              ? '跳过全部'
+              : renderState.isLastStep
+                ? t(
+                    'auto.components.contextual.tours.ContextualTourOverlaySurface.d974f32a83',
+                    'Dismiss tour'
+                  )
+                : t(
+                    'auto.components.contextual.tours.ContextualTourOverlaySurface.4f86e2a10b',
+                    'Skip tour'
+                  )
           }
           onClick={() => onSkip(activeTourId)}
           className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
@@ -217,9 +227,11 @@ export function ContextualTourOverlaySurface({
           {renderState.badge === 'new' ? (
             <Badge variant="secondary">{t('components.contextualTours.badgeNew', 'New')}</Badge>
           ) : null}
-          <span className="min-w-0">{renderState.title}</span>
+          <span className="min-w-0">{workspaceCopy.title ?? renderState.title}</span>
         </h2>
-        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{renderState.body}</p>
+        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+          {workspaceCopy.body ?? renderState.body}
+        </p>
         {renderState.control ? <ContextualTourControl control={renderState.control} /> : null}
         <div className="mt-3.5 flex items-center justify-between gap-3">
           <ContextualTourProgressDots

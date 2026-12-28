@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { openWorkbenchGuide } from '../WorkbenchScreenGuide'
 import type { useOnboardingFlow } from '@/components/onboarding/use-onboarding-flow'
 
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
@@ -124,7 +125,12 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
         if (!(await flow.closeWith('completed', ONBOARDING_FINAL_STEP, 'workspace'))) {
           throw new LaunchError('未能保存引导状态，请重试。')
         }
-        useAppStore.getState().setActiveView('terminal')
+        const state = useAppStore.getState()
+        if (state.contextualToursSeenIds.includes('workbench-workspace')) {
+          state.setActiveView('terminal')
+        } else {
+          openWorkbenchGuide('workbench-workspace')
+        }
       })
       return
     }
