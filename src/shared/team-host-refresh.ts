@@ -1,5 +1,16 @@
 import { sameHostKeyB64 } from './remote-runtime/host-catalog/runtime-environment-host-key-match'
 import type { TeamDirectoryMember } from './team-directory'
+import { resolveTeamCollaborationError } from './team-collaboration-error'
+
+export function formatTeamHostDirectoryFailure(error: unknown): string {
+  const { kind, reason } = resolveTeamCollaborationError(error)
+  return (
+    reason ??
+    (kind === 'network'
+      ? '无法连接 WeLink，请检查内网连接后重试。'
+      : '无法读取团队目录，请稍后重试。')
+  )
+}
 
 export type TeamSavedHost = {
   id: string

@@ -12,6 +12,9 @@ export type TeamHostSyncResult = {
   failed: number
   groups?: TeamHostGroup[]
   failedTeams?: number
+  /** User-facing reasons, without gateway diagnostics or identifiers. */
+  directoryFailures?: string[]
+  cancelled?: true
   failures?: { name: string; reason: 'conflict' | 'preserved' | 'save' }[]
   hostMembers?: { environmentId: string; memberId: string; name?: string }[]
   resolvedNames?: Record<string, string>

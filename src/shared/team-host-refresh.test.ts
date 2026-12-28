@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamDirectoryMember } from './team-directory'
 import {
+  formatTeamHostDirectoryFailure,
   teamHostLabels,
   teamHostLabelTarget,
   planTeamHostRefresh,
@@ -34,6 +35,20 @@ function saved(overrides: Partial<TeamSavedHost> & Pick<TeamSavedHost, 'id'>): T
 }
 
 describe('team host refresh', () => {
+  it('keeps the real directory failure reason without exposing gateway diagnostics', () => {
+    expect(formatTeamHostDirectoryFailure(new Error('HTTP 429 https://private.invalid/path'))).toBe(
+      'WeLink 接口触发限流（HTTP 429），请稍等几秒后重试。'
+    )
+    expect(formatTeamHostDirectoryFailure(new Error('ECONNRESET private.invalid'))).toBe(
+      '无法连接 WeLink 内网接口，请确认已接入内网/VPN 且网络代理正常后重试。'
+    )
+    expect(formatTeamHostDirectoryFailure(new Error('HTTP 403 private.invalid'))).toContain(
+      '访问权限'
+    )
+    expect(formatTeamHostDirectoryFailure(new Error('unexpected response private.invalid'))).toBe(
+      '无法读取团队目录，请稍后重试。'
+    )
+  })
   it('identifies an old team host by member ID or by its name and unambiguous host key', () => {
     const plan = planTeamHostRefresh(member, published, [
       saved({ id: 'named', name: '安迪（A001）' })
