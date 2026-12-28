@@ -1,4 +1,6 @@
 import { mkdir, writeFile, mkdtemp, readdir, readFile, rename, rm } from 'node:fs/promises'
+import { writeFileSync, existsSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -105,6 +107,41 @@ describe('bots made from Workbench templates', () => {
     const preamble = buildBotPreamble({ name: 'Blank', agent: 'claude', soul: null, memory: null })
     expect(preamble).toContain('skills/welink-push/SKILL.md')
     expect(preamble).toContain('restore the skill')
+    expect(preamble).toContain('读取无需群空间')
+    const script = join(root, blank.folder, 'skills', 'group-history', 'scripts', 'history.mjs')
+    const { history: query } = await import(/* @vite-ignore */ pathToFileURL(script).href)
+    const group = '9876543210987654321'
+    const content =
+      '/:um_begin{https://clouddrive.huawei.com/f/demo|File|3|a.txt||;;testToken|md5:900150983cd24fb0d6963f7d28e17f72}/:um_end'
+    const raw = JSON.stringify({
+      resultCode: 0,
+      respData: {
+        chatInfo: [
+          { groupId: group, msgId: group, content },
+          { groupId: '42', msgId: '1', content: 'other' }
+        ]
+      }
+    }).replaceAll(`"${group}"`, group)
+    expect(query([group], () => raw).messages).toEqual([{ msgId: group, text: '[附件1 a.txt]' }])
+    const args = [group, 'latest', group, '1']
+    let dir = ''
+    let bytes = 'bad'
+    const run = (command: string[]) => {
+      if (command[0] === 'im') {
+        return raw
+      }
+      dir = command[5]
+      writeFileSync(join(dir, 'a.txt'), bytes)
+      return ''
+    }
+    expect(() => query(args, run)).toThrow('下载或校验失败')
+    expect(existsSync(dir)).toBe(false)
+    bytes = 'abc'
+    try {
+      expect(query(args, run)).toEqual({ path: join(dir, 'a.txt'), size: 3, md5: '已核对' })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
     for (const cue of ['还没提醒', '手动 @', '文件还没发', 'spaceId', '不重复投递', '个人账号']) {
       expect(preamble).toContain(cue)
       expect(botRulesBlock('claude')).toContain(cue)

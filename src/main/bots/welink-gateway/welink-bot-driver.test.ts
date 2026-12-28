@@ -110,6 +110,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     const extParameters = {
       businessExtParam: {
         businessMessageId: 'mid',
+        quoteMessageId: '9876543210987654321',
         atList: ['dig_self'],
         chatHistory: [
           { chatContentType: 'TEXT_MSG', senderAccount: 'test@example.org', content: '计划推迟' }
@@ -123,6 +124,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     expect(sessionTexts[0]).toContain('groupId=123 assistantAccount=dig_self sender=dig_peer')
     expect(sessionTexts[0]).toContain('不要转派')
     expect(sessionTexts[0]).toContain('计划推迟')
+    expect(sessionTexts[0]).toContain('本群引用原消息 ID 9876543210987654321')
     expect(context(extParameters, null, '总结')).toEqual({ prefix: '', messageId: 'mid' })
     for (const question of [
       '你好',
@@ -138,7 +140,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         '123',
         '请总结刚才的讨论'
       ).prefix
-    ).not.toContain('计划推迟')
+    ).toBe('本条提及账号 ["dig_self"]\n本次消息\n')
     expect(await driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
     expect(await driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
     expect(await driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
@@ -286,13 +288,19 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     })
     const dirs: string[] = []
     try {
-      const body = await readAttachments(`${img}中间${file}${video}`, dirs, async (args) => {
-        expect(args.at(-1)).toBe('secret')
-        if (dirs.length !== 2) {
-          writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+      const verified = img.replace('expire:0', 'expire:0;md5:900150983CD24FB0D6963F7D28E17F72')
+      const corrupt = verified.replace('90015098', '00000000')
+      const body = await readAttachments(
+        `${verified}中间${file}${video}末尾${corrupt}`,
+        dirs,
+        async (args) => {
+          expect(args.at(-1)).toBe('secret')
+          if (dirs.length !== 2) {
+            writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+          }
         }
-      })
-      expect(body).toMatch(/sample.*中间.*校验失败.*sample/)
+      )
+      expect(body).toMatch(/sample.*中间.*校验失败.*sample.*末尾.*校验失败/)
       expect(body).not.toContain('secret')
     } finally {
       releaseAttachments(dirs)
