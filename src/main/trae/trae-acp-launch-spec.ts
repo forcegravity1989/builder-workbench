@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
@@ -41,7 +42,15 @@ export const TRAE_LAUNCH_SPEC: AcpLaunchSpec = {
     }
   },
   loginCommand: agentSessionSetupFor('trae')?.loginCommand ?? [],
-  account: directoryAccountBinding('TRAE_HOME', (home) => join(home, '.trae')),
+  account: {
+    ...directoryAccountBinding('TRAE_HOME', (home) => join(home, '.trae')),
+    async prepare(env) {
+      // Trae exits before ACP initialization when an explicit TRAE_HOME is missing.
+      if (env.TRAE_HOME) {
+        await mkdir(env.TRAE_HOME, { recursive: true, mode: 0o700 })
+      }
+    }
+  },
   installDirectories: ({ homePath, env }) => [
     join(homePath, '.local', 'bin'),
     ...windowsLocalAppDataBinDirectories(env, homePath, join('Programs', 'TraeCLI'))
