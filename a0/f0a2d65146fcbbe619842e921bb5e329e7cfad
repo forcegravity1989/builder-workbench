@@ -1,0 +1,14 @@
+index.html
+  h_a7e858313fdba5 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "a0f0a2d65146fcbbe619842e921bb5e329e7cfad",
+  "prompts": {},
+  "humans": {
+    "h_a7e858313fdba5": {
+      "author": "andi (E) <a30030291@china.huawei.com>"
+    }
+  }
+}
