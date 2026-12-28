@@ -62,6 +62,9 @@ export function mockColdReadCli(args: {
   fileId?: string
   folderId?: string
   memberAccount?: string
+  roster?: string[]
+  contactNames?: Record<string, string>
+  personSearch?: Record<string, string>
   teamJson: string
   onCommand?: (subcmd: string) => void
   onUpload?: (serialized: string) => void
@@ -78,16 +81,31 @@ export function mockColdReadCli(args: {
     if (sub === 'im query-group-member') {
       return {
         stdout: JSON.stringify({
-          members: [{ memberAccount: args.memberAccount ?? 'u001', memberType: 'TYPE_USER' }]
+          members: (args.roster ?? [args.memberAccount ?? 'u001']).map((memberAccount) => ({
+            memberAccount,
+            memberType: 'TYPE_USER'
+          }))
         }),
         stderr: ''
       }
     }
     if (sub === 'contact detail') {
+      const names = args.contactNames ?? { u001: 'Alice' }
+      const users = cliArgs
+        .slice(2)
+        .flatMap((personAccount) =>
+          names[personAccount] ? [{ personAccount, chineseName: names[personAccount] }] : []
+        )
+      return { stdout: JSON.stringify({ code: users.length ? '0' : '47111', users }), stderr: '' }
+    }
+    if (sub === 'search person' && args.personSearch) {
+      const account = Object.keys(args.personSearch).find((id) => cliArgs.includes(id))
       return {
         stdout: JSON.stringify({
-          code: '0',
-          users: [{ personAccount: 'u001', chineseName: 'Alice' }]
+          search_cli_person: {
+            code: '200',
+            data: account ? [{ w3account: account, chineseName: args.personSearch[account] }] : []
+          }
         }),
         stderr: ''
       }

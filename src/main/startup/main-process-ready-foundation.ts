@@ -1,4 +1,5 @@
 import { app, session } from 'electron'
+import { repairWorkbenchShortcutIds } from './windows-startup/workbench-shortcut-ids'
 import { configureMacMenuDeadKeyGuard } from '../menu/macos-menu-dead-key'
 import * as activation from '../window/activation/foreground-activation-policy'
 import { applyElectronProxySettings } from '../network/proxy-settings'
@@ -97,6 +98,9 @@ export async function initializeReadyFoundation(): Promise<void> {
   }
   if (process.platform === 'win32') {
     app.setAppUserModelId(app.isPackaged ? identity.appUserModelId : process.execPath)
+    if (app.isPackaged && !state.isServeMode) {
+      repairWorkbenchShortcutIds(identity.appUserModelId)
+    }
   }
   // Post-ready naming preserves packaged Keychain identity; dev already renamed before ready.
   app.setName(identity.appName)
