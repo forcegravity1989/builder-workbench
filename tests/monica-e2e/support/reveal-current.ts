@@ -1,10 +1,18 @@
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { prepareWorktree } from './card'
+import { git, plan, versionFailure, versionTest } from './version-projects'
+
+const version = 'v8.7'
+const branch = `bw/${version}/plan`
+// Binding a generic secondary branch is insufficient. The material reader also checks Git.
+export const revealTest = versionTest((repo) => {
+  plan(repo, version)
+  git(repo, 'worktree', 'add', '-b', branch, `${repo}-plan`, 'main')
+}, 2)
 
 export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
-  const tree = await prepareWorktree(page, repo, '季度计划')
-  const version = 'v8.7'
+  const tree = await prepareWorktree(page, repo, '季度计划', branch)
   const sidebar = page.locator('[data-sidebar-content-shell]:visible')
   const section = sidebar.locator('[data-workbench-version-section]')
   const directory = section.locator(':scope > [role=button][aria-expanded]')
@@ -141,7 +149,9 @@ export async function prepareReveal(page: Page, repo: string, pinned: boolean) {
     }
     const label = await target.locator('[data-worktree-title-inline-rename]').innerText()
     const actual = `${pinned ? '已固定区' : '版本计划目录'}重新展开，「${label}」已在视口内。${await checkCurrent()}`
-    expect(highlighted, `${actual}未观察到该卡片短暂高亮。`).toBe(true)
+    if (!highlighted) {
+      throw await versionFailure(section, `${actual}未观察到该卡片短暂高亮。`)
+    }
     return `${actual}已观察到定位高亮。`
   }
   const dialog = page.getByRole('dialog', { name: /显示隐藏的工作区|Reveal hidden workspace/i })

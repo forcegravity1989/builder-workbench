@@ -97,7 +97,7 @@ test(
         await expect(blocked).toBeVisible()
         const href = await blocked.getAttribute('href')
         expect(href ?? '').toBe('')
-        return `${actual}普通网页目标为 ${await normal.getAttribute('href')}，图片数据目标为 ${JSON.stringify(href)}。`
+        return `${actual}普通网页目标为 ${await normal.getAttribute('href')}，图片数据${href ? '生成了跳转地址' : '没有生成跳转地址'}。`
       }
     )
   }

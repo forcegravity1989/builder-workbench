@@ -12,14 +12,19 @@ import {
   versionTest
 } from '../../support/version-projects'
 
+const roles = {
+  old: 'bw/v7.1/plan',
+  fixed: 'bw/v7.1/acceptance',
+  recent: 'bw/v7.4/plan'
+}
 const test = versionTest((repo) => {
   for (const day of [1, 2, 3, 4]) {
     plan(repo, `v7.${day}`, day)
   }
-  for (const branch of ['workbench-e2e-secondary', 'fixed', 'recent']) {
-    git(repo, 'worktree', 'add', '-b', branch, `${repo}-${branch}`, 'main')
+  for (const [role, branch] of Object.entries(roles)) {
+    git(repo, 'worktree', 'add', '-b', branch, `${repo}-${role}`, 'main')
   }
-})
+}, 4)
 
 test(
   'M042-01 · 两次点击「显示当前项」，每次都展开第四个版本并高亮当前工作树',
@@ -40,39 +45,44 @@ test(
   async ({ workbenchPage: page, projects }, info) => {
     const { side, A, repos } = await directory(page, projects)
     await expandProject(A)
-    const tree = await prepareWorktree(page, projects.A, '旧版计划')
-    const ids = await page.evaluate(async (repo) => {
-      const store = window.__store!
-      await store.getState().updateSettingsOrThrow({ showPinnedWorktreesInGroups: false })
-      const ids: Record<string, string> = {}
-      for (const t of store.getState().worktreesByRepo[repo]) {
-        if (t.isMainWorktree) {
-          continue
+    const tree = await prepareWorktree(page, projects.A, '旧版计划', roles.old)
+    const ids = await page.evaluate(
+      async ({ repo, roles }) => {
+        const store = window.__store!
+        await store.getState().updateSettingsOrThrow({ showPinnedWorktreesInGroups: false })
+        const ids: Record<string, string> = {}
+        for (const t of store.getState().worktreesByRepo[repo]) {
+          if (t.isMainWorktree) {
+            continue
+          }
+          const name = t.branch?.replace(/^refs\/heads\//, '')
+          const role = Object.keys(roles).find((key) => roles[key as keyof typeof roles] === name)
+          if (!role) {
+            throw new Error('测试工作树缺少分支名')
+          }
+          const result = await store.getState().updateWorktreeMeta(
+            t.id,
+            {
+              isPinned: role === 'fixed',
+              workbenchVersionBinding: {
+                schema: 1,
+                version: role === 'recent' ? 'v7.4' : 'v7.1',
+                workflow: role === 'fixed' ? 'acceptance' : 'plan'
+              }
+            },
+            { executionHostId: t.hostId ?? 'local' }
+          )
+          if (!result.ok) {
+            throw new Error(result.error)
+          }
+          ids[role] = t.id
         }
-        const branch = t.branch?.split('/').pop()
-        if (!branch) {
-          throw new Error('测试工作树缺少分支名')
-        }
-        const result = await store.getState().updateWorktreeMeta(
-          t.id,
-          {
-            isPinned: branch === 'fixed',
-            workbenchVersionBinding: {
-              schema: 1,
-              version: branch === 'recent' ? 'v7.4' : 'v7.1',
-              workflow: branch === 'fixed' ? 'acceptance' : 'plan'
-            }
-          },
-          { executionHostId: t.hostId ?? 'local' }
-        )
-        if (!result.ok) {
-          throw new Error(result.error)
-        }
-        ids[branch] = t.id
-      }
-      return ids
-    }, repos[0])
-    expect(ids['workbench-e2e-secondary']).toBe(tree.id)
+        return ids
+      },
+      { repo: repos[0], roles }
+    )
+    expect(Object.keys(ids).sort()).toEqual(['fixed', 'old', 'recent'])
+    expect(ids.old).toBe(tree.id)
     const old = release(A, 'v7.1')
     const recent = release(A, 'v7.4')
     const more = A.getByRole('button', { name: /^(显示另外 1 个版本|收起更多版本)$/ })

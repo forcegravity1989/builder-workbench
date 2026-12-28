@@ -169,9 +169,9 @@ for (const dual of [false, true]) {
 
 const same = versionTest((a, b) => {
   for (const repo of [a, b]) {
-    git(repo, 'worktree', 'add', '-b', 'workbench-e2e-secondary', `${repo}-side`, 'main')
+    git(repo, 'worktree', 'add', '-b', `bw/${version}/plan`, `${repo}-side`, 'main')
   }
-})
+}, 2)
 same(
   'M160-01 · 分别打开两个项目的同名版本，计划工作树都属于所选项目',
   notes(
@@ -187,12 +187,36 @@ same(
   ),
   async ({ workbenchPage: page, projects }, info) => {
     const { A, B, repos, section } = await directory(page, projects, true)
+    // The launch fixture waits for A only. B is registered later by the dual-project setup.
+    const branch = `bw/${version}/plan`
+    await expect
+      .poll(() =>
+        page.evaluate(
+          ({ repos, branch }) => {
+            const byRepo = window.__store!.getState().worktreesByRepo
+            return repos.map((repo) =>
+              byRepo[repo]?.some(
+                (tree) =>
+                  !tree.isMainWorktree && tree.branch?.replace(/^refs\/heads\//, '') === branch
+              )
+            )
+          },
+          { repos, branch }
+        )
+      )
+      .toEqual([true, true])
     const ids = await page.evaluate(
       async ({ repos, version }) => {
         const store = window.__store!
         const ids = []
         for (const repo of repos) {
-          const tree = store.getState().worktreesByRepo[repo]?.find((t) => !t.isMainWorktree)
+          const tree = store
+            .getState()
+            .worktreesByRepo[repo]?.find(
+              (t) =>
+                !t.isMainWorktree &&
+                t.branch?.replace(/^refs\/heads\//, '') === `bw/${version}/plan`
+            )
           if (!tree) {
             throw new Error('缺少项目工作树')
           }

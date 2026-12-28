@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -13,12 +14,35 @@ import {
   plan,
   release,
   trees,
+  versionFailure,
   versionTest
 } from '../../support/version-projects'
 
 const version = 'v7.1'
 const flows = ['plan', 'acceptance']
 const branch = (flow: string) => `bw/${version}/${flow}`
+
+async function checkEntry(
+  proof: Awaited<ReturnType<typeof evidence>>,
+  project: Locator,
+  group: Locator,
+  init: Locator
+) {
+  await proof.check(
+    '展开版本目录，查看 v7.1',
+    '版本行可以点击「初始化 v7.1 工作区」。',
+    group,
+    async () => {
+      try {
+        await expect(init).toBeVisible({ timeout: 30000 })
+        await expect(init).toBeEnabled()
+      } catch {
+        throw await versionFailure(project, '未找到可用的初始化按钮，尚未执行初始化。')
+      }
+      return 'v7.1 版本行已展开，初始化按钮可用。'
+    }
+  )
+}
 
 for (const mode of ['unique', 'many', 'offline'] as const) {
   const test = versionTest((repo, other) => {
@@ -78,6 +102,7 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
       expect(new Set([...heads, before[0].head]).size).toBe(3)
       const proof = await evidence(page, info)
       try {
+        await checkEntry(proof, A, group, init)
         await proof.check(
           action,
           success
@@ -192,6 +217,7 @@ for (const flow of ['plan', 'acceptance'] as const) {
       const init = group.getByRole('button', { name: `初始化 ${version} 工作区` })
       const proof = await evidence(page, info)
       try {
+        await checkEntry(proof, A, group, init)
         await proof.check(
           action,
           `只新增${flow === 'plan' ? '验收' : '计划'}工作区，${label}工作区保留原目录、改后的分支名和草稿内容。`,

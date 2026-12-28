@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { projectLinks, projectTest } from './project-links'
 import { pointNotes } from './point-notes'
+import { FailedObservation } from './evidence'
 
 export function git(dir: string, ...args: string[]) {
   return execFileSync(
@@ -72,8 +73,12 @@ export function plan(repo: string, version: string, day = 1) {
   )
 }
 
-export function versionTest(seed: (repo: string, other: string) => void) {
+export function versionTest(
+  seed: (repo: string, other: string) => void,
+  minimumSeededWorktreeCount = 1
+) {
   return projectTest.extend({
+    minimumSeededWorktreeCount,
     seededRepoPath: async ({ projects }, provideFixture) => {
       seed(projects.A, projects.B)
       await provideFixture(projects.A)
@@ -153,6 +158,20 @@ export async function directory(page: Page, projects: { A: string; B: string }, 
   const B = project('B')
 
   return { side, section, header, A, B, repos }
+}
+
+export async function versionFailure(section: Locator, message: string) {
+  // Never send raw directory errors (which can include paths or identities) to the report.
+  const details = await section
+    .locator('details')
+    .filter({ hasText: '版本暂未读全' })
+    .allTextContents()
+  const explanation = details.some((text) => text.includes('请使用 bw/') && text.includes('工作树'))
+    ? '计划材料要求的工作树与当前分支不匹配。'
+    : details.length
+      ? '页面同时提示「版本暂未读全」。'
+      : ''
+  return new FailedObservation(message + explanation)
 }
 
 export function release(project: Locator, version: string) {

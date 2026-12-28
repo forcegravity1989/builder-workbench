@@ -1,7 +1,7 @@
-import { test, evidence } from '../../support/evidence'
+import { evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 import { navigationLayout } from '../../support/sidebar-layout'
-import { prepareReveal } from '../../support/reveal-current'
+import { prepareReveal, revealTest as test } from '../../support/reveal-current'
 
 const scenarios = [
   {

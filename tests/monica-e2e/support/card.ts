@@ -7,11 +7,16 @@ function git(dir: string, ...args: string[]) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true }).trim()
 }
 
-export async function prepareWorktree(page: Page, repo: string, title: string) {
+export async function prepareWorktree(
+  page: Page,
+  repo: string,
+  title: string,
+  branch = 'workbench-e2e-secondary'
+) {
   await dismissSetupScriptPrompts(page)
   const tree = git(repo, 'worktree', 'list', '--porcelain')
     .split(/\r?\n\r?\n/)
-    .find((block) => block.includes('branch refs/heads/workbench-e2e-secondary'))
+    .find((block) => block.split(/\r?\n/).includes(`branch refs/heads/${branch}`))
   if (!tree) {
     throw new Error('临时仓库没有创建第二棵工作树')
   }
@@ -21,7 +26,7 @@ export async function prepareWorktree(page: Page, repo: string, title: string) {
     head: git(dir, 'rev-parse', 'HEAD')
   })
   const before = read()
-  expect(before.branch).toBe('workbench-e2e-secondary')
+  expect(before.branch).toBe(branch)
   // Give the workspace a distinct title so duplicate branch labels cannot masquerade as titles.
   const id = await page.evaluate(
     async ({ dir, title }) => {

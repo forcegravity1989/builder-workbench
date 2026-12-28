@@ -82,7 +82,7 @@ test(
               await expect(entry).toBeEnabled()
               labels.push(await entry.getAttribute('aria-label'))
             }
-            return `工作区列表可见状态为 ${await sidebar.isVisible()}。导航底部「${labels.join('」「')}」各一个。`
+            return `工作区列表${(await sidebar.isVisible()) ? '已展开' : '已收起'}。导航底部「${labels.join('」「')}」各一个。`
           }
         )
       }
@@ -101,7 +101,7 @@ test(
         await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).click()
         await expect(dialog).toBeHidden()
         await expect(sidebar).toBeHidden()
-        return `反馈框可见状态为 ${await dialog.isVisible()}，工作区列表可见状态为 ${await sidebar.isVisible()}。`
+        return `反馈框${(await dialog.isVisible()) ? '已显示' : '已关闭'}，工作区列表${(await sidebar.isVisible()) ? '已展开' : '已收起'}。`
       })
       const bots = page.locator('section h3').filter({ hasText: /^Bots$/ })
       const skills = page.locator('section h3').filter({ hasText: /^(技能|Skills)$/ })

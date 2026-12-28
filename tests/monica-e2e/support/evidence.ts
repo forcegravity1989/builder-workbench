@@ -3,6 +3,10 @@ import { writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import { test as base } from '../../e2e/app-fixtures/workbench-app'
 
+// Only deliberately written, non-sensitive observations may enter a shareable report.
+// Keep the original error (which may contain local paths or service details) on this machine.
+export class FailedObservation extends Error {}
+
 const active = new WeakMap<TestInfo, Page>()
 
 export function observePage(info: TestInfo, page: Page) {
@@ -136,6 +140,9 @@ export async function evidence(page: Page, info: TestInfo) {
             })
           }
         } catch (error) {
+          if (error instanceof FailedObservation) {
+            await info.attach('实测', { body: error.message, contentType: 'text/plain' })
+          }
           // Capture before the caller restores its fixtures. Preserve the original failure.
           await screen('失败现场').catch(() => {})
           throw error

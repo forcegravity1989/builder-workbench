@@ -1,7 +1,7 @@
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
-import { test, evidence } from '../../support/evidence'
+import { evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
-import { prepareReveal } from '../../support/reveal-current'
+import { prepareReveal, revealTest as test } from '../../support/reveal-current'
 
 for (const pinned of [false, true]) {
   const change = pinned ? 'directory/pinned' : 'directory/bound'
@@ -75,7 +75,7 @@ for (const pinned of [false, true]) {
             await options.click()
             await expect(toggle).toBeChecked()
             await expect(merged).toBeChecked()
-            return `目录选中为 ${await toggle.isChecked()}，合并选中为 ${await merged.isChecked()}。`
+            return `版本目录${(await toggle.isChecked()) ? '已开启' : '已关闭'}，合并显示多个主机${(await merged.isChecked()) ? '已开启' : '已关闭'}。`
           },
           pinned ? [] : ['M041/merge/default']
         )
@@ -99,7 +99,7 @@ for (const pinned of [false, true]) {
             expect(await page.evaluate(() => window.__store!.getState().activeWorktreeId)).toBe(
               ids.plan
             )
-            return `普通主工作树仍可见，目录可见为 ${await section.isVisible()}，季度计划卡片共 ${await plan.count()} 张。`
+            return `普通主工作树仍可见，版本目录${(await section.isVisible()) ? '仍显示' : '已隐藏'}，季度计划卡片共 ${await plan.count()} 张。`
           },
           pinned ? keys : [...keys, 'M041/directory/restore']
         )
@@ -122,7 +122,7 @@ for (const pinned of [false, true]) {
               ).toBeInViewport()
               await expect(plan).toContainText('季度计划')
               await expect(main).toBeInViewport()
-              return `版本目录可见为 ${await section.isVisible()}，目录内恢复「${await plan.innerText()}」。`
+              return `版本目录${(await section.isVisible()) ? '已打开' : '仍隐藏'}，目录内恢复「${await plan.innerText()}」。`
             },
             ['M041/directory/restore']
           )
