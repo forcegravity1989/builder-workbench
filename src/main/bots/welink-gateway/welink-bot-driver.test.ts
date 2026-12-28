@@ -453,7 +453,8 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       const video =
         '/:um_begin{https://clouddrive.huawei.com/f/demo|Video|9|a.mp4|2|2;2;|expire:0|solidType:0|;;;}/:um_end'
       const quoteMessageId = '9876543210987654321'
-      const frame = (content: string, businessExtParam: object) => [
+      type ReplyBusiness = NonNullable<Parameters<typeof buildReplyFrames>[2]>
+      const frame = (content: string, businessExtParam: ReplyBusiness) => [
         { event: { type: 'step.start' }, businessPushType: 'active_push' },
         {
           event: { type: 'text.done', properties: { content, extParameters: { businessExtParam } } }
