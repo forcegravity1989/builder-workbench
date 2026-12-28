@@ -1,0 +1,15 @@
+Windows 启动记录摘录
+
+15b2a28
+setAppUserModelId com.stablyai.orca
+setName Orca
+
+4a89a1b
+setAppUserModelId com.stablyai.workbench.dev
+setName Monica
+
+临时 Monica.lnk · 位置及目标 | 启动前 | 启动后
+开始菜单 · Workbench.exe | com.stablyai.orca | com.stablyai.workbench.dev
+任务栏固定项 · Orca.exe | com.stablyai.orca | com.stablyai.orca
+开始菜单 · Workbench.exe | custom | custom
+任务栏固定项 · Workbench.exe | com.stablyai.orca | com.stablyai.workbench.dev
