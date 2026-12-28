@@ -15,13 +15,11 @@ function scenarios(html) {
 <a href="?page=apps&fail">安装超时与扫码过期</a>
 <a href="?page=theme">选择外观</a>
 <a href="?page=sound">设置通知</a>
-<a href="?page=projects">添加个人或团队项目</a>
-<a href="?page=team&connected">连接团队 · 选择群聊</a>
+<a href="?page=projects">添加项目</a>
+<a href="?page=team&connected">团队设置 · 添加 PL 群</a>
 <a href="?page=team">团队缺少登录</a>
 <a href="?page=team&denied">首次绑定失败</a>
 <a href="?page=team&sync">绑定成功后同步失败</a>
-<a href="?page=desk">无项目示例</a>
-<a href="?page=desk&git">工作树与会话恢复</a>
 </aside>`
   )
 }

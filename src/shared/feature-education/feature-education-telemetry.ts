@@ -18,6 +18,7 @@ export const FEATURE_EDUCATION_CONTEXTUAL_TOUR_IDS = [
   'workbench-plan',
   'workbench-acceptance',
   'workbench-version-overview',
+  'workbench-workspace',
   'workbench-versions',
   'workbench-source-control'
 ] as const satisfies readonly ContextualTourId[]
@@ -41,6 +42,7 @@ export const FEATURE_EDUCATION_SOURCES = [
   'version_plan_visible',
   'version_acceptance_visible',
   'version_overview_visible',
+  'workbench_workspace_visible',
   'version_sidebar_visible',
   'workbench_source_control_visible',
   'workspace_creation_modal',

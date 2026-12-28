@@ -126,6 +126,7 @@ export function SidebarHeaderActions({
   /** Always-visible activity bell, placed beside New workspace so hover-only controls leave no gap. */
   activityBell?: React.ReactNode
 }): React.JSX.Element {
+  const empty = useAppStore((s) => s.repos.length === 0)
   const hideAddProject = projectScoped || windowScoped
   const openMenusRef = useRef({ options: false, addProject: false })
   const [addProjectOpen, setAddProjectOpen] = useState(false)
@@ -165,6 +166,7 @@ export function SidebarHeaderActions({
           {/* The activity view lists agents, not projects. */}
           {hideAddProject || agentsViewActive ? null : (
             <div
+              data-tour-add-project={empty ? '' : undefined}
               className={cn(
                 'flex shrink-0 items-center',
                 SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
