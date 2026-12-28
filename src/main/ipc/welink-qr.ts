@@ -63,7 +63,7 @@ class Registration {
             ? {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ channel: 'Monica', mac })
+                body: JSON.stringify({ channel: 'codeagent', mac })
               }
             : { method: 'GET', headers: { qrcodeToken: this.token } })
         }
