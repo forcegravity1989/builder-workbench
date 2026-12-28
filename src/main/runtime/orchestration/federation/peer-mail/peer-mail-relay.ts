@@ -1,3 +1,6 @@
+import { PeerMailRelayPayload } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import { claimReplyFiles, receiveFiles } from '../paired-server-asks/peer-file-transfer'
+import { safeJson } from '../paired-server-asks/paired-server-ask-import'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { PeerMailItem } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
@@ -338,6 +341,34 @@ export class PeerMailRelay {
         notify: (handle, type) => this.runtime.notifyMessageArrived(handle, type),
         deletedChat: deletedCoordinatorChat
       })
+    }
+    const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
+    if (payload.success && payload.data.fileOffer && !db.getMessageById(item.messageId)) {
+      const conversation = db.getPeerMailConversation(item.conversationId)
+      if (
+        !conversation ||
+        conversation.role !== 'home' ||
+        conversation.environment_id !== environmentId ||
+        !payload.data.replyTo
+      )
+        return undefined
+      try {
+        const paths = await receiveFiles(
+          this.runtime,
+          environmentId,
+          conversation.peer_fingerprint,
+          payload.data.fileOffer,
+          () =>
+            db.getPeerMailConversation(item.conversationId)?.peer_fingerprint ===
+            conversation.peer_fingerprint
+        )
+        payload.data.body +=
+          '\n' + (await claimReplyFiles(this.runtime, conversation.local_party, paths))
+      } catch {
+        payload.data.body = '附件传输失败，请重新请求文件。'
+        delete payload.data.botAnswer
+      }
+      item = { ...item, payload: JSON.stringify(payload.data) }
     }
     const stored = storePulledPeerReply(this.runtime, db, environmentId, item, replyOptions)
     return stored ? { to: stored.to_handle, type: stored.type } : undefined

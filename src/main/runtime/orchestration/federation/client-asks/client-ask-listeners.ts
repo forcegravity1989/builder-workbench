@@ -13,6 +13,8 @@ import { systemPowerGeneration } from '../../../../power/system-power-lifecycle'
 import type { PeerMailClientAsksPull } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 
 export type ClientAskListener = {
+  acceptsFiles?: boolean
+  full?: () => boolean
   deviceId: string
   installationId: string
   name: string
@@ -93,7 +95,7 @@ const keyOf = (deviceId: string, installationId: string): string => `${deviceId}
 /** A pull naming a session begins; a leave ends the session and returns null. */
 export function clientAskPullStarted(
   owner: ClientAskListenerOwner,
-  caller: { deviceId: string; fingerprint: string; sharedBotId?: string },
+  caller: { full?: () => boolean; deviceId: string; fingerprint: string; sharedBotId?: string },
   pull: z.infer<typeof PeerMailClientAsksPull>,
   now: number = monotonicNow(),
   generation: number = systemPowerGeneration()
@@ -132,6 +134,7 @@ export function clientAskPullStarted(
     replacements.set(keyOf(pull.previousPairing, pull.installationId), caller.fingerprint)
   }
   listeners.set(key, {
+    ...(pull.acceptsFiles ? { acceptsFiles: true, full: caller.full } : {}),
     deviceId: caller.deviceId,
     installationId: pull.installationId,
     name: pull.name,
@@ -294,6 +297,21 @@ export function forgetClientAskDevice(owner: ClientAskListenerOwner, deviceId: s
       listeners.delete(key)
     }
   }
+}
+
+export function replyClient(owner: ClientAskListenerOwner, fingerprint: string): ClientAskListener {
+  const matches = liveListenersForCaller(
+    owner,
+    null,
+    monotonicNow(),
+    systemPowerGeneration()
+  ).filter((c) => c.fingerprint === fingerprint && c.acceptsFiles)
+  if (matches.length !== 1)
+    throw new OrchestrationError(
+      'invalid_argument',
+      '无法确认接收文件的电脑，请检查连接并升级 Monica。'
+    )
+  return matches[0]!
 }
 
 /** The one live listening computer a selector names for the asking agent; refused when none is

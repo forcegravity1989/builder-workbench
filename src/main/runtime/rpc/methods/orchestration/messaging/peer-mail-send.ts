@@ -1,3 +1,10 @@
+import { setTimeout as delay } from 'node:timers/promises'
+import {
+  fileSendFailed,
+  checkOutgoing,
+  pendingFiles,
+  type FileApproval
+} from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
 import type { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { prepareGroupPeerMailBinding } from '../../../../../bots/bot-group-peer-mail-binding'
@@ -38,6 +45,8 @@ const NOTHING_SENT = { effectsApplied: false } as const
 
 /** `send --on <server>`: this Orca carries the mail and keeps the conversation the replies come back on. */
 export async function sendPeerMail(args: {
+  approved?: FileApproval
+  id?: string
   params: z.infer<typeof SendParams> & { on: string }
   runtime: OrcaRuntimeService
   orchestrationCaller: OrchestrationEntryCaller | undefined
@@ -82,26 +91,52 @@ export async function sendPeerMail(args: {
     ...params,
     to
   })
+  const id = args.id ?? peerMailMessageId(args.orchestrationMutation)
+  let approval: FileApproval | undefined
+  if (params.files?.length) {
+    if (!server.takesFiles || server.sharedHost || !parseBotAddress(to) || params.chat)
+      throw new OrchestrationError(
+        'invalid_argument',
+        '请指定支持文件直传的电脑和 Bot 或事项，双方需升级 Monica。',
+        NOTHING_SENT
+      )
+    const granted = await checkOutgoing({
+      runtime,
+      serverKey: server.peerFingerprint,
+      environmentId: server.environmentId,
+      pairing: peerMailPairing(server),
+      paths: params.files,
+      caller: caller.address,
+      target: to,
+      computer: server.name,
+      approved: args.approved,
+      refused: () => fileSendFailed(id, to, args.recordMutationReceipt),
+      resume: (approved) => sendPeerMail({ ...args, id, approved })
+    })
+    if (!granted) return pendingFiles(id, to, args.recordMutationReceipt)
+    approval = granted
+  }
   const conversation = runtime.getOrchestrationDb().openHomePeerMailConversation({
     environmentId: server.environmentId,
     peerFingerprint: peerMailPairing(server),
     localParty: caller.address,
     localPaneKey: caller.paneKey
   })
-  const id = peerMailMessageId(args.orchestrationMutation)
-  // An Orca from before files keeps the words and drops the files, so they go only where they're taken.
-  const files = server.takesFiles ? params.files : undefined
-  const attachments = await uploadPeerMailFiles(runtime, server, { ...params, files })
-  const warnings: SendRecipientWarning[] =
-    params.files?.length && !server.takesFiles
-      ? [
-          {
-            code: 'files_not_sent',
-            recipient: to,
-            message: `${server.name}'s Orca needs an update to receive files, so the message went without them.`
-          }
-        ]
-      : []
+  const warnings: SendRecipientWarning[] = []
+  const message = {
+    id,
+    to,
+    senderLabel: peerMailSenderLabel(runtime, caller.address),
+    subject: params.subject,
+    body: params.body,
+    type,
+    priority: params.priority,
+    threadId: params.threadId,
+    chat: params.chat,
+    item: params.item,
+    sender: peerMailSender(runtime, caller.address),
+    ...(askers ? { askers } : {})
+  }
   const db = runtime.getOrchestrationDb()
   await bindGroupPeerMail(id)
   if (type === 'question') {
@@ -117,22 +152,58 @@ export async function sendPeerMail(args: {
     })
   }
   try {
-    const held = await deliverPeerMail(runtime, server, conversation, {
-      id,
-      to,
-      senderLabel: peerMailSenderLabel(runtime, caller.address),
-      subject: params.subject,
-      body: params.body,
-      type,
-      priority: params.priority,
-      threadId: params.threadId,
-      chat: params.chat,
-      item: params.item,
-      attachments,
-      sender: peerMailSender(runtime, caller.address),
-      ...(askers ? { askers } : {})
-    })
-    warnings.push(...held)
+    const send = async (home?: string) => {
+      const attachments =
+        approval && home
+          ? await uploadPeerMailFiles(runtime, server, params, approval, home)
+          : undefined
+      const held = await deliverPeerMail(runtime, server, conversation, { ...message, attachments })
+      warnings.push(...held)
+    }
+    if (approval) {
+      const prepare = async () => {
+        const result = await runtime.callOrchestrationWorkerServer(
+          server.environmentId,
+          'orchestration.peerMailDeliver',
+          {
+            ...message,
+            messageId: id,
+            conversationId: conversation.conversation_id,
+            preparing: true
+          },
+          15000,
+          undefined,
+          { expectedEnvironmentPairingRevision: server.pairingRevision }
+        )
+        if (
+          !result ||
+          typeof result !== 'object' ||
+          !('chatId' in result) ||
+          (result.chatId !== null && typeof result.chatId !== 'string')
+        )
+          throw new OrchestrationError('invalid_argument', '对方不支持文件直传。')
+        return result.chatId
+      }
+      const chat = await prepare()
+      if (chat) await send(chat)
+      else {
+        warnings.push({
+          code: 'recipient_delivery_held',
+          recipient: to,
+          message: '等待对方接收任务，文件尚未上传。'
+        })
+        void (async () => {
+          for (let i = 0; i < 300; i++) {
+            await delay(3000)
+            const home = await prepare()
+            if (home) {
+              await send(home)
+              return
+            }
+          }
+        })().catch(() => console.warn('[peer mail] Attachment delivery stopped', id))
+      }
+    } else await send()
   } catch (error) {
     if (type === 'question') {
       forgetPeerQuestionOut(db, id)

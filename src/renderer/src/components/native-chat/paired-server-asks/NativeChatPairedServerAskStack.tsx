@@ -134,7 +134,8 @@ export function PairedServerAskCardView({
   onDecide: (decision: Decision) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const legacy = card.kind !== 'server_access'
+  const files = card.kind === 'file_send'
+  const legacy = card.kind === undefined
   // Each title takes the fallback in its own grammatical case, as the Needs you row's does.
   const server =
     card.serverName ||
@@ -161,25 +162,31 @@ export function PairedServerAskCardView({
         },
         { label: t('components.native-chat.pairedServerAsk.notNow', 'Not now'), send: 'not_now' }
       ]
-  const title = legacy
-    ? t(
-        'components.native-chat.pairedServerAsk.title',
-        '{{from}} wants to message {{to}} on this computer',
-        {
-          from: card.from.sender?.bot?.name ?? card.from.sender?.name ?? card.from.label,
-          to: botName
-        }
-      )
-    : t(
-        'components.native-chat.pairedServerAsk.serverTitle',
-        'Let agents on {{server}} message bots here?',
-        { server }
-      )
+  const title = files
+    ? '允许向 ' + server + ' 发送文件吗？'
+    : legacy
+      ? t(
+          'components.native-chat.pairedServerAsk.title',
+          '{{from}} wants to message {{to}} on this computer',
+          {
+            from: card.from.sender?.bot?.name ?? card.from.sender?.name ?? card.from.label,
+            to: botName
+          }
+        )
+      : t(
+          'components.native-chat.pairedServerAsk.serverTitle',
+          'Let agents on {{server}} message bots here?',
+          { server }
+        )
   return (
     <NativeChatApprovalCard
-      approval={{ title, options }}
+      approval={{
+        title,
+        options,
+        ...(files ? { detail: card.subject + '\n始终允许将适用于这台电脑的所有 Bot。' } : {})
+      }}
       titleContent={
-        legacy ? undefined : (
+        legacy || files ? undefined : (
           <Trans
             i18n={i18n}
             defaults={t(

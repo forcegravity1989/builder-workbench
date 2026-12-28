@@ -502,13 +502,31 @@ describe('agents on a paired server messaging an agent on this computer', () => 
           serverKey: 'fingerprint_s',
           platform: process.platform,
           access: null,
+          fileAccess: null,
           supported: true
         }
       ]
     })
     await setAccess(true)
     expect(await call('pairedServerAsks.servers', {})).toMatchObject({
-      servers: [{ access: 'allowed' }]
+      servers: [{ access: 'allowed', fileAccess: null }]
+    })
+    await call('pairedServerAsks.setServerAccess', {
+      environmentId: 'env_s',
+      files: true,
+      allowed: true
+    })
+    await setAccess(false)
+    expect(await call('pairedServerAsks.servers', {})).toMatchObject({
+      servers: [{ access: 'dismissed', fileAccess: 'allowed' }]
+    })
+    await call('pairedServerAsks.setServerAccess', {
+      environmentId: 'env_s',
+      files: true,
+      allowed: false
+    })
+    expect(await call('pairedServerAsks.servers', {})).toMatchObject({
+      servers: [{ access: 'dismissed', fileAccess: 'dismissed' }]
     })
   })
 

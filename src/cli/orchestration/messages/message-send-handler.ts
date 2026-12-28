@@ -315,7 +315,10 @@ function sendFields(value: Exclude<OrchestrationSendResult, { delivery: string }
 }
 
 /** `--file`, each by its full path from the caller's folder. */
-function attachedFiles(flags: Map<string, string | boolean>, cwd: string): { files?: string[] } {
+export function attachedFiles(
+  flags: Map<string, string | boolean>,
+  cwd: string
+): { files?: string[] } {
   const files = getPresentNonBlankRepeatedStringFlag(flags, 'file').map((path) =>
     resolveCallerFilePath(path, cwd)
   )

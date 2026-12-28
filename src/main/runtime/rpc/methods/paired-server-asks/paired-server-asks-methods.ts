@@ -27,8 +27,18 @@ import {
 } from '../../../../../shared/rpc-contract/paired-server-asks-params'
 import { pairedServerLabel } from '../../../orchestration/federation/paired-server-asks/paired-server-display-name'
 
+import {
+  incomingComputers,
+  incomingDevice
+} from '../../../orchestration/federation/paired-server-asks/incoming-computer'
+import {
+  fileKey,
+  filePrompt,
+  clearExpiredFiles
+} from '../../../orchestration/federation/paired-server-asks/outgoing-files'
+
 function requirePerson(ctx: RpcContext, what: string): void {
-  if (!isPersonCaller(ctx)) {
+  if (ctx.accessMode === 'team-read' || !isPersonCaller(ctx)) {
     throw new OrchestrationError(
       'approval_requires_person',
       `Only a person on this computer, its phone or a window paired to it can ${what}.`,
@@ -47,10 +57,12 @@ async function serverNames(
       async (environmentId) =>
         [
           environmentId,
-          await ctx.runtime
-            .resolveOrchestrationWorkerServer(environmentId)
-            .then((server) => pairedServerLabel(server).name)
-            .catch(() => null)
+          incomingDevice(environmentId)
+            ? (ctx.runtime.readPairedDeviceName(incomingDevice(environmentId)!) ?? null)
+            : await ctx.runtime
+                .resolveOrchestrationWorkerServer(environmentId)
+                .then((server) => pairedServerLabel(server).name)
+                .catch(() => null)
         ] as const
     )
   )
@@ -63,6 +75,17 @@ async function pairedServerItem(
   ctx: RpcContext,
   entry: { environmentId: string; name: string }
 ): Promise<PairedServerListItem> {
+  const db = ctx.runtime.getOrchestrationDb()
+  if (incomingDevice(entry.environmentId))
+    return {
+      ...entry,
+      serverName: entry.name,
+      serverKey: entry.environmentId,
+      platform: null,
+      supported: true,
+      access: getPairedServerAccess(db, entry.environmentId)?.state ?? null,
+      fileAccess: getPairedServerAccess(db, fileKey(entry.environmentId))?.state ?? null
+    }
   const server = await ctx.runtime
     .resolveOrchestrationWorkerServer(entry.environmentId)
     .catch(() => null)
@@ -86,6 +109,7 @@ async function pairedServerItem(
     serverName: label.name,
     ...(label.sharedAgentName ? { sharedAgentName: label.sharedAgentName } : {}),
     serverKey: server.peerFingerprint,
+    fileAccess: getPairedServerAccess(db, fileKey(server.peerFingerprint))?.state ?? null,
     platform: knownServerPlatform(ctx.runtime, server),
     access:
       getPairedServerAccess(ctx.runtime.getOrchestrationDb(), server.peerFingerprint)?.state ??
@@ -101,9 +125,11 @@ export const PAIRED_SERVER_ASKS_METHODS = [
     share: 'not-shared',
     params: PairedServerAskListParams,
     handler: async (params, ctx) => {
+      if (ctx.accessMode === 'team-read') return { cards: [] }
       // One prompt per server, on the agent its oldest waiting ask names; read from the row alone,
       // so an ask that can't be read never hides its server's prompt.
       const db = ctx.runtime.getOrchestrationDb()
+      clearExpiredFiles(ctx.runtime)
       const rows = listPairedServerPrompts(db).filter(
         (row) => params.botId === undefined || row.bot_id === params.botId
       )
@@ -120,7 +146,7 @@ export const PAIRED_SERVER_ASKS_METHODS = [
         cards: rows.map((row) => {
           const serverName = names.get(row.environment_id) ?? null
           return {
-            kind: 'server_access' as const,
+            kind: filePrompt(row) ? ('file_send' as const) : ('server_access' as const),
             messageId: row.message_id,
             waitingMessageIds: waiting.get(row.server_key) ?? [row.message_id],
             environmentId: row.environment_id,
@@ -131,7 +157,7 @@ export const PAIRED_SERVER_ASKS_METHODS = [
             // No text the server wrote: the prompt is about the server, not one message.
             rootSession: '',
             from: { label: serverName ?? 'Paired server', sender: null },
-            subject: '',
+            subject: filePrompt(row) ?? '',
             body: '',
             createdAt: row.created_at
           }
@@ -157,8 +183,19 @@ export const PAIRED_SERVER_ASKS_METHODS = [
     share: 'not-shared',
     params: PairedServerServersParams,
     handler: async (_params, ctx) => {
+      if (ctx.accessMode === 'team-read') return { servers: [] }
       const paired = await ctx.runtime.listOrchestrationWorkerServers().catch(() => [])
-      return { servers: await Promise.all(paired.map((entry) => pairedServerItem(ctx, entry))) }
+      const incoming = incomingComputers(ctx.runtime.getOrchestrationDb()).flatMap(
+        (environmentId) => {
+          const name = ctx.runtime.readPairedDeviceName(incomingDevice(environmentId)!)
+          return name ? [{ environmentId, name }] : []
+        }
+      )
+      return {
+        servers: await Promise.all(
+          [...paired, ...incoming].map((entry) => pairedServerItem(ctx, entry))
+        )
+      }
     }
   }),
   defineMethod({
@@ -168,14 +205,17 @@ export const PAIRED_SERVER_ASKS_METHODS = [
     params: PairedServerSetAccessParams,
     handler: async (params, ctx) => {
       requirePerson(ctx, "change whether a paired server's agents may message agents here")
-      const server = await ctx.runtime
-        .resolveOrchestrationWorkerServer(params.environmentId)
-        .catch(() => null)
+      const server = incomingDevice(params.environmentId)
+        ? { peerFingerprint: params.environmentId }
+        : await ctx.runtime.resolveOrchestrationWorkerServer(params.environmentId).catch(() => null)
       const applied =
         server &&
         (await setPairedServerAgentAccess(
           ctx.runtime,
-          { serverKey: server.peerFingerprint, environmentId: params.environmentId },
+          {
+            serverKey: params.files ? fileKey(server.peerFingerprint) : server.peerFingerprint,
+            environmentId: params.environmentId
+          },
           params.allowed
         ))
       if (!applied) {

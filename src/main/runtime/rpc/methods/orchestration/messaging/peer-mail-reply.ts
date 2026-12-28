@@ -1,3 +1,14 @@
+import {
+  fileSendFailed,
+  checkOutgoing,
+  pendingFiles,
+  type FileApproval
+} from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
+import { incomingId } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
+import { offerFiles } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
+import { replyClient } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
+import { uploadPeerMailFiles } from './peer-mail-files'
+import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { OrchestrationEntryCaller } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import type { PeerMailMessageRow } from '../../../../orchestration/db/federation/peer-mail-store'
@@ -23,7 +34,6 @@ import {
 import { listenerForClientEnvironment } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { queueClientItem } from '../../../../orchestration/federation/client-asks/client-ask-queue'
 import type { ClientReplyPayload } from '../../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
-import type { z } from 'zod'
 import { replySubject } from '../../../../../../shared/orchestration/mailbox/reply-subject'
 
 const NOTHING_SENT = { effectsApplied: false } as const
@@ -33,7 +43,9 @@ export async function replyOverPeerMail(args: {
   runtime: OrcaRuntimeService
   original: MessageRow
   route: PeerMailMessageRow
-  params: { body: string; from?: string; on?: string }
+  id?: string
+  approved?: FileApproval
+  params: { files?: string[]; body: string; from?: string; on?: string }
   orchestrationCaller: OrchestrationEntryCaller | undefined
   orchestrationMutation: { callerFingerprint: string; requestId: string } | undefined
   recordMutationReceipt: ((receipt: unknown) => void) | undefined
@@ -49,7 +61,7 @@ export async function replyOverPeerMail(args: {
     )
   }
   const replier = args.orchestrationCaller?.address ?? params.from ?? original.to_handle
-  const id = peerMailMessageId(args.orchestrationMutation)
+  const id = args.id ?? peerMailMessageId(args.orchestrationMutation)
   const subject = replySubject(original.subject)
   const threadId = original.thread_id ?? original.id
   const senderLabel = peerMailSenderLabel(runtime, replier)
@@ -62,12 +74,60 @@ export async function replyOverPeerMail(args: {
     )
   }
 
+  if (params.files?.length && conversation.role !== 'peer')
+    throw new OrchestrationError('invalid_argument', '请在原始 Bot 请求上回传文件。')
   if (conversation.role === 'peer') {
+    const files = params.files
+    const transfer: { fileOffer?: Awaited<ReturnType<typeof offerFiles>>; uploaded?: string[] } = {}
+    if (files?.length) {
+      const env = conversation.environment_id
+      const server = env ? await requirePeerMailServer(runtime, env) : null
+      const client = server ? null : replyClient(runtime, conversation.peer_fingerprint)
+      if (
+        server &&
+        (!server.takesFiles ||
+          peerMailPairing(server) !== conversation.peer_fingerprint ||
+          server.sharedHost)
+      )
+        throw new OrchestrationError('invalid_argument', '对端无法接收文件。')
+      const key = server?.peerFingerprint ?? incomingId(client!.deviceId)
+      const approved = await checkOutgoing({
+        runtime,
+        serverKey: key,
+        environmentId: env ?? key,
+        pairing: conversation.peer_fingerprint,
+        paths: files,
+        caller: replier,
+        target: original.from_handle,
+        computer:
+          server?.name ??
+          (client ? (runtime.readPairedDeviceName(client.deviceId) ?? undefined) : undefined),
+        full: client?.full,
+        approved: args.approved,
+        refused: () => fileSendFailed(id, original.from_handle, args.recordMutationReceipt),
+        resume: (approved) => replyOverPeerMail({ ...args, id, approved })
+      })
+      if (!approved) return pendingFiles(id, original.from_handle, args.recordMutationReceipt)
+      if (client) transfer.fileOffer = await offerFiles(runtime, client, files, approved)
+      else if (server) {
+        const result = await runtime.callOrchestrationWorkerServer(
+          server.environmentId,
+          'orchestration.peerMailPull',
+          { replyDestination: conversation.conversation_id },
+          15000,
+          undefined,
+          { expectedEnvironmentPairingRevision: server.pairingRevision }
+        )
+        const { chatId } = z.object({ chatId: z.string().min(1) }).parse(result)
+        transfer.uploaded = await uploadPeerMailFiles(runtime, server, { files }, approved, chatId)
+      }
+    }
     const sender = peerMailSender(runtime, replier)
     // The answer's record and its queued reply commit together.
     runLifecycleWriteTransaction(db.db, 'peer_reply_with_answer', () => {
       queuePeerMailReply(db, conversation.conversation_id, id, {
         senderLabel,
+        ...transfer,
         fromAddress: replier,
         subject,
         body: params.body,

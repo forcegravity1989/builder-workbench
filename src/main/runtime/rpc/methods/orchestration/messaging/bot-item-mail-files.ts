@@ -1,3 +1,4 @@
+import { requireStoredFiles } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
 // `send --to bot:<name> --item <n> --file`: files sent with mail about an item, admitted as its comments'
 // are into the chat the mail goes to (the item's, or Home). Images go with the mail as the chat's image
 // blocks; other files join the body as `@path`. A paired Orca's files arrive already uploaded to this store.
@@ -36,13 +37,14 @@ export async function withItemMailFiles<T extends ItemMail>(
   }
   const name = parseBotAddress(mail.to)
   const bot = name === null ? undefined : botOfAddress(runtime.bots.list(), name)
-  if (mail.params.item === undefined || !bot) {
+  if (!bot || (local.length && mail.params.item === undefined)) {
     throw new OrchestrationError(
       'invalid_argument',
       "--file goes with --to bot:<name> --item <n>: the files go to that item's chat, or the Home Chat once that chat is closed. Nothing was sent."
     )
   }
   await runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
+  if (uploaded.length) requireStoredFiles(uploaded)
   const others = uploaded.filter((path) => !isAgentInlineImagePath(path))
   const body = [mail.params.body?.trimEnd(), others.map(formatNativeChatFileReference).join('\n')]
     .filter(Boolean)

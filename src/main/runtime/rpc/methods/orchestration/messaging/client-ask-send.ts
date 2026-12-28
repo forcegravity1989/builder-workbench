@@ -1,3 +1,11 @@
+import {
+  fileSendFailed,
+  checkOutgoing,
+  pendingFiles,
+  type FileApproval
+} from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
+import { incomingId } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
+import { offerFiles } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
 import type { z } from 'zod'
 import { parseBotAddress } from '../../../../../../shared/bot-roster'
 import {
@@ -38,7 +46,6 @@ import {
 } from '../../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { recordReceiptBeforeNudge } from './mutation-replay-nudge'
 import type { SendParams } from './send-params'
-import type { SendRecipientWarning } from './recipient-routing'
 import { peerMailLocalCaller } from './peer-mail-local-caller'
 import { peerMailSendingAskers } from './peer-mail-sending-askers'
 import { clientAskCard } from './client-ask-card'
@@ -48,6 +55,8 @@ const NOTHING_SENT = { effectsApplied: false } as const
 /** `send --on-client`: an agent here messages an agent on a paired computer, which pulls the mail
  *  while it is connected and decides there whether its agent takes it. Its replies come back here. */
 export async function sendClientAsk(args: {
+  id?: string
+  approved?: FileApproval
   params: z.infer<typeof SendParams> & { onClient: string }
   runtime: OrcaRuntimeService
   orchestrationCaller: OrchestrationEntryCaller | undefined
@@ -120,6 +129,33 @@ export async function sendClientAsk(args: {
     }).refused(error)
     throw error
   }
+  const id = args.id ?? peerMailMessageId(args.orchestrationMutation)
+  let fileOffer: z.infer<typeof ClientAskPayload>['fileOffer']
+  if (params.files?.length) {
+    if (!client.acceptsFiles || client.sharedBotId || !parseBotAddress(to))
+      throw new OrchestrationError(
+        'invalid_argument',
+        '对方暂不支持文件直传，请检查连接并升级 Monica。',
+        NOTHING_SENT
+      )
+    const key = incomingId(client.deviceId)
+    const approved = await checkOutgoing({
+      runtime,
+      serverKey: key,
+      environmentId: key,
+      pairing: client.fingerprint + ':' + client.installationId,
+      paths: params.files,
+      caller: caller.address,
+      target: to,
+      computer: runtime.readPairedDeviceName(client.deviceId) ?? undefined,
+      full: client.full,
+      approved: args.approved,
+      refused: () => fileSendFailed(id, to, args.recordMutationReceipt),
+      resume: (approved) => sendClientAsk({ ...args, id, approved })
+    })
+    if (!approved) return pendingFiles(id, to, args.recordMutationReceipt)
+    fileOffer = await offerFiles(runtime, client, params.files, approved)
+  }
   const card = cardFor(
     { installationId: client.installationId, computer: client.name },
     client.bots
@@ -132,7 +168,6 @@ export async function sendClientAsk(args: {
     localParty: caller.address,
     localPaneKey: caller.paneKey
   })
-  const id = peerMailMessageId(args.orchestrationMutation)
   const payload: z.infer<typeof ClientAskPayload> = {
     to,
     senderLabel: peerMailSenderLabel(runtime, caller.address),
@@ -143,6 +178,7 @@ export async function sendClientAsk(args: {
     ...(params.threadId ? { threadId: params.threadId } : {}),
     sender: peerMailSender(runtime, caller.address),
     ...(askers ? { askers } : {}),
+    ...(fileOffer ? { fileOffer } : {}),
     rootSession: clientAskRootSession(db, caller.address)
   }
   await bindGroupPeerMail(id)
@@ -171,16 +207,6 @@ export async function sendClientAsk(args: {
     throw error
   }
   card.write({ messageId: id })
-  // That computer can't take uploads from here, so files never travel this way.
-  const warnings: SendRecipientWarning[] = params.files?.length
-    ? [
-        {
-          code: 'files_not_sent',
-          recipient: to,
-          message: `${client.name} can't receive files from this Orca, so the message went without them.`
-        }
-      ]
-    : []
   return recordReceiptBeforeNudge(
     args.recordMutationReceipt,
     {
@@ -188,8 +214,7 @@ export async function sendClientAsk(args: {
       client: client.name,
       ...(parseBotAddress(to) !== null && sentRequestAwaitsWord(type.data)
         ? { next: BOT_REQUEST_UNREAD_NOTE_PAIRED }
-        : {}),
-      ...(warnings.length > 0 ? { warnings } : {})
+        : {})
     },
     () => notifyPeerMailQueued(db.db),
     { kind: 'messages', targets: [] }

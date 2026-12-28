@@ -52,11 +52,15 @@ export function PairedServerAgentAccessSwitch({
         <Switch
           checked={checked}
           disabled={unsupported && !checked}
-          aria-label={t(
-            'settings.pairedServerAccess.switchLabel',
-            'Always allow agents on {{server}} to message bots here',
-            { server }
-          )}
+          aria-label={
+            serverName.startsWith('向 ')
+              ? serverName
+              : t(
+                  'settings.pairedServerAccess.switchLabel',
+                  'Always allow agents on {{server}} to message bots here',
+                  { server }
+                )
+          }
           onCheckedChange={onCheckedChange}
         />
       }
@@ -68,24 +72,30 @@ export function PairedServerAgentAccessSwitch({
  *  is paired to none. */
 export function PairedServerAgentAccessSection({
   servers,
-  onChange
+  onChange,
+  onFiles
 }: {
   servers: readonly PairedServerListItem[]
+  onFiles?: (server: PairedServerListItem, allowed: boolean) => void
   onChange: (server: PairedServerListItem, allowed: boolean) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
   if (servers.length === 0) {
     return null
   }
-  const tooltip = t(
-    'settings.pairedServerAccess.tooltip',
-    'Always allow agents on a computer to message bots here without asking. When off, Orca asks each time.'
-  )
+  const tooltip = onFiles
+    ? '接收任务和发送文件分别授权。关闭后每次询问。'
+    : t(
+        'settings.pairedServerAccess.tooltip',
+        'Always allow agents on a computer to message bots here without asking. When off, Orca asks each time.'
+      )
   return (
     <SettingsInsetGroup
       title={
         <>
-          {t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
+          {onFiles
+            ? '跨电脑 Bot 协作'
+            : t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
           <Tooltip>
             <TooltipTrigger asChild>
               <button
@@ -103,17 +113,27 @@ export function PairedServerAgentAccessSection({
         </>
       }
     >
-      {servers.map((server) => (
+      {servers.flatMap((server) => [
         <PairedServerAgentAccessSwitch
           key={server.environmentId}
-          serverName={server.serverName}
+          serverName={
+            onFiles ? '接受来自 ' + server.serverName + ' 的 Bot 任务' : server.serverName
+          }
           platform={server.platform}
           checked={server.access === 'allowed'}
           unsupported={server.supported === false}
           sharedAgentName={server.sharedAgentName}
           onCheckedChange={(allowed) => onChange(server, allowed)}
-        />
-      ))}
+        />,
+        onFiles && server.fileAccess !== undefined && !server.sharedAgentName && (
+          <PairedServerAgentAccessSwitch
+            key={'files:' + server.environmentId}
+            serverName={'向 ' + server.serverName + ' 发送文件'}
+            checked={server.fileAccess === 'allowed'}
+            onCheckedChange={(allowed) => onFiles(server, allowed)}
+          />
+        )
+      ])}
     </SettingsInsetGroup>
   )
 }

@@ -1,3 +1,5 @@
+import { forgetServerRoute } from '../../db/federation/paired-server-asks-store'
+import { incomingId } from '../paired-server-asks/incoming-computer'
 // Asks and replies this Orca's agents send agents on a paired computer wait in the relay queue
 // (`to_worker` on this Orca's home conversation) until that computer pulls them; it acknowledges
 // what it took. When the pairing they were sent under ends, their askers are told once.
@@ -113,6 +115,7 @@ function settleRemovedClientDevice(
   device: { deviceId: string; name: string | null }
 ): void {
   forgetClientAskDevice(runtime, device.deviceId)
+  forgetServerRoute(runtime.getOrchestrationDb(), incomingId(device.deviceId))
   const db = runtime.getOrchestrationDb()
   const environmentIds = db.db
     .prepare(

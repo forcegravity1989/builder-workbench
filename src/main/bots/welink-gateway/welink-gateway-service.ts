@@ -18,6 +18,7 @@ type GatewayInstance = {
 }
 
 export type WelinkGatewayService = {
+  notifyOwner?(botId: string, owner: string, text: string): Promise<void>
   start(): Promise<void>
   stop(): void
   /** After credentials were saved (or cleared) for one bot: reconnect it on the new pair. */
@@ -130,6 +131,9 @@ export function createWelinkGatewayService(
       await connectBot(bot)
     },
     stopBot,
+    async notifyOwner(botId, owner, text) {
+      await instances.get(botId)?.driver.push(null, text, undefined, owner)
+    },
     statusFor(botId) {
       return instances.get(botId)?.connection.currentStatus ?? { state: 'unconfigured' }
     },

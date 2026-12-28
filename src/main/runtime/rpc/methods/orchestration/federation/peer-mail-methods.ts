@@ -1,3 +1,6 @@
+import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
+import { downloadChunk } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
+import { prepareIncomingFiles } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
 import type { RpcContext } from '../../../core'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
@@ -29,6 +32,9 @@ import {
 } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { settleReplacedClientPairing } from '../../../../orchestration/federation/client-asks/client-ask-queue'
 
+function memberDevice(ctx: RpcContext): boolean {
+  return !ctx.teamBinding || ctx.accessMode !== 'team-read' || !!ctx.pairedDeviceParentId
+}
 const NOTHING_DELIVERED = { effectsApplied: false } as const
 const MAX_PULL_WAIT_MS = 25_000
 const PULL_PAGE_SIZE = 50
@@ -149,6 +155,16 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         return replayed
       }
       const teammate = workspaceTeammateOf(ctx)
+      if (!memberDevice(ctx) && !teammate)
+        throw new OrchestrationError('invalid_argument', '请升级 Monica 并使用独立的成员配对。')
+      if (params.preparing && !teammate)
+        return prepareIncomingFiles(
+          runtime,
+          ctx.pairedDeviceId!,
+          peerFingerprint,
+          params,
+          ctx.accessMode === 'full'
+        )
       const senderForSnapshot =
         teammate !== null ? stripPeerMailSenderBotIdentity(params.sender) : params.sender
       const runtimeId =
@@ -164,8 +180,24 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         params,
         peerFingerprint,
         senderSnapshot,
-        teammate
+        teammate,
+        undefined,
+        ctx.accessMode === 'team-read' || params.attachments?.length
+          ? ctx.pairedDeviceId
+          : undefined
       )
+      if (routed === 'waiting') {
+        return {
+          message: { id: params.messageId, to: params.to },
+          warnings: [
+            {
+              code: 'recipient_delivery_held',
+              recipient: params.to,
+              message: '等待对方在 Monica 中批准任务。'
+            }
+          ]
+        }
+      }
       if (routed === 'delivered') {
         return { message: { id: params.messageId, to: params.to } }
       }
@@ -198,7 +230,24 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
     params: PeerMailPullParams,
     handler: async (params, ctx) => {
       const peerFingerprint = requireRuntimePairing(ctx)
-      const asks = params.clientAsks
+      if (params.replyDestination) {
+        const conversation = ctx.runtime
+          .getOrchestrationDb()
+          .getPeerMailConversation(params.replyDestination)
+        const chatId =
+          conversation?.peer_fingerprint === peerFingerprint &&
+          conversation.role === 'home' &&
+          isClientEnvironment(conversation.environment_id)
+            ? parseOrcaSessionAddress(conversation.local_party)
+            : null
+        return { items: [], chatId }
+      }
+      if (params.download)
+        return {
+          items: [],
+          chunk: downloadChunk(ctx.runtime, peerFingerprint, ctx.pairedDeviceId!, params.download)
+        }
+      const asks = memberDevice(ctx) ? params.clientAsks : undefined
       // A paired computer taking asks listens for as long as its session's pulls keep coming.
       const listening =
         asks && ctx.pairedDeviceId
@@ -206,6 +255,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
               ctx.runtime,
               {
                 deviceId: ctx.pairedDeviceId,
+                full: () => ctx.currentPairedAccess?.() === 'full',
                 fingerprint: peerFingerprint,
                 sharedBotId: workspaceTeammateOf(ctx)?.botId
               },

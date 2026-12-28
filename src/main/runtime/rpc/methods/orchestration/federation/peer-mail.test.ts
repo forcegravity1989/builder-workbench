@@ -1,3 +1,5 @@
+import { decidePairedServerAsk } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-decisions'
+import { getPairedServerAsk } from '../../../../orchestration/db/federation/paired-server-asks-store'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { BOT_REQUEST_UNREAD_NOTE_PAIRED } from '../../../../../bots/bot-request-pending-view'
 import { tmpdir } from 'node:os'
@@ -289,6 +291,42 @@ describe('agent mail between paired Orca servers', () => {
       header: body.blocks.find((block) => block.type === 'text')?.text.split('\n')[0]
     }
   }
+
+  it('holds a team-read desktop request before waking a bot and admits it once', async () => {
+    receivingBotHome()
+    vi.spyOn(b.runtime, 'readPairedDeviceName').mockReturnValue('Paired desktop')
+    const id = 'msg_aaaabbbbcccc'
+    const send = () =>
+      b.dispatcher.dispatch(
+        {
+          id: 'approval',
+          authToken: 'a-device-token',
+          method: 'orchestration.peerMailDeliver',
+          params: {
+            conversationId: 'peerconv_aaaabbbbcccc',
+            messageId: id,
+            to: 'bot:Docs',
+            senderLabel: CHAT_ON_A,
+            subject: 'Review',
+            type: 'question'
+          },
+          orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION
+        },
+        {
+          authenticatedCallerFingerprint: aCredential,
+          pairedDeviceId: 'device_a',
+          clientKind: 'runtime',
+          accessMode: 'team-read'
+        }
+      )
+    expect(await send()).toMatchObject({ ok: true })
+    expect(getPairedServerAsk(b.db, id)?.state).toBe('card')
+    expect(mailFor(b, CHAT_ON_B)).toHaveLength(0)
+    expect(await decidePairedServerAsk(b.runtime, id, 'once')).toBe(true)
+    await vi.waitFor(() => expect(mailFor(b, CHAT_ON_B)).toHaveLength(1))
+    expect(await send()).toMatchObject({ ok: true })
+    expect(mailFor(b, CHAT_ON_B)).toHaveLength(1)
+  })
 
   it('keeps a paired bot name in a Home request and routes its answer back', async () => {
     const notes = receivingBotHome()
