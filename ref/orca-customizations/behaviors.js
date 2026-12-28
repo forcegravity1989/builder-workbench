@@ -829,7 +829,7 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "owner": "Monica",
         "exit": "原生能同时守住团队长期链接首次连接和本地链接不对外开放的边界。",
         "dependencies": {
-          "resolveInitialWebSocketBindHost": "核对新进程的配对端口和监听地址，不能用其他电脑连接超时推断。"
+          "resolveInitialWebSocketBindHost": "新进程按原授权选择监听范围。验收前排除测试专用的默认对外开放和固定地址，核对实际监听及原配对端口能否从本机连接。"
         }
       }
     }

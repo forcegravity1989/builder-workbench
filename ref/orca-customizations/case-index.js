@@ -246,6 +246,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M078/cardReview": [
     "M078-01"
   ],
+  "M084/local": [
+    "M084-01"
+  ],
   "M093/entry": [
     "M093-01"
   ],
@@ -253,10 +256,20 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M093-01"
   ],
   "M093/target": [
-    "M093-01"
+    "M093-01",
+    "M093-02"
+  ],
+  "M093/target/missing": [
+    "M093-02"
+  ],
+  "M093/target/multiple": [
+    "M093-02"
   ],
   "M093/target/none": [
     "M093-01"
+  ],
+  "M093/target/single": [
+    "M093-02"
   ],
   "M096/current": [
     "M096-01"

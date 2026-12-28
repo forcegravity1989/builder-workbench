@@ -55,6 +55,7 @@ type Step = {
   expected: string
   actual?: string
   full?: string
+  guest?: string
   detail?: string
 }
 
@@ -77,6 +78,9 @@ function collect(result: TestResult) {
     } else if (step && a.contentType === 'image/png' && a.path && result.status === 'passed') {
       if (a.name === `全屏-${step.action}`) {
         step.full = a.path
+      }
+      if (a.name === `网页-${step.action}`) {
+        step.guest = a.path
       }
       if (a.name === `局部-${step.action}`) {
         step.detail = a.path
@@ -102,9 +106,10 @@ function panels(id: string, steps: Step[], pre: string) {
     .join('')
   const figures = steps
     .map(
-      ({ action, expected, actual, full, detail, warning }) =>
+      ({ action, expected, actual, full, detail, guest, warning }) =>
         `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}${warning ? '<p class="bad">截图目标可能移动或被遮挡，请核对原图。</p>' : ''}</div>
  <div>${full ? `<label>原始尺寸（可滚动）<input type="checkbox"><span>${image(full, `全屏-${action}`)}</span></label>` : ''}
+ ${guest ? `<details open><summary>内置网页单独取图</summary>${image(guest, `网页-${action}`)}</details>` : ''}
  ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}</div></figure>`
     )
     .join('')

@@ -3,6 +3,7 @@ import ctypes as c
 from ctypes import wintypes as w
 from pathlib import Path
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +24,26 @@ class ProcessInfo(c.Structure):
                 ("pid", w.DWORD), ("tid", w.DWORD)]
 
 
+def select_cases(cases, selectors):
+    """Select a second local process only by exact case ID."""
+    selected = {} if selectors else dict.fromkeys(case["id"] for case in cases)
+    for selector in selectors:
+        matches = [case["id"] for case in cases if selector in (
+            case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
+        if not matches:
+            raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
+        selected.update(dict.fromkeys(matches))
+    paired = {case["id"] for case in cases if case["环境"] == "本机双进程"}
+    explicit = paired.intersection(selectors)
+    omitted = paired.intersection(selected) - explicit
+    if omitted:
+        print("未启用本机双进程，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
+    ids = [case for case in selected if case not in omitted]
+    if not ids:
+        raise SystemExit("没有匹配的单进程用例")
+    return "(?:" + "|".join(map(re.escape, ids)) + ") · ", bool(explicit)
+
+
 def run():
     sys.stderr.reconfigure(encoding="utf-8")
     root = Path(__file__).resolve().parents[2]
@@ -32,17 +53,12 @@ def run():
     args = [node, ".claude/skills/workbench-start/scripts/run-bw-verification.mjs",
             "--root", ".", "--config", "tests/monica-e2e/playwright.config.ts"]
     subprocess.run([node, "tests/monica-e2e/inventory.mjs"], cwd=root, check=True)
-    if sys.argv[1:]:
-        inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
-        cases = json.loads(inventory.read_text(encoding="utf-8"))
-        ids = {}
-        for selector in sys.argv[1:]:
-            matches = [case["id"] for case in cases if selector in (
-                case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
-            if not matches:
-                raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
-            ids.update(dict.fromkeys(matches))
-        args.extend(["--grep", "(?:" + "|".join(map(re.escape, ids)) + ") · "])
+    inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
+    cases = json.loads(inventory.read_text(encoding="utf-8"))
+    pattern, paired = select_cases(cases, sys.argv[1:])
+    if paired:
+        os.environ["MONICA_E2E_PAIRED"] = "1"
+    args.extend(["--grep", pattern])
     user = c.WinDLL("user32", use_last_error=True)
     kernel = c.WinDLL("kernel32", use_last_error=True)
     user.CreateDesktopW.restype = w.HANDLE

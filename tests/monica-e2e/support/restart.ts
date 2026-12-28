@@ -6,6 +6,7 @@ import { removeUserDataDirAfterShutdown } from '../../e2e/app-fixtures/windows-i
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { createRestartSession } from '../../e2e/desktop/electron-fixtures/orca-restart'
 
+import { workbenchFrameFlags } from '../../e2e/app-fixtures/workbench-launch-args'
 import { observePage } from './evidence'
 
 export type RestartShell = { page: Page; restart: (afterExit?: () => unknown) => Promise<Page> }
@@ -24,7 +25,7 @@ export async function withRestart(
   })
   let current: Awaited<ReturnType<typeof session.launch>> | undefined
   async function launch() {
-    current = await session.launch()
+    current = await session.launch({ extraArgs: workbenchFrameFlags })
     observePage(info, current.page)
     expect(await current.app.evaluate(({ app }) => app.getPath('userData'))).toBe(
       session.userDataDir

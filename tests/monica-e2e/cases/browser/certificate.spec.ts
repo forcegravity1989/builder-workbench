@@ -22,7 +22,7 @@ const test = base.extend<{ shell: RestartShell }>({
 for (const save of [false, true]) {
   const action = save ? '信任此证书' : '仍然继续'
   const point = save ? 'trust/saved' : 'confirm/restart'
-  const revisit = '重启后访问同一地址'
+  const revisit = '重启后选回原工作树并访问同一地址'
   const confirm = `选择${action}`
   test(
     `M100-${save ? '02' : '01'} · 选择${action}后重启${save ? '保留信任' : '恢复拦截'}`,
@@ -45,6 +45,10 @@ for (const save of [false, true]) {
       const server = await startLocalHttpsServer()
       try {
         const cert = new X509Certificate(LOCAL_HTTPS_TEST_CERTIFICATE)
+        const original = await shell.page.evaluate(
+          () => window.__store!.getState().activeWorktreeId
+        )
+        expect(original).toBeTruthy()
         const first = await openSite(shell.page, server.secureUrl)
         const proof = await evidence(shell.page, info)
         try {
@@ -89,6 +93,15 @@ for (const save of [false, true]) {
         }
         await first.close()
         const next = await shell.restart()
+        // Reopen the original card when startup lands on the project wall. Never re-add the repo.
+        const card = next
+          .locator(`[data-worktree-sidebar] [role=option][data-worktree-id="${original}"]`)
+          .first()
+        await expect(card).toBeVisible({ timeout: 30000 })
+        await card.click()
+        await expect
+          .poll(() => next.evaluate(() => window.__store!.getState().activeWorktreeId))
+          .toBe(original)
         const site = await openSite(next, server.secureUrl)
         const proof2 = await evidence(next, info)
         try {

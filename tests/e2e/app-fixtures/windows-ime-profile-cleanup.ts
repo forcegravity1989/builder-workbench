@@ -6,10 +6,14 @@ import { expect } from '@stablyai/playwright-test'
 
 export async function removeUserDataDirAfterShutdown(
   userDataDir: string,
-  kind: 'workbench' | 'restart' = 'workbench'
+  kind: 'workbench' | 'restart' | 'paired' = 'workbench'
 ): Promise<void> {
   const pattern =
-    kind === 'restart' ? /^orca-e2e-restart-[a-zA-Z0-9]{6}$/ : /^workbench-e2e-userdata-[\w-]+$/
+    kind === 'paired'
+      ? /^orca-e2e-headless-paired-[a-zA-Z0-9]{6}$/
+      : kind === 'restart'
+        ? /^orca-e2e-restart-[a-zA-Z0-9]{6}$/
+        : /^workbench-e2e-userdata-[\w-]+$/
   const root = path.resolve(userDataDir)
   if (
     path.dirname(root).toLowerCase() !== path.resolve(os.tmpdir()).toLowerCase() ||

@@ -75,6 +75,19 @@ export async function evidence(page: Page, info: TestInfo) {
       undefined,
       { timeout: 3000 }
     )
+    // A guest page paints in its own Electron surface and may be absent from the shell frame.
+    if (await target.evaluate((el) => el.tagName === 'WEBVIEW')) {
+      const data = await target.evaluate(async (el: Electron.WebviewTag) =>
+        (await el.capturePage()).toDataURL()
+      )
+      if (!data.startsWith('data:image/png;base64,')) {
+        throw new Error('未取得网页截图')
+      }
+      await image(
+        `网页-${action}`,
+        Buffer.from(data.slice('data:image/png;base64,'.length), 'base64')
+      )
+    }
     const before = await region(target)
     const bytes = await screen(`全屏-${action}`)
     const after = await region(target)
