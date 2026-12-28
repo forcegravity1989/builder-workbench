@@ -13,7 +13,7 @@ import {
 } from '../../../shared/window-ownership/window-claims'
 import type { WindowBoundsRect } from '../../../shared/window-ownership/window-ownership-contracts'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
-import { translateMain } from '../../i18n/main-i18n'
+import { formatFullWindowTitle } from '../full-window-title'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { openAppWindow } from '../app-window-factory'
 import { appWindowByKey, focusedFullWindow } from '../app-window-registry'
@@ -187,10 +187,7 @@ export function createSecondaryFullWindowOpener(deps: {
   }): BrowserWindow => {
     const minimum = minimumSizeForAppWindowKind(params.kind)
     const defaults = DEFAULT_SECONDARY_WINDOW_SIZE[params.kind]
-    const trimmedTitle = params.title?.trim()
-    const resolvedTitle = trimmedTitle
-      ? translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: trimmedTitle })
-      : 'Orca'
+    const resolvedTitle = formatFullWindowTitle(params.title?.trim())
     const win = openAppWindow({
       kind: params.kind,
       windowKey: params.windowKey,
