@@ -1,0 +1,45 @@
+src/renderer/src/workbench/use-milestone-planning.ts
+  s_7aed5361ed3d99::t_80d13cfeb45f70 341
+src/renderer/src/workbench/use-managed-charter.ts
+  s_7aed5361ed3d99::t_7ed0c640e23a99 3,75
+  s_7aed5361ed3d99::t_0a46f6feea1c61 30,73
+src/renderer/src/workbench/milestone-review-button.tsx
+  s_7aed5361ed3d99::t_0a46f6feea1c61 87
+src/renderer/src/workbench/version-acceptance/AcceptanceSections.tsx
+  s_7aed5361ed3d99::t_0a46f6feea1c61 101
+docs/05-features/project-intake/multi-repo.html
+  s_7aed5361ed3d99::t_103926b0bd3170 71-75,146-151,176-177
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  s_7aed5361ed3d99::t_0a46f6feea1c61 237-249
+src/renderer/src/workbench/project-milestones.tsx
+  s_7aed5361ed3d99::t_ae5a709bf0c2e8 137,510-524
+  s_7aed5361ed3d99::t_80d13cfeb45f70 158
+docs/05-features/project-intake/spec.md
+  s_7aed5361ed3d99::t_b7e23e340378b0 17-18
+src/renderer/src/workbench/version-cycle/ManagedArchive.tsx
+  s_7aed5361ed3d99::t_80d13cfeb45f70 8,139,143
+  s_7aed5361ed3d99::t_103926b0bd3170 37-38,44-53,55,66-67,129-136
+  s_7aed5361ed3d99::t_b8c56c55487832 6,9,15,36,54,56-59,64-65,72-73,77-81,85-97,99,101-103,105-109,111,113,116-117,127-128,141,146-148,151-152,161,163,166-179
+src/renderer/src/workbench/version-planning/PlanningSections.tsx
+  s_7aed5361ed3d99::t_0a46f6feea1c61 150
+src/renderer/src/workbench/project-material-session.ts
+  s_7aed5361ed3d99::t_0a46f6feea1c61 117
+src/renderer/src/workbench/managed-milestones.ts
+  s_7aed5361ed3d99::t_80d13cfeb45f70 2,111-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b6b1efd55199f3faa6a70e1224b9e6fd57eeb700",
+  "prompts": {},
+  "sessions": {
+    "s_7aed5361ed3d99": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b126-7556-7cb0-9cc7-91691db98941",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
