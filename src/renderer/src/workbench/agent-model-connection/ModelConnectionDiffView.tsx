@@ -1,5 +1,8 @@
 import { NativeChatDiffView } from '@/components/native-chat/tools/diffs/NativeChatDiffView'
-import { diffFromText } from '../../../../shared/native-chat/tools/native-chat-diff'
+import {
+  DIFF_TRUNCATED_LINE,
+  diffFromText
+} from '../../../../shared/native-chat/tools/native-chat-diff'
 import type { ModelConnectionDiff } from '../../../../shared/workbench/agent-model-connection'
 
 export function ModelConnectionDiffView({
@@ -12,7 +15,10 @@ export function ModelConnectionDiffView({
       return []
     }
     const lines = (diffFromText(text.replace(/^Index:[^\n]*\r?\n=+\r?\n/u, ''), 2000) ?? []).filter(
-      ({ kind }) => kind === 'add' || kind === 'del'
+      ({ kind, text: lineText }) =>
+        kind === 'add' ||
+        kind === 'del' ||
+        (kind === 'meta' && lineText === DIFF_TRUNCATED_LINE.text)
     )
     return lines.length ? [{ path, lines }] : []
   })
