@@ -1,0 +1,25 @@
+src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewerChrome.tsx
+  s_40a969347a0c1a::t_b7e2dbc1d38379 2-10,25,27,32,53,56,58,61,63-64,66-87
+src/renderer/src/i18n/locales/zh.json
+  s_40a969347a0c1a::t_caa414547cf8a8 24333
+src/renderer/src/i18n/locales/en.json
+  s_40a969347a0c1a::t_caa414547cf8a8 25704
+src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewer.tsx
+  s_40a969347a0c1a::t_caa414547cf8a8 314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "fb3a23f7fc52634ce712ef23989d0057979a6d31",
+  "prompts": {},
+  "sessions": {
+    "s_40a969347a0c1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-1eb5-79e3-94dd-561f80c19c42",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
