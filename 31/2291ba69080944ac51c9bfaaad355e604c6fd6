@@ -1,0 +1,46 @@
+src/main/rate-limits/providers/claude/axodendron-upstream-quota-adapter.test.ts
+  h_d0d195a8c70989 108-135
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  h_d0d195a8c70989 108
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  h_d0d195a8c70989 5-15,27,46-51
+src/main/workbench/agent-model-connection/axodendron-upstream-quota.ts
+  h_d0d195a8c70989 63-69,72-82
+src/renderer/src/components/status-bar/accounts/AccountUsageGauge.tsx
+  h_d0d195a8c70989 33,121
+src/renderer/src/components/status-bar/composition/use-status-bar-controller.ts
+  h_d0d195a8c70989 269-275
+src/renderer/src/components/status-bar/usage/UpstreamQuotaChip.tsx
+  h_d0d195a8c70989 11,43,47-49
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.test.tsx
+  h_d0d195a8c70989 2,4-6,9,176-271
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.tsx
+  h_d0d195a8c70989 32
+src/renderer/src/components/status-bar/usage/UsageRosterRowSummary.tsx
+  h_d0d195a8c70989 21,67
+src/renderer/src/components/status-bar/usage/provider-usage-panel.tsx
+  h_d0d195a8c70989 42,303-304,418-420,424,437
+src/renderer/src/components/status-bar/usage/upstream-quota-format.ts
+  h_d0d195a8c70989 1-5,67-76
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 8042,8054-8057
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_d0d195a8c70989 7874,7885-7888
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 6906,6917-6920
+src/shared/agent-usage/status-copy/usage-error-copy.test.ts
+  h_d0d195a8c70989 23-72
+src/shared/agent-usage/status-copy/usage-error-copy.ts
+  h_d0d195a8c70989 34-73,211-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "312291ba69080944ac51c9bfaaad355e604c6fd6",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

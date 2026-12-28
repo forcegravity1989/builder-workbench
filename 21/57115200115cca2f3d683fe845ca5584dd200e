@@ -1,0 +1,69 @@
+docs/04-design-system/guidance.md
+  s_81bbbcb25ee98d::t_46c00d59d2f85a 87
+docs/05-features/codex-request-optimization/intent.md
+  s_81bbbcb25ee98d::t_2370f222cc040a 7
+docs/05-features/codex-request-optimization/spec.md
+  s_81bbbcb25ee98d::t_a2cde5cd1d592a 27,61
+docs/06-module/会话与执行.md
+  s_81bbbcb25ee98d::t_1e883ee63c4bf4 19
+ref/orca-customizations/README.md
+  s_81bbbcb25ee98d::t_bbca5d3438b6e8 39
+ref/orca-customizations/behaviors.js
+  s_5d9d781d6fc458::t_77131c651ddd2b 786
+ref/upstream.md
+  s_81bbbcb25ee98d::t_bb72540d334958 218
+resources/workbench/codex-request-optimizer/README.md
+  s_81bbbcb25ee98d::t_1389fde0280b52 30-33
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  s_81bbbcb25ee98d::t_30a5273483ec27 7,108,110-111,127-138,161,183-186
+resources/workbench/codex-request-optimizer/history_difference.py
+  s_81bbbcb25ee98d::t_aad9d206f90b75 1-116
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_81bbbcb25ee98d::t_6c2cc409e06800 244,335-336
+resources/workbench/codex-request-optimizer/request_activity.py
+  s_81bbbcb25ee98d::t_aec8d57b4e6509 33-37,50
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_81bbbcb25ee98d::t_fb9b3955f76721 11,22,24,29-37,44,77,82,87-88
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_81bbbcb25ee98d::t_2ac10edc463ffb 131-141
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_81bbbcb25ee98d::t_f341c3ce50a4e4 617
+src/renderer/src/i18n/locales/en.json
+  s_81bbbcb25ee98d::t_446656d58fe6d3 35957
+src/renderer/src/i18n/locales/zh.json
+  s_81bbbcb25ee98d::t_9869db16a92dc0 35802
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_514851a35a754d::t_85b6f533539a1d 17,23,25-28,36-49,60-75,77,86,99,116,120,143,159-167,174,202,215,228-229,246-272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2157115200115cca2f3d683fe845ca5584dd200e",
+  "prompts": {},
+  "sessions": {
+    "s_514851a35a754d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28780-ed0d-7262-87a0-25a78814b1b7",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_5d9d781d6fc458": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2878e-5605-73b3-9aaa-87bb9f74bcd2",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_81bbbcb25ee98d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28726-4deb-76e2-a4d0-3140d831b9a2",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

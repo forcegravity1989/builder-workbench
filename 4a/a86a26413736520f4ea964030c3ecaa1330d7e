@@ -1,0 +1,25 @@
+ref/orca-customizations/README.md
+  s_f6b9fc1fe0cc92::t_1c78f5c56a2d8c 120
+ref/orca-customizations/behaviors.js
+  s_f6b9fc1fe0cc92::t_854802b0bc3780 5-19,346
+ref/orca-customizations/paths.tsv
+  s_f6b9fc1fe0cc92::t_dfed7355d8439c 2-3
+ref/upstream.md
+  s_f6b9fc1fe0cc92::t_308c17a6b1cbca 328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "4aa86a26413736520f4ea964030c3ecaa1330d7e",
+  "prompts": {},
+  "sessions": {
+    "s_f6b9fc1fe0cc92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1cf-c21a-7e62-9c36-a8075e535a91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

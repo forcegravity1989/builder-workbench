@@ -1,0 +1,48 @@
+.claude/skills/orca-sync-eval/fixtures.mjs
+  s_b772b2afe86e5d::t_83afcfa5ce309d 1-38,44-46,51-65,70-82,93-117,127-158,166-184,186
+  s_b772b2afe86e5d::t_95e8ded8ce4a2f 185
+  s_b772b2afe86e5d::t_629f13b8edc6df 39-43,47-50,66-69,83-92,118-126,159-165
+.claude/skills/orca-sync-eval/serve.mjs
+  s_b772b2afe86e5d::t_83afcfa5ce309d 1-14,21-22,27-30,44-48,50-78,82-114
+  s_b772b2afe86e5d::t_629f13b8edc6df 15-20,23-26,31-43,49,79-81,115-117
+  s_b772b2afe86e5d::t_83f05fd0f9e985 118-120
+  s_7df95e44d80ad6::t_eb62bac3f652ee 121-133
+.claude/skills/orca-sync-eval/check-fixtures.mjs
+  s_b772b2afe86e5d::t_34ea05e59f9ac0 1-2,4-13,17-62,67-104,107-124,127-132,138-141,144-153,158,176-181,185,191-192
+  s_b772b2afe86e5d::t_ea4fe9e32e93f2 3,14-16,63-66,105-106,125-126,133-137,142-143,154-157,159-175,182-184,186-190
+  s_b772b2afe86e5d::t_09e01f0b35a507 193-195
+  s_7df95e44d80ad6::t_327bcfd485b315 196
+.claude/skills/orca-sync-eval/clone.mjs
+  s_b772b2afe86e5d::t_629f13b8edc6df 68-73,115,119,138,141-146,151-153,156,167,184,187-191,197-200,203,206-208,222-226
+  s_b772b2afe86e5d::t_da8deaccb13dda 123,165,172,192-194,196,202,205,209-212
+.claude/skills/orca-sync-eval/run.mjs
+  s_b772b2afe86e5d::t_31cf2877ae7770 3,23-24,63,75-88,95-108,110-154,201-202,208-241,254-256,273-279,282-284
+.claude/skills/orca-sync-eval/browser.mjs
+  s_7df95e44d80ad6::t_f8eb5a93504c10 1,217-220,224-229
+.claude/skills/orca-sync-eval/send-key.ps1
+  s_7df95e44d80ad6::t_b0daf12f34e3eb 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "fe3f0a410448b53736a2be346c99f4099cd85db5",
+  "prompts": {},
+  "sessions": {
+    "s_7df95e44d80ad6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795e-7617-7681-9ad1-6701761bf5aa",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_b772b2afe86e5d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2789b-813e-78f1-8e94-320e807a6993",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+.github/workflows/pr.yml
+  s_031f672a1bd648::t_8fe0fed72d1c8d 123
+ref/orca-customizations/paths.tsv
+  s_86c1aaf02d7a4c::t_7bebd4e7dc5417 174
+ref/upstream.md
+  s_86c1aaf02d7a4c::t_3484bdf014b6ae 298
+src/main/git/command-runner/process-capture/command-exec-file.test.ts
+  h_d0d195a8c70989 1-67
+src/main/git/command-runner/process-capture/command-exec-file.ts
+  h_d0d195a8c70989 1-2,5,13-38,50-52,59-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "bed4f935261bc2a907b12f4fcd2f0a90d934fa99",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_031f672a1bd648": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a73a5de6-5b6f-496e-83c2-42df67a31e43",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_86c1aaf02d7a4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cccedc02-e0fd-4bbc-b87c-614adfc6cfbb",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

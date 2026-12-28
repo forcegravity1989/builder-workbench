@@ -1,0 +1,47 @@
+src/main/ipc/team-collaboration.ts
+  s_6044af3338c3a9::t_8df5d907feb119 440-441,451,455,505
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_4fa442fe0fb6a0::t_cd1cf853986bd3 3-11,27,127-128,138-142,160-167,208,217,236,242-248,259,295-297,299
+src/renderer/src/workbench/TeamHostRefreshMenuItem.tsx
+  s_6044af3338c3a9::t_9025438560ee17 5-11,18-22,25-37,39-40,48-49,54-59
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_0a5299f1816c1a::t_3b3b17956a5742 126-128
+src/shared/team-directory.ts
+  s_4fa442fe0fb6a0::t_006bbb35e73263 5-6
+src/shared/team-host-refresh.test.ts
+  s_4fa442fe0fb6a0::t_8516b3ebe87a8d 85-122
+src/shared/team-host-refresh.ts
+  s_4fa442fe0fb6a0::t_37a31e0785d58f 9,25,82-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "fe237b394d2394a8fe7a87a4c20ed7638a7712e9",
+  "prompts": {},
+  "sessions": {
+    "s_0a5299f1816c1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c94-abfb-7bb3-b5b3-72fb2a17d20d",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4fa442fe0fb6a0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c82-6ca0-7363-89d3-04faf4f53310",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

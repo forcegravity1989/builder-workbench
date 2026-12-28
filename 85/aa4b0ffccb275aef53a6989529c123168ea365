@@ -1,0 +1,28 @@
+src/main/ipc/mobile.test.ts
+  h_d0d195a8c70989 26,45
+src/main/runtime/project-share/project-sandbox.ts
+  h_d0d195a8c70989 1,65-67,73-80
+src/main/runtime/project-share/project-shares.ts
+  h_d0d195a8c70989 1,142,152-155
+src/renderer/src/components/settings/ProjectSharing.tsx
+  h_d0d195a8c70989 1-2,38-43,67-69,71-74,79-82,93,98-100,108-111,116-121,128-131,136-147,152-155,157-160,167,178,185-187,198,206,210-213,215-223,249-254,290-295,302-307,325-328,333,350,352-357,359-362,366-369,375,378,382-385,390,396,406-411,420-423,433-435
+src/renderer/src/components/settings/RuntimeAccessGrantList.tsx
+  h_d0d195a8c70989 153-156
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 11814-11852,11878
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 10651-10689,10714-10715
+src/shared/workbench/improvement-skill-package.json
+  h_d0d195a8c70989 4-6,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "85aa4b0ffccb275aef53a6989529c123168ea365",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

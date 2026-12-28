@@ -1,0 +1,23 @@
+src/shared/workbench/improvement-skill-package.json
+  s_ef1a593d7c318f::t_115980c177e9dc 4-6,9
+src/shared/workbench/skill-package.json
+  s_ef1a593d7c318f::t_4c08fc2031eac7 4-6,9
+standard/references/version-records.md
+  s_ef1a593d7c318f::t_11ed920f77640a 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "a33f24cff8afeea3a372f9ac419ffc49c9c37051",
+  "prompts": {},
+  "sessions": {
+    "s_ef1a593d7c318f": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d8759226-ba3a-4405-b968-bb93a8a50bfb",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

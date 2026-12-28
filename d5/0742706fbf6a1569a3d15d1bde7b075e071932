@@ -1,0 +1,50 @@
+src/main/bots/bot-items-link-join.ts
+  h_d0d195a8c70989 21,65-68,101-109,141-144,176-184
+src/main/bots/bot-items-list-resilience.test.ts
+  h_d0d195a8c70989 1-101
+src/main/bots/bot-work-local-workspace.ts
+  h_d0d195a8c70989 3,199-201,212-213,218-239,241-256
+src/main/runtime/rpc/methods/orchestration/worker/session-worker-terminal-presence.ts
+  h_d0d195a8c70989 2,11-13,106-110
+src/main/runtime/session-tabs/inventory/session-tabs-inventory-publication.ts
+  h_d0d195a8c70989 2,13-14,74-78
+src/renderer/src/components/bots/BotActivityPanel.tsx
+  h_d0d195a8c70989 2,304-312
+src/renderer/src/components/bots/bot-host-read-entry.ts
+  h_d0d195a8c70989 9-10
+src/renderer/src/components/bots/bot-host-read-store.timeout-swr.test.ts
+  h_d0d195a8c70989 1-142
+src/renderer/src/components/bots/bot-host-read-store.ts
+  h_d0d195a8c70989 49-50,125,129,131-134,206-209,348,355-357
+src/renderer/src/components/bots/items/BotItemsReadFailed.tsx
+  h_d0d195a8c70989 8,14-15,20-28,31
+src/renderer/src/components/bots/items/BotItemsSection.test.tsx
+  h_d0d195a8c70989 3,137-164
+src/renderer/src/components/bots/items/BotItemsSection.tsx
+  h_d0d195a8c70989 60,83
+src/renderer/src/components/bots/items/use-bot-items-shown-list.ts
+  h_d0d195a8c70989 134-135,138-139,145-148,155,160-161
+src/renderer/src/components/bots/items/use-bot-items.ts
+  h_d0d195a8c70989 44-46,54-65,107-108,188,191,199,203,205,234-236,259,270,276-278,286-290,317-325,327-330,332-336
+src/renderer/src/components/bots/use-bot-host-read-state.ts
+  h_d0d195a8c70989 16-17,42-43,53
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 34134,34137-34138
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 32117,32120-32121
+src/renderer/src/runtime/rpc/calls/runtime-rpc-call.test.ts
+  h_d0d195a8c70989 66-111
+src/renderer/src/runtime/rpc/calls/runtime-rpc-call.ts
+  h_d0d195a8c70989 8-11,194-230,279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d50742706fbf6a1569a3d15d1bde7b075e071932",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

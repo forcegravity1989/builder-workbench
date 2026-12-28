@@ -1,0 +1,18 @@
+patches/electron-vite@6.0.0.patch
+  h_d0d195a8c70989 1-12
+pnpm-lock.yaml
+  h_d0d195a8c70989 220,497,11689
+pnpm-workspace.yaml
+  h_d0d195a8c70989 170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "857bafb35d36980b03083ed54f3b191e1193f323",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+verify-report.html
+  h_d0d195a8c70989 278,306,358
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6ea5ba1fa670e872ee88793bd38e2b8f4b958022",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

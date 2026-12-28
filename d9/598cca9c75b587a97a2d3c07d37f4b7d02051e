@@ -1,0 +1,59 @@
+services/bw-share/src/viewer.html
+  s_5ad64ca59a1636::t_67c317cacfcdda 16-18,123-125,472-480,739,779-783,806,814-815,839,1096-1134,1136-1139,1185-1188,1201-1202,1255-1257,1315,1473-1479,1578-1582,1760
+docs/04-design-system/guidance.md
+  s_323cf1eed44bb4::t_f59877ffc2bc66 114
+docs/05-features/artifact-sharing/STATUS.md
+  s_323cf1eed44bb4::t_4fdd865289ec7e 5,10,43
+docs/05-features/artifact-sharing/intent.md
+  s_323cf1eed44bb4::t_e8c1167ae11d8a 15,20-21
+docs/05-features/artifact-sharing/spec.md
+  s_323cf1eed44bb4::t_072893ae52605c 3,35,41-42,81,87-88,96
+services/bw-share/.env.example
+  s_323cf1eed44bb4::t_a2cf857bd076ca 35-52
+services/bw-share/README.md
+  s_323cf1eed44bb4::t_895e2488dae664 15,46-49,75,77-78,120-142,182
+services/bw-share/src/annotation-tray-row.css
+  s_323cf1eed44bb4::t_3c3e0445666df4 61-70
+services/bw-share/src/annotations-store.mjs
+  s_323cf1eed44bb4::t_8ee6bec1d34064 28,37-40,50-51,53,55,61-62,64,79-80,90,95,100-102,107,109,113-120,124,129,135,137,141-148,265-285,289-300,324-335,403-406
+services/bw-share/src/config.mjs
+  s_323cf1eed44bb4::t_96d841d8a1f987 2,28,66,78-79
+services/bw-share/src/http.mjs
+  s_323cf1eed44bb4::t_263eee2cd0cdef 5,71,109-128,237,239,242-244,252-258,278,280-281,285-291,303-304,311,368-376
+services/bw-share/src/main.mjs
+  s_323cf1eed44bb4::t_5d692b9b85ac1d 38-40
+services/bw-share/src/sso-oauth.mjs
+  s_323cf1eed44bb4::t_e489fbc6a312b4 1-291
+services/bw-share/src/sso.mjs
+  s_323cf1eed44bb4::t_abcfd79ad465ac 1-540
+services/bw-share/test/config.test.mjs
+  s_323cf1eed44bb4::t_66cc0ffb3d2279 15
+services/bw-share/test/helpers.mjs
+  s_323cf1eed44bb4::t_52985b4e90eb41 26
+services/bw-share/test/sso.test.mjs
+  s_323cf1eed44bb4::t_15f4e46b35ec4f 1-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d9598cca9c75b587a97a2d3c07d37f4b7d02051e",
+  "prompts": {},
+  "sessions": {
+    "s_323cf1eed44bb4": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d62af98a-e9f4-48d3-a436-ce884db8d966",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_5ad64ca59a1636": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a2810e7e713409e66",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

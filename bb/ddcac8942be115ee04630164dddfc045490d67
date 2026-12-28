@@ -1,0 +1,55 @@
+src/renderer/src/workbench/task-reference-repo.ts
+  s_20781efb6a4d62::t_4bff842b943e9f 81-81
+  s_20781efb6a4d62::t_2645c0a50c97cd 87-88,97-99
+  h_1dcaf127381c33 82-86
+src/renderer/src/workbench/version-tree-bind-mode.ts
+  s_20781efb6a4d62::t_c8268b200d3035 24,27-29
+  s_20781efb6a4d62::t_96b92eefe9715b 55-75,84-91,97-99,101-105,107-116,122
+  h_1dcaf127381c33 76-83
+  s_20781efb6a4d62::t_283d633a98de6c 30
+  s_20781efb6a4d62::t_cdfbd386b17e34 117-119
+  s_20781efb6a4d62::t_94ca3ca38967b6 120
+src/renderer/src/workbench/version-tree-bind-dialog.tsx
+  s_20781efb6a4d62::t_633f6cde4bfca8 52
+  s_20781efb6a4d62::t_d099f5a2cc1b7d 273-274
+  s_20781efb6a4d62::t_90a320111cc780 486-507
+  s_20781efb6a4d62::t_7d67c8e43eec53 186-194
+  s_20781efb6a4d62::t_e7bafab09f989b 241,245,250-252
+  s_20781efb6a4d62::t_7a2e5bb4f9c11f 141-145,148
+src/renderer/src/workbench/task-port.test.ts
+  s_20781efb6a4d62::t_424335c5e6c90c 303-360,362
+  s_20781efb6a4d62::t_971376a49f5722 361
+  s_20781efb6a4d62::t_25a7d6796a0283 21,23-24
+src/shared/workbench/task-scope.test.ts
+  s_20781efb6a4d62::t_e2555178682f9a 166-182,184-186,188-191
+  s_20781efb6a4d62::t_c1c61f42b4f2d6 2
+  s_20781efb6a4d62::t_d15fdc1ed13418 183,187,192
+docs/05-features/version-workspace/design.md
+  s_20781efb6a4d62::t_3bb10effa16258 98
+src/shared/workbench/version-membership.ts
+  s_20781efb6a4d62::t_d6502bfdef578a 63-64,66-67
+  s_20781efb6a4d62::t_48c71e46ce4626 44-45,47,51-53
+  s_20781efb6a4d62::t_e3ea93a2d5ac7b 1
+  s_20781efb6a4d62::t_1081bb991357ea 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "bbddcac8942be115ee04630164dddfc045490d67",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_20781efb6a4d62": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "12aa28ac-dcd7-481c-bd99-af2542197abe",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

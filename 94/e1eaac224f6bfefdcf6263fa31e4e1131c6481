@@ -1,0 +1,22 @@
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 80,85
+docs/05-features/team-collaboration/spec.md
+  h_1dcaf127381c33 125
+src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx
+  h_1dcaf127381c33 211
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 32807
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 31961
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "94e1eaac224f6bfefdcf6263fa31e4e1131c6481",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,241 @@
+standard/skills/welink-meeting/references/topics.md
+  s_2b10415682894c::t_5fa6956a3efa0b 15-17,19-21
+  s_2b10415682894c::t_fa8048f05f8ef9 1-13,23-25,27-38
+  s_2b10415682894c::t_43474c80198f25 18
+  s_2b10415682894c::t_9dc39456cbde2f 14
+  s_2b10415682894c::t_beb754637341a0 22
+  s_2b10415682894c::t_73d5eb37dc8935 26
+standard/skills/welink-meeting/scripts/room/booking/config.py
+  s_2b10415682894c::t_be79600c9da348 64-69
+  s_2b10415682894c::t_41de32ee8fd426 61-63
+  s_2b10415682894c::t_ae03753fd81d97 70-72
+  s_2b10415682894c::t_3eb6eaff706c3b 1-60,73-103
+standard/skills/welink-meeting/scripts/profile-command.mjs
+  s_2b10415682894c::t_01aa370368583f 40
+  s_2b10415682894c::t_35195f0dacf496 6-7
+  s_2b10415682894c::t_75b3ce18dc811c 1-5,8-13,17-17,23-27,32-39,41-75,79-80,91-101
+  h_1dcaf127381c33 14-16,18-22,28-31,76-78,81-90
+  s_2b10415682894c::t_248c71b5ace877 102-104
+  s_2b10415682894c::t_510bc287db4d05 105-118
+standard/skills/welink-meeting/SKILL.md
+  s_2b10415682894c::t_953ea5b6b503bf 3-7,9,17,23,25,29-39
+  s_2b10415682894c::t_83cf4ecc1ef8cd 26
+  s_2b10415682894c::t_285b674ce93117 14,16,18-22,24,27-28
+src/renderer/src/i18n/locales/zh.json
+  s_2b10415682894c::t_7cc909205770f5 28312
+  s_2b10415682894c::t_3acb3a2457b9d3 27470
+  s_2b10415682894c::t_e237e22f91213a 27463-27464,27466,27469
+docs/05-features/connectors/STATUS.md
+  s_2b10415682894c::t_2ceb64d1071dfc 39
+src/renderer/src/i18n/locales/en.json
+  s_2b10415682894c::t_726d31791f0056 30868
+  s_2b10415682894c::t_3dbe0e9e464f89 29688
+  s_2b10415682894c::t_4bf56ff246a8e7 29681-29682,29684,29687
+standard/skills/welink-meeting/scripts/lib/welink-runner.mjs
+  s_2b10415682894c::t_9685b85b382227 1-90
+docs/06-module/技能与蒸馏.md
+  s_2b10415682894c::t_6e5541e010ca20 7
+standard/skills/welink-meeting/scripts/lib/cdp.mjs
+  s_2b10415682894c::t_0933889764fc0d 1-25,29-29,35-58
+  h_1dcaf127381c33 26-28,30-34
+  s_2b10415682894c::t_dd47b07172d8a6 59-61
+  s_2b10415682894c::t_a5f560005cb59f 62-63
+standard/skills/welink-meeting/scripts/lib/storage.mjs
+  s_2b10415682894c::t_cccc696c4a7689 1-33
+standard/skills/welink-meeting/scripts/lib/core.mjs
+  s_2b10415682894c::t_3127809eb49a9a 425-434,437
+  s_2b10415682894c::t_f47e9e2ad4221a 1-20,22-25,27-57,59-68,70-75,77-85,87-88,90-105,107-110,112-130,132-134,136-186,188-260,262-289,291-342,344-345,349-367,369-375,377-379,381-382,384-385,387-395,397-398,404-424,435-436,438-455,457-458,460-517,519-557
+  s_2b10415682894c::t_6ac7da09f952eb 346-348
+  s_2b10415682894c::t_fb8076ca7bbf92 399-403
+  s_2b10415682894c::t_e079e462932304 21
+  s_2b10415682894c::t_6e75820a7a8ec3 26
+  s_2b10415682894c::t_23bc96d75fcc38 58
+  s_2b10415682894c::t_8ab04a140ad2cd 69
+  s_2b10415682894c::t_42d3168b5719ab 76
+  s_2b10415682894c::t_bc4cc28635fb0a 86
+  s_2b10415682894c::t_7ba78e4fbfe7f8 89
+  s_2b10415682894c::t_997868a991fc1c 106
+  s_2b10415682894c::t_7b0a60ae193512 111
+  s_2b10415682894c::t_fcca74891fcb46 131
+  s_2b10415682894c::t_0a0241dda46324 135
+  s_2b10415682894c::t_eba6c9564bf42f 187
+  s_2b10415682894c::t_798e9e1373d8f9 261
+  s_2b10415682894c::t_c43f584dcd6184 290
+  s_2b10415682894c::t_6bab40da397c7a 343
+  s_2b10415682894c::t_76607a98041e2f 368
+  s_2b10415682894c::t_cf2536863e057e 376
+  s_2b10415682894c::t_1f922c179a0b6a 380
+  s_2b10415682894c::t_3ed00ff4467fdc 383
+  s_2b10415682894c::t_62bb1ba46ea508 386
+  s_2b10415682894c::t_197581d2cdc3b8 396
+  s_2b10415682894c::t_f74d8928bb04d9 456
+  s_2b10415682894c::t_3e7272a43296ca 459
+  s_2b10415682894c::t_4823fe14615a3f 518
+src/shared/bots/bot-template-view.ts
+  s_2b10415682894c::t_0f4f62176fa36c 33-34
+standard/skills/welink-meeting/scripts/topic-diff.mjs
+  s_2b10415682894c::t_c3be1de26a36cb 1-9,13-13,17-24,28-32
+  h_1dcaf127381c33 10-12,14-16,25-27,33-35
+  s_2b10415682894c::t_482bc04d79c3de 36-43
+standard/skills/welink-meeting/references/notes-and-minutes.md
+  s_2b10415682894c::t_854363f0e0d6d9 30,32
+  s_2b10415682894c::t_da81f348969068 1-8,11-29,31,45-46
+  s_2b10415682894c::t_e7049aa4a6a31e 33-34,36-40,42-44
+  s_2b10415682894c::t_a34450db397a54 35,41
+  s_2b10415682894c::t_645fda1c35ab4d 9-10
+standard/skills/welink-meeting/scripts/emeeting-minutes.mjs
+  s_2b10415682894c::t_da9a31aa81da33 7-10,12,14,17-21
+  s_2b10415682894c::t_40ab3223798313 1-6,15,22-30,32-71,75-76,94,96-97,99-100,102-113,115-140,158-159,166,168-194,196-197
+  s_2b10415682894c::t_4734e77ed67e81 73,77-93
+  s_2b10415682894c::t_78647b4dae5782 195
+  s_2b10415682894c::t_344e6cfaf242eb 142-156,165
+  s_2b10415682894c::t_f7fa54b9304f1f 160-161
+  h_1dcaf127381c33 162-164
+  s_2b10415682894c::t_2bd8be9c4ea556 11
+  s_2b10415682894c::t_0364c440ec3957 13
+  s_2b10415682894c::t_a10f4a03e23100 16
+  s_2b10415682894c::t_cd335d70e4087d 31
+  s_2b10415682894c::t_69c904ad396f63 72
+  s_2b10415682894c::t_c7763e84ee536a 74
+  s_2b10415682894c::t_b914726842811e 95
+  s_2b10415682894c::t_6d4988b98c3359 98
+  s_2b10415682894c::t_706110c50ef576 101
+  s_2b10415682894c::t_cbfe9a1d3a6936 114
+  s_2b10415682894c::t_988b8657e77174 141
+  s_2b10415682894c::t_904a7b9d5b11e7 157
+  s_2b10415682894c::t_05065c49075045 167
+  s_2b10415682894c::t_e076847352adb2 198-199
+standard/skills/welink-meeting/scripts/room/booking/booker.py
+  s_2b10415682894c::t_7cf291fd743426 66-91
+  s_2b10415682894c::t_b00dff0a26b710 7-12
+  s_2b10415682894c::t_a5816621e19c9b 103
+  s_2b10415682894c::t_e19a298ee35439 217-219,221-222,376,492,495,580,602
+  s_2b10415682894c::t_e887aad2fc2e1f 220
+  s_2b10415682894c::t_0005acf8881be2 130-139
+  s_2b10415682894c::t_9a69d078a2b76a 4-6
+  s_2b10415682894c::t_637bca97c86ab5 13-15,63-65
+  s_2b10415682894c::t_a927f10031eb74 92-94,100-102
+  s_2b10415682894c::t_27a4d8468407b4 104-106,127-129
+  s_2b10415682894c::t_94747d0a42cded 140-142,214-216
+  s_2b10415682894c::t_6baee4b0753f8e 223-225,373-375
+  s_2b10415682894c::t_84c768a6b15181 377-379,489-491
+  s_2b10415682894c::t_e374e3c3e58927 493-494
+  s_2b10415682894c::t_bd87f3e2018756 496-498,577-579
+  s_2b10415682894c::t_422aa534e70e77 581-583,599-601
+  s_2b10415682894c::t_4a01206188ad51 603-605
+  s_2b10415682894c::t_e3dc969dd6484e 1-3,16-62,95-99,107-126,143-213,226-372,380-488,499-576,584-598,606-1039
+standard/skills/welink-meeting/references/room-booking.md
+  s_2b10415682894c::t_6827e02a30f645 15
+  s_2b10415682894c::t_075c3cabe07379 1-12,16-29
+  s_2b10415682894c::t_0928e8c566d88a 13-14
+standard/skills/welink-meeting/references/meeting-preparation.md
+  s_2b10415682894c::t_48f21be014d5f1 41,47
+  s_2b10415682894c::t_05ec2ad3e106ba 20
+  s_2b10415682894c::t_829741aa3e5eb4 3,5-19,21-40,42-46,48-54
+standard/skills/welink-meeting/references/recurring-profile.md
+  s_2b10415682894c::t_93ef026ef09743 1-24,26-27,29-30,32-34
+  s_2b10415682894c::t_1872d2bf51ca89 28
+  s_2b10415682894c::t_90adea6028f16b 25,31
+standard/skills/welink-meeting/assets/profile-intake.md
+  s_2b10415682894c::t_f8113ea9596329 1-11
+docs/05-features/connectors/spec.md
+  s_2b10415682894c::t_cf214f671847f4 15-17
+standard/skills/welink-meeting/scripts/room/booking/cli.py
+  s_2b10415682894c::t_6f09508a49553c 14-17
+  s_2b10415682894c::t_090063d2b0d966 92-94
+  s_2b10415682894c::t_f9262cdecb7ec4 23-24
+  s_2b10415682894c::t_149310fdf4dc7a 29
+  s_2b10415682894c::t_a60604e2465bb4 33-34
+  s_2b10415682894c::t_95966bbf4c8f0c 11-13
+  s_2b10415682894c::t_99d6e3b9dbe86b 18-22
+  s_2b10415682894c::t_dd101be7407095 25-28
+  s_2b10415682894c::t_1663a0a1b6308d 30-32
+  s_2b10415682894c::t_eda70ede7509f7 35-37,89-91
+  s_2b10415682894c::t_6df702ca4d6d9c 1-10,38-88
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_2b10415682894c::t_b8c2a698f923de 69-74
+docs/05-features/connectors/intent.md
+  s_2b10415682894c::t_1c64888bee0bd0 9
+standard/skills/welink-meeting/scripts/prep-command.mjs
+  s_2b10415682894c::t_cae728347db722 1-10,14-14,18-29,43-100
+  h_1dcaf127381c33 11-13,15-17,30-42
+  s_2b10415682894c::t_64d3fa62cf0b9a 101-103
+  s_2b10415682894c::t_caf7c322d80719 104-114
+src/shared/bots/bot-template-catalog/planning.ts
+  s_2b10415682894c::t_b6030ddec97e0c 125
+  s_2b10415682894c::t_9cd9aea969d188 112,114,117
+  s_2b10415682894c::t_2cd22749f49e63 126
+src/renderer/src/i18n/en-runtime-required.json
+  s_2b10415682894c::t_beeec328e1037f 2008-2009,2011-2012
+  s_2b10415682894c::t_26acbe8bb70ba8 2010
+  s_2b10415682894c::t_b2ad81ec8702d5 1921
+standard/skills/welink-meeting/scripts/room/book_metting_room.py
+  s_2b10415682894c::t_0f5473d45419ae 53
+  s_2b10415682894c::t_f96404c4d49a03 7-19
+  s_2b10415682894c::t_aff00f246fde38 54
+  s_2b10415682894c::t_41dd5611d5d794 23
+  s_2b10415682894c::t_7d1c2d194751d9 4-6
+  s_2b10415682894c::t_ccac6f51c078ec 20-22
+  s_2b10415682894c::t_f9c7bf8431e1e5 24-26,50-52
+  s_2b10415682894c::t_60c394d7bfe937 55-57
+  s_2b10415682894c::t_f74494715f7628 1-3,27-49,58-60
+src/main/bots/welink-meeting-plan.test.ts
+  s_2b10415682894c::t_1cc7c495265e47 116-118
+  s_2b10415682894c::t_1e7dd6557684d2 1-35,37-114,119-137,139-146
+  h_1dcaf127381c33 115
+  s_2b10415682894c::t_adc988561c4ae2 36
+  s_2b10415682894c::t_a27fa3207c0185 138
+standard/skills/welink-meeting/assets/topics-template.md
+  s_2b10415682894c::t_24bdb7490e0a88 1-4,8-10,13-13
+  h_1dcaf127381c33 5-7,11-12
+standard/skills/welink-meeting/scripts/lib/minutes.mjs
+  s_2b10415682894c::t_fbb591bafa3e14 1-3,7-7,13-16
+  h_1dcaf127381c33 4-6,8-12
+  s_2b10415682894c::t_b3a98728bf69ff 17-19
+  s_2b10415682894c::t_393ec07a85cb1c 20-22
+standard/skills/welink-meeting/scripts/minutes-cdp.mjs
+  s_2b10415682894c::t_77c5ea14211931 1-21,25-31,35-39,43-48,52-56,60-60
+  h_1dcaf127381c33 22-24,32-34,40-42,49-51,57-59,61
+  s_2b10415682894c::t_bf6ce2404a6fac 62-73
+standard/README.md
+  s_2b10415682894c::t_66e81ea299e48a 5
+standard/skills/welink-meeting/scripts/lib/topics.mjs
+  s_2b10415682894c::t_86be5503d23257 1-44,48-48
+  h_1dcaf127381c33 45-47,49-51
+  s_2b10415682894c::t_fef5052e2264e3 52-59
+src/shared/workbench/skill-package.json
+  s_2b10415682894c::t_41b050a569471d 4-7,9
+standard/skills/welink-meeting/scripts/room/booking/__init__.py
+  s_2b10415682894c::t_5d76416bbd611e 1-28
+standard/skills/welink-meeting/scripts/room/booking/capacity_utils.py
+  s_2b10415682894c::t_991786ff05bb7a 1-83
+standard/skills/welink-meeting/scripts/room/booking/datetime_utils.py
+  s_2b10415682894c::t_d59e4dd0946742 1-89
+standard/skills/welink-meeting/scripts/room/booking/room_utils.py
+  s_2b10415682894c::t_fc275bbb3add30 1-51
+standard/skills/welink-meeting/scripts/room/logging_utils/__init__.py
+  s_2b10415682894c::t_8aa0635c91b542 1-45
+standard/skills/welink-meeting/scripts/room/logging_utils/formatter.py
+  s_2b10415682894c::t_1fda8e9aedba57 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "2ef85675ecf6f97325524abc8acace24d90ecfc7",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_2b10415682894c": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1b93c159-a95f-4a40-bac4-4db479bac666",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

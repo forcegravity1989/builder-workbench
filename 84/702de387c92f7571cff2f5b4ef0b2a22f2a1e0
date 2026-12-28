@@ -1,0 +1,20 @@
+src/main/antigravity/antigravity-auto-compact-host.ts
+  h_d0d195a8c70989 1-189
+src/main/antigravity/antigravity-auto-compact.test.ts
+  h_d0d195a8c70989 9-10,12-18,219-559
+src/main/antigravity/antigravity-auto-compact.ts
+  h_d0d195a8c70989 35-39,48-51,60-63,102-106,110-116,143-174,177-189,192-195,243-252,279-293,301-302,305-315,317-334
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts
+  h_d0d195a8c70989 28,30-33,170-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "84702de387c92f7571cff2f5b4ef0b2a22f2a1e0",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-tool-button.tsx
+  h_1dcaf127381c33 2
+  s_7c7e1f6db3b952::t_4b613608bfefdb 3-10,170,225
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "3ad9f450c450fdf59660bc2bacdfc186ec30f72f",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_001d0a21a3f48a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263d6-7f54-7531-8902-c8bc9dd43813",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_7c7e1f6db3b952": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263d4-bb12-7d90-b83d-a630908d7278",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

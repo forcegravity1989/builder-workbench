@@ -1,0 +1,47 @@
+docs/04-design-system/guidance.md
+  s_81b2511c5ae47a::t_ba841ee5e878c9 81
+  s_81b2511c5ae47a::t_f72104e9e96314 78-80
+  s_81b2511c5ae47a::t_24f09d0f46bdc4 82-84
+  s_b9a13f1c2559bd::t_cc3becbe4e976d 77,85-115
+ref/orca-customizations/paths.tsv
+  s_81b2511c5ae47a::t_ba841ee5e878c9 465
+ref/orca-customizations/behaviors.js
+  s_81b2511c5ae47a::t_ba841ee5e878c9 568-591,1140-1144
+  s_81b2511c5ae47a::t_10dee2bcc836c6 592-595
+  s_81b2511c5ae47a::t_4aef8798859397 596
+  s_81b2511c5ae47a::t_4549e02f7fb854 1145
+  s_81b2511c5ae47a::t_00a0aab19ef0aa 1211
+ref/orca-customizations/README.md
+  s_81b2511c5ae47a::t_ba841ee5e878c9 43,55
+src/main/ipc/runtime-environments/shared-host-session-retention.test.ts
+  s_81b2511c5ae47a::t_3f60ed16dcbeca 10
+ref/upstream.md
+  s_81b2511c5ae47a::t_ba841ee5e878c9 264
+  s_81b2511c5ae47a::t_495d8ff4e28a45 261-263
+  s_81b2511c5ae47a::t_be116f546223e4 265-267
+  s_b9a13f1c2559bd::t_7491ba83b5c74b 260,268-270,310-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "fb42a991f2297ec296963998feed8eceb41b6ab1",
+  "prompts": {},
+  "sessions": {
+    "s_81b2511c5ae47a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ba9-1fa4-7b53-b09a-c3f4b0305882",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_b9a13f1c2559bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ba6-7301-70d1-b6dc-f422787ad605",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+src/renderer/src/components/bots/bot-sidebar-compact-fold.ts
+  s_88785039bc9e43::t_7dc3a1caac73b9 1-16,29-44
+  s_88785039bc9e43::t_0b3f671c0183c1 17-28
+src/renderer/src/components/bots/bot-sidebar-compact-fold.test.ts
+  s_88785039bc9e43::t_664bdb83fcc5af 1-20
+src/renderer/src/components/bots/SidebarBotsSection.tsx
+  s_88785039bc9e43::t_c113b9fe8559ac 153-156
+  s_88785039bc9e43::t_b031d1660f33e8 267
+  s_88785039bc9e43::t_e2108623e9e7f9 90-92
+  s_88785039bc9e43::t_0ce850f7b797a6 74
+src/renderer/src/components/bots/BotSidebarEntry.tsx
+  s_88785039bc9e43::t_be0ac532c1b8c6 77-82,84,86
+  s_88785039bc9e43::t_46af000963af29 36
+  s_88785039bc9e43::t_4fb1da027b7547 162
+  s_88785039bc9e43::t_bca2a5e5351f24 85
+src/renderer/src/components/bots/BotSidebarEntry.fixture.tsx
+  s_88785039bc9e43::t_d50416281345c3 230-231
+  s_88785039bc9e43::t_abf995f0ff05a6 407-420,434-435
+  s_88785039bc9e43::t_5083c322b43753 421,427-433
+  s_88785039bc9e43::t_d8f01d8d125568 422-426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "cc7ccebb22843c7a802bb86d330749bcda925444",
+  "prompts": {},
+  "sessions": {
+    "s_88785039bc9e43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8cb72dd-ddad-46ba-963c-be36e18f7acc",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  s_5562a2daf73e70::t_1b7d0380b3800e 78-81,84,127,131-132,198
+  s_5562a2daf73e70::t_55c4096e749899 83,85-89,119-120,140,169,180,182-183,199,202-211,213-214,217
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_5562a2daf73e70::t_8fce38ad04138c 437,463,490-491,617,623,660,665,674,709,718,745,809,1052,1056-1083,1155,1164,1251,1313,1322,1340,1349
+resources/workbench/codex-request-optimizer/README.md
+  s_5562a2daf73e70::t_1b7d0380b3800e 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "efc579827d67a705017ad57ee3d9c4c1574706a9",
+  "prompts": {},
+  "sessions": {
+    "s_5562a2daf73e70": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2880a-b0b1-7fc2-9126-cdf7780de6a5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

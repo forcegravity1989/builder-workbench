@@ -1,0 +1,20 @@
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 175,997
+ref/upstream.md
+  h_d0d195a8c70989 303
+src/main/git/command-runner/process-capture/command-exec-file.ts
+  h_d0d195a8c70989 1-5,11-13,15-18,22-44,52-53,60-69
+src/main/git/command-runner/process-capture/spawn-command-capture.test.ts
+  h_d0d195a8c70989 1-3,5,9-19,49-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e9a0ac23353ab301edd24a2fb5a539a8797cabaf",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

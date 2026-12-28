@@ -1,0 +1,80 @@
+src/renderer/src/components/editor/presentation/PresentationAnnotationDrawer.tsx
+  s_b9f1f5daa18564::t_d930034ae9bdea 1-200
+src/renderer/src/components/editor/presentation/PresentationAnnotationPopover.tsx
+  s_b9f1f5daa18564::t_99b8a0b4d8ca89 1-210
+src/renderer/src/components/editor/presentation/PresentationSlideStage.tsx
+  s_b9f1f5daa18564::t_8edf761239d545 1-325
+src/renderer/src/components/editor/presentation/PresentationViewer.tsx
+  s_b9f1f5daa18564::t_a06d233a9ee454 1-613
+src/renderer/src/i18n/locales/zh.json
+  s_b9f1f5daa18564::t_5c3c3c2528efe4 19649-19693
+.github/workflows/pr.yml
+  h_d0d195a8c70989 260-262
+src/main/ipc/presentation-ipc.ts
+  h_d0d195a8c70989 1-43
+src/main/ipc/register-lazy-presentation-handlers.ts
+  h_d0d195a8c70989 1-17
+src/main/presentation/office-pdf-converter.test.ts
+  h_d0d195a8c70989 1-126
+src/main/presentation/office-pdf-converter.ts
+  h_d0d195a8c70989 1-340
+src/main/startup/main-process-ready-backend.ts
+  h_d0d195a8c70989 16,104
+src/main/startup/main-process-ready-foundation.ts
+  h_d0d195a8c70989 37,307
+src/preload/api-types.ts
+  h_d0d195a8c70989 40,205
+src/preload/api/document-preview/presentation-bridge.ts
+  h_d0d195a8c70989 1-17
+src/preload/index.ts
+  h_d0d195a8c70989 86,223
+src/renderer/src/components/editor/editor-lazy-views.ts
+  h_d0d195a8c70989 21
+src/renderer/src/components/editor/panel/EditorEditFileSurface.tsx
+  h_d0d195a8c70989 15-16,18,206-227
+src/renderer/src/components/editor/presentation/PresentationThumbnailRail.tsx
+  h_d0d195a8c70989 1-78
+src/renderer/src/components/editor/presentation/SlidePdfLayer.tsx
+  h_d0d195a8c70989 1-133
+src/renderer/src/components/editor/presentation/SlideSvgCanvas.tsx
+  h_d0d195a8c70989 1-231
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 20787-20831
+src/shared/presentation/pptx-annotation-prompt.ts
+  h_d0d195a8c70989 1-77
+src/shared/presentation/pptx-hit-test-and-prompt.test.ts
+  h_d0d195a8c70989 1-113
+src/shared/presentation/pptx-hit-test.ts
+  h_d0d195a8c70989 1-120
+src/shared/presentation/pptx-ooxml-extractors.ts
+  h_d0d195a8c70989 1-356
+src/shared/presentation/pptx-ooxml-parser.test.ts
+  h_d0d195a8c70989 1-207
+src/shared/presentation/pptx-ooxml-parser.ts
+  h_d0d195a8c70989 1-536
+src/shared/presentation/pptx-xml-parser.ts
+  h_d0d195a8c70989 1-241
+src/shared/presentation/presentation-types.ts
+  h_d0d195a8c70989 1-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c0360e808c2345fbcb140b5478c9a311ca1f7d32",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b9f1f5daa18564": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9e0e6ef-4208-4476-a2a2-1cb5ca0f6e2d",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

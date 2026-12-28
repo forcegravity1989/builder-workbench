@@ -1,0 +1,33 @@
+docs/05-features/version-workspace/design.md
+  s_86308579a6d3c2::t_b524cc7f0c3a11 116
+docs/05-features/version-workspace/spec.md
+  s_86308579a6d3c2::t_44ad378caeafc2 50
+ref/orca-customizations/behaviors.js
+  s_86308579a6d3c2::t_ca6bd3ddcc313e 58
+src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+  s_86308579a6d3c2::t_12ec46d6b234a4 7,102-103,106,117
+src/renderer/src/components/sidebar/worktree-list/listing/use-version-scoped-worktrees.ts
+  s_86308579a6d3c2::t_a58d8a57a16a0f 7,9-37
+src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts
+  s_86308579a6d3c2::t_318ff94601e3a4 11,79-88
+src/renderer/src/components/sidebar/worktree-list/navigation/use-reveal-requests.ts
+  s_86308579a6d3c2::t_421914cbef65a5 23,169-172,176,209-219,228,238,240-245
+src/renderer/src/components/sidebar/worktree-list/navigation/version-tree-reveal-target.ts
+  s_86308579a6d3c2::t_bcf4b78aa102bc 45-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "5fb22aa1d7373eb21edaad66506d89f839c6a8ec",
+  "prompts": {},
+  "sessions": {
+    "s_86308579a6d3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26f47fa3-0b12-4fe8-9f18-ae295acf798e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

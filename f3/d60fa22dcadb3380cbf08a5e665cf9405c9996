@@ -1,0 +1,25 @@
+src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
+  s_082c93b9fc024e::t_e9c00887ecba75 20,193,201-216
+src/main/runtime/rpc/server/pairing/loopback-pinned-pairing-offer.test.ts
+  s_082c93b9fc024e::t_05935d6ee81287 13,90,99-152
+ref/upstream.md
+  s_082c93b9fc024e::t_e9c00887ecba75 45
+ref/orca-customizations/behaviors.js
+  s_082c93b9fc024e::t_93e7fc430ceded 757-758,1194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f3d60fa22dcadb3380cbf08a5e665cf9405c9996",
+  "prompts": {},
+  "sessions": {
+    "s_082c93b9fc024e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2acb6-6d4e-7271-8457-26cad6894a79",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": null
+    }
+  }
+}

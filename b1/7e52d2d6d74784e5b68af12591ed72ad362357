@@ -1,0 +1,71 @@
+src/main/workbench/metrics/metrics-execution-core.test.ts
+  s_50cab9f19058b3::t_6e411f7b2a75bf 13-14
+  s_50cab9f19058b3::t_88346faf997c41 175-176
+  s_50cab9f19058b3::t_4a9ca979941c6d 177-184
+src/renderer/src/workbench/metrics/metric-failure-guidance.ts
+  s_50cab9f19058b3::t_53c49be2a710f1 1-75
+src/renderer/src/workbench/metrics/metric-evidence.css
+  s_50cab9f19058b3::t_55fba049978795 51-121
+src/renderer/src/workbench/OverviewPage.tsx
+  s_50cab9f19058b3::t_cd9635f8504492 35
+  s_50cab9f19058b3::t_3377cf42684a9a 131-140
+  s_50cab9f19058b3::t_719860640c4cb0 129-130
+  s_50cab9f19058b3::t_13312322be5947 355
+  s_50cab9f19058b3::t_a87ddffd4dba62 4-7
+src/main/workbench/metrics-runtime.test.ts
+  s_50cab9f19058b3::t_c3c3c3c19a6d37 39-50
+config/tsconfig.tc.web.json
+  s_50cab9f19058b3::t_36249440a2f119 16-17
+src/main/workbench/metrics-runtime.ts
+  s_50cab9f19058b3::t_d5b7f74b503660 103-110
+  s_50cab9f19058b3::t_52811ff5f4eb50 50-52
+.bw/scripts/metric-unavailable.py
+  s_50cab9f19058b3::t_4cfc0e98c47df9 5-7,10,15-16
+src/renderer/src/workbench/overview-scoreboard.tsx
+  s_50cab9f19058b3::t_0506ff1113fd0e 191-194
+  s_50cab9f19058b3::t_1bf00c21e87627 40
+  s_50cab9f19058b3::t_9c1da2faadd16e 33-35
+  s_50cab9f19058b3::t_2b81f27cb09e72 14-15
+  s_50cab9f19058b3::t_0f78eb462e8b47 58
+src/main/workbench/metrics/collector-service.test.ts
+  s_50cab9f19058b3::t_52345a1ebc507c 163-172
+src/renderer/src/workbench/overview-zone-series.test.ts
+  s_50cab9f19058b3::t_c42991b0c2cfe1 96-107
+  s_50cab9f19058b3::t_34a09022c5aba2 12
+src/renderer/src/workbench/use-overview-metric-collection.ts
+  s_50cab9f19058b3::t_a8e6357a531d1b 11
+  s_50cab9f19058b3::t_7d04a0ee39dfdd 212-222,226,230
+.bw/metrics.toml
+  s_50cab9f19058b3::t_75a2473d45167d 7-8
+  s_3d02c25ddfd276::t_35036414d287cf 34,43,51,59,75,83,92
+src/main/workbench/metrics/metrics-execution-core.ts
+  s_50cab9f19058b3::t_b4d64f86816a35 339-341,346,351
+  s_50cab9f19058b3::t_87a4e11ba4b153 367
+  s_50cab9f19058b3::t_89a15e3e326077 35-57
+src/renderer/src/workbench/metrics/MetricCollectionFailureCard.tsx
+  s_50cab9f19058b3::t_4d91c7abf0ef29 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "b17e52d2d6d74784e5b68af12591ed72ad362357",
+  "prompts": {},
+  "sessions": {
+    "s_3d02c25ddfd276": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ea34557-e823-49e0-90b3-0550478204c2",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_50cab9f19058b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ab49741-a846-45c7-8000-e46f4b8eba86",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

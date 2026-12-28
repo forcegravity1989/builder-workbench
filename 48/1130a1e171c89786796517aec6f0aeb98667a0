@@ -1,0 +1,28 @@
+ref/upstream.md
+  s_50afa1d3379b14::t_923d0b5e68b79f 209
+config/scripts/build-win-workbench.mjs
+  s_50afa1d3379b14::t_ef4c0ecd632d1a 2
+  s_50afa1d3379b14::t_663c419c1f81e4 65,68-73
+config/scripts/desktop-distribution/runtime-verification/assert-packaged-codex-optimizer.cjs
+  s_50afa1d3379b14::t_3d5b5f39afb221 1-31
+config/electron-builder.config.cjs
+  s_50afa1d3379b14::t_1519abb54b72b2 560-562
+  s_50afa1d3379b14::t_3b8f379b27c3dc 25-27
+  s_50afa1d3379b14::t_12ebf38714fc59 788-790
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "481130a1e171c89786796517aec6f0aeb98667a0",
+  "prompts": {},
+  "sessions": {
+    "s_50afa1d3379b14": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "413fd0d6-87f6-4271-8be1-f664c33f26d6",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

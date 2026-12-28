@@ -1,0 +1,21 @@
+docs/05-features/project-intake/spec.md
+  s_54cafb821c23b3::t_795da327cb7e53 89
+docs/05-features/project-intake/intent.md
+  s_54cafb821c23b3::t_795da327cb7e53 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "390ca4b09eff66816c22c0b294929b591c463c7b",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

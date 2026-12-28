@@ -1,0 +1,21 @@
+ref/orca-customizations/paths.tsv
+  s_0c6a38299572b7::t_e3ccc8dd6d0fac 1046
+src/main/ipc/runtime-environments/catalog/runtime-environment-registry-root.ts
+  s_0c6a38299572b7::t_e03857bb7557ca 1,6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "c67dbf366f0c8ab99956bbb09afe669aacfceab1",
+  "prompts": {},
+  "sessions": {
+    "s_0c6a38299572b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795f-57ab-7a72-b859-89d1ed69f3be",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

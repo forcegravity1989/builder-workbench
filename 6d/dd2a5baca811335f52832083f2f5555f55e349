@@ -1,0 +1,23 @@
+src/main/runtime/project-share/project-shares.test.ts
+  s_a4a0fa630d640f::t_938be57092a614 59-66,74-75
+src/main/runtime/project-share/project-shares.ts
+  s_a4a0fa630d640f::t_e713a11cfc85a5 36,82,163,169,175-177,194-196
+src/renderer/src/components/settings/ProjectSharing.tsx
+  s_a4a0fa630d640f::t_2ead6cd71ee00e 374-378
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "6ddd2a5baca811335f52832083f2f5555f55e349",
+  "prompts": {},
+  "sessions": {
+    "s_a4a0fa630d640f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296a2-0296-7a12-bac2-e9bd60a21f51",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

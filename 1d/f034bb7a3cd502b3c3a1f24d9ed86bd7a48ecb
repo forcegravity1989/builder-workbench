@@ -1,0 +1,44 @@
+docs/05-features/connectors/STATUS.md
+  s_6044af3338c3a9::t_5d2c6a85eeda04 46
+standard/skills/welink-push/SKILL.md
+  s_6044af3338c3a9::t_3600e7438c1ea2 21,36
+.gitattributes
+  h_d0d195a8c70989 58
+config/scripts/generate-workbench-skill-package.mjs
+  h_d0d195a8c70989 5,9-10,26-34,36-38,63,165-174,176-187,189-192
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 1,77-98
+src/main/bots/bot-template-bundle-skills.ts
+  h_d0d195a8c70989 1-2,8-11,19,26-51,53-58,60
+src/main/workbench/skill-install.ts
+  h_d0d195a8c70989 1,21,51-54
+src/shared/workbench/meeting-skill-package.json
+  h_d0d195a8c70989 1-10
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 1-10
+src/shared/workbench/skill-assets.ts
+  h_d0d195a8c70989 22-23
+src/shared/workbench/workflows-skill-package.json
+  h_d0d195a8c70989 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "1df034bb7a3cd502b3c3a1f24d9ed86bd7a48ecb",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_6044af3338c3a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29860-9049-71a3-8c10-b879d85db00e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

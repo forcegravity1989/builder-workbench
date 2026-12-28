@@ -1,0 +1,24 @@
+src/main/codehub/mutations.test.ts
+  h_d0d195a8c70989 11,325-337
+src/renderer/src/components/task-page/codehub/PrSidebar.tsx
+  h_d0d195a8c70989 11-14,102-105,134-137
+src/renderer/src/workbench/pr-review-notifications/codehub-review.ts
+  h_d0d195a8c70989 6-10,20-24,27-32,51-55,86-87,106
+src/renderer/src/workbench/pr-review-notifications/model.test.ts
+  h_d0d195a8c70989 3,51-65
+src/renderer/src/workbench/task-reference-reader.ts
+  h_d0d195a8c70989 191-197
+src/shared/codehub-tasks.ts
+  h_d0d195a8c70989 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "663a990c282155408412e8089c72657d9d0f650e",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

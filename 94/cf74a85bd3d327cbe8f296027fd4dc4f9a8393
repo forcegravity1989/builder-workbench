@@ -1,0 +1,76 @@
+.claude/skills/orca-sync-eval/run.mjs
+  s_e74c95bf836d3c::t_b034209a67606e 305
+.claude/skills/orca-sync-eval/wall-routes.md
+  s_e74c95bf836d3c::t_c597771d2c1851 1-8
+  s_e74c95bf836d3c::t_ea6f88c6821da4 9-17
+.claude/skills/orca-sync-eval/wall-overview.mjs
+  s_e74c95bf836d3c::t_b9a85c71480350 1-16,20-36,40-48,50-72,74-75,78,80-85,88-92,94-95,97-101,104-142
+  s_e74c95bf836d3c::t_e4239f5fdf2101 17-19,37-39,49,73,76-77,79,86-87,93,96,102-103
+.claude/skills/orca-sync-eval/help-group-acceptance.mjs
+  s_e74c95bf836d3c::t_75b943792ae349 155-156
+  s_e74c95bf836d3c::t_9e5440aa49a237 1-154,157-285
+.claude/skills/orca-sync-eval/wall-cases.mjs
+  s_e74c95bf836d3c::t_b9a85c71480350 1,3-4,6-27,29-51,53-90,94-99,103-167,171-186,190-222,224-236,240-241,243-269,273-372,376-410,412-498,502-513,515-518,520-589,591-598,600
+  s_e74c95bf836d3c::t_e4239f5fdf2101 2,5,28,52,91-93,100-102,168,170,187,189,223,237-239,242,270-272,373-375,411,499-501,514,519,590
+  s_e74c95bf836d3c::t_8db93a5057564b 599
+  s_e74c95bf836d3c::t_8c64ed82181c3d 169,188
+.claude/skills/orca-sync-eval/cases.mjs
+  s_e74c95bf836d3c::t_9e5440aa49a237 1,16
+  s_e74c95bf836d3c::t_85494ce06bdeee 2-3,17-18
+.claude/skills/orca-sync-eval/sidebar-fixture.mjs
+  s_e74c95bf836d3c::t_6eca7eb477fbd9 230,280
+  s_e74c95bf836d3c::t_129ca8cf540622 1-229,231-279,281-295
+.claude/skills/orca-sync-eval/sidebar-primary.mjs
+  s_e74c95bf836d3c::t_129ca8cf540622 1-556
+.claude/skills/orca-sync-eval/help-group-surfaces.mjs
+  s_e74c95bf836d3c::t_9e5440aa49a237 1-342
+.claude/skills/orca-sync-eval/wall-fixture.mjs
+  s_e74c95bf836d3c::t_e4239f5fdf2101 1-111
+.claude/skills/orca-sync-eval/help-group-onboarding.mjs
+  s_e74c95bf836d3c::t_9e5440aa49a237 1-242,244-349
+  s_e74c95bf836d3c::t_75b943792ae349 243
+.claude/skills/orca-sync-eval/help-group-shell.mjs
+  s_e74c95bf836d3c::t_80cc9ff8abc6f3 30
+  s_e74c95bf836d3c::t_9e5440aa49a237 1-29,31-69
+.claude/skills/orca-sync-eval/sidebar-group.mjs
+  s_e74c95bf836d3c::t_6eca7eb477fbd9 28,30-38
+  s_e74c95bf836d3c::t_5762472adebd6b 42
+  s_e74c95bf836d3c::t_129ca8cf540622 1-27,29,39-41,43-47
+.claude/skills/orca-sync-eval/sidebar-routes.md
+  s_e74c95bf836d3c::t_b034209a67606e 9-19
+  s_e74c95bf836d3c::t_85494ce06bdeee 1-8
+.claude/skills/orca-sync-eval/help-group.mjs
+  s_e74c95bf836d3c::t_ea6f88c6821da4 1-14
+.claude/skills/orca-sync-eval/help-routes.md
+  s_e74c95bf836d3c::t_67b954e2568f3f 1-19
+.claude/skills/orca-sync-eval/help-group-explore.mjs
+  s_e74c95bf836d3c::t_9e5440aa49a237 1-164
+.claude/skills/orca-sync-eval/SKILL.md
+  s_e74c95bf836d3c::t_75b943792ae349 82
+.claude/skills/orca-sync-eval/sidebar-adjacent.mjs
+  s_e74c95bf836d3c::t_129ca8cf540622 1-189
+.claude/skills/orca-sync-eval/routes.md
+  s_e74c95bf836d3c::t_75b943792ae349 25
+  s_e74c95bf836d3c::t_b034209a67606e 24
+.claude/skills/orca-sync-eval/sidebar-version-visibility.mjs
+  s_e74c95bf836d3c::t_129ca8cf540622 1-19,21-108
+  s_e74c95bf836d3c::t_6eca7eb477fbd9 20
+.claude/skills/orca-sync-eval/sidebar-check.mjs
+  s_e74c95bf836d3c::t_129ca8cf540622 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "94cf74a85bd3d327cbe8f296027fd4dc4f9a8393",
+  "prompts": {},
+  "sessions": {
+    "s_e74c95bf836d3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279f2-e5e1-7ca0-9e12-c2f8797345ea",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

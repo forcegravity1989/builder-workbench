@@ -1,0 +1,21 @@
+.claude/skills/workbench-start/SKILL.md
+  s_f46326951c5e8b::t_bfa4b8ca3592ac 34-35,94,97-102,109-110,112
+  s_f46326951c5e8b::t_4e023c0de588d5 13,31,33,37,92-93,95,104-106,108,111
+  s_f46326951c5e8b::t_067e6dc2022c17 36,96,103,107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "7e5aa638ba3be5b9ed9f0fac4a5f1e5dda895538",
+  "prompts": {},
+  "sessions": {
+    "s_f46326951c5e8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a5ec-b416-7402-9b9c-e32d4695a967",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

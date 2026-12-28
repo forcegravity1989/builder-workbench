@@ -1,0 +1,49 @@
+.claude/skills/orca-sync-eval/report.mjs
+  s_e74c95bf836d3c::t_a700a232336fc8 87-89,91,95,114-116,119,138,142,148-150,166-168,170
+  s_e74c95bf836d3c::t_36ae1c3dcbf60f 3,6,10
+  s_e74c95bf836d3c::t_e624c2ca023d73 80-86,90
+.claude/skills/orca-sync-eval/cases.mjs
+  s_e74c95bf836d3c::t_36ae1c3dcbf60f 1-12
+.claude/skills/orca-sync-eval/SKILL.md
+  s_e74c95bf836d3c::t_e624c2ca023d73 3,82,94,135
+.claude/skills/orca-sync-eval/viewer.js
+  s_e74c95bf836d3c::t_e624c2ca023d73 17,37,87
+.claude/skills/orca-sync-eval/support.mjs
+  s_e74c95bf836d3c::t_2a52967401d1b0 50-51
+.claude/skills/orca-sync-eval/launch-m084.mjs
+  s_e74c95bf836d3c::t_e624c2ca023d73 147,149-153
+  s_e74c95bf836d3c::t_2a52967401d1b0 148
+.claude/skills/orca-sync-eval/navigation.mjs
+  s_e74c95bf836d3c::t_e624c2ca023d73 2-34,36-51,53-60
+  s_e74c95bf836d3c::t_36ae1c3dcbf60f 61
+  s_e74c95bf836d3c::t_0ec0507bfaaa15 1
+  s_e74c95bf836d3c::t_2a52967401d1b0 35,52
+  s_e74c95bf836d3c::t_73ecd3f371876e 62-64
+  s_108cdd1f6407a9::t_98dda9fa2a127e 65-79
+.claude/skills/orca-sync-eval/run.mjs
+  s_e74c95bf836d3c::t_36ae1c3dcbf60f 6,304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "465581412ef4adda20b934e78c1be0c21258c85d",
+  "prompts": {},
+  "sessions": {
+    "s_108cdd1f6407a9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279f9-483a-7252-b4fd-5e5724f6a139",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_e74c95bf836d3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279f2-e5e1-7ca0-9e12-c2f8797345ea",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

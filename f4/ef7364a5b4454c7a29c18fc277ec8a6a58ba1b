@@ -1,0 +1,36 @@
+ref/upstream.md
+  s_50adf077434849::t_0e09afef53a614 163,173
+config/nsis/monica-install-directory.nsh
+  s_50adf077434849::t_4ab978f2007bc7 69-76,91-96
+  s_50adf077434849::t_d7d8b2dba58c83 40-41,43-58,60-65,67-68,79-90
+docs/05-features/workbench-release/spec.md
+  s_50adf077434849::t_0e09afef53a614 16
+docs/05-features/project-intake/spec.md
+  s_50adf077434849::t_0e09afef53a614 31
+src/main/runtime/repositories/install-dir-project-location.test.ts
+  s_50adf077434849::t_044c440fa46c7e 1-3,9,16-19,21,26-29,128-160
+src/main/runtime/repositories/default-create-project-parent.ts
+  s_50adf077434849::t_044c440fa46c7e 11,28,43,52
+src/main/runtime/repositories/install-dir-project-location.ts
+  s_50adf077434849::t_044c440fa46c7e 1,54-87,90-98,114,127,133,150,153
+ref/orca-customizations/behaviors.js
+  s_50adf077434849::t_0e09afef53a614 1030,1033
+ref/orca-customizations/README.md
+  s_50adf077434849::t_0e09afef53a614 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f4ef7364a5b4454c7a29c18fc277ec8a6a58ba1b",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

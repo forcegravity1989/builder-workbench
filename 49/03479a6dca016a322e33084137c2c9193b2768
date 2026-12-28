@@ -1,0 +1,19 @@
+src/main/runtime/repositories/default-create-project-parent.ts
+  s_9012ee6e77619c::t_56cdd8e5d9ec96 40-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "4903479a6dca016a322e33084137c2c9193b2768",
+  "prompts": {},
+  "sessions": {
+    "s_9012ee6e77619c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283d1-2c90-7250-853c-007a43f0e4c7",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

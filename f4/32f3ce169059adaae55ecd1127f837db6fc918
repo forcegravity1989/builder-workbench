@@ -1,0 +1,52 @@
+src/main/codehub/mutations.test.ts
+  s_20781efb6a4d62::t_7ba5f164502899 12
+  s_20781efb6a4d62::t_df7d21a2a4dfa8 131-152
+src/renderer/src/workbench/version-tree-bind-mode.ts
+  s_20781efb6a4d62::t_22e70714d52a64 2-3
+  s_20781efb6a4d62::t_cf07388d9c8afb 12-20,23
+  s_20781efb6a4d62::t_f4872c80c02c5f 55-61,66-73
+src/shared/workbench/version-membership.ts
+  s_20781efb6a4d62::t_9dc19f9a3776e3 2
+  s_20781efb6a4d62::t_f7aeed9a7f6f5f 36-63
+docs/05-features/version-workspace/design.md
+  s_20781efb6a4d62::t_f8205751cec18a 98
+src/renderer/src/workbench/version-issue-assignment.ts
+  s_20781efb6a4d62::t_917966697c3ab8 84,86-96
+src/main/codehub/service.ts
+  s_20781efb6a4d62::t_0b6e9965585876 17
+  s_20781efb6a4d62::t_1f53c815510e0f 102-112
+src/main/codehub/mutations.ts
+  s_20781efb6a4d62::t_447cdf83a7ed68 84-119
+src/renderer/src/workbench/version-tree-bind-dialog.tsx
+  s_20781efb6a4d62::t_f4ebae9b3b38d5 237-239,242,256-262
+  s_20781efb6a4d62::t_8206afb3f248e8 57
+  h_1dcaf127381c33 236
+  s_20781efb6a4d62::t_3f738ffe145c15 268,277
+src/shared/workbench/task-scope.test.ts
+  s_20781efb6a4d62::t_5c71bec4a2d894 14,16-17
+  s_20781efb6a4d62::t_197b27c2474ed2 142-143,146-162,164-164
+  h_1dcaf127381c33 140-141,144-145,163
+src/shared/codehub-api.ts
+  s_20781efb6a4d62::t_86b25f6fa9bb22 45-47,50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "f432f3ce169059adaae55ecd1127f837db6fc918",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_20781efb6a4d62": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "12aa28ac-dcd7-481c-bd99-af2542197abe",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

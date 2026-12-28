@@ -1,0 +1,81 @@
+config/electron-builder.config.cjs
+  s_a4a0fa630d640f::t_fddc6a2b40c282 450-451
+package.json
+  s_a4a0fa630d640f::t_2c3342e9488fb9 252
+pnpm-lock.yaml
+  s_a4a0fa630d640f::t_0c6561ef6ef10f 244-246,1638-1649,6037-6040,6727-6729,6883-6886,7331-7333,8845-8850,12648-12649,13649-13650,13774-13778,14415-14416
+src/main/ipc/mobile.test.ts
+  s_a4a0fa630d640f::t_28c249ce1182fe 31,42-54,113
+src/main/ipc/mobile.ts
+  s_a4a0fa630d640f::t_ce7ef0dee5b8b2 1,65-67,253-260,284-285
+src/main/ipc/register-lazy-mobile-handlers.ts
+  s_a4a0fa630d640f::t_98598d2923ba51 14
+src/main/runtime/project-share/project-files.ts
+  s_a4a0fa630d640f::t_295af494c88497 1-56
+src/main/runtime/project-share/project-sandbox.ts
+  s_a4a0fa630d640f::t_a9b096deca7348 1-377
+src/main/runtime/project-share/project-shares.test.ts
+  s_a4a0fa630d640f::t_71c18d21f70c12 1-118
+src/main/runtime/project-share/project-shares.ts
+  s_a4a0fa630d640f::t_5718eb6197186a 1-212
+src/main/runtime/project-share/project-status.ts
+  s_a4a0fa630d640f::t_a06b74f85b3f6d 1-21
+src/main/runtime/rpc/server/delegated-runtime-devices.test.ts
+  s_a4a0fa630d640f::t_acfbd2df8c5ae7 8-9,32-35,37,166-182
+src/main/runtime/rpc/server/pairing/device-entry.ts
+  s_a4a0fa630d640f::t_17c40611adb50c 53,269-271
+src/main/runtime/rpc/server/pairing/device-registry-row-validation.ts
+  s_a4a0fa630d640f::t_b09afe51e3f52b 129-133
+src/main/runtime/rpc/server/pairing/device-registry.ts
+  s_a4a0fa630d640f::t_46f7bf8ff9fa64 9,259-261,267-268,302-307
+src/main/runtime/rpc/server/runtime-rpc-mobile-devices.ts
+  s_a4a0fa630d640f::t_fd9e70d632a6be 177-181,267-272
+src/main/runtime/rpc/server/runtime-rpc-state.ts
+  s_a4a0fa630d640f::t_8a305dc2ee6796 65,67,205
+src/main/runtime/rpc/server/runtime-rpc-websocket-dispatch.ts
+  s_a4a0fa630d640f::t_f18704d00a4360 1,208-266,272,307,336
+src/main/runtime/rpc/server/runtime-rpc.ts
+  s_a4a0fa630d640f::t_37c9e2bba9e539 91
+src/main/workbench/team-collaboration/team-identity.ts
+  s_a4a0fa630d640f::t_696b3eeb03a1e0 1-2,6,17-31,34,85
+src/preload/api/mobile/mobile-api.ts
+  s_a4a0fa630d640f::t_c4ac22d79f1327 1,106
+src/preload/api/mobile/mobile-bridge.ts
+  s_a4a0fa630d640f::t_50c2ff8b37938b 1,101
+src/renderer/src/components/settings/ProjectSharing.tsx
+  s_a4a0fa630d640f::t_b2d98f9b3a186c 1-376
+src/renderer/src/components/settings/RuntimeAccessGrantList.tsx
+  s_a4a0fa630d640f::t_d30912ad438df6 5,56,153
+src/renderer/src/components/settings/RuntimePairingUrlGenerator.tsx
+  s_a4a0fa630d640f::t_6762a50160d85b 12,530
+src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx
+  s_a4a0fa630d640f::t_667248f1712684 167-171
+src/renderer/src/web/preload-api/host-capabilities/web-mobile-api.ts
+  s_a4a0fa630d640f::t_35f569e983d6c7 97
+src/shared/project-share.ts
+  s_a4a0fa630d640f::t_bcafac43505982 1-21
+src/shared/remote-runtime-caller-identity.ts
+  s_a4a0fa630d640f::t_10b7842f246d42 1-2,7,25-40,49,62-64
+src/shared/remote-runtime/e2ee/paired-e2ee-client-handshake.ts
+  s_a4a0fa630d640f::t_052ec7332cdfd6 160,212-214
+src/shared/remote-runtime/host-catalog/runtime-access-grants.ts
+  s_a4a0fa630d640f::t_6d7404f4129c32 19
+src/shared/runtime-access-audit-labels.ts
+  s_a4a0fa630d640f::t_5fbcbd912389ce 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "0862935f0715a3e808196ecdbbeda61fc20d7d84",
+  "prompts": {},
+  "sessions": {
+    "s_a4a0fa630d640f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296a2-0296-7a12-bac2-e9bd60a21f51",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

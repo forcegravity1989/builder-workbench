@@ -1,0 +1,26 @@
+src/renderer/src/workbench/TeamBindingForm.tsx
+  h_d0d195a8c70989 10,15,22,46,64,128-133
+src/renderer/src/workbench/TeamHostRefreshMenuItem.tsx
+  h_d0d195a8c70989 3-4,54,56-60,62-68
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 15,28-33,94,170,236,326,333-334,336,340,344-346,391,393,395,403,470-474,514,532
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 15-32
+src/renderer/src/workbench/first-launch/Team.tsx
+  h_d0d195a8c70989 5-8,106-112,132-136
+src/shared/team-collaboration-error.test.ts
+  h_d0d195a8c70989 1-203
+src/shared/team-collaboration-error.ts
+  h_d0d195a8c70989 1-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "929bb53944a8e9739e73123753082f81fcd1bd39",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

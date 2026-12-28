@@ -1,0 +1,50 @@
+.bw/metrics/snapshots/manifest.json
+  h_d0d195a8c70989 1-18
+.bw/metrics/snapshots/pr-delivery.json
+  h_d0d195a8c70989 1-212
+.bw/metrics/snapshots/version-ops.json
+  h_d0d195a8c70989 1-160
+.bw/scripts/metrics-snapshot.py
+  h_d0d195a8c70989 1-658
+.bw/scripts/pr-delivery-metrics.py
+  h_d0d195a8c70989 127-131,137,166-246,434-435,438
+.bw/scripts/test_metrics_snapshot.py
+  h_d0d195a8c70989 1-156
+.github/workflows/metrics-snapshot.yml
+  h_d0d195a8c70989 1-91
+docs/05-features/overview-metrics/snapshot-bot-contract.md
+  h_d0d195a8c70989 1-146
+src/main/workbench/metrics-runtime.ts
+  h_d0d195a8c70989 5,8,31-36,133-153,178-182,188-193,202-203,206-249
+src/main/workbench/metrics/collector-output.test.ts
+  h_d0d195a8c70989 70-80
+src/main/workbench/metrics/collector-service.ts
+  h_d0d195a8c70989 30-36,90-96,116-127
+src/main/workbench/metrics/snapshot-reader.test.ts
+  h_d0d195a8c70989 1-169
+src/main/workbench/metrics/snapshot-reader.ts
+  h_d0d195a8c70989 1-236
+src/renderer/src/workbench/overview-scoreboard.tsx
+  h_d0d195a8c70989 23,48-102,160,162-169,318-324,355-378
+src/renderer/src/workbench/scoreboard-measure.tsx
+  h_d0d195a8c70989 21-23,30
+src/renderer/src/workbench/use-overview-metric-collection.ts
+  h_d0d195a8c70989 104,144-153
+src/renderer/src/workbench/workbench-overview.css
+  h_d0d195a8c70989 226-288
+src/shared/workbench/metrics-snapshot.ts
+  h_d0d195a8c70989 1-155
+src/shared/workbench/metrics.ts
+  h_d0d195a8c70989 4-6,100-101,112-117,124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2ec8e8d6e29e4fe70528eeae2201c3a7d46e82be",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

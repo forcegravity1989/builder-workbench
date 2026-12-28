@@ -1,0 +1,19 @@
+src/main/artifacts/self-hosted-share-service.ts
+  s_4d50e86dd0a147::t_fba0af81a7c838 71,75,83,93,104,106,108,114,240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f18c6494228664b9002e4532ecc0cf9a22842aac",
+  "prompts": {},
+  "sessions": {
+    "s_4d50e86dd0a147": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a18d-1c5f-7ee2-b28a-afec94353c12",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+src/renderer/src/components/integrations/source-control/use-integration-preflight-status-facts.ts
+  s_df6a568ab7c40c::t_3e29e3f9c37db0 1-57
+src/renderer/src/components/feature-wall/FeatureWallModal.tsx
+  s_df6a568ab7c40c::t_cda7d2ae18a30f 36-44
+  s_df6a568ab7c40c::t_7e1a9dda91bb7a 71-75
+  s_df6a568ab7c40c::t_a3f5b0f862c944 13-14
+docs/05-features/connectors/spec.md
+  s_df6a568ab7c40c::t_09bbd4b6f24957 55
+  s_df6a568ab7c40c::t_429a8652a8abdc 7
+  s_df6a568ab7c40c::t_f4163d19d69ec4 60-69,71-75
+src/renderer/src/components/feature-wall/setup/integrations/ConnectIntegrationsList.tsx
+  s_df6a568ab7c40c::t_645dd40392e94f 69-70
+  s_df6a568ab7c40c::t_4f2b83fe0a844c 56-68,71-73
+  s_df6a568ab7c40c::t_a0ece1734e385f 24-25
+src/renderer/src/components/feature-wall/setup/integrations/use-integration-connection-status.ts
+  s_df6a568ab7c40c::t_66ea20a1496cac 3
+  s_df6a568ab7c40c::t_996413ab66a9b2 224,236
+src/renderer/src/components/feature-wall/setup/integrations/use-feature-wall-task-source-presentation.ts
+  s_df6a568ab7c40c::t_622c1781e6baa6 1,4-5,20-22,36-38,46-50,61,70,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "89295e6679eee9f1db6fe289d02f9f1c3cd7305f",
+  "prompts": {},
+  "sessions": {
+    "s_df6a568ab7c40c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3fd8e26-f6aa-42c5-a1c8-fa426ad21c66",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

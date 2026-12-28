@@ -1,0 +1,21 @@
+src/renderer/src/workbench/version-acceptance/acceptance.css
+  s_8f78d6363bf58b::t_340f9d42473a11 1239-1247
+src/renderer/src/workbench/version-planning/version-planning.css
+  s_8f78d6363bf58b::t_340f9d42473a11 1127-1130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "244851f0d034ee2829c7efdbbe6b51765a76a1cc",
+  "prompts": {},
+  "sessions": {
+    "s_8f78d6363bf58b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a725-730f-7031-ba76-de8ab5cdc97f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

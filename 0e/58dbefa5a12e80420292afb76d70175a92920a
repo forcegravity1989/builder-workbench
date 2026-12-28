@@ -1,0 +1,19 @@
+src/main/bots/bot-group-stop-returns-queued.test.ts
+  s_b049bca5587d8f::t_2487de47eb812c 29,31-40,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0e58dbefa5a12e80420292afb76d70175a92920a",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+src/renderer/src/workbench/overview-scoreboard.tsx
+  h_d0d195a8c70989 26-33,40-42,87-96,100-104,132-142,197,252-264,268-276,278-319
+src/renderer/src/workbench/overview-zone-series.test.ts
+  h_d0d195a8c70989 15-20,64-65,70,168-175,177-210,222
+src/renderer/src/workbench/overview-zone-series.ts
+  h_d0d195a8c70989 10-11
+src/renderer/src/workbench/scoreboard-measure.tsx
+  h_d0d195a8c70989 1,7,68,80,102-115,121-123,131-132,134-151,153-261,263-276,278-298,335-336,338-355,357-360,363-382,389-390
+src/renderer/src/workbench/scoreboard-table.tsx
+  h_d0d195a8c70989 1-187
+src/renderer/src/workbench/scoreboard-trend.ts
+  h_d0d195a8c70989 1-234
+src/renderer/src/workbench/workbench-overview.css
+  h_d0d195a8c70989 220-226,277-279,286-289,292,298-310,316-341,350-352,355,361,372-392,394-399,402,411-413,415-427,429-472,477-545,548-554,556-571,577,585,591-600,622-649,651-652,654-656,658-664,666-671,673-679,681-682,684-761,787,789-800
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "13a052cd2f7efef9e94e2c13ba4e6685a579cc3b",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  s_3fa4935189f289::t_e567c6670cd72e 405,416,418
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_3fa4935189f289::t_e567c6670cd72e 78
+src/renderer/src/i18n/en-runtime-required.json
+  h_1dcaf127381c33 2595-2615
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "3f1a89fc4f3527700411e4d059ca780738364bc3",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_3fa4935189f289": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25fa7-20cd-7a00-bb70-80262b4e54e5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

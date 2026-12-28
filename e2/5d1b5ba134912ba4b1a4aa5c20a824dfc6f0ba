@@ -1,0 +1,48 @@
+src/renderer/src/components/right-sidebar/ai-vault/scope/use-ai-vault-agent-options.ts
+  s_ffa811371adeac::t_8033e4dcdfa312 1-41,45-61,63-79
+  h_1dcaf127381c33 42-44,62
+  s_ffa811371adeac::t_bc18677ada27f7 80-81
+ref/upstream.md
+  s_ffa811371adeac::t_980daa684e75de 290-291
+docs/05-features/version-workspace/spec.md
+  s_ffa811371adeac::t_6b141a07b7e38c 27-30
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx
+  s_ffa811371adeac::t_8033e4dcdfa312 23,110,185,289,303
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19-81
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 393,462-463,536-540
+src/renderer/src/components/agent/launch-menu/AgentMenuItems.tsx
+  h_1dcaf127381c33 17-20,45-48,53-57
+src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx
+  h_1dcaf127381c33 279
+src/renderer/src/components/feature-tips/feature-tip-session-panel-demo.tsx
+  h_1dcaf127381c33 35
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelControls.tsx
+  h_1dcaf127381c33 26-29,224,238,244,251-252,296,309,317
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx
+  h_1dcaf127381c33 27,40,59,113
+src/renderer/src/components/right-sidebar/ai-vault/scope/use-persisted-ai-vault-view-options.ts
+  h_1dcaf127381c33 86,141-145,173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "e25d1b5ba134912ba4b1a4aa5c20a824dfc6f0ba",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_ffa811371adeac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263bc-a400-7952-9e51-20d1150acb80",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

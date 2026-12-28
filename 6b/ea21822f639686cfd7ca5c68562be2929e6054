@@ -1,0 +1,264 @@
+.bw/metrics/snapshots/manifest.json
+  h_d0d195a8c70989 1-18
+.bw/metrics/snapshots/pr-delivery.json
+  h_d0d195a8c70989 1-214
+.bw/metrics/snapshots/version-ops.json
+  h_d0d195a8c70989 1-162
+.bw/scripts/metrics-snapshot.py
+  h_d0d195a8c70989 1-658
+.bw/scripts/pr-delivery-metrics.py
+  h_d0d195a8c70989 127-131,137,166-246,434-435,438
+.bw/scripts/test_metrics_snapshot.py
+  h_d0d195a8c70989 1-156
+.claude/skills/workbench-start/SKILL.md
+  h_d0d195a8c70989 13,31,33-37,86,92-113
+.claude/skills/workbench-start/references/claude.md
+  h_d0d195a8c70989 24,38
+.claude/skills/workbench-start/references/codex.md
+  h_d0d195a8c70989 61
+.claude/skills/workbench-start/references/cursor.md
+  h_d0d195a8c70989 24
+.claude/skills/workbench-start/references/workflow-feedback.md
+  h_d0d195a8c70989 15
+.github/workflows/metrics-snapshot.yml
+  h_d0d195a8c70989 1-91
+AGENTS.md
+  h_d0d195a8c70989 65,83-84,116-118
+config/nsis/monica-install-directory.nsh
+  h_d0d195a8c70989 1-102
+config/nsis/orca-installer-hooks.nsh
+  h_d0d195a8c70989 4
+config/vitest-count-baseline.txt
+  h_d0d195a8c70989 5
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 117-118
+docs/05-features/agent-model-connection/spec.md
+  h_d0d195a8c70989 53-54
+docs/05-features/overview-metrics/snapshot-bot-contract.md
+  h_d0d195a8c70989 1-146
+docs/05-features/project-intake/spec.md
+  h_d0d195a8c70989 27-31
+docs/05-features/w3-account/STATUS.md
+  h_d0d195a8c70989 8-11
+docs/05-features/w3-account/intent.md
+  h_d0d195a8c70989 11,22-23,28
+docs/05-features/w3-account/prototype/AccountNotices.tsx
+  h_d0d195a8c70989 77-81
+docs/05-features/w3-account/prototype/AccountPreview.tsx
+  h_d0d195a8c70989 68,223-231
+docs/05-features/w3-account/prototype/account-demo.ts
+  h_d0d195a8c70989 9,18-22,53-61
+docs/05-features/w3-account/spec.md
+  h_d0d195a8c70989 24-34,37-42,46-47
+docs/05-features/workbench-release/spec.md
+  h_d0d195a8c70989 16-17
+docs/development.md
+  h_d0d195a8c70989 173-174
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 47,74
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 240-241,246,255,346-351,395,1036-1037,1039,1062,1072,1173
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 339,393,628-630,832,842
+ref/upstream.md
+  h_d0d195a8c70989 163,173,188,310-330
+src/cli/orchestration/workers/worker-output.ts
+  h_d0d195a8c70989 26-38,54-56
+src/cli/orchestration/workers/worker-start-agent-view.test.ts
+  h_d0d195a8c70989 27-72
+src/cli/orchestration/workers/worker-start-agent-view.ts
+  h_d0d195a8c70989 8,76,117,134-144
+src/main/antigravity/antigravity-function-response-sanitizer.ts
+  h_d0d195a8c70989 1-239
+src/main/antigravity/antigravity-gzip-relay.test.ts
+  h_d0d195a8c70989 438-611
+src/main/antigravity/antigravity-gzip-relay.ts
+  h_d0d195a8c70989 16,20,430-448,451-453,457,462-465,468-473,479,484-489,491-497,504-513,515
+src/main/antigravity/antigravity-image-payload-optimizer.test.ts
+  h_d0d195a8c70989 8,372-530
+src/main/antigravity/antigravity-image-payload-optimizer.ts
+  h_d0d195a8c70989 1-9,13-29,61,236,268,276,281,326-327,330-332,346-347,349-361,420-421,441-444,453-454
+src/main/ipc/team-collaboration-validation.ts
+  h_d0d195a8c70989 1-93
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 1-446
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 41-46,222-227,248-250,252,255,260-261,272,305,344-359,362,366-370,433-443,460
+src/main/ipc/w3-account-ipc.ts
+  h_d0d195a8c70989 26,28-30,193,258
+src/main/persistence-workspace-default.test.ts
+  h_d0d195a8c70989 85,88,92,100,104,108-110
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  h_d0d195a8c70989 14,18,228-231
+src/main/runtime/repositories/default-create-project-parent.ts
+  h_d0d195a8c70989 2,5,8,11,15,28,31-36,38-44,47,49-52
+src/main/runtime/repositories/install-dir-project-location.test.ts
+  h_d0d195a8c70989 1-3,9,16-19,21,26-29,48,60,69-70,72,76-91,93-105,107,114,118-119,121-125,128-160
+src/main/runtime/repositories/install-dir-project-location.ts
+  h_d0d195a8c70989 1,10,54-90,93-101,109-115,117,130,136,153,156
+src/main/runtime/rpc/methods/orchestration/worker/start/bot-worker-rules.test.ts
+  h_d0d195a8c70989 1-318
+src/main/runtime/rpc/methods/orchestration/worker/start/bot-worker-rules.ts
+  h_d0d195a8c70989 1-277
+src/main/runtime/rpc/methods/orchestration/worker/worker-start-method.ts
+  h_d0d195a8c70989 36-39,91,93,95,121-124,150-153
+src/main/startup/workbench-product.ts
+  h_d0d195a8c70989 23
+src/main/w3-account/system-chrome-runtime.ts
+  h_d0d195a8c70989 1-102
+src/main/w3-account/w3-system-chrome-session-source.ts
+  h_d0d195a8c70989 108,110,114-118,121,124-128,133-138,162-172,234-329,337,383,420,423,426-430,432,435-436,438-439,441,443-445
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  h_d0d195a8c70989 26-30,87,90-93,98,135-155,170-177,179,183-186,198-210,212,217
+src/main/workbench/agent-model-connection/axodendron-account-bridge.ts
+  h_d0d195a8c70989 1-103
+src/main/workbench/agent-model-connection/axodendron-account-cookie.ts
+  h_d0d195a8c70989 1-47
+src/main/workbench/agent-model-connection/axodendron-account-identity.ts
+  h_d0d195a8c70989 1-43
+src/main/workbench/agent-model-connection/axodendron-account-request.ts
+  h_d0d195a8c70989 1-40
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  h_d0d195a8c70989 15-17,19-20,23-24,26,53,60,106,124,126,131-132,148-151,153-162,166-168,174,182-185,188-190,194,211-215,217,219-224,229-231,237,242,249-250,253-271,273,275-290,292-335,337-339,343,347-357,360,367,393-402,445,449,458-462,471
+src/main/workbench/agent-model-connection/axodendron-auto-session-store.ts
+  h_d0d195a8c70989 1-29
+src/main/workbench/agent-model-connection/axodendron-auto-session.ts
+  h_d0d195a8c70989 1-219
+src/main/workbench/agent-model-connection/axodendron-constants.ts
+  h_d0d195a8c70989 1-4
+src/main/workbench/agent-model-connection/axodendron-login-cookie.ts
+  h_d0d195a8c70989 1-75
+src/main/workbench/agent-model-connection/axodendron-login-flow.ts
+  h_d0d195a8c70989 1-127
+src/main/workbench/agent-model-connection/axodendron-login-window.ts
+  h_d0d195a8c70989 3,5,32,40-77
+src/main/workbench/agent-model-connection/axodendron-manual-link.ts
+  h_d0d195a8c70989 1-93
+src/main/workbench/agent-model-connection/axodendron-system-chrome-login.ts
+  h_d0d195a8c70989 1-370
+src/main/workbench/agent-model-connection/axodendron-w3-login.ts
+  h_d0d195a8c70989 6-9,14-16,19-20,24-29,34,37-40,43,67,70,73-78,81-82,85-86,91-94,97,139,141
+src/main/workbench/agent-model-connection/internal-account-link.ts
+  h_d0d195a8c70989 7-18,84-88,91,95-96,108,113-114,117,120-132,136,143-161
+src/main/workbench/metrics-runtime.test.ts
+  h_d0d195a8c70989 1,4-8,31,44-46,48-49,51-149,151,153-157
+src/main/workbench/metrics-runtime.ts
+  h_d0d195a8c70989 5,8,31-36,116,133-153,178-182,188-193,202-203,206-249
+src/main/workbench/metrics/collector-output.test.ts
+  h_d0d195a8c70989 70-80
+src/main/workbench/metrics/collector-service.ts
+  h_d0d195a8c70989 30-36,90-96,116-127
+src/main/workbench/metrics/metrics-execution-core.test.ts
+  h_d0d195a8c70989 85,106,167,197,230-256,259,290-300,303,327
+src/main/workbench/metrics/metrics-execution-core.ts
+  h_d0d195a8c70989 22-27,322-324,332-362,364-405
+src/main/workbench/metrics/python-interpreter-resolution.ts
+  h_d0d195a8c70989 1-153
+src/main/workbench/metrics/snapshot-reader.test.ts
+  h_d0d195a8c70989 1-169
+src/main/workbench/metrics/snapshot-reader.ts
+  h_d0d195a8c70989 1-236
+src/main/workbench/reporting/welink-cli-executable.ts
+  h_d0d195a8c70989 1-81
+src/main/workbench/reporting/welink-cli-pacing.ts
+  h_d0d195a8c70989 1,3-6,8-10,14-19,21-24,28-33,36-63,67-97,100,102-104,112-126,129-141,143,147-148,152,154-156,158-161,163-195,199-200,202-207,210-216
+src/main/workbench/reporting/welink-onebox-client.test.ts
+  h_d0d195a8c70989 3-7,20,31,36-89,378-382,385,387-388,392-397,399,401-402,405-410,412-417,419-420,423,425-430,432-436,440
+src/main/workbench/reporting/welink-onebox-client.ts
+  h_d0d195a8c70989 8-18,167-170,184-193,196-198,211-212,226-227,254-255,264-266,275,282-284,290,292,295-312,344,407-408,428-429
+src/main/workbench/reporting/welink-onebox-metadata.ts
+  h_d0d195a8c70989 1-138
+src/main/workbench/team-collaboration/team-directory-cache.ts
+  h_d0d195a8c70989 1-271
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 1-2,6,14-34,42,66-73,75-76,79,82,84,87-90,99,101,104-117,123-140,142-160,174,184-186,189-201,206-207,215-295,298-313,317-328,333-336,339-346,348-373,379-394,401-405,407,409-412,415-420,428,460,463,467-489,491,496,499,502,504,506,509-526,532-538
+src/main/workbench/team-collaboration/team-directory-parse.ts
+  h_d0d195a8c70989 1-167
+src/main/workbench/team-collaboration/team-membership-client.ts
+  h_d0d195a8c70989 9,15-20,24-25,30-31,152-153,167-169,197,245-246,249-263,266-270,272-274,280-281,296,302-304,386-398,400-402
+src/main/workbench/team-collaboration/welink-credentials-reader.ts
+  h_d0d195a8c70989 1-81
+src/preload/api/agent-model-connection-bridge.ts
+  h_d0d195a8c70989 21-22
+src/renderer/src/app-shell/use-w3-account-bootstrap.ts
+  h_d0d195a8c70989 49
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-pane.tsx
+  h_d0d195a8c70989 115,227-228,267-268,282-283
+src/renderer/src/components/browser-pane/host-guest/lifecycle/attach-browser-page-webview.ts
+  h_d0d195a8c70989 66
+src/renderer/src/components/browser-pane/host-guest/lifecycle/bind-browser-page-webview-listeners.ts
+  h_d0d195a8c70989 82-83,86-87,124-125,151-161,222-224
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-script-blank-close.ts
+  h_d0d195a8c70989 1-59
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-loading-handlers.ts
+  h_d0d195a8c70989 12,45,66-67,82-84,89-91,95-97,116-118,122-124,134-136,169-171
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.test.ts
+  h_d0d195a8c70989 5-7,104-280
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.ts
+  h_d0d195a8c70989 11,13-18,58-62,68,98-103,121-123,138-140,215-250,265
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-window-close.test.ts
+  h_d0d195a8c70989 1-139
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-window-close.ts
+  h_d0d195a8c70989 13,17-23,30,35,44-65
+src/renderer/src/components/browser-pane/host-guest/use-browser-page-webview-lifecycle.ts
+  h_d0d195a8c70989 66-67,106,215-216
+src/renderer/src/components/browser-pane/navigate/navigate-browser-page-url.ts
+  h_d0d195a8c70989 45,61-62,68-71
+src/renderer/src/components/browser-pane/navigate/use-browser-page-navigation-downloads.ts
+  h_d0d195a8c70989 48-49,65,114-115,122
+src/renderer/src/components/browser-pane/navigate/use-browser-page-webview-url-sync.ts
+  h_d0d195a8c70989 31-32,46,98-99,116
+src/renderer/src/components/editor/markdown-preview/links/markdown-image-data-url.ts
+  h_d0d195a8c70989 1-3
+src/renderer/src/components/editor/markdown-preview/links/markdown-preview-url-transform.ts
+  h_d0d195a8c70989 2,12-15
+src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts
+  h_d0d195a8c70989 10,104,131-138
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoCloneStep.tsx
+  h_d0d195a8c70989 1,54-69,149-154,183,242
+src/renderer/src/components/sidebar/project-admission/dialog/useAddRepoCloneFlow.ts
+  h_d0d195a8c70989 1-2,18-21,73-84,98-106,117-142,146
+src/renderer/src/workbench/ProjectWallPage.tsx
+  h_d0d195a8c70989 39,86-88,90
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 54-58,69-70,72,75,78-79,97,101,219,289,312,348,353-355
+src/renderer/src/workbench/internal-accounts/InternalAccountsSettings.tsx
+  h_d0d195a8c70989 147-149,152-154,164,166,169,172,181,187-189,195,204-205,211,213-214,217,228,293-296,298,301-302,304,308,310,319,331-341,401,404,412,421,423,429,435,438-439
+src/renderer/src/workbench/internal-accounts/use-internal-account-link.ts
+  h_d0d195a8c70989 62-72
+src/renderer/src/workbench/metrics/metric-failure-guidance.ts
+  h_d0d195a8c70989 30
+src/renderer/src/workbench/overview-scoreboard.tsx
+  h_d0d195a8c70989 23,48-102,160,162-169,318-324,355-378
+src/renderer/src/workbench/overview-zone-series.test.ts
+  h_d0d195a8c70989 118-119
+src/renderer/src/workbench/scoreboard-measure.tsx
+  h_d0d195a8c70989 21-23,30
+src/renderer/src/workbench/use-overview-metric-collection.ts
+  h_d0d195a8c70989 104,144-153
+src/renderer/src/workbench/use-team-directory-snapshots.ts
+  h_d0d195a8c70989 7,38,46-53,109-117,140-141
+src/renderer/src/workbench/workbench-overview.css
+  h_d0d195a8c70989 226-288
+src/shared/workbench/agent-model-connection.ts
+  h_d0d195a8c70989 391
+src/shared/workbench/internal-account-link.ts
+  h_d0d195a8c70989 4-7,12-17
+src/shared/workbench/metrics-snapshot.ts
+  h_d0d195a8c70989 1-155
+src/shared/workbench/metrics.ts
+  h_d0d195a8c70989 4-6,100-101,112-117,124
+tests/e2e/app-fixtures/workbench-project-group-admission.ts
+  h_d0d195a8c70989 304-306,349-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "6bea21822f639686cfd7ca5c68562be2929e6054",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+docs/05-features/version-workspace/spec.md
+  s_c86c498ddc72a6::t_5ba60f9ddf7091 52
+src/renderer/src/components/sidebar/worktree-list/listing/lineage-row-projection.ts
+  s_c86c498ddc72a6::t_28a0746b9579d2 148-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "837bfa406518fb2f6b804818a809c5094c1c0fe6",
+  "prompts": {},
+  "sessions": {
+    "s_c86c498ddc72a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287f6-9e3b-7b83-981d-00c290067f0e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

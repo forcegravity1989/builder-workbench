@@ -1,0 +1,32 @@
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 28,574,603,612,620,623,626-630,633,636,638-640,657-658,663,665-695,697-713,715-718,720-725,728-729
+src/main/workbench/reporting/welink-onebox-client.ts
+  h_d0d195a8c70989 259,274-275,277-281
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 110,506-519
+src/renderer/src/components/settings/integrations/team-settings-save-flow.test.ts
+  h_d0d195a8c70989 1-212
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 9,13,15,28,221-232,234-241,333,339-344,369-388,391,393-398,490-540
+src/renderer/src/workbench/TeamSettingsDirectoryBody.tsx
+  h_d0d195a8c70989 1-164
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 156,175,226
+src/renderer/src/workbench/team-project-registration.ts
+  h_d0d195a8c70989 71-72,74-77,79-114,116
+src/renderer/src/workbench/team-settings-save-flow.ts
+  h_d0d195a8c70989 1-199
+src/renderer/src/workbench/use-team-project-registration.ts
+  h_d0d195a8c70989 17,27-31,97,105-107,109,113,116-117,130,136-139,141,143,145,147-151,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "869793948382b05cf3d63d2dac603488b3579262",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

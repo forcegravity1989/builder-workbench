@@ -1,0 +1,30 @@
+docs/05-features/artifact-sharing/STATUS.md
+  h_d0d195a8c70989 37
+docs/05-features/team-collaboration/prototype/multi-team.js
+  s_6f1eac984a49ce::t_88d7608d155efd 741-773
+services/bw-share/README.md
+  s_6f1eac984a49ce::t_22497341f19e76 92
+services/bw-share/src/bridge.js
+  s_6f1eac984a49ce::t_554e6b30c43e88 301-304,311-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "a78e85775892121a6bdf40706b5b08880a08a890",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_6f1eac984a49ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6a386bb2-b831-4c0f-95bb-9011280dd47f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

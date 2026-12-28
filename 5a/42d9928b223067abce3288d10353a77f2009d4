@@ -1,0 +1,27 @@
+tests/monica-e2e/inventory.mjs
+  s_11bd526f79f89b::t_a673caed475a2b 29-32
+tests/monica-e2e/README.md
+  s_11bd526f79f89b::t_a673caed475a2b 43
+tests/monica-e2e/support/sleep.ts
+  s_11bd526f79f89b::t_a673caed475a2b 12-18,22,24-55,57,60-64,66-68,77,87,96
+  s_11bd526f79f89b::t_9ee88ec362c723 19-21
+tests/monica-e2e/cases/workspaces/sleep.spec.ts
+  s_11bd526f79f89b::t_a673caed475a2b 11-14,20-24,35-40,43,49
+  s_11bd526f79f89b::t_69c4179c91823d 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5a42d9928b223067abce3288d10353a77f2009d4",
+  "prompts": {},
+  "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

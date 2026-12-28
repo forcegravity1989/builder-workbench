@@ -1,0 +1,43 @@
+src/renderer/src/workbench/team-hosts.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 4,135,150-152
+src/main/ipc/team-collaboration.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 324-329,341-369,387-391
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 4,131,143-144,149-150,209,211,217,270-275,284,299,319,322,329,338,347,392-399,504-505
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 30,122
+src/renderer/src/assets/main.css
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 966-978
+src/renderer/src/components/ui/sonner.test.tsx
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 1-87
+src/main/ipc/team-collaboration.test.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 504-574
+src/preload/api/team-collaboration-api.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 18-24,52
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 6,77,79-81,98,128-133,153
+src/shared/team-name.test.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 2-5,8,144-209
+src/renderer/src/components/ui/sonner.tsx
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 57-62,109,111-113
+src/shared/team-name.ts
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 103-138,140
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_bd9117ce4ea9d4::t_f5badf7a789f80 2-3,23-32,37-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2be5215de8d0778fb0acde8d6e6f34fefff384b1",
+  "prompts": {},
+  "sessions": {
+    "s_bd9117ce4ea9d4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab4d-543b-7bd3-b271-c853d29561cf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

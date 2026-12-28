@@ -1,0 +1,72 @@
+src/main/browser/certificate-trust/browser-certificate-challenge.ts
+  h_d0d195a8c70989 2,4,28,38,42-43,81-82
+src/main/browser/certificate-trust/browser-certificate-revocation-enforcer.ts
+  h_d0d195a8c70989 1-166
+src/main/browser/certificate-trust/browser-certificate-test-fixtures.ts
+  h_d0d195a8c70989 1-59
+src/main/browser/certificate-trust/browser-certificate-trust-controller.ts
+  h_d0d195a8c70989 4,7-10,29-33,35-36,38-39,46-47,50-51,53-58,62,64-69,71-87,91-96,128-133,145,151,155-156,215-225,252-260,277-388,394,398-399,424,428-429
+src/main/browser/certificate-trust/browser-certificate-x509.ts
+  h_d0d195a8c70989 1-239
+src/main/browser/certificate-trust/browser-session-certificate-decisions.ts
+  h_d0d195a8c70989 59-72
+src/main/browser/certificate-trust/browser-trusted-certificate-store.test.ts
+  h_d0d195a8c70989 1-317
+src/main/browser/certificate-trust/browser-trusted-certificate-store.ts
+  h_d0d195a8c70989 1-268
+src/main/browser/sessions/browser-session-startup.ts
+  h_d0d195a8c70989 10,49
+src/main/browser/sessions/requests/browser-session-request-gate.ts
+  h_d0d195a8c70989 46-58,168-171
+src/main/ipc/browser/browser-trusted-certificates-ipc.ts
+  h_d0d195a8c70989 1-133
+src/main/ipc/browser/browser.ts
+  h_d0d195a8c70989 44,300
+src/main/orcad/browser-providers/electron/electron-sidecar-session-tabs.ts
+  h_d0d195a8c70989 33-43
+src/preload/api/browser/browser-api.ts
+  h_d0d195a8c70989 60-64,180-190
+src/preload/api/browser/browser-bridge-guest-registration-and-downloads.ts
+  h_d0d195a8c70989 183-189
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-viewport-overlays.tsx
+  h_d0d195a8c70989 214-219
+src/renderer/src/components/browser-pane/navigate/browser-certificate-summary-card.tsx
+  h_d0d195a8c70989 1-59
+src/renderer/src/components/browser-pane/navigate/browser-load-failure-overlay.tsx
+  h_d0d195a8c70989 33,43,56,99,137-141,145,156,167,185,194-196,209-228,230-237,250-252,278-283
+src/renderer/src/components/browser-pane/navigate/client-hosted-browser-load-failure.tsx
+  h_d0d195a8c70989 42-47
+src/renderer/src/components/settings/browser/BrowserPane.tsx
+  h_d0d195a8c70989 33-34,138-140,277,322-323
+src/renderer/src/components/settings/browser/BrowserTrustedCertificatesSetting.tsx
+  h_d0d195a8c70989 1-265
+src/renderer/src/components/settings/browser/browser-pane-search.ts
+  h_d0d195a8c70989 10,54-55
+src/renderer/src/components/settings/browser/browser-trusted-certificates-search.ts
+  h_d0d195a8c70989 1-26
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 426,428-431,1433-1458
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 378-403,26082,26084-26087
+src/renderer/src/web/preload-api/browser/web-browser-api.ts
+  h_d0d195a8c70989 46-49
+src/shared/browser/certificate-trust/browser-trusted-certificate-types.ts
+  h_d0d195a8c70989 1-54
+src/shared/browser/runtime/browser-page-inventory.ts
+  h_d0d195a8c70989 24-34
+src/shared/browser/workspaces/browser-workspace-types.ts
+  h_d0d195a8c70989 2,30
+src/shared/plugins/languages/protected-copy-keys.json
+  h_d0d195a8c70989 1470-1472,1475,1496,2489
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "018a5225252a5960b143e9221a201efcbb1e8fa5",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

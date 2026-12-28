@@ -1,0 +1,38 @@
+src/main/bots/welink-gateway/welink-gateway-lifecycle.ts
+  s_9a30d45722f2e0::t_d9a865a78a39d5 1,5,13,28-46
+src/main/bots/bot-session-resume.test.ts
+  s_fac0f04ccadace::t_2d0851a9bf7053 8,230-232
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_fac0f04ccadace::t_29ed969fb4cd3e 1,13
+src/main/bots/welink-gateway/welink-prompt-state.ts
+  h_d0d195a8c70989 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "03c29a9364c9583b88e6c29801ee09515bbb2788",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_9a30d45722f2e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b154-96b9-7150-99ed-38ff6e138c43",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_fac0f04ccadace": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b167-756e-7c51-932f-8988768043a6",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

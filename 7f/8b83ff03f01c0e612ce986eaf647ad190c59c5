@@ -1,0 +1,44 @@
+src/main/runtime/rpc/methods/workbench-review-notifications.ts
+  h_d0d195a8c70989 2,10-11,69-84
+src/main/workbench/review-verdict.ts
+  h_d0d195a8c70989 1-73
+src/renderer/src/workbench/cycle-view-state.ts
+  h_d0d195a8c70989 9-18,113-136,139,154,159,166,186-212
+src/renderer/src/workbench/pr-review-notifications/codehub-review.ts
+  h_d0d195a8c70989 9-10,12,16,19-20,103-119,123-125,130-178
+src/renderer/src/workbench/pr-review-notifications/model.test.ts
+  h_d0d195a8c70989 3-7,71-265
+src/renderer/src/workbench/pr-review-notifications/review-target.ts
+  h_d0d195a8c70989 15-18,26-27,135-181,196,210-211,213-236
+src/renderer/src/workbench/version-cycle/CyclePrReviewComments.tsx
+  h_d0d195a8c70989 1-132
+src/renderer/src/workbench/version-cycle/CyclePrReviewDiffBody.tsx
+  h_d0d195a8c70989 1-435
+src/renderer/src/workbench/version-cycle/CyclePrReviewView.tsx
+  h_d0d195a8c70989 1-267
+src/renderer/src/workbench/version-cycle/CycleWorkspaceShell.tsx
+  h_d0d195a8c70989 6-7,11,13-27
+src/renderer/src/workbench/version-cycle/cycle-pr-review-port.ts
+  h_d0d195a8c70989 1-453
+src/renderer/src/workbench/version-cycle/cycle-pr-review.css
+  h_d0d195a8c70989 1-708
+src/renderer/src/workbench/version-cycle/use-cycle-pr-review.ts
+  h_d0d195a8c70989 1-198
+src/shared/rpc-contract/rpc-params-catalog.generated.ts
+  h_d0d195a8c70989 1313,2746
+src/shared/workbench/cycle-material-diff.ts
+  h_d0d195a8c70989 1-535
+src/shared/workbench/cycle-pr-review.ts
+  h_d0d195a8c70989 1-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "7f8b83ff03f01c0e612ce986eaf647ad190c59c5",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
