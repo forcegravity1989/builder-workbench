@@ -14,12 +14,14 @@ import { nativeChatNoteTimeDigits } from './native-chat-media-notes'
 import type { NativeChatMediaViewerStep } from './native-chat-media-viewport-keys'
 import type { NativeChatNotesConfirm, NativeChatNotesEditor } from './use-native-chat-notes-editor'
 
-/** Quiet top bar: title clear of macOS traffic lights, and a single Close button clear of Windows/Linux controls. */
+/** 图片预览在关闭图标前标明操作对象，避免与窗口关闭按钮混淆。 */
 export function NativeChatMediaViewerTopBar({
+  isVideo,
   title,
   noteCount,
   onClose
 }: {
+  isVideo: boolean
   title: string
   noteCount: number
   onClose: () => void
@@ -27,10 +29,13 @@ export function NativeChatMediaViewerTopBar({
   const t = useTranslate()
   const isFullScreen = useAppStore((s) => s.isFullScreen)
   const reserveMacTrafficLights = hasMacTrafficLights && !isFullScreen
+  const previewLabel = isVideo
+    ? undefined
+    : t('components.native-chat.notes.closePreview', 'Close preview')
   const closeLabel =
     noteCount > 0
       ? t('components.native-chat.notes.closeAndAdd', 'Close and add notes to message')
-      : t('components.native-chat.notes.close', 'Close')
+      : (previewLabel ?? t('components.native-chat.notes.close', 'Close'))
 
   return (
     <div
@@ -47,16 +52,18 @@ export function NativeChatMediaViewerTopBar({
         {title}
       </div>
       <div className="flex-1" />
-      <span className="pointer-events-auto">
+      <span className="pointer-events-auto shrink-0">
         <Button
           type="button"
           onClick={onClose}
-          aria-label={closeLabel}
+          aria-label={isVideo ? closeLabel : undefined}
+          aria-description={!isVideo && noteCount > 0 ? closeLabel : undefined}
           title={closeLabel}
           variant="media-tool"
-          size="icon-sm"
+          size={isVideo ? 'icon-sm' : 'sm'}
         >
-          <X className="size-3.5" />
+          {previewLabel}
+          <X aria-hidden className="size-3.5" />
         </Button>
       </span>
       {hasCustomTitleBar ? <div className="window-controls-titlebar-spacer" aria-hidden /> : null}
