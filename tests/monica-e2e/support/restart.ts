@@ -13,7 +13,7 @@ export type RestartShell = { page: Page; restart: (afterExit?: () => unknown) =>
 export async function withRestart(
   info: TestInfo,
   provideFixture: (shell: RestartShell) => Promise<void>,
-  initialProfile: 'completed' | 'empty' = 'completed'
+  initialProfile: 'completed' | 'empty' | ((userDataDir: string) => void) = 'completed'
 ) {
   // Two complete launches plus shutdown, matching Orca's restart journeys.
   info.setTimeout(180_000)
@@ -34,7 +34,9 @@ export async function withRestart(
     return current
   }
   try {
-    if (initialProfile === 'empty') {
+    if (typeof initialProfile === 'function') {
+      initialProfile(session.userDataDir)
+    } else if (initialProfile === 'empty') {
       // Orca seeds a completed profile at session creation. The second launch must reuse the user's dismissal.
       unlinkSync(path.join(session.userDataDir, 'orca-data.json'))
     }

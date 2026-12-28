@@ -138,3 +138,81 @@ for (const [id, key] of [
     }
   )
 }
+
+const background = 'M099/refresh/background'
+test(
+  'M099-04 · 正文按 F5 只刷新前台网页，后台网页保持原文',
+  {
+    annotation: [
+      ...pointNotes('M099', {
+        'refresh/background': ['打开第一张网页', '在第二张网页按 F5', '切回第一张网页']
+      }),
+      {
+        type: '场景',
+        description: '先打开两张独立计数网页，刷新第二张后切回第一张核对请求和正文。'
+      },
+      { type: '前提', description: '两张网页使用不同回环端口，各自禁用缓存。' },
+      { type: '环境', description: '本机工作树' },
+      { type: '范围', description: '仅验内置浏览器标签间的定向 F5，未验系统快捷键或其他工作树。' }
+    ]
+  },
+  async ({ workbenchPage: page, electronApp }, info) => {
+    const proof = await evidence(page, info)
+    try {
+      await withRefreshPage(page, async (first) => {
+        await proof.check(
+          '打开第一张网页',
+          '正文为文档 1，第一站收到一次请求。',
+          first.web,
+          async () => {
+            await expect.poll(first.read).toBe('文档 1')
+            expect(first.requests()).toBe(1)
+            return '第一张网页显示文档 1，请求 1 次。'
+          },
+          [background]
+        )
+        const firstId = await first.web.evaluate((el) =>
+          el.closest('[data-browser-overlay-tab-id]')?.getAttribute('data-browser-overlay-tab-id')
+        )
+        expect(firstId).toBeTruthy()
+        await withRefreshPage(page, async (second) => {
+          await proof.check(
+            '在第二张网页按 F5',
+            '第二张从文档 1 更新为文档 2，第一站请求次数不变。',
+            second.web,
+            async () => {
+              await expect(first.web).toBeHidden()
+              expect(second.url).not.toBe(first.url)
+              expect(second.pageId).not.toBe(first.pageId)
+              await expect.poll(second.read).toBe('文档 1')
+              expect(second.requests()).toBe(1)
+              await pressGuestKey(electronApp, second.web, second.url, 'F5')
+              await expect.poll(second.read).toBe('文档 2')
+              await observeDelayedReloads()
+              expect(second.requests()).toBe(2)
+              expect(first.requests()).toBe(1)
+              return `第二张显示${await second.read()}，两站请求分别为 1、2 次。`
+            },
+            [background]
+          )
+          await proof.check(
+            '切回第一张网页',
+            '第一张仍显示文档 1，第一站只有最初一次请求。',
+            first.web,
+            async () => {
+              await page.locator(`[data-tab-id="${firstId}"]`).click()
+              await expect(second.web).toBeHidden()
+              await expect.poll(first.read).toBe('文档 1')
+              expect(first.requests()).toBe(1)
+              expect(second.requests()).toBe(2)
+              return `原网页仍显示${await first.read()}，请求共 ${first.requests()} 次。`
+            },
+            [background]
+          )
+        })
+      })
+    } finally {
+      await proof.close()
+    }
+  }
+)

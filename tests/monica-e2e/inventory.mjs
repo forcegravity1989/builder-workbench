@@ -159,9 +159,15 @@ function visit(suite) {
       entry[key] = notes[0].description
     }
     assert(
-      ['本机工作树', '本机终端', '双工作树终端', '双项目', '本机双进程', '本机重启'].includes(
-        entry.环境
-      ),
+      [
+        '本机工作树',
+        '本机终端',
+        '双工作树终端',
+        '双项目',
+        '本机双进程',
+        '自然到期',
+        '本机重启'
+      ].includes(entry.环境),
       `${id} 仅支持隔离的本地环境`
     )
     cases.set(id, entry)

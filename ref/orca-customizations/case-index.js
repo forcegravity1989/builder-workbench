@@ -21,6 +21,37 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M015/utilities": [
     "M015-01"
   ],
+  "M036/frame": [
+    "M036-10",
+    "M036-12"
+  ],
+  "M036/frame/board": [
+    "M036-12"
+  ],
+  "M036/frame/global": [
+    "M036-10"
+  ],
+  "M036/frame/history": [
+    "M036-10"
+  ],
+  "M036/frame/right": [
+    "M036-12"
+  ],
+  "M036/frame/workspace": [
+    "M036-10"
+  ],
+  "M036/icons": [
+    "M036-04"
+  ],
+  "M036/icons/focus": [
+    "M036-04"
+  ],
+  "M036/icons/hover": [
+    "M036-04"
+  ],
+  "M036/icons/size": [
+    "M036-04"
+  ],
   "M036/layout": [
     "M036-01"
   ],
@@ -32,6 +63,98 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M036/layout/rail": [
     "M036-01"
+  ],
+  "M036/layout/tools": [
+    "M036-01"
+  ],
+  "M036/overflow": [
+    "M036-04"
+  ],
+  "M036/overflow/edge": [
+    "M036-04"
+  ],
+  "M036/overflow/tab": [
+    "M036-04"
+  ],
+  "M036/pages": [
+    "M036-02",
+    "M036-03"
+  ],
+  "M036/pages/automationFooter": [
+    "M036-03"
+  ],
+  "M036/pages/automationRail": [
+    "M036-02"
+  ],
+  "M036/pages/knowledgeFooter": [
+    "M036-03"
+  ],
+  "M036/pages/knowledgeRail": [
+    "M036-02"
+  ],
+  "M036/pages/overviewFooter": [
+    "M036-03"
+  ],
+  "M036/pages/overviewRail": [
+    "M036-02"
+  ],
+  "M036/pages/settingsFooter": [
+    "M036-03"
+  ],
+  "M036/pages/settingsRail": [
+    "M036-02"
+  ],
+  "M036/pages/tasksFooter": [
+    "M036-03"
+  ],
+  "M036/pages/tasksRail": [
+    "M036-02"
+  ],
+  "M036/pages/wallFooter": [
+    "M036-03"
+  ],
+  "M036/pages/wallRail": [
+    "M036-02"
+  ],
+  "M036/sections": [
+    "M036-11"
+  ],
+  "M036/sections/bots": [
+    "M036-11"
+  ],
+  "M036/sections/narrow": [
+    "M036-11"
+  ],
+  "M036/sections/order": [
+    "M036-11"
+  ],
+  "M036/upgrade": [
+    "M036-05",
+    "M036-06",
+    "M036-07",
+    "M036-08",
+    "M036-09"
+  ],
+  "M036/upgrade/activity": [
+    "M036-07"
+  ],
+  "M036/upgrade/both": [
+    "M036-09"
+  ],
+  "M036/upgrade/missing": [
+    "M036-05"
+  ],
+  "M036/upgrade/off": [
+    "M036-06"
+  ],
+  "M036/upgrade/rail": [
+    "M036-08"
+  ],
+  "M036/upgrade/saveActivity": [
+    "M036-07"
+  ],
+  "M036/upgrade/saveRail": [
+    "M036-06"
   ],
   "M037/header": [
     "M037-01"
@@ -54,7 +177,14 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M039/delete": [
     "M039-03",
     "M039-04",
-    "M039-06"
+    "M039-06",
+    "M039-07"
+  ],
+  "M039/delete/confirm": [
+    "M039-07"
+  ],
+  "M039/delete/focus": [
+    "M039-04"
   ],
   "M039/delete/hover": [
     "M039-03",
@@ -63,12 +193,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M039/delete/main": [
     "M039-03"
   ],
+  "M039/delete/remove": [
+    "M039-07"
+  ],
   "M039/delete/rename": [
     "M039-06"
   ],
   "M039/pin": [
     "M039-04",
     "M039-05"
+  ],
+  "M039/pin/focus": [
+    "M039-04"
   ],
   "M039/pin/hover": [
     "M039-04"
@@ -83,6 +219,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M039-02",
     "M039-04"
   ],
+  "M039/sleep/focus": [
+    "M039-04"
+  ],
   "M039/sleep/hover": [
     "M039-04"
   ],
@@ -90,6 +229,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M039-02"
   ],
   "M039/title": [
+    "M039-01"
+  ],
+  "M039/title/branchOff": [
+    "M039-01"
+  ],
+  "M039/title/branchOn": [
     "M039-01"
   ],
   "M039/title/default": [
@@ -247,7 +392,11 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M078-01"
   ],
   "M084/invalid": [
-    "M084-02"
+    "M084-02",
+    "M084-03"
+  ],
+  "M084/invalid/expired": [
+    "M084-03"
   ],
   "M084/invalid/revoked": [
     "M084-02"
@@ -266,6 +415,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M085/resume/connect": [
     "M085-01"
+  ],
+  "M086/choose": [
+    "M086-01"
+  ],
+  "M086/warn": [
+    "M086-01"
   ],
   "M089/explain": [
     "M089-01"
@@ -308,20 +463,106 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M093-02"
   ],
   "M096/current": [
-    "M096-01"
+    "M096-01",
+    "M096-04",
+    "M096-07",
+    "M096-11",
+    "M096-20"
+  ],
+  "M096/current/default": [
+    "M096-04"
+  ],
+  "M096/current/editor": [
+    "M096-07"
   ],
   "M096/current/links": [
     "M096-01"
   ],
+  "M096/current/report": [
+    "M096-20"
+  ],
+  "M096/current/tree": [
+    "M096-11"
+  ],
+  "M096/preference": [
+    "M096-16",
+    "M096-17",
+    "M096-18",
+    "M096-19"
+  ],
+  "M096/preference/conflict": [
+    "M096-18"
+  ],
+  "M096/preference/off": [
+    "M096-16"
+  ],
+  "M096/preference/on": [
+    "M096-17"
+  ],
+  "M096/preference/restart": [
+    "M096-19"
+  ],
   "M096/split": [
     "M096-02",
-    "M096-03"
+    "M096-03",
+    "M096-05",
+    "M096-06",
+    "M096-08",
+    "M096-09",
+    "M096-10",
+    "M096-12",
+    "M096-13",
+    "M096-14",
+    "M096-15",
+    "M096-21",
+    "M096-22",
+    "M096-23",
+    "M096-24"
+  ],
+  "M096/split/editorNew": [
+    "M096-08"
+  ],
+  "M096/split/editorOccupied": [
+    "M096-10"
+  ],
+  "M096/split/editorReuse": [
+    "M096-09"
+  ],
+  "M096/split/linksEmpty": [
+    "M096-06"
   ],
   "M096/split/linksNew": [
     "M096-02"
   ],
+  "M096/split/linksOccupied": [
+    "M096-05"
+  ],
   "M096/split/linksReuse": [
     "M096-03"
+  ],
+  "M096/split/reportEmpty": [
+    "M096-24"
+  ],
+  "M096/split/reportNew": [
+    "M096-21"
+  ],
+  "M096/split/reportOccupied": [
+    "M096-23"
+  ],
+  "M096/split/reportReuse": [
+    "M096-22"
+  ],
+  "M096/split/treeEmpty": [
+    "M096-15"
+  ],
+  "M096/split/treeNew": [
+    "M096-12"
+  ],
+  "M096/split/treeOccupied": [
+    "M096-14"
+  ],
+  "M096/split/treeReuse": [
+    "M096-13"
   ],
   "M097/current": [
     "M097-01",
@@ -347,21 +588,33 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M097-03",
     "M097-04",
     "M097-05",
-    "M097-06"
+    "M097-06",
+    "M097-07",
+    "M097-08",
+    "M097-09",
+    "M097-10"
   ],
   "M097/html/browser": [
     "M097-01",
     "M097-03",
-    "M097-05"
+    "M097-05",
+    "M097-07"
   ],
   "M097/html/editor": [
     "M097-02",
     "M097-04",
-    "M097-06"
+    "M097-06",
+    "M097-08"
+  ],
+  "M097/html/switch": [
+    "M097-09",
+    "M097-10"
   ],
   "M097/split": [
     "M097-03",
-    "M097-04"
+    "M097-04",
+    "M097-07",
+    "M097-08"
   ],
   "M097/split/browser": [
     "M097-03"
@@ -369,12 +622,20 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M097/split/editor": [
     "M097-04"
   ],
+  "M097/split/neighbor": [
+    "M097-07",
+    "M097-08"
+  ],
   "M099/address": [
     "M099-02"
   ],
   "M099/refresh": [
     "M099-01",
-    "M099-03"
+    "M099-03",
+    "M099-04"
+  ],
+  "M099/refresh/background": [
+    "M099-04"
   ],
   "M099/refresh/f5": [
     "M099-01"
@@ -393,6 +654,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M100-01"
   ],
   "M100/confirm/rotate": [
+    "M100-03"
+  ],
+  "M100/confirm/session": [
     "M100-03"
   ],
   "M100/trust": [
@@ -457,16 +721,29 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M145-01"
   ],
   "M147/manage": [
-    "M147-02"
+    "M147-02",
+    "M147-03"
   ],
   "M147/manage/edit": [
     "M147-02"
   ],
+  "M147/manage/partial": [
+    "M147-03"
+  ],
   "M147/manage/remove": [
     "M147-02"
   ],
+  "M147/open": [
+    "M147-03"
+  ],
+  "M147/open/internal": [
+    "M147-03"
+  ],
   "M147/projectLinks": [
     "M147-01"
+  ],
+  "M147/visibility": [
+    "M147-04"
   ],
   "M160/project": [
     "M160-01"
@@ -476,6 +753,30 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M160/project/trees": [
     "M160-01"
+  ],
+  "M193/edit": [
+    "M193-01"
+  ],
+  "M193/identity": [
+    "M193-01"
+  ],
+  "M193/identity/additional": [
+    "M193-01"
+  ],
+  "M193/identity/primary": [
+    "M193-01"
+  ],
+  "M193/menu": [
+    "M193-01"
+  ],
+  "M198/duplicate": [
+    "M198-01"
+  ],
+  "M198/multi": [
+    "M198-01"
+  ],
+  "M198/multi/selection": [
+    "M198-01"
   ],
   "M199/fallback": [
     "M199-01"
@@ -530,6 +831,19 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M215/source/markdown": [
     "M215-03"
+  ],
+  "M219/many": [
+    "M219-02",
+    "M219-03"
+  ],
+  "M219/many/all": [
+    "M219-02"
+  ],
+  "M219/many/partial": [
+    "M219-03"
+  ],
+  "M219/single": [
+    "M219-01"
   ],
   "M233/right": [
     "M233-01",

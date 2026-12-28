@@ -1,6 +1,7 @@
 import { evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 import { projectTest as test } from '../../support/project-links'
+import { checkTools, toolActions } from '../../support/rail-tools'
 import { navigationLayout, twoProjectRows } from '../../support/sidebar-layout'
 
 test(
@@ -8,11 +9,15 @@ test(
   {
     annotation: [
       ...pointNotes('M036', {
+        'layout/tools': [...toolActions('左侧应用栏'), ...toolActions('列表底部')],
         'layout/rail': '查看左侧导航',
         'layout/footer': '在实验性设置关闭应用栏并返回',
         'layout/disable': '在实验性设置关闭应用栏并返回'
       }),
-      { type: '场景', description: '先在左栏确认两个入口，再从设置关闭应用栏并返回工作区。' },
+      {
+        type: '场景',
+        description: '在左栏和底栏分别打开帮助、主机状态和设置，切换布局后找回项目墙和版本工作区。'
+      },
       { type: '环境', description: '本机工作树' },
       { type: '前提', description: '临时项目的工作区列表展开，已完成初始引导。' },
       {
@@ -32,6 +37,7 @@ test(
         ui.left,
         ['M036/layout/rail']
       )
+      await checkTools(page, proof, ui.rail, '左侧应用栏')
       await proof.check('收起工作区列表', '左栏保留项目墙，显示当前项隐藏。', ui.rail, ui.close)
       await proof.check(
         '在实验性设置关闭应用栏并返回',
@@ -40,6 +46,7 @@ test(
         ui.bottom,
         ['M036/layout/footer', 'M036/layout/disable']
       )
+      await checkTools(page, proof, ui.footer, '列表底部')
     } finally {
       await proof.close()
     }

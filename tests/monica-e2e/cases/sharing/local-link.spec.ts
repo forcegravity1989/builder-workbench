@@ -38,7 +38,12 @@ async function createUnusedLink(shell: LocalDesktop) {
     if (grants.length !== 1 || grants[0].deviceId !== offer.deviceId || grants[0].lastSeenAt) {
       throw new Error('未找到唯一的未用授权')
     }
-    return { id: offer.deviceId, created: grants[0].createdAt, port: Number(endpoint.port) }
+    return {
+      id: offer.deviceId,
+      expiresAt: offer.expiresAt,
+      created: grants[0].createdAt,
+      port: Number(endpoint.port)
+    }
   })
 }
 
@@ -203,26 +208,124 @@ test(
         '原链接未恢复，列表无复制按钮，原编号也取不到地址。',
         target,
         async () => {
-          await verifyRuntimeListener(shell.userDataDir, shell.pid)
-          expect(
-            await next.evaluate(async (deviceId) => {
-              const api = window.api.mobile
-              return (
-                (await api.listRuntimeAccessGrants()).grants.length === 0 &&
-                (await api.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl === null
-              )
-            }, id)
-          ).toBe(true)
-          const links = await openLinks(next, true)
-          await expect(
-            links.getByText(/尚无共享服务器访问权限|No shared server access yet/)
-          ).toBeVisible()
-          await expect(
-            links.getByRole('button', { name: /^复制 .+ 的链接$|^Copy link for / })
-          ).toHaveCount(0)
+          await assertGone(shell, id)
           return '重启后仍无链接和复制按钮，按原编号也无法取回地址。'
         },
         ['M084/invalid/revoked']
+      )
+    } finally {
+      await after.close()
+    }
+  }
+)
+
+async function assertGone(shell: LocalDesktop, id: string) {
+  const next = shell.page
+  await verifyRuntimeListener(shell.userDataDir, shell.pid)
+  expect(
+    await next.evaluate(async (deviceId) => {
+      const api = window.api.mobile
+      return (
+        (await api.listRuntimeAccessGrants()).grants.length === 0 &&
+        (await api.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl === null
+      )
+    }, id)
+  ).toBe(true)
+  const links = await openLinks(next, true)
+  await expect(links.getByText(/尚无共享服务器访问权限|No shared server access yet/)).toBeVisible()
+  await expect(links.getByRole('button', { name: /^复制 .+ 的链接$|^Copy link for / })).toHaveCount(
+    0
+  )
+}
+
+const expiryTest = test.extend<{ expiryEnabled: void }>({
+  expiryEnabled: [
+    async ({ browserName }, use) => {
+      test.skip(
+        browserName !== 'chromium' || process.env.MONICA_E2E_EXPIRY !== '1',
+        '仅显式启用自然到期时运行'
+      )
+      await use()
+    },
+    { auto: true }
+  ]
+})
+const valid = '打开链接列表，核对测试链接和到期时间'
+const expired = '无人使用满一小时后重启，再查原链接'
+expiryTest(
+  'M084-03 · 普通链接一小时无人使用，重启后不能再复制',
+  {
+    annotation: [
+      ...pointNotes('M084', { 'invalid/expired': [valid, expired] }),
+      { type: '场景', description: '生成一条仅本机的普通链接，保持未使用，不撤销，过期后重启。' },
+      { type: '环境', description: '自然到期' },
+      { type: '前提', description: 'Windows 隔离配置，电脑保持唤醒，预计 65 分钟。' },
+      {
+        type: '范围',
+        description: '核对复制按钮和按编号取回的结果，不读写剪贴板，不验长期团队链接。'
+      }
+    ]
+  },
+  async ({ shell }, info) => {
+    info.setTimeout(70 * 60000)
+    const first = shell.page
+    const { id, expiresAt, created } = await createUnusedLink(shell)
+    if (!expiresAt) {
+      throw new Error('普通链接缺少到期时间')
+    }
+    const list = await openLinks(first, false)
+    const before = await evidence(first, info)
+    try {
+      await before.check(
+        valid,
+        '普通链接可供复制，未用有效期为一小时。',
+        list,
+        async () => {
+          expect(Math.abs(expiresAt - created - 3600000)).toBeLessThan(1000)
+          expect(expiresAt).toBeGreaterThan(Date.now())
+          await expect(
+            list.getByRole('button', { name: /^复制 .+ 的链接$|^Copy link for / })
+          ).toBeEnabled()
+          expect(
+            await first.evaluate(
+              async (deviceId) =>
+                Boolean((await window.api.mobile.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl),
+              id
+            )
+          ).toBe(true)
+          return `原链接可取回，有效期为 ${Math.round((expiresAt - created) / 60000)} 分钟。`
+        },
+        ['M084/invalid/expired']
+      )
+    } finally {
+      await before.close()
+    }
+    await new Promise((resolve) => setTimeout(resolve, expiresAt - Date.now() - 30000))
+    const stillUnused = await first.evaluate(async (deviceId) => {
+      const api = window.api.mobile
+      const grant = (await api.listRuntimeAccessGrants()).grants.find(
+        (g) => g.deviceId === deviceId
+      )
+      return Boolean(
+        grant && !grant.lastSeenAt && (await api.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl
+      )
+    }, id)
+    expect(Date.now(), '需要在到期前复查，请保持电脑唤醒').toBeLessThan(expiresAt)
+    expect(stillUnused, '到期前 30 秒仍能取回未使用的原链接').toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, expiresAt - Date.now() + 1500))
+    expect(Date.now()).toBeGreaterThan(expiresAt)
+    const next = await shell.restart()
+    const after = await evidence(next, info)
+    try {
+      await after.check(
+        expired,
+        '原行和复制按钮消失，原编号取不到地址。',
+        next.getByRole('heading', { name: /我分享出去的链接|Shared links/i }).locator('../..'),
+        async () => {
+          await assertGone(shell, id)
+          return '到期后原行消失，按原编号无法取回链接。'
+        },
+        ['M084/invalid/expired']
       )
     } finally {
       await after.close()

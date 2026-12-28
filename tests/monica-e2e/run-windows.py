@@ -25,7 +25,7 @@ class ProcessInfo(c.Structure):
 
 
 def select_cases(cases, selectors):
-    """Select a second local process only by exact case ID."""
+    """Only start multi-process or real-time expiry checks by exact ID."""
     selected = {} if selectors else dict.fromkeys(case["id"] for case in cases)
     for selector in selectors:
         matches = [case["id"] for case in cases if selector in (
@@ -34,14 +34,16 @@ def select_cases(cases, selectors):
             raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
         selected.update(dict.fromkeys(matches))
     paired = {case["id"] for case in cases if case["环境"] == "本机双进程"}
-    explicit = paired.intersection(selectors)
-    omitted = paired.intersection(selected) - explicit
+    long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
+    special = paired | long_running
+    explicit = special.intersection(selectors)
+    omitted = special.intersection(selected) - explicit
     if omitted:
-        print("未启用本机双进程，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
+        print("未启用双进程或自然到期用例，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
     ids = [case for case in selected if case not in omitted]
     if not ids:
-        raise SystemExit("没有匹配的单进程用例")
-    return "(?:" + "|".join(map(re.escape, ids)) + ") · ", bool(explicit)
+        raise SystemExit("没有匹配的默认用例")
+    return "(?:" + "|".join(map(re.escape, ids)) + ") · ", bool(explicit & paired)
 
 
 def run():
@@ -56,8 +58,10 @@ def run():
     inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
     cases = json.loads(inventory.read_text(encoding="utf-8"))
     pattern, paired = select_cases(cases, sys.argv[1:])
-    if paired:
-        os.environ["MONICA_E2E_PAIRED"] = "1"
+    os.environ["MONICA_E2E_PAIRED"] = "1" if paired else "0"
+    os.environ["MONICA_E2E_EXPIRY"] = "1" if any(
+        case["环境"] == "自然到期" and case["id"] in sys.argv[1:] for case in cases
+    ) else "0"
     args.extend(["--grep", pattern])
     user = c.WinDLL("user32", use_last_error=True)
     kernel = c.WinDLL("kernel32", use_last_error=True)

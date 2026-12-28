@@ -24,14 +24,18 @@ for (const save of [false, true]) {
   const rotate = '原站点换证后重新访问'
   const key = save ? 'trust/changed' : 'confirm/rotate'
   const scope = save ? 'trust/host' : 'confirm/domain'
-  const initial = [`M100/${scope}`, `M100/${key}`]
+  const revisit = '在新标签打开原网址'
+  const anotherPort = '在新标签打开同域名另一端口'
+  const session = 'M100/confirm/session'
+  const initial = [`M100/${scope}`, `M100/${key}`, ...(save ? [] : [session])]
   test(
     `M100-${save ? '04' : '03'} · ${confirm}后${save ? '换域名或' : ''}换证书仍会拦截`,
     {
       annotation: [
         ...pointNotes('M100', {
           [scope]: save ? [firstAction, confirm, other] : [firstAction, confirm],
-          [key]: [firstAction, confirm, rotate]
+          [key]: [firstAction, confirm, rotate],
+          ...(save ? {} : { 'confirm/session': [firstAction, confirm, revisit, anotherPort] })
         }),
         { type: '场景', description: `访问普通域名，${confirm}，再核对信任范围。` },
         { type: '环境', description: '本机工作树' },
@@ -131,6 +135,57 @@ for (const save of [false, true]) {
           )
           await second.close()
         }
+        if (!save) {
+          const next = await openSite(page, url)
+          await proof.check(
+            revisit,
+            '同会话新标签直接显示第二次请求的正文，未保存长期信任。',
+            next.guest,
+            async () => {
+              const title = await next.read(2)
+              expect(hosts).toEqual([host, host])
+              expect(await stored()).toEqual([])
+              return `原端点显示 ${title}，保存记录 0 条。`
+            },
+            [session]
+          )
+          await next.close()
+          let unexpected = 0
+          const alternate = createServer({ key: keyPem, cert: original }, (req, res) => {
+            if (req.url === '/') {
+              unexpected++
+            }
+            res.writeHead(200).end('other port')
+          })
+          try {
+            alternate.listen(0, '127.0.0.1')
+            await once(alternate, 'listening')
+            const alternatePort = (alternate.address() as AddressInfo).port
+            expect(alternatePort).not.toBe(port)
+            const blocked = await openSite(page, `https://manual.test:${alternatePort}/`)
+            await proof.check(
+              anotherPort,
+              '同证书另一端口仍需确认，未收到正文请求。',
+              blocked.summary,
+              async () => {
+                await expect(blocked.summary).toContainText(cert.fingerprint256)
+                await expect(blocked.button(false)).toBeVisible()
+                expect(unexpected).toBe(0)
+                expect(hosts).toEqual([host, host])
+                return `原端口 ${port} 请求 2 次，另一端口 ${alternatePort} 仍被拦截，正文请求 0 次。`
+              },
+              [session]
+            )
+            await blocked.close()
+          } finally {
+            if (alternate.listening) {
+              const closed = once(alternate, 'close')
+              alternate.close()
+              alternate.closeAllConnections()
+              await closed
+            }
+          }
+        }
         server.setSecureContext({ key: keyPem, cert: replacement })
         server.setTicketKeys(randomBytes(48))
         server.closeAllConnections()
@@ -146,7 +201,7 @@ for (const save of [false, true]) {
             await expect(indicator).toContainText(
               save ? rotated.fingerprint256 : 'ERR_CERT_AUTHORITY_INVALID'
             )
-            expect(hosts).toEqual([host])
+            expect(hosts).toEqual(save ? [host] : [host, host])
             return `${await again.blocked.innerText()}，正文请求总数 ${hosts.length}`
           },
           [`M100/${key}`]
