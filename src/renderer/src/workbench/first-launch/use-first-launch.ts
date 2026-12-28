@@ -4,21 +4,21 @@ import type { useOnboardingFlow } from '@/components/onboarding/use-onboarding-f
 import { ONBOARDING_FINAL_STEP } from '../../../../shared/onboarding/onboarding-defaults'
 import type { LaunchTask } from './Projects'
 
+import type { TeamBindingSelection } from '../use-team-group-picker'
 import { useAppStore } from '@/store'
 
 const pages = {
   w3: { label: 'W3 登录', title: 'W3 账户', subtitle: '使用 W3 账户登录。' },
-  projects: { label: '添加项目', title: '添加项目', subtitle: '选择项目类型。' },
-  team: {
-    label: '连接团队',
-    title: '连接团队',
+  projects: {
+    label: '添加项目',
+    title: '添加项目',
     subtitle:
-      '选择项目成员所在的 WeLink 群。连接后，你可以共享本机的团队项目，邀请群成员评审代码或原型。'
+      '选择本机的项目文件夹、Git 仓库，或包含多个项目的文件夹。\n也可以克隆远程仓库，或在本机创建空项目。'
   },
-  workspace: {
-    label: '工作区',
-    title: '体验工作区',
-    subtitle: '工作区是你编辑文件、运行终端和继续对话的地方。'
+  team: {
+    label: '团队设置',
+    title: '团队设置',
+    subtitle: '添加你所在的 WeLink PL 群，方便查找团队成员、对接他们的 Bot。也可以稍后再添加。'
   }
 }
 type Page = keyof typeof pages
@@ -27,10 +27,8 @@ export class LaunchError extends Error {}
 export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabled: boolean) {
   const [page, setPage] = useState<Page | null>(null)
   const [installingClaude, setInstallingClaude] = useState(false)
-  const [selected, select] = useState<string | null>(null)
-  const [projects, setProjects] = useState<Map<string, boolean>>(() => new Map())
-  const repos = useAppStore((s) => s.repos)
-  const hasTeam = repos.some((repo) => projects.get(repo.id))
+  const [choices, setChoices] = useState<TeamBindingSelection[]>([])
+  const [projects, setProjects] = useState<Set<string>>(() => new Set())
   const [returnTo, setReturnTo] = useState<'team' | 'agent' | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -60,8 +58,7 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
         extension('w3'),
         ...flow.progressSteps.slice(1),
         extension('projects'),
-        ...(hasTeam ? [extension('team')] : []),
-        extension('workspace')
+        extension('team')
       ]
     : flow.progressSteps
   const progressSteps = enabled ? steps.map(({ step }, index) => ({ step, index })) : steps
@@ -86,6 +83,7 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
       return
     }
     setError('')
+    setChoices([])
     setReturnTo(null)
     if (!page && index > position) {
       void run('正在保存…', async () => {
@@ -105,6 +103,7 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
       return
     }
     setError('')
+    setChoices([])
     setReturnTo(page === 'team' ? 'team' : 'agent')
     navigate(steps.findIndex((s) => s.step.id === id))
   }
@@ -116,8 +115,17 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
       void flow.next(via)
       return
     }
-    if (page === 'workspace') {
-      void run('正在保存…', () => finish(false))
+    if (page === 'team') {
+      if (choices.length) {
+        setError('请先绑定已选的群，或取消选择后再去工作区。')
+        return
+      }
+      void run('正在保存…', async () => {
+        if (!(await flow.closeWith('completed', ONBOARDING_FINAL_STEP, 'workspace'))) {
+          throw new LaunchError('未能保存引导状态，请重试。')
+        }
+        useAppStore.getState().setActiveView('terminal')
+      })
       return
     }
     if (!page && !returnTo && current !== 'agent_surface' && current !== 'notifications') {
@@ -127,22 +135,17 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
     }
     jump(returnTo ? steps.findIndex((s) => s.step.id === returnTo) : position + 1, via)
   }
-  async function finish(opened = true) {
-    if (
-      !(await flow.closeWith('completed', ONBOARDING_FINAL_STEP, opened ? 'workspace' : undefined))
-    ) {
-      throw new LaunchError('未能保存引导状态，请重试。')
-    }
-  }
-
   return {
     installingClaude,
     setInstallingClaude,
     setLoginPending,
     enabled,
     page,
-    selected,
-    select,
+    choices,
+    changeChoices: (next: TeamBindingSelection[]) => {
+      setChoices(next)
+      setError('')
+    },
     projects,
     setProjects,
     login,
@@ -151,9 +154,7 @@ export function useFirstLaunch(flow: ReturnType<typeof useOnboardingFlow>, enabl
     busyLabel,
     run,
     jump,
-    setup: () => jump(steps.findIndex((s) => s.step.id === 'agent')),
     next,
-    finish,
     stepIndex: enabled ? position : flow.stepIndex,
     progressSteps,
     progressStepIndex: position,

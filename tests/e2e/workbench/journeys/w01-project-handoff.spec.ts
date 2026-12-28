@@ -94,16 +94,16 @@ test.describe('BW first-run project handoff', () => {
       await expect(title).not.toHaveText(previousTitle)
     }
     await expect(title).toHaveText('添加项目')
-    await expect(onboarding.getByRole('button', { name: /^个人项目/ })).toBeVisible()
-    await expect(onboarding.getByRole('button', { name: /^团队项目/ })).toBeVisible()
+    await expect(
+      onboarding.locator('fieldset').getByRole('button', { name: '添加项目', exact: true })
+    ).toBeVisible()
+    await expect(onboarding.getByText(/包含多个项目的文件夹/)).toBeVisible()
     await next.click()
-    await expect(title).toHaveText('体验工作区')
-    await expect(onboarding.getByText('工作区预览', { exact: true })).toBeVisible()
-    await onboarding.getByRole('button', { name: /^(Start using Monica|开始使用 Monica)/ }).click()
+    await expect(title).toHaveText('团队设置')
+    await expect(onboarding.getByText(/WeLink PL 群/)).toBeVisible()
+    await onboarding.getByRole('button', { name: /^(Go to workspace|去工作区)/ }).click()
     await expect(onboarding).toBeHidden()
 
-    // Why: startup may leave the empty Workbench on its default page; the first-run handoff starts from the terminal landing surface.
-    await workbenchPage.evaluate(() => window.__store!.getState().setActiveView('terminal'))
     await expect(
       workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
     ).toBeVisible()
