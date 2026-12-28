@@ -13,6 +13,7 @@ import {
   createElectronHomeIsolation
 } from '../../../e2e/desktop/electron-fixtures/electron-home-isolation'
 import { evidence, test } from '../../support/evidence'
+import { pointNotes } from '../../support/point-notes'
 import { startProviderIconProxy } from '../../support/provider-icon-proxy'
 
 const providerName = 'Open Router Icon Fixture'
@@ -58,19 +59,13 @@ async function restartAt(profile: string) {
 }
 
 test(
-  'M233-01 · 自定义提供商图标保存后重启可读回',
+  'M235-01 · 自定义提供商图标保存后重启可读回',
   {
     annotation: [
-      { type: '模块', description: '智能体与历史 / 自定义模型提供商图标' },
-      { type: '改动类型', description: 'Monica 功能扩展' },
+      ...pointNotes('M235', ['saveIcon']),
       {
         type: '场景',
         description: '用户上传图标并保存，取消改动不影响记录，重启仍显示同一张图标。'
-      },
-      {
-        type: '改动依据',
-        description:
-          'docs/05-features/agent-model-connection/spec.md 的 AMC-06；图标保存与模型接入分开。'
       },
       { type: '环境', description: '本机工作树' },
       {

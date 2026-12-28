@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
+import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
 import { getWeLinkSetupState } from '@/components/onboarding/WeLinkRow'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
+import type { PreloadedTeamDirectory } from '../../../../preload/api/team-collaboration-api'
 import { TeamBindingForm } from '../TeamBindingForm'
 import { Button } from '@/components/ui/button'
 import { teamDirectorySwrCache } from '../../../../shared/team-settings-loading'
@@ -41,6 +43,7 @@ export function Team({
 }) {
   const w3 = useW3AccountStatus()
   const status = useAppStore((s) => s.preflightStatus)
+  const [memberSessionId] = useState(() => crypto.randomUUID())
   const [checked, setChecked] = useState(false)
   const [ready, setReady] = useState(false)
   const [teams, setTeams] = useState(rememberedTeamBindings)
@@ -72,9 +75,11 @@ export function Team({
       throw new LaunchError('请重新检查 WeLink 登录。')
     }
   }
-  async function sync() {
+  async function sync(preloadedDirectories?: PreloadedTeamDirectory[]) {
     setRetry(true)
-    const sync = await syncTeamHosts().catch((cause) => {
+    const sync = await syncTeamHosts(
+      preloadedDirectories?.length ? { preloadedDirectories } : undefined
+    ).catch((cause) => {
       const { reason } = resolveTeamCollaborationError(cause)
       throw new LaunchError(
         reason ? `团队已绑定，主机同步失败：${reason}` : '团队已绑定，主机同步失败，请重新加载。'
@@ -91,6 +96,7 @@ export function Team({
   }
   async function bind() {
     await verify()
+    const preloaded: PreloadedTeamDirectory[] = []
     for (const { groupId, spaceId, name } of choices) {
       if (isTeamBound(groupId, spaceId)) {
         throw new LaunchError('此群已绑定。')
@@ -101,6 +107,7 @@ export function Team({
         .readDirectory({
           groupId,
           spaceId,
+          memberSessionId,
           switching: true,
           ...(additional ? { preview: true } : {}),
           resolveName: isPlaceholderTeamName(name, groupId)
@@ -109,7 +116,7 @@ export function Team({
           throw new LaunchError(
             formatTeamCollaborationError(
               cause,
-              '无法读取团队目录，请检查网络、W3 登录状态和群权限后重试。'
+              '无法读取团队目录，请检查本机 welink-cli 登录状态、内网连接与群权限后重试。'
             )
           )
         })
@@ -119,6 +126,12 @@ export function Team({
         currentMemberId: result.currentMemberId
       }
       teamDirectorySwrCache.write(groupId, spaceId, next, { storage })
+      preloaded.push({
+        groupId,
+        spaceId,
+        directory: result.directory,
+        currentMemberId: result.currentMemberId
+      })
 
       const binding = {
         groupId,
@@ -138,7 +151,7 @@ export function Team({
       setChoices((prev) => prev.filter((c) => c.spaceId !== spaceId))
       setRetry(true)
     }
-    await sync()
+    await sync(preloaded)
   }
   if (!w3.status || !checked) {
     return <p>正在检查登录状态…</p>
@@ -146,10 +159,22 @@ export function Team({
   if (w3.status.state !== 'signed-in' || !connected) {
     const needW3 = w3.status.state !== 'signed-in'
     return (
-      <div className="rounded-xl border bg-card p-5 text-sm">
-        <p className="mb-4">请先登录 {needW3 ? 'W3' : 'WeLink'}，再选择要绑定的 WeLink 群。</p>
+      <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
+        <div className="flex flex-wrap gap-2 text-xs">
+          <IntegrationStatusPill tone={needW3 ? 'attention' : 'connected'}>
+            客户端 W3：{needW3 ? '未登录' : '已登录'}
+          </IntegrationStatusPill>
+          <IntegrationStatusPill tone={connected ? 'connected' : 'attention'}>
+            本机 welink-cli：{connected ? '已鉴权' : '未登录或未安装'}
+          </IntegrationStatusPill>
+        </div>
+        <p>
+          {needW3
+            ? '客户端 W3 尚未登录（用于拉取可见群列表），请先完成 W3 登录。'
+            : '客户端 W3 已登录，但本机 welink-cli 鉴权独立于 W3，请先前往集成设置完成 welink-cli 登录。'}
+        </p>
         <Button disabled={busy} onClick={() => login(needW3 ? 'w3' : 'integrations')}>
-          {needW3 ? '前往 W3 登录' : '前往连接集成'}
+          {needW3 ? '前往 W3 登录' : '前往集成设置登录 welink-cli'}
         </Button>
       </div>
     )

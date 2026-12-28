@@ -15,6 +15,7 @@ import {
 import { makeTestBot } from '../../../../../../shared/bots/bot.test-fixture'
 import type { AgentSessionStatusEvent } from '../../../../../../shared/agent-session/agent-session-wire'
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
+import { dispatchWorkspaceTabCommand } from '../workspace-tab-commands'
 import { createWorkspaceTabCloseCommands } from './workspace-tab-close-commands'
 
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
@@ -83,6 +84,80 @@ describe('closing a hostless Home', () => {
     commands.closeItem('home', { skipRunningProcessConfirm: true })
     await main!.settle()
     expect(openTabIds()).toEqual(['home'])
+  })
+
+  it('preserves a browser tab with an unsent annotation during bulk close', async () => {
+    const browser = useAppStore.getState().createBrowserTab(HOME, 'about:blank', {
+      targetGroupId: home.groupId
+    })
+    await main!.settle()
+    const state = useAppStore.getState()
+    const tab = state.unifiedTabsByWorktree[HOME].find((item) => item.entityId === browser.id)!
+    const page = state.browserPagesByWorkspace[browser.id][0]
+    state.addBrowserPageAnnotation({
+      id: 'unsent',
+      browserPageId: page.id,
+      comment: 'Keep this draft',
+      createdAt: '2026-01-01T00:00:00Z',
+      intent: 'change',
+      priority: 'suggestion',
+      payload: {
+        page: {
+          sanitizedUrl: 'about:blank',
+          title: 'Draft',
+          viewportWidth: 1,
+          viewportHeight: 1,
+          scrollX: 0,
+          scrollY: 0,
+          devicePixelRatio: 1,
+          capturedAt: '2026-01-01T00:00:00Z'
+        },
+        target: {
+          tagName: 'body',
+          selector: 'body',
+          textSnippet: '',
+          htmlSnippet: '<body></body>',
+          attributes: {},
+          accessibility: {
+            role: null,
+            accessibleName: null,
+            ariaLabel: null,
+            ariaLabelledBy: null
+          },
+          rectViewport: { x: 0, y: 0, width: 1, height: 1 },
+          rectPage: { x: 0, y: 0, width: 1, height: 1 },
+          computedStyles: {
+            display: 'block',
+            position: 'static',
+            width: '1px',
+            height: '1px',
+            margin: '0px',
+            padding: '0px',
+            color: '',
+            backgroundColor: '',
+            borderRadius: '',
+            border: '',
+            fontFamily: '',
+            fontSize: '',
+            fontWeight: '',
+            lineHeight: '',
+            textAlign: '',
+            zIndex: ''
+          }
+        },
+        nearbyText: [],
+        ancestorPath: [],
+        screenshot: null
+      }
+    })
+    dispatchWorkspaceTabCommand({
+      type: 'close',
+      target: { kind: 'tab', worktreeId: HOME, tabId: tab.id },
+      bulk: true
+    })
+    await main!.settle()
+    expect(openTabIds()).toContain(tab.id)
+    expect(useAppStore.getState().browserAnnotationsByPageId[page.id]).toHaveLength(1)
   })
 
   it('closes it while nothing proves this app owns the workspace', async () => {

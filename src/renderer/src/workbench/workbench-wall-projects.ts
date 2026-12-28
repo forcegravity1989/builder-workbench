@@ -12,7 +12,7 @@ import {
   getProjectIdentityKey,
   isHostLocalProjectId
 } from '../../../shared/project/host-setup/project-host-setup-projection'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { wallRemoteKey, projectVersionKey } from './project-remote-key'
 import { remoteUrlToWebHref, repoLinkLabel } from './wall-repo-links'
 
 export type WallRepoAction = Pick<WallRepoSlot, 'name' | 'href' | 'remoteUrl' | 'hostIds'> & {
@@ -122,14 +122,14 @@ function dedupeWallRows(repos: readonly Repo[], hosts: WallHostCatalog | null): 
 
 /** 稳定身份键:远端身份键可跨主机匹配;host-local 项目各主机不可匹配,退化为按行独立。 */
 export function wallIdentityKey(repo: Repo): string {
-  const key = getProjectIdentityKey(repo)
+  const key = wallRemoteKey(getProjectIdentityKey(repo))
   return isHostLocalProjectId(key) ? `row:${rowHostId(repo)}::${repo.id}` : `id:${key}`
 }
 
 export function wallProjectVersionRows(project: WallProject): Repo[] {
   const primary = project.rows[0]
-  const identity = versionRepoIdentity(primary)
-  return identity ? project.rows.filter((row) => versionRepoIdentity(row) === identity) : [primary]
+  const identity = projectVersionKey(primary)
+  return identity ? project.rows.filter((row) => projectVersionKey(row) === identity) : [primary]
 }
 
 function distinctHostIds(repos: readonly Repo[]): string[] {

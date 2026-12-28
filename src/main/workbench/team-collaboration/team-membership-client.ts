@@ -28,7 +28,7 @@ export async function queryGroupMembers(
     route,
     ['im', 'query-group-member', '--group-id', groupId],
     30_000,
-    { signal: options?.signal }
+    { signal: options?.signal, retry: false }
   )
   const parsed = parseJsonPayload(stdout)
   if (!parsed) {

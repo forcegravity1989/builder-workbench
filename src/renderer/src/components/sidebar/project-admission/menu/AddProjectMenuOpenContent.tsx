@@ -144,19 +144,21 @@ export function AddProjectMenuOpenContent({
         <span className="shrink-0 text-2xs font-semibold text-muted-foreground select-none">
           {t('auto.components.sidebar.SidebarHeader.addProject', 'Add project')}
         </span>
-        <AddProjectHostSubmenu
-          hostSelection={hostSelection}
-          subOpen={hostSubOpen}
-          onSubOpenChange={setHostSubOpen}
-          onOpenRemoteHostDialog={(mode) => {
-            onBeforeLaunchAction?.()
-            onOpenRemoteHostDialog(mode)
-          }}
-          onHostPicked={() => {
-            requestAnimationFrame(() => browseItemRef.current?.focus())
-          }}
-          preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-        />
+        {!hostSelection.hideHostPicker && (
+          <AddProjectHostSubmenu
+            hostSelection={hostSelection}
+            subOpen={hostSubOpen}
+            onSubOpenChange={setHostSubOpen}
+            onOpenRemoteHostDialog={(mode) => {
+              onBeforeLaunchAction?.()
+              onOpenRemoteHostDialog(mode)
+            }}
+            onHostPicked={() => {
+              requestAnimationFrame(() => browseItemRef.current?.focus())
+            }}
+            preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+          />
+        )}
       </div>
       {ACTION_ITEMS.map(({ action, Icon, label, showShortcut }) => (
         <DropdownMenuItem

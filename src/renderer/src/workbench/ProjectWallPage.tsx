@@ -470,6 +470,7 @@ export function ProjectWallPage() {
                           key={row.key}
                           id={row.id}
                           name={row.name}
+                          folders={repos.filter((repo) => folderSources.get(repo.id) === row.id)}
                           pairedSources={row.hosts.map((repo) => ({
                             ...hostTag(getRepoExecutionHostId(repo)),
                             repo
@@ -493,6 +494,7 @@ export function ProjectWallPage() {
                             <SharedProjectCard
                               {...managedProps}
                               key={card.project.key}
+                              folders={[anchor]}
                               id={folderSources.get(anchor.id) ?? `local:${anchor.id}`}
                               cardKey={`local:${anchor.id}`}
                               name={manifest.name}

@@ -135,6 +135,38 @@ export function setClaudeStructuredSessionOption(
   return setClaudeStructuredOption(session, input, timeoutMs)
 }
 
+async function writeClaudeModel(
+  session: ClaudeSession,
+  model: string,
+  timeoutMs: number | undefined
+): Promise<void> {
+  const { connection } = session
+  // The CLI's set_model can send a one-token validation request to a custom endpoint. The
+  // flag-tier model goes to the same CLI and gateway, but only the actual turn tests availability.
+  if (
+    (session.initialization.launchExternalAuth.customBaseUrl || session.modelProbeRejected) &&
+    (await claudeTakesFlagSettings(session))
+  ) {
+    return connection.applyFlagSettings({ model }, { timeoutMs })
+  }
+  try {
+    await connection.setModel(model, { timeoutMs })
+  } catch (error) {
+    // An endpoint supplied by Claude's settings may not be known yet on the first live write.
+    if (
+      !(error instanceof ClaudeControlRequestError) ||
+      !/Invalid ['"]max_output_tokens['"].*below minimum value.*\bgot 1 instead\b/i.test(
+        error.message
+      ) ||
+      !(await claudeTakesFlagSettings(session))
+    ) {
+      throw error
+    }
+    await connection.applyFlagSettings({ model }, { timeoutMs })
+    session.modelProbeRejected = true
+  }
+}
+
 export async function setClaudeStructuredOption(
   session: ClaudeSession,
   input: { key: string; value: string },
@@ -162,7 +194,7 @@ export async function setClaudeStructuredOption(
   }
   const apply =
     input.key === 'model'
-      ? () => session.connection.setModel(input.value, { timeoutMs })
+      ? () => writeClaudeModel(session, input.value, timeoutMs)
       : input.key === 'effort' && effort !== undefined
         ? () =>
             session.connection.applyFlagSettings(

@@ -62,10 +62,11 @@ class MonicaServer(InspectorServer):
         self.last_uninstall_check = 0
         self.control_key = key
         self.used_nonces = {}
-        self.request_diagnostics = RequestDiagnostics()
         self.retries = ActiveRetries()
         self.control_lock = threading.Lock()
         super().__init__(address, directory, config, periodic_update_checks=False)
+        self.request_diagnostics = RequestDiagnostics(directory)
+        self.request_diagnostics.pause(not self.connection_profile()["active"])
         self.RequestHandlerClass = MonicaHandler
         self.sharing_errors = set()
         if not uninstall_requested():
@@ -78,6 +79,7 @@ class MonicaServer(InspectorServer):
         if now - self.last_uninstall_check < 15 or self.upgrade_draining:
             return
         self.last_uninstall_check = now
+        self.request_diagnostics.expire()
         if uninstall_requested():
             with self.control_lock:
                 try:
@@ -200,9 +202,9 @@ class MonicaServer(InspectorServer):
                     self.link.restore()
                 self.save_settings(old_settings)
                 raise
+        self.request_diagnostics.pause(not on)
         if not on:
             self.sharing_errors.clear()
-            self.request_diagnostics.snapshot(False)
         elif newly_connected:
             restore_choices(self)
         return self.snapshot()
@@ -333,7 +335,8 @@ class MonicaHandler(Handler):
                                                 enabled and not self.server.snapshot()["enabled"]):
                         raise ValueError("invalid diagnostics setting")
                     result = self.server.request_diagnostics.snapshot(
-                        enabled, include_difference=item.get("includeDifference") is True)
+                        enabled, include_difference=item.get("includeDifference") is True,
+                        retention=item.get("retention") is True, clear=item.get("clear") is True)
                 elif item["op"] == "get":
                     result = self.server.snapshot()
                 elif item["op"] == "sharing":

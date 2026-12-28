@@ -102,6 +102,7 @@ export function renderTabBarItems({
   }
 
   const unpinnedCount = items.filter((item) => !item.isPinned).length
+  const lastUnpinnedIndex = items.findLastIndex((item) => !item.isPinned)
 
   function renderRow(item: TabBarItem, index: number): React.ReactNode {
     // "Close others" enables at tabCount > 1: count what it closes, pinned never.
@@ -141,7 +142,7 @@ export function renderTabBarItems({
         generatedTabTitlesEnabled={generatedTabTitlesEnabled}
         tabCount={closableOthers + 1}
         hasTabsToLeft={index > 0}
-        hasTabsToRight={index < items.length - 1}
+        hasTabsToRight={index < lastUnpinnedIndex}
         isActive={isActiveItem(item)}
         isExpanded={item.type === 'terminal' && expandedPaneByTabId[item.id] === true}
         liveAgent={item.type === 'agent-session' ? tabAgentTypesByTabId[item.id] : undefined}

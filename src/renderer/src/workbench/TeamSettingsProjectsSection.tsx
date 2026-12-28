@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
+import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import { sharedProjectId, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
@@ -18,12 +20,37 @@ import { formatTeamCollaborationError } from '../../../shared/team-collaboration
 import { notifyWorkbenchError } from './error-feedback'
 import { rememberedTeamBinding, syncTeamHosts } from './team-hosts'
 
-export async function syncLoadedTeamHosts(loaded: boolean): Promise<void> {
+const HOST_SYNC_FAILURE_REASONS = {
+  conflict: '无法确认主机归属',
+  preserved: '旧主机仍在使用或已变更',
+  save: '保存失败'
+} as const
+
+export async function syncLoadedTeamHosts(
+  loaded: boolean,
+  preloadedDirectories?: PreloadedTeamDirectory[],
+  directoryAlreadyChanged?: boolean
+): Promise<void> {
   if (!loaded) {
     return
   }
   try {
-    await syncTeamHosts()
+    const result = await syncTeamHosts({ preloadedDirectories, directoryAlreadyChanged })
+    if (result?.failed || result?.failedTeams) {
+      const details = result.failures
+        ?.slice(0, 3)
+        .map(({ name, reason }) => `${name}（${HOST_SYNC_FAILURE_REASONS[reason]}）`)
+        .join('、')
+      const description = [
+        result.failedTeams &&
+          `${result.failedTeams} 个其他团队目录暂未读取，可稍后从「管理远程主机」刷新。`,
+        result.failed &&
+          `${result.failed} 台主机未同步${details ? `，${details}` : ''}，可在「管理远程主机」核对后重试。`
+      ]
+        .filter(Boolean)
+        .join('')
+      toast.warning('部分团队主机暂未同步', { description, duration: 8000 })
+    }
   } catch (cause) {
     notifyWorkbenchError(
       '团队主机同步失败',
@@ -100,33 +127,43 @@ export async function mintTeamHostPairingLink(
 export function TeamSettingsFooter({
   saving,
   justSaved,
+  editedLocally = false,
+  pendingNotice,
+  saveLabel = '保存到群空间',
   disabled,
   onPreviewFile,
   onSave
 }: {
   saving: boolean
   justSaved: boolean
+  editedLocally?: boolean
+  pendingNotice?: string | null
+  saveLabel?: string
   disabled: boolean
   onPreviewFile: () => void
   onSave: () => void
 }): React.JSX.Element {
+  const notice = pendingNotice ?? (editedLocally ? '有未保存的主机更改' : null)
   return (
-    <div className="flex items-center justify-between border-t border-border pt-2">
-      <div className="flex items-center gap-1">
+    <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+      <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" onClick={onPreviewFile}>
           查看群空间文件
         </Button>
       </div>
-      <Button type="button" onClick={onSave} disabled={disabled}>
-        {saving ? (
-          <LoaderCircle className="size-3.5 animate-spin" />
-        ) : justSaved ? (
-          <Check className="size-3.5" />
-        ) : (
-          <Save className="size-3.5" />
-        )}
-        {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : '保存到群空间'}
-      </Button>
+      <div className="flex items-center gap-2.5">
+        {notice && !saving ? <span className="text-xs text-muted-foreground">{notice}</span> : null}
+        <Button type="button" onClick={onSave} disabled={disabled}>
+          {saving ? (
+            <LoaderCircle className="size-3.5 animate-spin" />
+          ) : justSaved ? (
+            <Check className="size-3.5" />
+          ) : (
+            <Save className="size-3.5" />
+          )}
+          {saving ? '正在写入 WeLink 群空间…' : justSaved ? '已保存到群空间' : saveLabel}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -143,6 +180,7 @@ type TeamSettingsProjectsSectionProps = {
   saving: boolean
   editedLocally: boolean
   canRegister: boolean
+  canOpenRegister?: boolean
   onOpenRegister: () => void
   onCancelRegister: () => void
   onToggleProject: (repoId: string, checked: boolean) => void
@@ -161,6 +199,7 @@ export function TeamSettingsProjectsSection({
   saving,
   editedLocally,
   canRegister,
+  canOpenRegister,
   onOpenRegister,
   onCancelRegister,
   onToggleProject,
@@ -211,7 +250,7 @@ export function TeamSettingsProjectsSection({
               variant="ghost"
               size="sm"
               onClick={onOpenRegister}
-              disabled={!canRegister}
+              disabled={!(canOpenRegister ?? canRegister)}
             >
               <Plus className="size-3.5" />
               登记项目

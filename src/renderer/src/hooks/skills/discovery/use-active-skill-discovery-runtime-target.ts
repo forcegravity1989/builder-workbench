@@ -1,3 +1,6 @@
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useExecutionAccess } from '@/workbench/use-execution-access'
+import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { useMemo } from 'react'
 import { getSingleFocusedRuntimeEnvironmentId } from '@/lib/workspace/ownership/single-runtime-legacy-owner'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
@@ -9,7 +12,10 @@ import { useAppStore } from '@/store/index'
 const UNRESOLVED = Symbol('skill-discovery-runtime-unresolved')
 
 /** Use install’s single-focused-runtime resolver so scan and install target the same proven host; ambiguous runtime ownership must not show misleading client-scan negatives (#6789). */
-export function useActiveSkillDiscoveryRuntimeTarget(): RuntimeClientTarget | null {
+export function useActiveSkillDiscoveryRuntimeTarget(
+  personalCatalog = false
+): RuntimeClientTarget | null {
+  const { denied } = useExecutionAccess()
   // Select resolved ID rather than input arrays so equal host refreshes cannot restart discovery scans.
   const ownerKey = useAppStore((state) => {
     // Wait for settled ownership before local caching; failed catalog reads may then degrade locally instead of leaving badges pending forever.
@@ -17,6 +23,14 @@ export function useActiveSkillDiscoveryRuntimeTarget(): RuntimeClientTarget | nu
       return UNRESOLVED
     }
     const environmentId = getSingleFocusedRuntimeEnvironmentId(state)
+    if (
+      personalCatalog &&
+      !isWebClientLocation() &&
+      environmentId &&
+      denied.has(toRuntimeExecutionHostId(environmentId))
+    ) {
+      return null
+    }
     return environmentId
       ? formatOwnerKey(environmentId, getPairingRevision(state.runtimeEnvironments, environmentId))
       : null
