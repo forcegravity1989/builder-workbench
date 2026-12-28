@@ -978,6 +978,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M145/file-tab": [
     "M145-01"
   ],
+  "M147/defaults": [
+    "M147-02"
+  ],
+  "M147/defaults/signedOut": [
+    "M147-02"
+  ],
   "M147/manage": [
     "M147-02",
     "M147-03"
@@ -999,6 +1005,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M147/projectLinks": [
     "M147-01"
+  ],
+  "M147/storage": [
+    "M147-02"
+  ],
+  "M147/storage/migrate": [
+    "M147-02"
   ],
   "M147/visibility": [
     "M147-04"

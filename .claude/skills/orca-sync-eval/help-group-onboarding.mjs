@@ -40,7 +40,7 @@ export const onboardingCase = (selected) => (ctx) =>
       if (selected !== 'M012') {
         requireFixture(initial.closedAt === null, '需要从未完成首次引导的专用配置')
       }
-      if (!initial.closedAt) {
+      if (!initial.closedAt && selected !== 'M007') {
         await shot(page.locator('[data-onboarding-modal]'), '01-first-onboarding')
         record('首次跳过保存', await skipOnboarding(page, true))
       }
@@ -142,6 +142,135 @@ export const onboardingCase = (selected) => (ctx) =>
         await shot(page.locator('body'), '03-monica-home')
         return '部分验证：已核对问 Monica 打开的主页会话，尚未验证实际 Cursor 排查答复'
       }
+      const createProject = async (add, name, target) => {
+        setStep('重试并创建隔离 Git 项目')
+        await add.getByRole('button', { name: /创建新项目|新建项目|Create new project/i }).click()
+        const create = page.getByRole('dialog', { name: /^(创建新项目|Create a new project)$/i })
+        await create.locator('#create-project-name').fill(name)
+        const pathPreview = await create.locator('p[title]').getAttribute('title')
+        assert.ok(pathPreview && samePath(pathPreview, target), '创建路径不是隔离夹具目录')
+        assert.ok(!existsSync(target))
+        await create.getByRole('button', { name: /^(创建项目|Create project)$/i }).click()
+        await create.waitFor({ state: 'hidden', timeout: 25000 })
+        assert.equal(
+          execFileSync('git', ['-C', target, 'rev-parse', '--is-inside-work-tree'], {
+            encoding: 'utf8'
+          }).trim(),
+          'true'
+        )
+      }
+      const enterFromSetup = async () => {
+        const modal = page.locator('[data-onboarding-modal]')
+        const title = modal.getByRole('heading', { level: 1 })
+        const next = modal.locator('footer').getByRole('button', { name: /^继续/ })
+        setStep('从首次设置继续到添加项目')
+        await modal.getByRole('radio', { name: /^终端(?:\s|$)/ }).click()
+        const advance = async () => {
+          const before = await title.innerText()
+          await next.click()
+          return until(async () => {
+            const after = (await title.innerText()).trim()
+            return after && after !== before && after
+          })
+        }
+        assert.equal(await advance(), 'W3 账户')
+        assert.equal(await advance(), '选择默认智能体')
+        const steps = []
+        for (let i = 0; i < 6; i++) {
+          const step = await advance()
+          steps.push(step)
+          if (step === '添加项目') {
+            break
+          }
+        }
+        record('初始设置实际经过的步骤', steps)
+        assert.ok(steps.includes('连接集成'), '首次引导没有经过连接集成')
+        assert.equal(steps.at(-1), '添加项目')
+        const parent = path.join(out, 'fixtures')
+        mkdirSync(parent)
+        await page.evaluate(
+          (dir) => window.__store.getState().updateSettings({ workspaceDir: dir }),
+          parent
+        )
+        await until(async () =>
+          samePath(
+            await page.evaluate(() => window.api.repos.getDefaultCreateProjectParent()),
+            parent
+          )
+        )
+        const name = 'help-project-fixture'
+        const target = path.join(parent, name)
+        const projects = modal.locator('fieldset.bw-launch')
+        const start = projects.getByRole('button', { name: '添加项目', exact: true })
+        const add = page.getByRole('dialog', { name: /^(添加项目|Add a project)$/ })
+        setStep('在向导中取消添加，再次打开添加项目')
+        await start.click()
+        await add.waitFor()
+        await shot(add, '02-wizard-add')
+        await page.keyboard.press('Escape')
+        await add.waitFor({ state: 'hidden' })
+        await start.waitFor()
+        assert.equal(await title.innerText(), '添加项目')
+        assert.equal(await page.evaluate(() => window.__store.getState().repos.length), 0)
+        await shot(modal, '03-cancelled')
+        await start.click()
+        await add.waitFor()
+        await createProject(add, name, target)
+        const row = projects.locator('.item').filter({ has: page.getByText(name, { exact: true }) })
+        const shown = row.locator('p[title]')
+        await shown.waitFor()
+        assert.ok(samePath(await shown.innerText(), target))
+        assert.ok(await start.isEnabled())
+        record('向导中已添加的项目', { name, path: await shown.innerText(), canAdd: true })
+        await shot(modal, '04-wizard-project')
+        setStep('未选群，直接从团队设置进入工作区')
+        assert.equal(await advance(), '团队设置')
+        await modal.getByText(/WeLink PL 群/).waitFor()
+        const sessions = () =>
+          page.evaluate(() => {
+            const s = window.__store.getState()
+            return {
+              terminals: Object.values(s.tabsByWorktree).flat().length,
+              chats: Object.values(s.unifiedTabsByWorktree)
+                .flat()
+                .filter((tab) => tab.contentType === 'agent-session').length
+            }
+          })
+        const empty = { terminals: 0, chats: 0 }
+        assert.deepEqual(await sessions(), empty)
+        await shot(modal, '05-team-no-selection')
+        await modal
+          .locator('footer')
+          .getByRole('button', { name: /^去工作区/ })
+          .click()
+        await modal.waitFor({ state: 'hidden' })
+        const guide = page.locator('[data-contextual-tour-panel="workbench-workspace"]')
+        await guide.getByText('从这里开始工作', { exact: true }).waitFor()
+        await page.locator('[data-tour-create-workspace]:visible').first().waitFor()
+        const saved = await until(async () => {
+          const setup = await page.evaluate(() => window.api.onboarding.get())
+          return setup.closedAt && setup
+        })
+        assert.equal(saved.outcome, 'completed')
+        assert.equal(await page.evaluate(() => window.__store.getState().activeView), 'terminal')
+        await shot(page.locator('body'), '06-workspace-guide')
+        await guide.locator('[data-contextual-tour-skip]').click()
+        await guide.waitFor({ state: 'hidden' })
+        const after = await sessions()
+        record('未选群完成首次设置，工作区引导关闭后没有自动打开终端或聊天', {
+          outcome: saved.outcome,
+          ...after
+        })
+        assert.deepEqual(after, empty)
+        const wall = await showWall(page)
+        const open = wall.getByRole('button', { name, exact: true })
+        await open.waitFor()
+        const wallGuide = page.locator('[data-contextual-tour-panel="workbench-wall"]')
+        await wallGuide.locator('[data-contextual-tour-skip]').click()
+        await wallGuide.waitFor({ state: 'hidden' })
+        await shot(wall, '07-added-project-card')
+        return { open, target, wall }
+      }
       const prepareProject = async () => {
         const parent = path.join(out, 'fixtures')
         const name = 'help-project-fixture'
@@ -199,23 +328,9 @@ export const onboardingCase = (selected) => (ctx) =>
           emptyButtonRestored: true,
           reopenedModal: await activeModal()
         })
-        setStep('重试并创建隔离 Git 项目')
-        await add.getByRole('button', { name: /创建新项目|新建项目|Create new project/i }).click()
-        const create = page.getByRole('dialog', { name: /^(创建新项目|Create a new project)$/i })
-        await create.locator('#create-project-name').fill(name)
-        const pathPreview = await create.locator('p[title]').getAttribute('title')
-        assert.ok(pathPreview && samePath(pathPreview, target), '创建路径不是隔离夹具目录')
-        assert.ok(!existsSync(target))
-        await create.getByRole('button', { name: /^(创建项目|Create project)$/i }).click()
-        await create.waitFor({ state: 'hidden', timeout: 25000 })
+        await createProject(add, name, target)
         const open = wall.getByRole('button', { name, exact: true })
         await open.waitFor({ timeout: 20000 })
-        assert.equal(
-          execFileSync('git', ['-C', target, 'rev-parse', '--is-inside-work-tree'], {
-            encoding: 'utf8'
-          }).trim(),
-          'true'
-        )
         await shot(wall, '07-added-project-card')
         record('项目创建并显示新卡', { repo: target, git: true, card: await open.innerText() })
         return { open, target, wall }
@@ -225,7 +340,7 @@ export const onboardingCase = (selected) => (ctx) =>
         return '覆盖当前主机的开发壳路径。安装包与其他磁盘布局需分别准备实例验证。'
       }
       if (selected === 'M007') {
-        const { open, target, wall } = await prepareProject()
+        const { open, target, wall } = await enterFromSetup()
         setStep('由项目卡进入真实项目')
         await open.click()
         await wall.waitFor({ state: 'hidden' })
@@ -240,8 +355,8 @@ export const onboardingCase = (selected) => (ctx) =>
                 return false
               }
               const worktree = s.activeWorktreeId
-              const filtered = s.filterRepoIds?.includes(repo.id)
-              return s.activeRepoId === repo.id || filtered || worktree?.startsWith(`${repo.id}::`)
+              const active = s.activeRepoId === repo.id || worktree?.startsWith(`${repo.id}::`)
+              return s.activeView === 'terminal' && active
                 ? { id: repo.id, worktree, view: s.activeView, path: repo.path }
                 : false
             }, target),
@@ -249,7 +364,7 @@ export const onboardingCase = (selected) => (ctx) =>
         )
         await shot(page.locator('body'), '08-entered-project')
         record('新卡进入已选项目', focus)
-        return '通过'
+        return '已核对首次添加、未选群进入工作区与新卡。连续添加、群授权、选群拦截、取消选择和绑定后进入仍待验证。空项目墙取消重试由 M003 单独检查。'
       }
 
       setStep('跳过后重启原配置')
@@ -299,6 +414,9 @@ export const onboardingCase = (selected) => (ctx) =>
       record('既有配置从帮助重播', { ...replay, state: replayState })
       assert.ok(replay.visible && replay.title)
       assert.equal(replayState.closedAt, null)
+      assert.equal(replayState.outcome, null)
+      assert.equal(replayState.lastCompletedStep, -1)
+      assert.equal(replayState.checklist.dismissed, false)
       await shot(page.locator('body'), '03-help-reopened-onboarding').catch((error) =>
         record('重播截图', error.message)
       )

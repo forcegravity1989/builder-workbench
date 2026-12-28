@@ -49,6 +49,8 @@ export async function placement(
   await expect.poll(async () => (await snapshot(page)).active).toBeTruthy()
   await trigger.click()
   if (linkSetup === 'add') {
+    // Let the initial project load finish before editing its links.
+    await expect(panel.getByText('会议空间', { exact: true })).toBeVisible()
     await panel.getByRole('button', { name: /^(Add|添加|新增)$/ }).click()
     await panel.getByPlaceholder(/^(Name|名称)$/).fill('项目手册')
     await panel.getByPlaceholder('https://example.com').fill(url)

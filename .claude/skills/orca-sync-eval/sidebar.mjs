@@ -3,24 +3,10 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { Blocked, requireFixture } from './support.mjs'
+import { skipOnboarding } from './help-group-shell.mjs'
 
 const samePath = (a, b) =>
   path.win32.normalize(a).toLowerCase() === path.win32.normalize(b).toLowerCase()
-
-async function skipOnboarding(page) {
-  const onboarding = await page.evaluate(() => window.api.onboarding.get())
-  if (onboarding.closedAt !== null) {
-    return
-  }
-  const modal = page.locator('[data-onboarding-modal]')
-  await modal.waitFor({ timeout: 20000 })
-  await page.keyboard.press('Escape')
-  await page
-    .getByRole('dialog', { name: /跳过.*引导|Skip onboarding/ })
-    .getByRole('button', { name: /^(跳过|Skip)$/ })
-    .evaluate((button) => button.click())
-  await modal.waitFor({ state: 'hidden' })
-}
 
 async function showWall(page) {
   const wall = page.locator('.wb-wall-page[data-screen=wall]')

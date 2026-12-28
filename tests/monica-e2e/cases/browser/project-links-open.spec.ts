@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { QuickLinksDocumentSchema } from '../../../../src/shared/workbench/quick-links'
+import { checkLinkRows, savedProjectLinks } from '../../support/project-links'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { test, placement } from '../../support/browser-placement'
 import { pointNotes } from '../../support/point-notes'
@@ -9,11 +7,11 @@ import { evidence } from '../../support/evidence'
 const partial = 'M147/manage/partial'
 const internal = 'M147/open/internal'
 test(
-  'M147-03 · 删除两条常用链接中的一条，重开列表仍能打开保留的手册',
+  'M147-03 · 删除两条自定义常用链接中的一条，重开列表仍能打开保留的手册',
   {
     annotation: [
       ...pointNotes('M147', {
-        'manage/partial': ['查看两条链接', '删除旧版手册并重开列表'],
+        'manage/partial': ['查看两条自定义链接', '删除旧版手册并重开列表'],
         'open/internal': ['删除旧版手册并重开列表', '点击保留的项目手册']
       }),
       {
@@ -22,7 +20,8 @@ test(
       },
       {
         type: '前提',
-        description: '隔离项目已保存项目手册和旧版手册，两条网址不同，项目手册指向本机计数网页。'
+        description:
+          '未登录 W3，隔离项目有两条默认链接，另存项目手册和旧版手册，两条网址不同，项目手册指向本机计数网页。'
       },
       { type: '环境', description: '本机工作树' },
       {
@@ -31,16 +30,15 @@ test(
       }
     ]
   },
-  async ({ workbenchPage: page, projects, manual }, info) => {
+  async ({ workbenchPage: page, projects, manual, electronApp }, info) => {
+    const read = await savedProjectLinks(electronApp)
+    const saved = () => read(projects.A)
+    await expect(() => expect(saved()).toEqual([])).toPass({ timeout: 10000 })
     const browser = await placement(page, 'current', manual.url)
     const panel = browser.panel
     const rows = panel.locator('[role="button"]')
     const trigger = page.getByRole('button', { name: /^(Quick Links|常用链接)[,，]/ })
     const old = panel.getByText('旧版手册', { exact: true })
-    const saved = () =>
-      QuickLinksDocumentSchema.parse(
-        JSON.parse(readFileSync(path.join(projects.A, '.bw', 'quick-links.json'), 'utf8'))
-      ).links
     const proof = await evidence(page, info)
     try {
       await browser.prepare()
@@ -50,12 +48,11 @@ test(
       await panel.getByRole('button', { name: /^(Save|保存)$/ }).click()
       let id: string
       await proof.check(
-        '查看两条链接',
-        '手册各有一条，计数为 2，两个保存地址不同。',
+        '查看两条自定义链接',
+        '手册各有一条，含默认项共 4 条，两个保存地址不同。',
         panel,
         async () => {
-          await expect(rows).toHaveCount(2)
-          await expect(trigger).toHaveAttribute('aria-label', /[,，]\s*2$/)
+          await checkLinkRows(rows, trigger, 2)
           await expect(old).toBeVisible()
           await expect(panel.getByText('项目手册', { exact: true })).toBeVisible()
           await expect.poll(saved).toHaveLength(2)
@@ -66,13 +63,13 @@ test(
           expect(removed.url).toBe(`${manual.url}-old`)
           expect(kept.id).not.toBe(removed.id)
           id = kept.id
-          return '列表和文件均含两条链接，记录编号与地址各不相同。'
+          return '列表和应用数据均含两条自定义链接，记录编号与地址各不相同。'
         },
         [partial]
       )
       await proof.check(
         '删除旧版手册并重开列表',
-        '计数为 1，文件和列表只保留原项目手册。',
+        '计数为 3，应用数据和列表保留原项目手册及两条默认项。',
         panel,
         async () => {
           const remove = rows
@@ -84,14 +81,13 @@ test(
           await trigger.click()
           await expect(panel).toBeHidden()
           await trigger.click()
-          await expect(rows).toHaveCount(1)
-          await expect(trigger).toHaveAttribute('aria-label', /[,，]\s*1$/)
+          await checkLinkRows(rows, trigger, 1)
           await expect.poll(saved).toEqual([{ id, name: '项目手册', url: manual.url }])
           await expect(panel.getByText('项目手册', { exact: true })).toBeVisible()
           await expect(
             panel.getByText(manual.url.slice('http://'.length), { exact: true })
           ).toBeVisible()
-          return '重开后只有项目手册，原编号和完整地址未变，计数 1。'
+          return '重开后自定义项仅剩项目手册，原编号和完整地址未变，计数 3。'
         },
         [partial, internal]
       )

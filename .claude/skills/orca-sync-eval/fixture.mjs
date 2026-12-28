@@ -1,5 +1,12 @@
 ﻿import { execFileSync } from 'node:child_process'
-import { lstatSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { requireFixture } from './support.mjs'
@@ -44,5 +51,19 @@ export function assertFixture(repo) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(createFixture(process.argv[2]))
+  const repo = createFixture(process.argv[2])
+  if (process.argv[3] === 'M147') {
+    const legacy = {
+      id: path.basename(repo),
+      name: 'M147 legacy',
+      url: 'http://127.0.0.1/legacy'
+    }
+    mkdirSync(path.join(repo, '.bw'))
+    writeFileSync(
+      path.join(repo, '.bw', 'quick-links.json'),
+      JSON.stringify({ schemaVersion: 1, links: [legacy] }),
+      { flag: 'wx' }
+    )
+  }
+  console.log(repo)
 }

@@ -66,6 +66,7 @@ write(
   'name = "Monica 1090 evaluation"\nbrief = "Synthetic local fixtures"\n'
 )
 const quick = '评测常用链接 BASE1090'
+// Legacy migration input in the project root. The acceptance worktree uses the same app entry.
 json(path.join(materials, '.bw', 'quick-links.json'), {
   schemaVersion: 1,
   links: [{ id: 'eval-1090', name: quick, url: `${origin}/check` }]

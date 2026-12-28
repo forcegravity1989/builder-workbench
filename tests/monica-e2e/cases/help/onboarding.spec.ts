@@ -63,16 +63,20 @@ test(
       )
 
       const confirm = page.getByRole('dialog', {
-        name: /^(退出引导|跳过入门引导|Exit onboarding|Skip onboarding)[？?]$/i
+        name: /^(退出引导|Exit onboarding)[？?]$/i
       })
-      const leave = confirm.getByRole('button', { name: /^(退出引导|跳过|Exit onboarding|Skip)$/i })
+      const leave = confirm.getByRole('button', { name: /^(退出引导|Exit onboarding)$/i })
       await first.check(
         '按 Esc 请求退出',
-        '先出现确认框，有明确的退出按钮。',
+        '先出现退出确认，说明保留已完成的设置、可从帮助重新打开。',
         confirm,
         async () => {
           await page.keyboard.press('Escape')
           await expect(leave).toBeVisible()
+          await expect(confirm).toContainText(/保留已完成的设置|completed settings will be saved/i)
+          await expect(confirm).toContainText(
+            /帮助菜单重新打开初始设置|reopen setup from the Help menu/i
+          )
           return await confirm.innerText()
         }
       )
@@ -153,7 +157,10 @@ test(
           await setup.click()
           await expect(reopened).toBeVisible()
           const title = reopened.getByRole('heading', { level: 1 })
-          await expect(title).toHaveText(/\S/)
+          await expect(title).toHaveText(/How do you want to work with agents|如何.*智能体/i)
+          await expect(
+            reopened.getByRole('radio', { name: /^(Terminal|终端)(?:\s|$)/i })
+          ).toBeVisible()
           const state = await readSetup(next)
           expect(state).toEqual({
             closedAt: null,

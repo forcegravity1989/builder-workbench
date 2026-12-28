@@ -1,42 +1,40 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { withRestart } from './restart'
 import { attachRepoAndOpenTerminal } from '../../e2e/desktop/electron-fixtures/orca-restart'
-import { QuickLinksDocumentSchema } from '../../../src/shared/workbench/quick-links'
-import { projectTest } from './project-links'
+import { projectTest, savedProjectLinks, type SavedLinks, checkLinkRows } from './project-links'
 
 type Project = 'A' | 'B'
 type Projects = Record<Project, string>
 const updated = { name: '新版手册', url: 'https://example.com/manual-v2' }
 
-function savedLinks(dir: string): { id: string; name: string; url: string }[] {
-  const raw: unknown = JSON.parse(readFileSync(path.join(dir, '.bw', 'quick-links.json'), 'utf8'))
-  return QuickLinksDocumentSchema.parse(raw).links
-}
-
-export function manualId(dir: string) {
-  const [manual] = savedLinks(dir)
-  expect(manual.id).toEqual(expect.stringMatching(/\S/))
-  return manual.id
-}
+export const manualId = 'legacy-manual'
+const legacy = JSON.stringify({
+  schemaVersion: 1,
+  links: [{ id: manualId, name: '产品手册', url: 'https://example.com/manual' }]
+})
 
 export const restartTest = projectTest.extend<{
-  restart: { page: Page; reopen: (id: string) => Promise<Page> }
+  restart: { page: Page; saved: SavedLinks; reopen: () => Promise<Page> }
 }>({
   restart: async ({ projects }, provideFixture, info) => {
     await withRestart(info, async (shell) => {
+      const saved = await savedProjectLinks(shell.app, { dir: projects.A, text: legacy })
+      mkdirSync(path.join(projects.A, '.bw'), { recursive: true })
+      writeFileSync(path.join(projects.A, '.bw', 'quick-links.json'), legacy, { flag: 'wx' })
       await attachRepoAndOpenTerminal(shell.page, projects.A)
       await provideFixture({
+        saved,
         get page() {
           return shell.page
         },
-        async reopen(id) {
+        async reopen() {
           return shell.restart(() => {
-            const savedA = savedLinks(projects.A)
-            const savedB = savedLinks(projects.B)
-            expect(savedA).toEqual([{ id, ...updated }])
+            const savedA = saved(projects.A)
+            const savedB = saved(projects.B)
+            expect(savedA).toEqual([{ id: manualId, ...updated }])
             expect(savedB).toEqual([])
             return { savedA, savedB }
           })
@@ -58,26 +56,23 @@ export async function activeProject(page: Page) {
   })
 }
 
-export function maintenance(page: Page, projects: Projects, id: string) {
+export function maintenance(page: Page, projects: Projects, savedLinks: SavedLinks) {
   const trigger = page.getByRole('button', { name: /^(Quick Links|常用链接)[,，]/ })
   const panel = page.getByRole('dialog').filter({ hasText: /Quick Links|常用链接/ })
   const rows = panel.locator('[role="button"]')
 
   async function verify(key: Project) {
-    const count = key === 'A' ? 1 : 0
-    await expect(trigger).toHaveAttribute('aria-label', new RegExp(`[,，]\\s*${count}$`))
-    await expect(rows).toHaveCount(count)
+    await checkLinkRows(rows, trigger, key === 'A' ? 1 : 0)
     if (key === 'A') {
       await expect(rows.getByText(updated.name, { exact: true })).toBeVisible()
       await expect(rows.getByText('example.com/manual-v2', { exact: true })).toBeVisible()
     } else {
-      await expect(
-        panel.getByText(/No quick links yet|暂无常用链接|还没有常用链接|尚无常用链接/)
-      ).toBeVisible()
+      await expect(rows.getByText('发布记录', { exact: true })).toHaveCount(0)
     }
-    await expect
-      .poll(() => savedLinks(projects[key]))
-      .toEqual(key === 'A' ? [{ id, ...updated }] : [])
+    await expect.poll(() => savedLinks(projects.A)).toEqual([{ id: manualId, ...updated }])
+    if (key === 'B') {
+      await expect.poll(() => savedLinks(projects.B)).toEqual([])
+    }
     await expect(
       panel.getByText(
         /Quick links file could not be read|常用链接.*(无法读取|读取失败)|无法读取常用链接/i
@@ -85,7 +80,7 @@ export function maintenance(page: Page, projects: Projects, id: string) {
     ).toHaveCount(0)
     const saved = savedLinks(projects[key])
     const detail = saved.map(({ name, url }) => `${name} ${url}`).join('、')
-    return `项目 ${key} 显示 ${await rows.count()} 条链接，文件中有 ${saved.length} 条。${detail}`
+    return `项目 ${key} 显示 ${await rows.count()} 条链接，应用数据中有 ${saved.length} 条自定义链接，旧版手册文件未改。${detail}`
   }
 
   async function reopenPanel(key: Project) {
@@ -99,8 +94,9 @@ export function maintenance(page: Page, projects: Projects, id: string) {
   return {
     panel,
     async edit() {
-      await rows.hover()
-      await rows.getByRole('button', { name: /^(Edit|编辑)$/ }).click()
+      const manual = rows.filter({ has: page.getByText('产品手册', { exact: true }) })
+      await manual.hover()
+      await manual.getByRole('button', { name: /^(Edit|编辑)$/ }).click()
       const name = panel.getByPlaceholder(/^(Name|名称)$/)
       const url = panel.getByPlaceholder('https://example.com')
       await expect(name).toHaveValue('产品手册')
@@ -112,7 +108,9 @@ export function maintenance(page: Page, projects: Projects, id: string) {
       return reopenPanel('A')
     },
     async remove() {
-      const remove = rows.getByRole('button', { name: /^(Delete|删除)$/ })
+      const remove = rows
+        .filter({ has: page.getByText('发布记录', { exact: true }) })
+        .getByRole('button', { name: /^(Delete|删除)$/ })
       // Focus reveals the row actions even when the hidden desktop cannot maintain hover.
       await remove.focus()
       await expect(remove).toBeFocused()
@@ -141,11 +139,13 @@ export function maintenance(page: Page, projects: Projects, id: string) {
       await trigger.click()
       await expect(panel).toBeVisible()
       if (initial) {
-        await expect(rows).toHaveCount(1)
+        await checkLinkRows(rows, trigger, 1)
         await expect(rows.getByText('发布记录', { exact: true })).toBeVisible()
         await expect(rows.getByText('example.com/releases', { exact: true })).toBeVisible()
-        await expect(trigger).toHaveAttribute('aria-label', /[,，]\s*1$/)
-        return '项目 B 的发布记录仍在，计数为 1。'
+        expect(savedLinks(projects.B)).toEqual([
+          expect.objectContaining({ name: '发布记录', url: 'https://example.com/releases' })
+        ])
+        return '项目 B 的发布记录仍在，含默认项共 3 条。'
       }
       return verify(key)
     }
