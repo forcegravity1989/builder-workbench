@@ -1,0 +1,37 @@
+docs/05-features/connectors/spec.md
+  s_f1294dcc184842::t_1c66e761e671bd 15
+src/renderer/src/components/bots/NewBotWelinkProjectFields.tsx
+  s_4cacd5e1a30f2f::t_d35ff49ec673d0 78-83,89,96
+src/renderer/src/components/bots/WelinkQr.tsx
+  s_4cacd5e1a30f2f::t_683e32149d6508 1-2,5-8,10,13-43,75,91,94-98,116-133,136-138,140-141
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_4cacd5e1a30f2f::t_ccc3bcdec9e487 24,266-276
+src/renderer/src/i18n/locales/en.json
+  s_f1294dcc184842::t_a1d3d6379dc97c 31152-31153,31155-31158
+src/renderer/src/i18n/locales/zh.json
+  s_f1294dcc184842::t_05d6d1b8190e38 31562-31563,31565-31568
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "766fcf8aafe9c3ce0da711988cfce307550de6ef",
+  "prompts": {},
+  "sessions": {
+    "s_4cacd5e1a30f2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbca-72eb-7a90-8ddf-19faf6f866a1",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_f1294dcc184842": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bba8-e748-79f3-a706-010aa10ff11f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
