@@ -1,5 +1,6 @@
 /** Compile-time flag from electron.vite `define` (packaged Workbench builds). */
 declare const WORKBENCH_SHELL: string | undefined
+declare const WORKBENCH_INSTALLER_APP_ID: string | undefined
 
 /**
  * Workbench trial package must not share Orca's userData / single-instance lock.
@@ -16,7 +17,11 @@ export function isWorkbenchProduct(env: NodeJS.ProcessEnv = process.env): boolea
 }
 
 export const WORKBENCH_APP_NAME = 'Workbench'
-export const WORKBENCH_APP_USER_MODEL_ID = 'com.stablyai.workbench.dev'
+// Windows groups running windows with the shortcut created at install time.
+export const WORKBENCH_APP_USER_MODEL_ID =
+  // oxlint-disable-next-line unicorn/no-typeof-undefined
+  (typeof WORKBENCH_INSTALLER_APP_ID !== 'undefined' && WORKBENCH_INSTALLER_APP_ID) ||
+  'com.stablyai.workbench.dev'
 export const WORKBENCH_USER_DATA_DIR_NAME = 'workbench'
 /** Dev (`pnpm run dev:workbench`) profile — keeps ordinary `orca-dev` untouched. */
 export const WORKBENCH_DEV_USER_DATA_DIR_NAME = 'workbench-dev'
