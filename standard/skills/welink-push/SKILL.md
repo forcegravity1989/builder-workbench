@@ -24,11 +24,11 @@ metadata:
 
 ## 附件
 
-优先复用已授权且目标可访问的附件，不重复索要或上传。需上传却缺本群绑定时立即回复：“文件还没发，本群尚未绑定群空间。请从 WeLink 群设置 → 群空间 → 分享链接中取 spaceId，或请群主查看。只发 ID 即可。”核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
+优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。仅确认需上传且本群未绑定时回复：“文件还没发，本群尚未绑定群空间。请从 WeLink 群设置 → 群空间 → 分享链接中取 spaceId，或请群主查看。只发 ID 即可。”核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
 
 保留原始链接，不凭 /p/ 或 /f/ 推断可用性或改写路径，不扩大权限。不得主动降级或建议改用个人账号。不能核实为可用文件分享时停止，例如“已上传，尚未发到群里。请核对原文件分享范围和链接类型。”缺必要技能时说明未发，请助手主人恢复技能。
 
-用户明确授权同群转发且目标可访问原分享时，先按 welink-push 核实实例和目标，再用 group-history 列表定位并执行 node skills/group-history/scripts/history.mjs forward <当前群号> <latest或所在页游标> <原消息ID> <附件序号从1起> "<本助手名称>" [已确认的目标账号 ...]。脚本内部复用原分享并完成 HEAD 和一次 POST，勿另发、猜 CLI、提取或打印原文。只返回状态，UNKNOWN 时先核对群记录。本地新文件先按 onebox-archive 的说明上传到获准目录。`welink-cli onebox file-share-link-get --space-id <空间ID> --file-id <文件ID>` 可能创建分享，仅在授权范围内执行。无法确认分享范围、链接失效或上传失败时停止该项并说明，不能扩大权限。
+用户明确授权同群转发且目标可访问原分享时，先按 welink-push 核实实例和目标，再用 group-history 列表定位并执行 node skills/group-history/scripts/history.mjs forward <当前群号> <latest或所在页游标> <原消息ID> <附件序号从1起> "<本助手名称>" [--caption "图片配文"] [已确认的目标账号 ...]。同群图片带文字再发时用 --caption 传入用户指定的配文，无需重新上传。脚本内部复用原分享并完成 HEAD 和一次 POST，勿另发、猜 CLI、提取或打印原文。只返回状态，UNKNOWN 时先核对群记录。本地新文件先按 onebox-archive 的说明上传到获准目录。`welink-cli onebox file-share-link-get --space-id <空间ID> --file-id <文件ID>` 可能创建分享，仅在授权范围内执行。无法确认分享范围、链接失效或上传失败时停止该项并说明，不能扩大权限。
 
 在本机脚本内处理返回值，禁止输出访问码、UM 和请求体。若只有分享链接，用实际文件、链接、明文访问码（无则空串）、像素尺寸和时长秒数组装。普通文件宽高留空，非视频时长填 0。`$kind` 取 Img、File 或 Video，视频无预览时按下例留空。
 
@@ -43,7 +43,7 @@ $message = '/:um_begin{' + $link + '|' + $kind + '|' + $file.Length + '|' + $fil
 
 ## 在运行 Monica 的本机发送
 
-先确认只运行目标 Monica 实例。实例检查失败、Unavailable、无结果或不唯一且无其他可靠核验时停止，不发 HEAD 或 POST。HEAD 只能验证端口，不能确认实例。发送正文前必须先对同一地址发 HEAD 请求，确认返回 204 和 X-Monica-Push 响应头值 1，避免误发给占用端口的旧 bridge。探测失败立即停止。用 JSON 序列化参数，勿将外部正文拼接到命令。以下 PowerShell 示例每次在新脚本中运行，变量来自上一步，无提及时将 $mentions 置空，助手私聊时移除 groupId 字段。
+先用 `Get-Process -Name Monica` 确认只运行目标 Monica 实例。实例检查失败、Unavailable、无结果或不唯一且无其他可靠核验时停止，不发 HEAD 或 POST。HEAD 只能验证端口，不能确认实例。发送正文前必须先对同一地址发 HEAD 请求，确认返回 204 和 X-Monica-Push 响应头值 1，避免误发给占用端口的旧 bridge。探测失败立即停止。用 JSON 序列化参数，勿将外部正文拼接到命令。以下 PowerShell 示例每次在新脚本中运行，变量来自上一步，无提及时将 $mentions 置空，助手私聊时移除 groupId 字段。
 
 ```powershell
 $uri = 'http://127.0.0.1:3000/push'

@@ -142,10 +142,17 @@ export async function forward(
   run = cli,
   request = fetch
 ) {
+  const caption = accounts[0] === '--caption' ? accounts.splice(0, 2)[1] : ''
+  if (caption === undefined || /\/:um_|\0/i.test(caption)) {
+    throw new Error('配文格式错误')
+  }
   if (!id || !assistant?.trim() || accounts.some((value) => !/^[\w.@-]+$/.test(value))) {
     throw new Error('参数错误')
   }
   return resolveAttachment([group, cursor, id, index], run, async (text) => {
+    if (caption && text.split('|')[1] !== 'Img') {
+      throw new Error('仅图片支持配文')
+    }
     const url = 'http://127.0.0.1:3000/push'
     const options = { redirect: 'error', signal: AbortSignal.timeout(30000) }
     const probe = await request(url, { ...options, method: 'HEAD' })
@@ -160,7 +167,7 @@ export async function forward(
         body: JSON.stringify({
           assistant,
           groupId: group,
-          text,
+          text: caption + text,
           ...(accounts.length ? { atAccountList: [...new Set(accounts)] } : {})
         })
       })

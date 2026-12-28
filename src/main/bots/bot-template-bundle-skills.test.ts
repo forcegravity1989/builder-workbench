@@ -150,6 +150,29 @@ describe('bots made from Workbench templates', () => {
     ).rejects.toThrow('网关不可用')
     await expect(forward([group, 'latest', '1', '1', 'new'], () => raw, request)).rejects.toThrow()
     expect(submitted).toEqual(['HEAD', 'POST'])
+    const image = content.replace('|File|', '|Img|')
+    const captionArgs = [...args, 'new', '--caption', '周五发布']
+    await expect(forward(captionArgs, () => raw, request)).rejects.toThrow('仅图片')
+    const imageHistory = () => raw.replace(content, image)
+    await expect(
+      forward([...args, 'new', '--caption', '/:um_begin{'], imageHistory, request)
+    ).rejects.toThrow('配文格式')
+    const calls: string[] = []
+    await expect(
+      forward(captionArgs, imageHistory, async (_url: string, init: RequestInit) => {
+        calls.push(String(init.method))
+        if (init.method === 'HEAD') {
+          return new Response(null, { status: 204, headers: { 'X-Monica-Push': '1' } })
+        }
+        expect(JSON.parse(String(init.body))).toEqual({
+          assistant: 'new',
+          groupId: group,
+          text: '周五发布' + image
+        })
+        return Response.json({ success: true })
+      })
+    ).resolves.toEqual({ success: true })
+    expect(calls).toEqual(['HEAD', 'POST'])
     let dir = ''
     let bytes = 'bad'
     const run = (command: string[]) => {
