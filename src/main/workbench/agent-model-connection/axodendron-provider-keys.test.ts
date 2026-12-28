@@ -78,7 +78,8 @@ const harness = vi.hoisted(() => {
       })
     ),
     readW3LinkSubject: vi.fn(async (): Promise<string | undefined> => undefined),
-    modelFetch: vi.fn(async (): Promise<Response> => new Response(null))
+    modelFetch: vi.fn(async (): Promise<Response> => new Response(null)),
+    proxyAuthFetch: vi.fn(async (): Promise<Response> => new Response(null))
   }
 })
 
@@ -119,7 +120,10 @@ vi.mock('./axodendron-account-bridge', () => ({
   installAxodendronBridge: vi.fn()
 }))
 vi.mock('../../network/http-client', () => ({
-  getMainHttpClient: () => ({ fetch: harness.modelFetch })
+  getMainHttpClient: () => ({
+    fetch: harness.modelFetch,
+    fetchWithProxyAuthentication: harness.proxyAuthFetch
+  })
 }))
 
 type ProviderKeyAccount = Pick<
@@ -150,6 +154,7 @@ function resetHarness() {
   harness.loginPartition.cookies.set.mockClear()
   harness.loginPartition.clearStorageData.mockClear()
   harness.modelFetch.mockReset().mockResolvedValue(new Response(null))
+  harness.proxyAuthFetch.mockReset().mockResolvedValue(new Response(null))
   harness.resetLogin()
 }
 
@@ -368,14 +373,15 @@ describe('Axodendron proxy behavior', () => {
     expect(expiredKeys.current(provider.id).status).toBe('expired')
 
     await expectTemporaryLoginWaitsForProxy()
-    harness.modelFetch.mockRejectedValueOnce(new ProxyAuthenticationError())
+    harness.proxyAuthFetch.mockRejectedValueOnce(new ProxyAuthenticationError())
     await expect(
       probeModelEndpoint(
         { protocol: 'openai-chat', baseUrl: 'https://models.example/v1' },
         'provider-key'
       )
     ).resolves.toEqual({ kind: 'proxy-auth-failed' })
-    expect(harness.modelFetch).toHaveBeenCalledOnce()
+    expect(harness.proxyAuthFetch).toHaveBeenCalledOnce()
+    expect(harness.modelFetch).not.toHaveBeenCalled()
 
     expect(
       BuiltInKeyFailureSchema.safeParse({

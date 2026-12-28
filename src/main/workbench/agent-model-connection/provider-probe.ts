@@ -230,7 +230,11 @@ async function sendProbe(
   let response: Response
   try {
     const request = requestForProbe(url, probe, key)
-    response = await getMainHttpClient().fetch(url.href, { ...request, signal })
+    const client = getMainHttpClient()
+    const init = { ...request, signal }
+    response = client.fetchWithProxyAuthentication
+      ? await client.fetchWithProxyAuthentication(url.href, init)
+      : await client.fetch(url.href, init)
   } catch (error) {
     return cancellation?.aborted
       ? { kind: 'cancelled' }

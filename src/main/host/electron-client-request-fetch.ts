@@ -15,13 +15,20 @@ const PROXY_AUTH_ERROR_CODES = [
   'ERR_PROXY_AUTH_UNSUPPORTED'
 ]
 
-function isProxyAuthenticationNetworkError(error: unknown): boolean {
+function matchesNetworkError(error: unknown, candidate: string): boolean {
   const code =
     typeof error === 'object' && error !== null && 'code' in error ? String(error.code ?? '') : ''
   const message = error instanceof Error ? error.message : String(error)
-  return PROXY_AUTH_ERROR_CODES.some(
-    (candidate) => code === candidate || message.includes(candidate)
-  )
+  return code === candidate || message.includes(candidate)
+}
+
+function isProxyAuthenticationNetworkError(error: unknown): boolean {
+  return PROXY_AUTH_ERROR_CODES.some((candidate) => matchesNetworkError(error, candidate))
+}
+
+// Chromium fails unsupported CONNECT auth before Electron can emit a login event.
+function isUnsupportedProxyAuthenticationNetworkError(error: unknown): boolean {
+  return matchesNetworkError(error, 'ERR_PROXY_AUTH_UNSUPPORTED')
 }
 
 // Why: matches net.fetch's toByteString; Headers rejects code points above 255 that Chromium can deliver.
@@ -104,7 +111,8 @@ export function fetchWithElectronClientRequest(
     let pendingRejectedChallengeError: ((error: Error) => void) | null = null
     let activeResponseBody: Readable | null = null
     const classifyRequestError = (error: Error): Error =>
-      proxyAuthenticationFailed && isProxyAuthenticationNetworkError(error)
+      isUnsupportedProxyAuthenticationNetworkError(error) ||
+      (proxyAuthenticationFailed && isProxyAuthenticationNetworkError(error))
         ? new ProxyAuthenticationError()
         : error
     const settle = (fn: () => void): void => {

@@ -238,14 +238,17 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
       }
     }
 
-    const response = await electronHttpClient.fetch('https://api.example/v1#section')
+    const response = await electronHttpClient.fetchWithProxyAuthentication!(
+      'https://api.example/v1#section'
+    )
 
     expect(response.status).toBe(200)
     expect(response.url).toBe('https://api.example/v2')
     expect(response.redirected).toBe(true)
     expect(nativeRequests[0]?.followRedirectCalls).toBe(1)
 
-    const originErrorResponse = await electronHttpClient.fetch('http://api.example/v1')
+    const originErrorResponse =
+      await electronHttpClient.fetchWithProxyAuthentication!('http://api.example/v1')
 
     expect(originLoginResult).toEqual({ called: true, username: undefined, password: undefined })
     expect(originErrorResponse.status).toBe(407)
@@ -254,7 +257,8 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     expect(originErrorResponse.headers.get('x-origin-response')).toBe('origin-407')
     await expect(originErrorResponse.text()).resolves.toBe('origin said 407')
 
-    const emptyOriginErrorResponse = await electronHttpClient.fetch('http://api.example/v1')
+    const emptyOriginErrorResponse =
+      await electronHttpClient.fetchWithProxyAuthentication!('http://api.example/v1')
 
     expect(originLoginResult).toEqual({ called: true, username: undefined, password: undefined })
     expect(emptyOriginErrorResponse.status).toBe(407)
@@ -267,7 +271,9 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
       req.emitResponse(200, { 'content-type': 'text/plain' }, ['ok'])
     }
 
-    const response = await electronHttpClient.fetch('https://api.example/status#section')
+    const response = await electronHttpClient.fetchWithProxyAuthentication!(
+      'https://api.example/status#section'
+    )
 
     expect(response.url).toBe('https://api.example/status')
     expect(response.redirected).toBe(false)
@@ -449,6 +455,16 @@ describe('Electron main HTTP manual redirects and proxy authentication', () => {
     await expect(erroredOriginBodyRead).rejects.toMatchObject({
       message: 'net::ERR_CONNECTION_RESET'
     })
+  })
+
+  it('classifies an unsupported CONNECT proxy-auth scheme without a login event', async () => {
+    onNativeEnd = (req) => {
+      req.emitError(new Error('net::ERR_PROXY_AUTH_UNSUPPORTED'))
+    }
+
+    await expect(
+      fetchWithElectronClientRequest(new Request('https://api.example/v1'), session.defaultSession)
+    ).rejects.toMatchObject({ name: 'ProxyAuthenticationError' })
   })
 
   it('answers 407 challenges in fetchWithElectronManualRedirects and aborts the request when the body is cancelled', async () => {

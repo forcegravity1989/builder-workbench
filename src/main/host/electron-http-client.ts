@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto'
 import { session, type Session } from 'electron'
 import type { MainHttpClient } from '../network/http-client'
-import { applyProxySettingsToSession } from '../network/proxy-settings'
+import { hasElectronProxyCredentialsForSession } from '../network/electron-proxy-credentials'
+import {
+  applyProxySettingsToSession,
+  getProxySessionApplicationReadiness
+} from '../network/proxy-settings'
 import type { NetworkProxySettings } from '../../shared/network/network-proxy'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { fetchWithElectronClientRequest } from './electron-client-request-fetch'
@@ -14,21 +18,87 @@ function isHttpUrl(url: string): boolean {
   }
 }
 
+async function hasConfiguredProxyCredentials(
+  proxySession: Session,
+  signal: AbortSignal | undefined
+): Promise<boolean> {
+  if (!(await waitForProxySessionApplication(proxySession, signal))) {
+    return false
+  }
+  return hasElectronProxyCredentialsForSession(proxySession)
+}
+
+async function waitForProxySessionApplication(
+  proxySession: Session,
+  signal: AbortSignal | undefined
+): Promise<boolean> {
+  const readiness = getProxySessionApplicationReadiness(proxySession)
+  return readiness === true || waitForPromiseWithSignal(Promise.resolve(readiness), signal)
+}
+
 async function fetchFromSession(
   proxySession: Session,
   url: string,
   init: RequestInit | undefined
 ): Promise<Response> {
-  // Electron's session.fetch cancels proxy login challenges and rejects redirect:'manual'; ClientRequest handles both.
+  if (
+    isHttpUrl(url) &&
+    (init?.redirect === 'manual' ||
+      (await hasConfiguredProxyCredentials(proxySession, init?.signal ?? undefined)))
+  ) {
+    return fetchWithElectronClientRequest(new Request(url, init), proxySession, init?.credentials)
+  }
+  return proxySession.fetch(url, init)
+}
+
+async function fetchWithProxyAuthenticationInSession(
+  proxySession: Session,
+  url: string,
+  init: RequestInit | undefined
+): Promise<Response> {
   if (isHttpUrl(url)) {
     return fetchWithElectronClientRequest(new Request(url, init), proxySession, init?.credentials)
   }
   return proxySession.fetch(url, init)
 }
 
+async function applyProxyBeforeFetch(
+  targetSession: Session,
+  url: string,
+  init: RequestInit | undefined,
+  proxy: NetworkProxySettings | undefined
+): Promise<void> {
+  const signal = init?.signal ?? undefined
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
+  const applied = await waitForPromiseWithSignal(
+    applyPartitionProxyCoalesced(targetSession, proxy, url),
+    signal
+  )
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
+  if (proxy?.httpProxyUrl?.trim() && applied.source !== 'settings') {
+    throw new Error('Proxy settings are invalid')
+  }
+}
+
 async function fetchFromDefaultSession(url: string, init?: RequestInit): Promise<Response> {
   // Not ready falls through (default-session guard cancels it); omit cookies so main fetch stays stateless like headless Node.
   return fetchFromSession(session.defaultSession, url, { ...init, credentials: 'omit' })
+}
+
+async function fetchWithProxyAuthenticationFromDefaultSession(
+  url: string,
+  init?: RequestInit
+): Promise<Response> {
+  const proxySession = session.defaultSession
+  const requestInit = { ...init, credentials: 'omit' as const }
+  if (!(await waitForProxySessionApplication(proxySession, init?.signal ?? undefined))) {
+    return proxySession.fetch(url, requestInit)
+  }
+  return fetchWithProxyAuthenticationInSession(proxySession, url, requestInit)
 }
 
 /** One in-memory partition per proxy so concurrent requests through different proxies never share a session. */
@@ -85,7 +155,9 @@ async function fetchFromPartition(
   init?: RequestInit,
   proxy?: NetworkProxySettings
 ): Promise<Response> {
-  return fetchFromElectronSession(session.fromPartition(partition), url, init, proxy)
+  const targetSession = session.fromPartition(partition)
+  await applyProxyBeforeFetch(targetSession, url, init, proxy)
+  return fetchFromSession(targetSession, url, init)
 }
 
 async function fetchFromElectronSession(
@@ -94,26 +166,14 @@ async function fetchFromElectronSession(
   init?: RequestInit,
   proxy?: NetworkProxySettings
 ): Promise<Response> {
-  const signal = init?.signal ?? undefined
-  if (signal?.aborted) {
-    throw new DOMException('Aborted', 'AbortError')
-  }
-  const applied = await waitForPromiseWithSignal(
-    applyPartitionProxyCoalesced(targetSession, proxy, url),
-    signal
-  )
-  if (signal?.aborted) {
-    throw new DOMException('Aborted', 'AbortError')
-  }
-  if (proxy?.httpProxyUrl?.trim() && applied.source !== 'settings') {
-    throw new Error('Proxy settings are invalid')
-  }
-  return fetchFromSession(targetSession, url, init)
+  await applyProxyBeforeFetch(targetSession, url, init, proxy)
+  return fetchWithProxyAuthenticationInSession(targetSession, url, init)
 }
 
 /** Chromium honors proxy/TLS state without ambient cookies; read defaultSession per call because it throws before app readiness. */
 export const electronHttpClient: MainHttpClient = {
   fetch: fetchFromDefaultSession,
+  fetchWithProxyAuthentication: fetchWithProxyAuthenticationFromDefaultSession,
   appliesConfiguredProxy: true,
   fetchThroughProxy,
   fetchFromPartition,

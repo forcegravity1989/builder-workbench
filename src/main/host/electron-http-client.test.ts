@@ -128,17 +128,21 @@ describe('electronHttpClient cookie isolation', () => {
     setElectronProxyCredentialsForSession(session.defaultSession, null)
   })
 
-  it('forces credentials: omit on default-session fetch (direct and proxy-login) and fetchThroughProxy', async () => {
+  it('keeps ordinary default-session fetches on session.fetch and opts into ClientRequest for proxy credentials', async () => {
     await electronHttpClient.fetch('https://teamcity.example/app/mcp', {
       method: 'POST',
       credentials: 'include',
       headers: { Authorization: 'Bearer tc-token' },
       body: '{}'
     })
-    expect(nativeCalls).toEqual([
-      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' }
+    expect(defaultSession.calls).toEqual([
+      {
+        url: 'https://teamcity.example/app/mcp',
+        credentials: 'omit',
+        auth: 'Bearer tc-token'
+      }
     ])
-    expect(defaultSession.calls).toEqual([])
+    expect(nativeCalls).toEqual([])
 
     await applyProxySettingsToSession(session.defaultSession, {}, { env: {} })
     setElectronProxyCredentialsForSession(session.defaultSession, {
@@ -153,7 +157,9 @@ describe('electronHttpClient cookie isolation', () => {
       headers: { Authorization: 'Bearer tc-token' },
       body: '{}'
     })
-    expect(nativeCalls).toHaveLength(2)
+    expect(nativeCalls).toEqual([
+      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' }
+    ])
 
     await electronHttpClient.fetchThroughProxy!(
       { httpProxyUrl: 'http://127.0.0.1:8080' },
@@ -162,21 +168,27 @@ describe('electronHttpClient cookie isolation', () => {
     )
     const proxyPartitions = [...partitions.values()]
     expect(proxyPartitions).toHaveLength(1)
-    expect(proxyPartitions[0].calls).toEqual([])
+    expect(proxyPartitions[0].calls).toEqual([
+      {
+        url: 'https://teamcity.example/app/mcp',
+        credentials: 'omit',
+        auth: 'Bearer tc-token'
+      }
+    ])
     expect(nativeCalls).toEqual([
-      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' },
-      { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' },
       { url: 'https://teamcity.example/app/mcp', credentials: 'omit', auth: 'Bearer tc-token' }
     ])
   })
 
-  it('preserves caller credentials on isolated fetchFromPartition sessions', async () => {
+  it('preserves caller credentials and the existing fetch route on isolated partitions', async () => {
     await electronHttpClient.fetchFromPartition!(
       'orca-cursor-rate-limit-fetch',
       'https://cursor.com/api/usage',
       { credentials: 'include' }
     )
-    expect(partitions.get('orca-cursor-rate-limit-fetch')?.calls).toEqual([])
+    expect(partitions.get('orca-cursor-rate-limit-fetch')?.calls).toEqual([
+      { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null }
+    ])
 
     await electronHttpClient.fetchFromPartition!(
       'orca-cursor-rate-limit-fetch-proxy',
@@ -184,10 +196,56 @@ describe('electronHttpClient cookie isolation', () => {
       { credentials: 'include' },
       { httpProxyUrl: 'http://u:p@proxy.example:8080' }
     )
+    expect(partitions.get('orca-cursor-rate-limit-fetch-proxy')?.calls).toEqual([])
     expect(nativeCalls).toEqual([
-      { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null },
       { url: 'https://cursor.com/api/usage', credentials: 'include', auth: null }
     ])
+  })
+
+  it('uses ClientRequest for an explicit proxy-auth-aware request without saved credentials', async () => {
+    proxyAuthChallenges = 1
+
+    await expect(
+      electronHttpClient.fetchWithProxyAuthentication!('https://models.example/v1/models', {
+        credentials: 'include'
+      })
+    ).rejects.toMatchObject({ name: 'ProxyAuthenticationError' })
+
+    expect(defaultSession.calls).toEqual([])
+    expect(answeredProxyChallenges).toEqual([{}])
+  })
+
+  it('waits for the latest proxy application before an explicit proxy-auth-aware request', async () => {
+    let resolveProxyApplicationStarted: (() => void) | undefined
+    let resolveProxyApplication: (() => void) | undefined
+    const proxyApplicationStarted = new Promise<void>((resolve) => {
+      resolveProxyApplicationStarted = resolve
+    })
+    const proxyApplication = new Promise<void>((resolve) => {
+      resolveProxyApplication = resolve
+    })
+    defaultSession.setProxy = async () => {
+      resolveProxyApplicationStarted?.()
+      await proxyApplication
+    }
+
+    const applying = applyProxySettingsToSession(
+      session.defaultSession,
+      { httpProxyUrl: 'http://proxy.example:8080' },
+      { env: {} }
+    )
+    await proxyApplicationStarted
+    const fetching = electronHttpClient.fetchWithProxyAuthentication!(
+      'https://models.example/v1/models'
+    )
+    await Promise.resolve()
+    expect(nativeCalls).toEqual([])
+
+    resolveProxyApplication?.()
+    await applying
+    await fetching
+
+    expect(nativeCalls).toHaveLength(1)
   })
 
   it('applies the app proxy to an existing cookie session and answers its proxy-auth challenge', async () => {

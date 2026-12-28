@@ -11,6 +11,8 @@ import { fetchWithNodeEnvProxy } from './node-env-proxy-fetch'
 
 export type MainHttpClient = {
   fetch(url: string, init?: RequestInit): Promise<Response>
+  /** Desktop: preserve proxy-auth failure reporting even before credentials are configured. */
+  fetchWithProxyAuthentication?(url: string, init?: RequestInit): Promise<Response>
   /** True when `fetch()` applies app-configured `networkProxySettings` (desktop Chromium session). */
   appliesConfiguredProxy?: boolean
   /** Route one request through `proxy` instead of the app-wide/environment proxy policy. */
