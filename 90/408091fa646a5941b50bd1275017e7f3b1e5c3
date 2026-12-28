@@ -1,0 +1,45 @@
+docs/05-features/connectors/spec.md
+  s_4cacd5e1a30f2f::t_7fcfb0b805d1d3 15
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_3551d8d14312d7::t_ff552666c7a7b7 149,189,208-212,276,278,283-287,290-305,307-309,311-317,372-383,385-457,459-463,466-472,474-518
+src/renderer/src/components/bots/WelinkQr.tsx
+  s_f1294dcc184842::t_bf8d4688c76451 6,33-38,101-104,106-108
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_3551d8d14312d7::t_365f016bc6f9e9 2,175-185,188-191,193-197,201-202,204-206,208,214-217,219-222,288-305,309,311,344-347,362-365
+src/renderer/src/i18n/locales/en.json
+  s_4cacd5e1a30f2f::t_288265f8771066 31157-31158,34004-34006
+src/renderer/src/i18n/locales/zh.json
+  s_4cacd5e1a30f2f::t_f3847886908707 31567-31568,33228-33230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "90408091fa646a5941b50bd1275017e7f3b1e5c3",
+  "prompts": {},
+  "sessions": {
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4cacd5e1a30f2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbca-72eb-7a90-8ddf-19faf6f866a1",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_f1294dcc184842": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bba8-e748-79f3-a706-010aa10ff11f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
