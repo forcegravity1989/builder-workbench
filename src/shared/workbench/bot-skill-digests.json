@@ -1,10 +1,6 @@
 {
-  "codehub-issues": [
-    "90c0e561aeaf6e6e484d5c47fd48367afab2031a42241c5816922e867493fb3a"
-  ],
-  "github-issues": [
-    "00b49a7ab39853ab39496a0856052b492b887ee4ad00385ba43f1f4f7b1fa1fc"
-  ],
+  "codehub-issues": ["90c0e561aeaf6e6e484d5c47fd48367afab2031a42241c5816922e867493fb3a"],
+  "github-issues": ["00b49a7ab39853ab39496a0856052b492b887ee4ad00385ba43f1f4f7b1fa1fc"],
   "group-history": [
     "5610859cf95db545508e7ec2a130392106f4d209994ad3a95c61f3fcb69675af",
     "ee6d29a5a2bf7ece074170172e2ba0bf6cca9b708979a994ba9d6f1243a84935",
@@ -24,9 +20,7 @@
     "4cfa4963f4106903cdbad1e3bfc874db07f681d3bc207031fd66b77e921bb27f",
     "b23973d373bdce1f46bf8c065f5a31b5e3d1e09aa54d39727a9385386ada6bf9"
   ],
-  "repo-research": [
-    "ab96f86c7c36f75cabaad8eb3892957e4ba46d10b2cc4a1a9e0698f83aa98b2c"
-  ],
+  "repo-research": ["ab96f86c7c36f75cabaad8eb3892957e4ba46d10b2cc4a1a9e0698f83aa98b2c"],
   "welink-meeting": [
     "214e2bf3a27121829b1021d71bce6c5b07575d217c82c8dbaf07c97c93b49a88",
     "314ecf38c24f9ddafabb966c9f1fef51ff04c2373a05b433c591e827869cc838"
