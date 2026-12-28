@@ -7,8 +7,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
-import { NativeChatDiffView } from '@/components/native-chat/tools/diffs/NativeChatDiffView'
-import { diffFromText } from '../../../../../src/shared/native-chat/tools/native-chat-diff'
+import { ModelConnectionDiffView } from '@/workbench/agent-model-connection/ModelConnectionDiffView'
 import { names, reviewDiff, type Files, type ReviewAgent, type Saved } from './review-fixtures'
 
 export type Preview = {
@@ -65,24 +64,7 @@ export function ReviewDiffDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto scrollbar-sleek">
-          {files.length === 0 && <p className="text-sm text-muted-foreground">没有配置变更</p>}
-          {files.map(({ path, text }) => (
-            <section key={path} className="amc-stack">
-              <h4 className="amc-literal">{path}</h4>
-              <div
-                role="region"
-                tabIndex={0}
-                aria-label={`${path} 配置差异`}
-                className="amc-native-diff amc-preview-diff scrollbar-sleek"
-              >
-                <NativeChatDiffView
-                  lines={(
-                    diffFromText(text.replace(/^Index:[^\n]*\r?\n=+\r?\n/u, ''), 2000) ?? []
-                  ).filter(({ kind, text }) => kind !== 'meta' || !/^(?:--- |\+\+\+ )/u.test(text))}
-                />
-              </div>
-            </section>
-          ))}
+          <ModelConnectionDiffView diffs={files} />
         </div>
         <DialogFooter className="mt-0 shrink-0">
           <DialogCancel>{mode === 'inspect' ? '关闭' : '取消'}</DialogCancel>

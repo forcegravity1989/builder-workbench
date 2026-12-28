@@ -1,4 +1,5 @@
 import { createTwoFilesPatch } from 'diff'
+import { claudeEnvInsertionIndex } from '../../../../../src/main/workbench/agent-model-connection/claude-env'
 import type {
   ProviderProtocol,
   ProviderSave,
@@ -79,7 +80,7 @@ export const tiers = ['Haiku', 'Sonnet', 'Opus', 'Fable'].map((label) => ({
 export const roles = [
   ...tiers,
   { id: 'subagent', label: '子代理', defaultLabel: '由 Claude 自己挑选' },
-  { id: 'classifier', label: '自动模式分类器', defaultLabel: '由 Claude 自己挑选' },
+  { id: 'classifier', label: '自动模式', defaultLabel: '由 Claude 自己挑选' },
   { id: 'advisor', label: '顾问', command: '/advisor', defaultLabel: '关闭顾问' }
 ]
 export const defaultModel = '$default'
@@ -170,14 +171,38 @@ export function nativeFiles(
     if (selected.legacy) {
       return { [path]: json(config) }
     }
-    env.CLAUDE_CODE_SUBAGENT_MODEL = resolveMapping(
-      selected.draft.mappings.subagent ?? nativeDefault,
-      model
-    )
-    env.CLAUDE_CODE_AUTO_MODE_MODEL = resolveMapping(
-      selected.draft.mappings.classifier ?? nativeDefault,
-      model
-    )
+    const envEntries = Object.entries(env)
+    const orderedRoles = {
+      ANTHROPIC_SMALL_FAST_MODEL: env.ANTHROPIC_SMALL_FAST_MODEL,
+      CLAUDE_CODE_AUTO_MODE_MODEL: resolveMapping(
+        selected.draft.mappings.classifier ?? nativeDefault,
+        model
+      ),
+      CLAUDE_CODE_SUBAGENT_MODEL: resolveMapping(
+        selected.draft.mappings.subagent ?? nativeDefault,
+        model
+      )
+    }
+    const orderedFields = {
+      ...orderedRoles,
+      CLAUDE_CODE_AUTO_MODE_SERVER: orderedRoles.CLAUDE_CODE_AUTO_MODE_MODEL ? '0' : undefined
+    }
+    const sortedEnv = envEntries.filter(([key]) => !Object.hasOwn(orderedFields, key))
+    for (const [key, value] of Object.entries(orderedFields).sort(([a], [b]) =>
+      a.localeCompare(b)
+    )) {
+      if (value !== undefined) {
+        sortedEnv.splice(
+          claudeEnvInsertionIndex(
+            key,
+            sortedEnv.map(([name]) => name)
+          ),
+          0,
+          [key, value]
+        )
+      }
+    }
+    config.env = Object.fromEntries(sortedEnv)
     const option = (id: string, label: string) => ({
       model: id,
       label: `${label} · ${brand}`,
