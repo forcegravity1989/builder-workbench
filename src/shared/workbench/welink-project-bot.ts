@@ -8,7 +8,7 @@ import { isCodeHubHost } from '../codehub'
 export type WelinkQrResult =
   | { state: 'waiting' | 'scanned'; image?: string }
   | { state: 'confirmed'; ak: string; sk: string }
-  | { state: 'expired' | 'cancelled' | 'failed' | 'timeout' }
+  | { state: 'expired' | 'cancelled' | 'failed' | 'rejected' | 'timeout' }
 
 export type WelinkGatewayStatus =
   | { state: 'unconfigured' }

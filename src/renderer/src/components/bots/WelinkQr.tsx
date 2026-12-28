@@ -17,7 +17,15 @@ export function WelinkQr({
   const [attempt, setAttempt] = useState(0)
   const [image, setImage] = useState('')
   const [state, setState] = useState<
-    'loading' | 'waiting' | 'scanned' | 'confirmed' | 'expired' | 'cancelled' | 'timeout' | 'failed'
+    | 'loading'
+    | 'waiting'
+    | 'scanned'
+    | 'confirmed'
+    | 'expired'
+    | 'cancelled'
+    | 'timeout'
+    | 'rejected'
+    | 'failed'
   >('loading')
   useLayoutEffect(() => {
     if (!enabled) {
@@ -80,6 +88,10 @@ export function WelinkQr({
     timeout: t(
       'bots.new.welink.qrtimeout',
       'Request timed out. Refresh or enter credentials below.'
+    ),
+    rejected: t(
+      'bots.new.welink.qrrejected',
+      'WeLink rejected the QR code request. Enter existing credentials below or contact your WeLink administrator.'
     ),
     failed: t(
       'bots.new.welink.qrfailed',

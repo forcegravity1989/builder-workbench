@@ -68,6 +68,10 @@ class Registration {
             : { method: 'GET', headers: { qrcodeToken: this.token } })
         }
       )
+      // Keep service rejection distinct from connectivity failures without exposing response bodies.
+      if (creating && [400, 401, 403].includes(response.status)) {
+        return { state: 'rejected' }
+      }
       if (!response.ok) {
         return { state: 'failed' }
       }

@@ -31159,6 +31159,7 @@
         "qrexpired": "QR code expired. Refresh or enter credentials below.",
         "qrcancelled": "Cancelled. Refresh or enter credentials below.",
         "qrtimeout": "Request timed out. Refresh or enter credentials below.",
+        "qrrejected": "WeLink rejected the QR code request. Enter existing credentials below or contact your WeLink administrator.",
         "qrfailed": "Check intranet access and WeLink permissions, then refresh or enter credentials below.",
         "qrrefresh": "Refresh QR code",
         "hint": "Optional here — both can be set later in the bot’s settings. Without credentials the bot stays unconnected.",

@@ -31569,6 +31569,7 @@
         "qrexpired": "二维码已过期，请刷新或手填凭证。",
         "qrcancelled": "已取消，请刷新或手填凭证。",
         "qrtimeout": "请求超时，请刷新或手填凭证。",
+        "qrrejected": "WeLink 拒绝了二维码申请。可在下方手填已有凭证，或联系 WeLink 管理员。",
         "qrfailed": "扫码不可用，请检查内网连接和 WeLink 权限后刷新，或手填凭证。",
         "qrrefresh": "刷新二维码",
         "hint": "此处可选——AK/SK 与绑定项目都可稍后在 bot 设置里配置。未填凭据则 bot 不会连接。",
