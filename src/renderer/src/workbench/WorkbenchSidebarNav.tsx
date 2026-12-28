@@ -41,6 +41,7 @@ import {
   withoutHiddenFilterRepoIds
 } from '../../../shared/project/catalog/hidden-projects'
 import {
+  getRepoExecutionHostId,
   getSettingsFocusedExecutionHostId,
   toRuntimeExecutionHostId
 } from '../../../shared/execution-host/execution-host'
@@ -317,6 +318,12 @@ export function WorkbenchSidebarVersions({
           <SharedVersionNav
             key={project.id + project.associationKey}
             project={project}
+            anchor={repos.find(
+              (repo) =>
+                repo.kind === 'folder' &&
+                getRepoExecutionHostId(repo) === 'local' &&
+                (repo.id === project.anchorId || folderSources.get(repo.id) === project.id)
+            )}
             display={display}
           />
         ))}

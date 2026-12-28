@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FolderTree } from 'lucide-react'
+import { RepoMark } from '@/components/repo/RepoMark'
 import { useAppStore } from '@/store'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -10,6 +12,7 @@ import {
 import { isVersionFlowWorkflow } from '../../../shared/workbench/version-workspace-prepare'
 import { findVersionFlowWorktrees } from '../../../shared/workbench/version-workspace-match'
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
+import type { Repo } from '../../../shared/repository/repo-types'
 import { activateVersionWorktree } from './version-worktree-host'
 import { openManagedStage } from './open-managed-workflow'
 import { openManagedProject, useManagedDestination } from './project-destination'
@@ -18,6 +21,7 @@ import { projectMaterialRepoId } from '../../../shared/workbench/project-materia
 import { publishVersionSidebarProjection } from './version-sidebar-state'
 import { VersionTreeDisplayProvider, type VersionTreeDisplayInput } from './VersionNativeTrees'
 import { VersionNavGroup } from './version-nav-group'
+import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { goalDirectoryTrees } from './version-nav-rows'
 import {
   dispatchScopedWorktrees,
@@ -32,9 +36,11 @@ import {
 
 export function SharedVersionNav({
   project,
+  anchor,
   display
 }: {
   project: SharedProjectVersions
+  anchor?: Repo
   display: VersionTreeDisplayInput
 }) {
   const repos = useAppStore((state) => state.repos)
@@ -142,14 +148,13 @@ export function SharedVersionNav({
   return (
     <VersionTreeDisplayProvider value={nativeDisplay}>
       <div className="min-w-0">
-        <button
-          type="button"
-          className="w-full truncate rounded px-2 py-1 text-left text-xs font-semibold text-worktree-sidebar-foreground/75 hover:bg-worktree-sidebar-foreground/8"
-          aria-expanded={!collapsed}
-          onClick={() => setManual({ focus, collapsed: !collapsed, folds })}
+        <WorkbenchSidebarSectionHeader
+          icon={anchor ? <RepoMark repo={anchor} size="md" /> : FolderTree}
+          collapsed={collapsed}
+          onToggle={() => setManual({ focus, collapsed: !collapsed, folds })}
         >
           {project.name}
-        </button>
+        </WorkbenchSidebarSectionHeader>
         {!collapsed &&
           entries.map((entry, index) => {
             const { version } = entry
