@@ -167,7 +167,7 @@ describe('bots made from Workbench templates', () => {
         expect(JSON.parse(String(init.body))).toEqual({
           assistant: 'new',
           groupId: group,
-          text: '周五发布' + image
+          text: `周五发布${image}`
         })
         return Response.json({ success: true })
       })
