@@ -4,10 +4,10 @@ import { test, evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 
 test(
-  'M236-01 · 从图片预览返回原聊天并保留图文草稿',
+  'M237-01 · 从图片预览返回原聊天并保留图文草稿',
   {
     annotation: [
-      ...pointNotes('M236', ['backToChat']),
+      ...pointNotes('M237', ['backToChat']),
       { type: '场景', description: '粘贴图片后查看大图，分别使用返回按钮和 Esc 退出预览。' },
       { type: '环境', description: '本机工作树' },
       { type: '前提', description: '临时 Git 项目可打开 Codex 聊天，无需发送消息。' },

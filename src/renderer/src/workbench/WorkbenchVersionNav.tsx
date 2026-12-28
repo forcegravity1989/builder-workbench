@@ -534,16 +534,6 @@ export function WorkbenchVersionNav({
           {project.sourceProblems.map(({ key, ...problem }) => (
             <VersionCatalogSourceProblem key={key} {...problem} />
           ))}
-          {!hasSourceProblems && project.loading && entries.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-worktree-sidebar-foreground/45">
-              版本目录读取中…
-            </p>
-          ) : null}
-          {!hasSourceProblems && !project.loading && entries.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-worktree-sidebar-foreground/45">
-              暂无版本 · 保存版本计划或从「＋ 新建版本」开始
-            </p>
-          ) : null}
           <VersionSidebarPreview
             repoId={repoId}
             entries={entries}
@@ -599,7 +589,7 @@ export function WorkbenchVersionNav({
           }}
         />
       )}
-      {(hasSourceProblems || project.loading || entries.length > 0) && content}
+      {(hasSourceProblems || entries.length > 0) && content}
     </VersionTreeDisplayProvider>
   )
 }
