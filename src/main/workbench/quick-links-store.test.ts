@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { QuickLink } from '../../shared/workbench/quick-links'
+import { resolveQuickLinksAccountStatus, type QuickLink } from '../../shared/workbench/quick-links'
 import {
   loadQuickLinks,
   quickLinksStorePath,
@@ -25,7 +25,8 @@ afterEach(() => {
 const docsLink: QuickLink = { id: 'ql_1', name: 'Docs', url: 'https://example.com/docs' }
 const designLink: QuickLink = { id: 'ql_2', name: 'Design', url: 'https://example.com/design' }
 
-it('keeps links in app data per repository and host across worktrees and checkouts', () => {
+it('keeps links in app data per repository and host across worktrees and checkouts', async () => {
+  expect(await resolveQuickLinksAccountStatus(undefined)).toBeNull()
   const repoPath = join(root, 'projects', 'app')
   mkdirSync(repoPath, { recursive: true })
 
