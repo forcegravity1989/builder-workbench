@@ -1,0 +1,21 @@
+src/shared/workbench/bot-skill-digests.json
+  s_cfc2b487ff5951::t_02d7006e3b5c71 16-17,44-45
+src/shared/workbench/project-bot-skill-package.json
+  s_cfc2b487ff5951::t_f7d93c90d74070 4-6,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "af49b4cfce9202bcc7040da65f48728292ea0fdf",
+  "prompts": {},
+  "sessions": {
+    "s_cfc2b487ff5951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc67-85d8-7b22-b7e2-1f1be2277ef0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
