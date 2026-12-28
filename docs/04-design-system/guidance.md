@@ -120,7 +120,7 @@ F06 的[自定义提供商图标](../05-features/agent-model-connection/spec.md#
 
 F06 的[模型提供商导入](../05-features/agent-model-connection/spec.md#导入模型提供商)沿原有账户页，添加与导入按钮各有 Tooltip；来源项区分空结果与读取失败。预览通过路径和 Tabs 指明对象和保存方式。全部或部分导入成功直接回到设置，轻量通知说明结果；没有保存时留在预览中恢复。不新增首次提示、教程或演示录像，实际覆盖见[特性状态](../05-features/agent-model-connection/STATUS.md#模型提供商导入)。
 
-F06 的[模型接入扩展](../05-features/agent-model-connection/spec.md#详情设置与-diff)沿原设置路径，新增的引导由开关左侧「预览配置差异」Tooltip、档位名称旁的原生命令和模型列表下方的失效提示承载；不增加首启必做项、教程或演示。[启动迁移](../05-features/agent-model-connection/spec.md#启动迁移)不要求进入设置或额外确认，失败沿用轻量通知。OpenCode 1.x／2.x 共享配置时复用同一个「模型列表」，默认模型和小模型锁定，未保存过名单的老接入先全选，不在打开或刷新时写文件。Grok Build 缺少所选提供商的专用密钥时在详情前提示补充或另选；现行实现与实际验收边界见[特性状态](../05-features/agent-model-connection/STATUS.md)。
+F06 的[模型接入扩展](../05-features/agent-model-connection/spec.md#详情设置与-diff)沿原设置路径，开关左侧「预览配置差异」打开后只显示新增和删除行；档位名称旁保留原生命令，模型列表下方保留失效提示；不增加首启必做项、教程或演示。[启动迁移](../05-features/agent-model-connection/spec.md#启动迁移)不要求进入设置或额外确认，失败沿用轻量通知。OpenCode 1.x／2.x 共享配置时复用同一个「模型列表」，默认模型和小模型锁定，未保存过名单的老接入先全选，不在打开或刷新时写文件。Grok Build 缺少所选提供商的专用密钥时在详情前提示补充或另选；现行实现与实际验收边界见[特性状态](../05-features/agent-model-connection/STATUS.md)。
 
 F29 的本机 Bot 在「设置 → WeLink」选配接入。已有普通 Bot 与项目助手的双 Bot 收发、重启续聊待内网验证，见[内部集成规格](../05-features/connectors/spec.md#bots-使用集成)。群聊串行/并行由同一处的「群聊并行」开关决定，默认串行；开关未读回时禁用（未知不装作已关），行内说明写清并行含义与「任一方向切换后全员从头开始」，切换成功/失败各有回执。本期不为它新增操作引导或新功能提示，说明与恢复由行内文字和回执承载。
 
