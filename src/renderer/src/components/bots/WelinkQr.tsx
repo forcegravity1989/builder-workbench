@@ -3,7 +3,7 @@ import { ChevronDown, QrCode, RefreshCw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 
 type Pair = { ak: string; sk: string }
-type Props = { occupied: boolean; onFill: (pair: Pair) => void }
+type Props = { autoSave?: boolean; occupied: boolean; onFill: (pair: Pair) => void }
 
 export function WelinkQr(props: Props): React.JSX.Element {
   const t = useTranslate()
@@ -30,7 +30,12 @@ export function WelinkQr(props: Props): React.JSX.Element {
   )
 }
 
-function Scan({ occupied, onFill, refresh }: Props & { refresh: () => void }): React.JSX.Element {
+function Scan({
+  autoSave,
+  occupied,
+  onFill,
+  refresh
+}: Props & { refresh: () => void }): React.JSX.Element {
   const t = useTranslate()
   const [pending, setPending] = useState<Pair | null>(null)
   // Read the latest edits without restarting authorization.
@@ -93,9 +98,14 @@ function Scan({ occupied, onFill, refresh }: Props & { refresh: () => void }): R
     loading: t('bots.new.welink.qrloading', 'Getting QR code\u2026'),
     waiting: t('bots.new.welink.qrwaiting', 'Scan with WeLink and confirm authorization'),
     scanned: t('bots.new.welink.qrscanned', 'Confirm authorization on your phone'),
-    confirmed: t('bots.new.welink.qrconfirmed', 'Authorized. Check the fields before saving.'),
+    confirmed: t(
+      'bots.new.welink.qrconfirmed',
+      'Authorized. Credentials will be saved when you create the bot.'
+    ),
     replace: t('bots.new.welink.qrreplace', 'Replace the current AK and SK?'),
-    accept: t('bots.new.welink.qraccept', 'Confirm replacement'),
+    accept: autoSave
+      ? t('bots.settingsView.welink.replaceSave', 'Replace and save')
+      : t('bots.new.welink.qraccept', 'Confirm replacement'),
     expired: t('bots.new.welink.qrexpired', 'QR code expired. Refresh or enter credentials below.'),
     cancelled: t('bots.new.welink.qrcancelled', 'Cancelled. Refresh or enter credentials below.'),
     timeout: t(
