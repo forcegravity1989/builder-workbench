@@ -1,20 +1,46 @@
-import { useId, useState, useLayoutEffect } from 'react'
+import { useEffectEvent, useId, useState, useLayoutEffect } from 'react'
+import { ChevronDown, QrCode, RefreshCw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { NewBotWelinkDraft } from './NewBotWelinkProjectFields'
 
-export function WelinkQr({
-  autoFilled,
-  enabled,
-  update
-}: {
-  autoFilled?: boolean
-  enabled: boolean
-  update: React.Dispatch<React.SetStateAction<NewBotWelinkDraft>>
-}): React.JSX.Element {
+type Pair = { ak: string; sk: string }
+type Props = { occupied: boolean; onFill: (pair: Pair) => void }
+
+export function WelinkQr(props: Props): React.JSX.Element {
   const t = useTranslate()
-  const help = useId()
+  const panel = useId()
   const [expanded, setExpanded] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  return (
+    <div className="space-y-2 text-xs">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={panel}
+        className="flex items-center gap-1.5 rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <QrCode aria-hidden className="size-4" />
+        {t('bots.new.welink.qropen', 'Scan to get AK/SK')}
+        <ChevronDown aria-hidden className={expanded ? 'size-3.5 rotate-180' : 'size-3.5'} />
+      </button>
+      <div id={panel} hidden={!expanded}>
+        {expanded && <Scan key={attempt} {...props} refresh={() => setAttempt((n) => n + 1)} />}
+      </div>
+    </div>
+  )
+}
+
+function Scan({ occupied, onFill, refresh }: Props & { refresh: () => void }): React.JSX.Element {
+  const t = useTranslate()
+  const [pending, setPending] = useState<Pair | null>(null)
+  // Read the latest edits without restarting authorization.
+  const receive = useEffectEvent((pair: Pair) => {
+    if (occupied) {
+      setPending(pair)
+    } else {
+      onFill(pair)
+    }
+  })
   const [image, setImage] = useState('')
   const [state, setState] = useState<
     | 'loading'
@@ -28,14 +54,9 @@ export function WelinkQr({
     | 'failed'
   >('loading')
   useLayoutEffect(() => {
-    if (!enabled) {
-      return
-    }
     const id = crypto.randomUUID()
     let active = true
     let timer: ReturnType<typeof setTimeout>
-    setImage('')
-    setState('loading')
     async function check(action: 'start' | 'poll'): Promise<void> {
       try {
         const result = await window.api.welinkProjectBot.qr(action, id)
@@ -51,11 +72,7 @@ export function WelinkQr({
         } else {
           setImage('')
           if (result.state === 'confirmed') {
-            update((current) =>
-              current.ak || current.sk
-                ? current
-                : { ...current, autoFilled: true, ak: result.ak, sk: result.sk }
-            )
+            receive({ ak: result.ak, sk: result.sk })
           }
         }
       } catch {
@@ -71,18 +88,14 @@ export function WelinkQr({
       clearTimeout(timer)
       void window.api.welinkProjectBot.qr('stop', id).catch(() => undefined)
     }
-  }, [enabled, attempt, update])
+  }, [])
   const labels = {
-    help: t('bots.new.welink.qrhelp', 'How to create a WeLink assistant'),
-    guide: t(
-      'bots.new.welink.qrguide',
-      'Scan with WeLink on your phone and confirm creation. AK and SK fill in automatically. Create the bot to save them. Already have credentials? Enter both below.'
-    ),
     loading: t('bots.new.welink.qrloading', 'Getting QR code\u2026'),
-    waiting: t('bots.new.welink.qrwaiting', 'Scan with WeLink on your phone'),
-    scanned: t('bots.new.welink.qrscanned', 'Confirm creation on your phone'),
-    confirmed: t('bots.new.welink.qrconfirmed', 'Credentials filled in. Create the bot to save.'),
-    manual: t('bots.new.welink.qrmanual', 'Clear both fields to scan again.'),
+    waiting: t('bots.new.welink.qrwaiting', 'Scan with WeLink and confirm authorization'),
+    scanned: t('bots.new.welink.qrscanned', 'Confirm authorization on your phone'),
+    confirmed: t('bots.new.welink.qrconfirmed', 'Authorized. Check the fields before saving.'),
+    replace: t('bots.new.welink.qrreplace', 'Replace the current AK and SK?'),
+    accept: t('bots.new.welink.qraccept', 'Confirm replacement'),
     expired: t('bots.new.welink.qrexpired', 'QR code expired. Refresh or enter credentials below.'),
     cancelled: t('bots.new.welink.qrcancelled', 'Cancelled. Refresh or enter credentials below.'),
     timeout: t(
@@ -100,32 +113,33 @@ export function WelinkQr({
     refresh: t('bots.new.welink.qrrefresh', 'Refresh QR code')
   }
   return (
-    <div className="flex items-center gap-3">
-      {enabled && image ? (
-        <img className="size-36 shrink-0" src={image} alt={labels.waiting} />
-      ) : null}
-      <div className="min-w-0 space-y-1 text-xs">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/30 p-2.5">
+      {image && (
+        <img className="w-32 max-w-full rounded-md bg-white" src={image} alt={labels.waiting} />
+      )}
+      <div className="min-w-0 flex-1 basis-36 space-y-2">
+        <p role="status">{pending ? labels.replace : labels[state]}</p>
+        {pending && (
+          <button
+            type="button"
+            className="block rounded-md bg-primary px-2 py-1 text-primary-foreground"
+            onClick={() => {
+              onFill(pending)
+              setPending(null)
+            }}
+          >
+            {labels.accept}
+          </button>
+        )}
         <button
           type="button"
-          className="rounded-full border size-6 font-semibold"
-          aria-label={labels.help}
-          aria-expanded={expanded}
-          aria-controls={help}
-          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 hover:bg-accent disabled:opacity-50"
+          disabled={state === 'loading'}
+          onClick={refresh}
         >
-          ?
+          <RefreshCw aria-hidden className="size-3.5" />
+          {labels.refresh}
         </button>
-        <p hidden={!expanded} id={help}>
-          {labels.guide}
-        </p>
-        <p role="status">
-          {enabled ? labels[state] : autoFilled ? labels.confirmed : labels.manual}
-        </p>
-        {enabled && state !== 'loading' && state !== 'confirmed' ? (
-          <button type="button" className="underline" onClick={() => setAttempt((n) => n + 1)}>
-            {labels.refresh}
-          </button>
-        ) : null}
       </div>
     </div>
   )

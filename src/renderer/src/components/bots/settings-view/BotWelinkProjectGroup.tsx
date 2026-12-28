@@ -21,6 +21,7 @@ import type {
   WelinkGatewayStatus,
   WelinkProjectBinding
 } from '../../../../../shared/workbench/welink-project-bot'
+import { WelinkQr } from '../WelinkQr'
 import { useLocalProjectPicks, type LocalProjectPick } from '../use-local-project-picks'
 import { SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 
@@ -262,6 +263,17 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
 
   return (
     <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink')}>
+      {sealed && !saving && (
+        <div className="px-3 pt-2">
+          <WelinkQr
+            occupied={Boolean(sealed.ak || sealed.hasSk || akDraft !== null || skDraft)}
+            onFill={(pair) => {
+              setAkDraft(pair.ak)
+              setSkDraft(pair.sk)
+            }}
+          />
+        </div>
+      )}
       <div
         data-row-icon=""
         className="flex min-h-11 w-full min-w-0 items-center gap-2.5 py-2 pr-2.5 pl-3 in-data-bot-settings-root:min-h-10 in-data-bot-settings-root:py-1.5"

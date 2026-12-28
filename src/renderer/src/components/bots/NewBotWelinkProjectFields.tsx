@@ -14,7 +14,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useLocalProjectPicks, type LocalProjectPick } from './use-local-project-picks'
 
 export type NewBotWelinkDraft = {
-  autoFilled?: boolean
   ak: string
   sk: string
   project: LocalProjectPick | null
@@ -76,24 +75,25 @@ export function NewBotWelinkProjectFields({
           )}
         </p>
       </div>
-      <WelinkQr
-        autoFilled={value.autoFilled}
-        enabled={!creating && !value.ak && !value.sk}
-        update={onChange}
-      />
+      {!creating && (
+        <WelinkQr
+          occupied={Boolean(value.ak || value.sk)}
+          onFill={(pair) => onChange((current) => ({ ...current, ...pair }))}
+        />
+      )}
       <div className="grid grid-cols-2 gap-3">
         <CredentialField
           label={t('bots.new.welink.ak', 'AK')}
           required={Boolean(value.sk.trim())}
           value={value.ak}
-          onChange={(ak) => onChange({ ...value, ak, autoFilled: false })}
+          onChange={(ak) => onChange({ ...value, ak })}
         />
         <CredentialField
           label={t('bots.new.welink.sk', 'SK')}
           type="password"
           required={Boolean(value.ak.trim())}
           value={value.sk}
-          onChange={(sk) => onChange({ ...value, sk, autoFilled: false })}
+          onChange={(sk) => onChange({ ...value, sk })}
         />
       </div>
       <div className="space-y-1">
