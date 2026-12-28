@@ -5,7 +5,8 @@ import {
   type WorkspaceIdentity
 } from '../../shared/window-ownership/window-claims'
 import { installBotWindowTitleNeedsYouSync } from './bot-window-title-needs-you'
-import { mainI18n, translateMain } from '../i18n/main-i18n'
+import { mainI18n } from '../i18n/main-i18n'
+import { formatFullWindowTitle } from './full-window-title'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { mainProcessState } from '../startup/main-process-state'
 import { appWindowByKey, fullAppWindows, onAppWindowsChanged } from './app-window-registry'
@@ -61,9 +62,9 @@ export const clearWindowTitleAgentStatus = (paneKey: string): void =>
   activeCoordinator?.clearPaneStatus(paneKey)
 
 const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
-  windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
-    ? 'Orca'
-    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: ownedTitle })
+  formatFullWindowTitle(
+    windowKey === MAIN_WINDOW_KEY || ownedTitle === windowKey ? undefined : ownedTitle
+  )
 
 export function installWindowTitleStatusSync(runtime: OrcaRuntimeService): { dispose(): void } {
   const guardedTitleWindows = new WeakSet<BrowserWindow>()
@@ -81,7 +82,7 @@ export function installWindowTitleStatusSync(runtime: OrcaRuntimeService): { dis
     getBaseTitle: (windowKey) =>
       formatFullWindowBaseTitle(windowKey, runtime.windowOwnership.describeWindowTitle(windowKey)),
     getAllBaseTitles: () => {
-      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, 'Orca']])
+      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, formatFullWindowTitle()]])
       for (const [windowKey, ownedTitle] of runtime.windowOwnership.describeAllWindowTitles()) {
         titles.set(windowKey, formatFullWindowBaseTitle(windowKey, ownedTitle))
       }
