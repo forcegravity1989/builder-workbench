@@ -43,6 +43,12 @@ export function performContextualTourStepAction(args: {
     case 'split-chat-pane':
       args.splitActiveChat()
       return
+    case 'create-bot': {
+      const button = document.querySelector<HTMLButtonElement>('[data-tour-create-bot]')
+      args.finishTour()
+      button?.click()
+      return
+    }
     case 'create-worktree':
       // Detach before composer handoff; the tour cancels over modals and source unmount must not record stray suppression.
       args.detachContextualTourSource()
