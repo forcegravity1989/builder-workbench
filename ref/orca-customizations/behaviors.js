@@ -173,6 +173,30 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
       }
     }
   },
+  "M236": {
+    "feature": "Windows 窗口与任务栏",
+    "intent": "同时使用 Orca 和 Monica 时，能认出并切回各自的窗口。",
+    "changes": {
+      "identity": {
+        "label": "启动 Monica 并打开另一个窗口",
+        "type": "Orca 原生改造",
+        "origin": "原生打包身份和标题刷新沿用 Orca，Monica 在 Windows 上使用安装器的应用标识并单独设置显示名。",
+        "expected": "运行标识与 Monica 安装器一致，应用名和主窗口基础标题为 Monica，副窗口保留原题并以 Monica 结尾。",
+        "source": "4a89a1b4615",
+        "owner": "Monica",
+        "exit": "上游能按安装产品选择标识和名称，主副窗口刷新均保留正确品牌。"
+      },
+      "shortcuts": {
+        "label": "升级后启动 Monica",
+        "type": "Orca 原生改造",
+        "origin": "安装器可能保留旧链接，启动时按目标和旧标识限定纠正范围。",
+        "expected": "当前用户开始菜单和任务栏的 Monica.lnk 指向本安装且沿用 Orca 标识时更新标识，保留启动参数和图标，不改其他目标或自定义标识。",
+        "source": "4a89a1b4615",
+        "owner": "Monica",
+        "exit": "安装升级能等效修复旧链接，且不改其他应用和自定义配置。"
+      }
+    }
+  },
   "M235": {
     "feature": "Bot 主聊天后台运行清理",
     "intent": "结束残留后台运行后继续使用或清空主聊天，不丢失仍在处理任务的上下文。",
@@ -418,6 +442,7 @@ M154	Bots 与自动化	在窄窗配置 WeLink 并看连接状态					1078	本机
 M186	Bots 与自动化	WeLink 群聊按发送者并行					1030 1222 5211ea88a1 1294	本机 Bot 接入 WeLink
 M127	Bots 与自动化	让 Bot 评审 GitHub PR 和 CodeHub MR					1029	Bot 评审模板
 M128	Bots 与自动化	Monica Fix 定时逐单维护项目					820	原生 Bots 与内外部连接
+M236	安装与升级	Windows 上区分 Monica 与 Orca 窗口	启动 Windows 安装版 Monica，打开副窗口并刷新标题，对照本安装和其他目标的旧快捷方式。		Windows		4a89a1b4615	桌面构建、包身份与签名；Monica 显示名与版本身份	Orca v1.4.310 使用 Orca 名称和 com.stablyai.orca，Monica 按自身安装标识分组。
 M235	Bots 与自动化	Bot 主聊天清理已退出残留运行并保护存活任务下的 /clear	打开 Bot 主聊天，制造停止结果不明的本机后台运行，将同一运行推进到一小时后再试停止并输入 /clear；确认该进程退出后重试停止和 /clear；另对照活跃回合、查询失败及仅余空标记的情况。		桌面		1323	Bot 主聊天后台运行清理与 /clear 恢复	Orca v1.4.310 的当前运行栏会过滤超过一小时的未知态；Monica 保留本机未结清运行的重试入口，不把超时视为已退出。
 M129	Bots 与自动化	按授权方筛选自动化主机					652 890	原生自动化草稿与单次运行
 M188	Bots 与自动化	把本机技能复制给代理或交给 Bot 引用					1099	本机技能复用

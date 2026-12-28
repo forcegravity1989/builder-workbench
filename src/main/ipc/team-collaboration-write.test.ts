@@ -18,8 +18,10 @@ describe('team directory write verification', () => {
   it('keeps independent changes but rejects a batch whose existing registration was revoked', async () => {
     const team = { groupId: '1013', spaceId: '2013', route: {}, userDataPath: fixture.userDataDir }
     let uploads = 0
+    const commands: string[] = []
     const remote = mockColdReadCli({
       ...team,
+      onCommand: (command) => commands.push(command),
       teamJson: makeTeamJson(team.groupId, team.spaceId),
       uploadFileId: '2',
       onUpload: () => {
@@ -33,12 +35,17 @@ describe('team directory write verification', () => {
       repo_id: `${projectPrefix}00000000-0000-4000-8000-000000000001`,
       source: { member_id: 'u001', local_repo_id: 'checkout' }
     }
+    commands.length = 0
     await writeTeamDirectory({ ...base, directory: { ...directory, hosts: [host] } })
+    expect(commands).toHaveLength(5)
+    commands.length = 0
     await writeTeamDirectory({
       ...base,
       directory: { ...directory, projects: [...directory.projects, project] }
     })
     const refreshed = await readTeamDirectory({ ...team, refresh: true, skipMembersRefresh: true })
+    expect(commands).toHaveLength(6)
+    expect(commands.at(-1)).toBe('onebox file-info')
     expect(refreshed.directory.hosts).toContainEqual(host)
     expect(refreshed.directory.projects).toContainEqual(project)
 
@@ -68,10 +75,21 @@ describe('team directory write verification', () => {
   it('does not upload over a competing remote change to the same host', async () => {
     const team = { groupId: '1014', spaceId: '2014', route: {}, userDataPath: fixture.userDataDir }
     let uploads = 0
+    let listings = 0
+    let downloads = 0
+    let competingChange: string | undefined
     const remote = mockColdReadCli({
       ...team,
       teamJson: makeTeamJson(team.groupId, team.spaceId),
       uploadFileId: '2',
+      onCommand: (command) => {
+        if (command === 'onebox file-download') {
+          downloads++
+        }
+        if (command === 'onebox folder-list' && ++listings === 2 && competingChange) {
+          remote.replaceDirectory(competingChange)
+        }
+      },
       onUpload: () => {
         uploads++
       }
@@ -81,8 +99,7 @@ describe('team directory write verification', () => {
       ...directory,
       hosts: [{ ...directory.hosts[0], orca_endpoint: endpoint }]
     })
-    remote.replaceDirectory(JSON.stringify(draft('other-device')))
-    await expect(
+    const save = () =>
       writeTeamDirectory({
         ...team,
         baseFileId: fileId,
@@ -90,7 +107,15 @@ describe('team directory write verification', () => {
         memberId: 'u001',
         directory: draft('this-device')
       })
-    ).rejects.toThrow(TEAM_DIRECTORY_WRITE_CONFLICT)
+    // First race the final pre-upload check, then retry against the already changed file.
+    listings = 0
+    downloads = 0
+    competingChange = JSON.stringify(draft('other-device'))
+    await expect(save()).rejects.toThrow(TEAM_DIRECTORY_WRITE_CONFLICT)
+    expect(listings).toBe(2)
+    expect(downloads).toBe(1)
+    await expect(save()).rejects.toThrow(TEAM_DIRECTORY_WRITE_CONFLICT)
+    expect(downloads).toBe(2)
     expect(uploads).toBe(0)
   })
 
@@ -148,7 +173,7 @@ describe('team directory write verification', () => {
       uploadFileId: '2',
       onCommand: (command) => {
         commands.push(command)
-        if (command === 'onebox file-download') {
+        if (command === 'onebox folder-list' && commands.length === 1) {
           vi.setSystemTime(Date.now() + 21_000)
         }
       },
