@@ -24,6 +24,7 @@ const COPY =
 export type BotLaunchedRules = {
   /** The Tools and Rules this host renders for the session's agent. */
   block: string
+  currentBlock?: () => string
   /** The bot's name the launch prompt states. */
   name: string
   /** Whether the launch gave the agent `block` (a fresh context, or one that rebuilds its prompt). */
@@ -36,6 +37,7 @@ export type BotLaunchedRules = {
 
 export type BotTurnRules = {
   block: string
+  currentBlock?: () => string
   /** The bot's name as of the latest turn, or the launch's. */
   name: string
   /** The key the agent holds, as far as Orca knows; null: unknown, so the next turn sends it. */
@@ -47,7 +49,14 @@ export type BotTurnRules = {
 
 export function botLaunchedTurnRules(launch: BotLaunchedRules): BotTurnRules {
   const { block, name, delivered, recorded, rebuilt } = launch
-  return { block, name, held: delivered ? botRulesKey(launch) : recorded, recorded, rebuilt }
+  return {
+    block,
+    currentBlock: launch.currentBlock,
+    name,
+    held: delivered ? botRulesKey(launch) : recorded,
+    recorded,
+    rebuilt
+  }
 }
 
 /** What a confirmed open records: the key, and whether any context it opens was given it. */
@@ -67,7 +76,8 @@ export function withBotRulesUpdate(
   keep: (rules: BotTurnRules) => void
 ): StructuredAgentSessionTurnContextPlan | null {
   const moved = held !== undefined && held !== known.recorded
-  const rules = moved ? { ...known, held, recorded: held } : known
+  const block = known.currentBlock?.() ?? known.block
+  const rules = moved ? { ...known, block, held, recorded: held } : { ...known, block }
   if (moved) {
     keep(rules)
   }

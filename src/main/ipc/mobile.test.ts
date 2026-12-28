@@ -1,3 +1,4 @@
+import { onRuntimeAccessChange } from '../workbench/runtime-access-changes'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const handleMock = vi.hoisted(() => vi.fn())
@@ -60,6 +61,10 @@ describe('shared host access', () => {
       getRuntimeAccessAudit: () => ({ record })
     }
     registerMobileHandlers(rpcServer as never)
+    const changed = vi.fn()
+    const other = vi.fn()
+    const stop = onRuntimeAccessChange('runtime-1', changed)
+    const stopOther = onRuntimeAccessChange('runtime-2', other)
     const setMode = handlers.get('mobile:setRuntimeAccessMode')!
 
     expect(setMode(null, { deviceId: 'runtime-1', accessMode: 'full' })).toEqual({
@@ -83,6 +88,14 @@ describe('shared host access', () => {
       accessMode: 'team-read'
     })
     expect(record).not.toHaveBeenCalled()
+    setMode(null, { deviceId: 'runtime-1', accessMode: 'team-read' })
+    expect(changed).toHaveBeenCalledTimes(2)
+    stop()
+    connected = true
+    setMode(null, { deviceId: 'runtime-1', accessMode: 'full' })
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(other).not.toHaveBeenCalled()
+    stopOther()
   })
 
   it('lists team members and root links while excluding relayed devices', () => {

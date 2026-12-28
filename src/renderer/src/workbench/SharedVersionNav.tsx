@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FolderTree } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -18,6 +19,7 @@ import { projectMaterialRepoId } from '../../../shared/workbench/project-materia
 import { publishVersionSidebarProjection } from './version-sidebar-state'
 import { VersionTreeDisplayProvider, type VersionTreeDisplayInput } from './VersionNativeTrees'
 import { VersionNavGroup } from './version-nav-group'
+import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { goalDirectoryTrees } from './version-nav-rows'
 import {
   dispatchScopedWorktrees,
@@ -142,14 +144,13 @@ export function SharedVersionNav({
   return (
     <VersionTreeDisplayProvider value={nativeDisplay}>
       <div className="min-w-0">
-        <button
-          type="button"
-          className="w-full truncate rounded px-2 py-1 text-left text-xs font-semibold text-worktree-sidebar-foreground/75 hover:bg-worktree-sidebar-foreground/8"
-          aria-expanded={!collapsed}
-          onClick={() => setManual({ focus, collapsed: !collapsed, folds })}
+        <WorkbenchSidebarSectionHeader
+          icon={FolderTree}
+          collapsed={collapsed}
+          onToggle={() => setManual({ focus, collapsed: !collapsed, folds })}
         >
           {project.name}
-        </button>
+        </WorkbenchSidebarSectionHeader>
         {!collapsed &&
           entries.map((entry, index) => {
             const { version } = entry

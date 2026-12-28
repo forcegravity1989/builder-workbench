@@ -3,16 +3,14 @@ import type {
   ProviderRateLimits,
   UpstreamQuota
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { formatApiSpend } from '../../../../../shared/agent-usage/display/api-spend-format'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { ProviderIcon } from './provider-usage-panel'
-import { formatApiSpendText } from './usage-chip-title'
 import {
   formatUpstreamQuotaCompact,
+  formatUpstreamQuotaLocalSpendValue,
   formatUpstreamQuotaRemainingLine,
   formatUpstreamQuotaScope,
-  formatUpstreamQuotaUnitNote,
   formatUpstreamQuotaUsed
 } from './upstream-quota-format'
 
@@ -42,18 +40,13 @@ export function UpstreamQuotaChip({
     : [
         `${getProviderDisplayName(p.provider)} · ${t('auto.components.status.bar.upstreamQuota.title', 'Upstream quota')} (${formatUpstreamQuotaScope(quota)})`,
         formatUpstreamQuotaRemainingLine(quota, t, locale),
-        formatUpstreamQuotaUsed(quota, t, locale),
-        formatUpstreamQuotaUnitNote(t)
+        formatUpstreamQuotaUsed(quota, t, locale)
       ]
   if (!measuring && p.apiSpend) {
     titleParts.push(
-      t(
-        'auto.components.status.bar.upstreamQuota.localSpendToday',
-        'Today on this machine: {{value}}',
-        {
-          value: formatApiSpendText(formatApiSpend(p.apiSpend, locale), t)
-        }
-      )
+      t('auto.components.status.bar.upstreamQuota.localSpendToday', 'Local today: {{value}}', {
+        value: formatUpstreamQuotaLocalSpendValue(p.apiSpend, t, locale)
+      })
     )
   }
   if (!measuring && stale) {

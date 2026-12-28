@@ -5,9 +5,8 @@ import { acknowledgeWorkerDock, readWorkerDock } from './worker-dock-read'
 import { refreshWorkerDockActivity } from './worker-dock-activity'
 import { subscribeWorkerDock } from './worker-dock-stream'
 
-// The strip's current-work rule: live work always; failures only while recent, unacknowledged,
-// not stopped by the owner, not replaced by a retry or follow-up and not on a completed task; unresolved or
-// unverified rows age out.
+// The strip's current-work rule: live work and unresolved local launches/stops always; failures only
+// while recent, unacknowledged, not replaced by a retry or follow-up and not on a completed task.
 const session = createOrcaSessionId(() => '22222222-2222-4222-8222-222222222222')
 const party = `orca_session_id:${session}`
 const NOW = Date.parse('2026-11-23T12:00:00Z')
@@ -165,14 +164,21 @@ it('shows at most four failures, newest first', () => {
   expect(current()).toEqual(failures.slice(0, 4))
 })
 
-it('fences an unresolved launch or stop after an hour', () => {
-  const launching = dispatch()
-  settle(launching, 'start_unknown', 30 * 60_000)
-  const stale = dispatch()
-  settle(stale, 'start_unknown', 2 * HOUR)
-  const stopping = dispatch()
-  settle(stopping, 'stop_unknown', 3 * HOUR)
-  expect(current()).toEqual([launching])
+it('keeps old local unknown states visible while only recent remote ones remain', () => {
+  const markRemote = db.db.prepare(`INSERT INTO federated_dispatches
+    (dispatch_id, environment_id, environment_name, peer_fingerprint)
+    VALUES (?, 'test-remote', 'Test remote', 'test-fingerprint')`)
+  const recentRemote = dispatch()
+  settle(recentRemote, 'start_unknown', 30 * 60_000)
+  markRemote.run(recentRemote)
+  const oldRemote = dispatch()
+  settle(oldRemote, 'stop_unknown', 3 * HOUR)
+  markRemote.run(oldRemote)
+  const oldLaunch = dispatch()
+  settle(oldLaunch, 'start_unknown', 2 * HOUR)
+  const oldStop = dispatch()
+  settle(oldStop, 'stop_unknown', 3 * HOUR)
+  expect(new Set(current())).toEqual(new Set([recentRemote, oldLaunch, oldStop]))
 })
 
 it('drops a ready worker with no fresh status a day after its last change', () => {

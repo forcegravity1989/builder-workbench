@@ -14,6 +14,7 @@ export function ResumeInNewChatButton({
   return (
     <Button
       type="button"
+      data-tour-resume-action="chat"
       variant={primary ? 'default' : 'secondary'}
       size="xs"
       draggable={false}

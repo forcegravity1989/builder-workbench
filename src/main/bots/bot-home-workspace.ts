@@ -6,7 +6,9 @@ import {
   normalizeRuntimePathForComparison
 } from '../../shared/file-access/cross-platform-path'
 import { proposalSoul } from '../../shared/bots/bot-proposal'
-import { botTemplate } from '../../shared/bots/bot-templates'
+import { isWorkbenchProduct } from '../startup/workbench-product'
+import { installBundleSkills, WELINK_INITIALIZED } from './bot-template-bundle-skills'
+import { COMMON_WELINK_SKILLS, botTemplate } from '../../shared/bots/bot-templates'
 import { templateBotFolderName } from '../../shared/bots/bot-template-view'
 import type { BotCreateParams } from '../../shared/rpc-contract/bots-params'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
@@ -36,8 +38,13 @@ export async function allocateBotHome(
   const folder = checkpoint ? `${slug}-${id}` : slug
   await checkpoint?.({ ...draft, folder, folderWorkspaceId: id })
   const soul = input.seed ? proposalSoul(name, input.seed) : undefined
-  const fill = (path: string, folder: string) =>
-    writeBotHome(deps.filesystem, path, { ...draft, folder, folderWorkspaceId: '' }, soul)
+  const fill = async (path: string, folder: string) => {
+    await writeBotHome(deps.filesystem, path, { ...draft, folder, folderWorkspaceId: '' }, soul)
+    if (isWorkbenchProduct() && !draft.sharedFrom && !draft.importedFrom) {
+      await installBundleSkills(deps.filesystem, path, COMMON_WELINK_SKILLS)
+      await deps.filesystem.writeText(join(path, WELINK_INITIALIZED), '', { exclusive: true })
+    }
+  }
   return makeBotsHome(deps, store, folder, name, agent, fill, Boolean(checkpoint))
 }
 

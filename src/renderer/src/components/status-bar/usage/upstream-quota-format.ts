@@ -1,4 +1,8 @@
-import type { UpstreamQuota } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  ProviderApiSpend,
+  UpstreamQuota
+} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { formatApiSpend } from '../../../../../shared/agent-usage/display/api-spend-format'
 import {
   formatUpstreamQuotaAmount,
   getUpstreamQuotaRemaining
@@ -60,9 +64,14 @@ export function formatUpstreamQuotaRemainingLine(
   )
 }
 
-export function formatUpstreamQuotaUnitNote(t: Translate): string {
-  return t(
-    'auto.components.status.bar.upstreamQuota.unitNote',
-    'Provider-reported quota units, not local tokens'
-  )
+/** Value-only local spend for upstream-quota copy, e.g. "188.7M tok" or "~$4.20" without repeating "today". */
+export function formatUpstreamQuotaLocalSpendValue(
+  spend: ProviderApiSpend,
+  t: Translate,
+  locale?: string
+): string {
+  const display = formatApiSpend(spend, locale)
+  return display.tokens
+    ? `${display.amount} ${t('auto.components.status.bar.usageChipTitle.apiSpendTokens', 'tok')}`
+    : display.amount
 }

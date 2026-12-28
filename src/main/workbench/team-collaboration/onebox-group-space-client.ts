@@ -27,6 +27,7 @@ import type {
   TeamGroupSpaceOption,
   TeamGroupSpaceResolveResult
 } from '../../../shared/team-group-discovery'
+import { decodeTeamNameEntities } from '../../../shared/team-name'
 
 export const ONEBOX_ORIGIN = 'https://onebox.huawei.com'
 /** Entry route whose page JS seeds the WAPCSRFTOKEN cookie via the SSO handshake. */
@@ -118,7 +119,7 @@ function toMemberCount(value: unknown): number {
 }
 
 function toText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
+  return typeof value === 'string' ? decodeTeamNameEntities(value).trim() : ''
 }
 
 export function isMeetingSpaceName(name: string): boolean {
@@ -224,15 +225,27 @@ async function requestWithSession(
   if (warm.networkError) {
     return { failure: 'unreachable' }
   }
-  if (warm.finalUrl.includes(SSO_LOGIN_MARKER)) {
+  let csrf = await deps.readCsrfCookie(partition, CSRF_COOKIE_NAME)
+  // If warm-up finished right as the SSO hop returned and wrote a fresh CSRF cookie,
+  // verify it with a real API call before failing on a stale intermediate URL.
+  if (warm.finalUrl.includes(SSO_LOGIN_MARKER) && (!csrf || csrf === previousCsrf)) {
     return { failure: 'onebox-unauthorized' }
   }
-  const csrf = await deps.readCsrfCookie(partition, CSRF_COOKIE_NAME)
   if (!csrf) {
     return { failure: 'onebox-unauthorized' }
   }
-  const session = { partition, csrf }
-  const result = await getOneboxJson(deps, session, url)
+  let session = { partition, csrf }
+  let result = await getOneboxJson(deps, session, url)
+  if ('failure' in result && result.failure === 'onebox-unauthorized') {
+    // Cold SSO handshakes can commit the fresh CSRF/session cookie a beat after warm-up;
+    // re-read the cookie and retry once before surfacing onebox-unauthorized on first open.
+    await deps.sleep(300)
+    const refreshedCsrf = await deps.readCsrfCookie(partition, CSRF_COOKIE_NAME)
+    if (refreshedCsrf) {
+      session = { partition, csrf: refreshedCsrf }
+      result = await getOneboxJson(deps, session, url)
+    }
+  }
   return 'failure' in result ? result : { session, body: result.body }
 }
 

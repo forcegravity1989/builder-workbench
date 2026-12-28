@@ -37,7 +37,8 @@ beforeEach(() => {
     terminalLayoutsByTabId: { 'terminal-a': { activeLeafId: leaf } }
   } as unknown as AppState
 })
-it('resolves the focused native tab: agent session, terminal leaf, or null for non-terminal tabs', () => {
+// 环 4 ratchet 对冲（#1063）：两条薄用例合并为一条，断言原样保留。
+it('resolves the focused native tab and rejects the same workspace id on another host', () => {
   expect(getActiveCycleSession(mocks.state, scope, 'wt')).toMatchObject({
     tabId: 'b',
     sessionId: 'session-b',
@@ -52,8 +53,7 @@ it('resolves the focused native tab: agent session, terminal leaf, or null for n
     tabId: 'terminal-a',
     paneKey: `terminal-a:${leaf}`
   })
-})
-it('rejects a workspace with the same id on another host', () => {
+
   mocks.state.getKnownWorktreeById = () => ({ hostId: 'ssh:elsewhere' }) as never
   expect(getActiveCycleSession(mocks.state, scope, 'wt')).toBeNull()
 })

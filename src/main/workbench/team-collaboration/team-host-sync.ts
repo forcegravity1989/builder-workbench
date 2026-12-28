@@ -18,7 +18,12 @@ import {
 } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import type { TeamDirectoryMember, TeamHostSyncResult } from '../../../shared/team-directory'
-import { planTeamHostRefresh, type TeamSavedHost } from '../../../shared/team-host-refresh'
+import {
+  teamHostName,
+  teamHostLabelTarget,
+  planTeamHostRefresh,
+  type TeamSavedHost
+} from '../../../shared/team-host-refresh'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
 
 export type TeamHostSyncDeps = {
@@ -197,6 +202,12 @@ async function syncTeamHostsOnce(
       if (deps.isCurrentBinding?.() === false) {
         break
       }
+      const uniqueOwner = !published.some(
+        (other) =>
+          other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
+          sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
+      )
+      const saved = savedHosts(listed, managed, deps.refreshAddresses === true)
       const plan = planTeamHostRefresh(
         host,
         {
@@ -205,12 +216,8 @@ async function syncTeamHostsOnce(
           publicKeyB64: offer.publicKeyB64,
           accessMode: offer.accessMode
         },
-        savedHosts(listed, managed, deps.refreshAddresses === true),
-        !published.some(
-          (other) =>
-            other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
-            sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
-        ),
+        saved,
+        uniqueOwner,
         deps.preserveOtherHosts
       )
       if (plan.action === 'conflict') {
@@ -255,6 +262,22 @@ async function syncTeamHostsOnce(
         } catch (error) {
           console.warn('[workbench-team-hosts] Failed to reactivate updated host transport:', error)
         }
+      }
+      const target = teamHostLabelTarget(
+        host,
+        offer,
+        saved,
+        uniqueOwner,
+        environmentId,
+        plan.action
+      )
+      if (target) {
+        result.hostMembers ??= []
+        result.hostMembers.push({
+          environmentId: target,
+          memberId: host.member_id,
+          name: host.name
+        })
       }
       if (!environmentId || plan.action === 'address') {
         continue
@@ -309,8 +332,7 @@ async function saveHost(
   pairingCode: string
 ): ReturnType<typeof addEnvironmentFromPairingCode> {
   for (let attempt = 0; ; attempt += 1) {
-    const candidate =
-      attempt === 0 ? name : `${name} (${host.member_id}${attempt === 1 ? '' : `, ${attempt}`})`
+    const candidate = teamHostName(name, host.member_id, attempt)
     try {
       return await addEnvironmentFromPairingCode(deps.userDataPath, {
         name: candidate,

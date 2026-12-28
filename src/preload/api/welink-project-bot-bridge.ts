@@ -3,6 +3,7 @@ import type { WelinkBindProjectArgs } from '../../shared/workbench/welink-projec
 import type { PreloadApi } from '../api-types'
 
 export const welinkProjectBotApi = {
+  qr: (action, id) => ipcRenderer.invoke('welinkProjectBot:qr', action, id),
   setCredentials: (args: { botId: string; ak: string; sk?: string }) =>
     ipcRenderer.invoke('welinkProjectBot:setCredentials', args),
   credentials: (args: { botId: string }) =>

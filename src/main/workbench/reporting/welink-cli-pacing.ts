@@ -1,9 +1,12 @@
-// Smooth token-bucket pacing + global 429 circuit breaker for WeLink open-API CLI calls.
+// In-flight serialized token-bucket pacing + global 429 circuit breaker for WeLink open-API CLI calls.
 //
-// Production traces (292 spans) showed that allowing 4 concurrent claims inside a 5.5s window
-// without inter-request spacing caused 4 calls to fire within 23ms, triggering a 62.6% 429 rate
-// on `im query-group-member` and synchronized 5.5s retry waves. Enforcing a minimum gap between
-// claims (`CLI_MIN_GAP_MS`) plus a shared 429 cooldown window eliminates burst thundering herds.
+// Empirical gateway findings:
+//   * Concurrent overlapping `welink-cli` calls sharing one `userToken` collide on the local WS
+//     caller check / gateway token bucket and trigger HTTP 429 on `im query-group-member`.
+//   * Non-overlapping sequential bursts of up to 3 commands inside a 5.5s rolling window pass with
+//     zero post-completion idle sleep (`im query-group-member` ~430ms -> `onebox file-info` ~620ms),
+//     whereas fixed 1.4s inter-claim sleeps previously added ~1–2s of dead air to every refresh.
+//   * A 4th+ command inside the 5.5s rolling window enforces `CLI_MIN_GAP_MS` and `CLI_WINDOW_BUDGET`.
 //
 // Scope — NOT behind this budget:
 //   * Local `credentials.json` reads and `auth status` fallback (no WeLink gateway call).
@@ -12,6 +15,8 @@
 const CLI_WINDOW_MS = 5_500
 const CLI_WINDOW_BUDGET = 4
 const CLI_MIN_GAP_MS = 1_400
+const CLI_BURST_FREE_SLOTS = 3
+const CLI_MAX_IN_FLIGHT_HOLD_MS = 2_500
 const RATE_LIMIT_BASE_COOLDOWN_MS = 6_000
 const RATE_LIMIT_MAX_COOLDOWN_MS = 12_000
 const RATE_LIMIT_JITTER_MS = 1_000
@@ -26,7 +31,10 @@ export type PacedWelinkTaskOptions = {
 const windowStarts: number[] = []
 let windowMs = CLI_WINDOW_MS
 let minGapMs = CLI_MIN_GAP_MS
+let burstFreeSlots = CLI_BURST_FREE_SLOTS
+let inFlightCapMs = CLI_MAX_IN_FLIGHT_HOLD_MS
 let lastClaimAt = -Infinity
+let activeInFlight: Promise<void> | null = null
 let cooldownBaseMs = RATE_LIMIT_BASE_COOLDOWN_MS
 let cooldownJitterMs = RATE_LIMIT_JITTER_MS
 let consecutiveRateLimits = 0
@@ -97,8 +105,86 @@ export function isWelinkRateLimitCooldownActive(now: number = Date.now()): boole
   return getWelinkCooldownRemainingMs(now) > 0
 }
 
-async function claimWindowSlot(deadline?: RetryDeadline, signal?: AbortSignal): Promise<void> {
+async function waitForActiveInFlight(
+  deadline?: RetryDeadline,
+  signal?: AbortSignal
+): Promise<void> {
+  while (activeInFlight) {
+    if (signal?.aborted) {
+      throw createAbortError()
+    }
+    const now = Date.now()
+    if (deadline && now >= deadline.at) {
+      throw deadline.error
+    }
+    const current = activeInFlight
+    const racers: Promise<void>[] = [current]
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let onAbort: (() => void) | undefined
+    if (deadline) {
+      racers.push(
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(deadline.error), Math.max(0, deadline.at - now))
+        })
+      )
+    }
+    if (signal) {
+      racers.push(
+        new Promise<never>((_resolve, reject) => {
+          onAbort = () => reject(createAbortError())
+          signal.addEventListener('abort', onAbort, { once: true })
+        })
+      )
+    }
+    try {
+      await Promise.race(racers)
+    } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer)
+      }
+      if (signal && onAbort) {
+        signal.removeEventListener('abort', onAbort)
+      }
+    }
+  }
+}
+
+function beginInFlightHold(): () => void {
+  if (inFlightCapMs <= 0) {
+    return ignore
+  }
+  let settled = false
+  let releaseRef!: () => void
+  let capTimer: ReturnType<typeof setTimeout> | undefined
+  const hold = new Promise<void>((resolve) => {
+    releaseRef = () => {
+      if (settled) {
+        return
+      }
+      settled = true
+      if (capTimer !== undefined) {
+        clearTimeout(capTimer)
+        capTimer = undefined
+      }
+      if (activeInFlight === hold) {
+        activeInFlight = null
+      }
+      resolve()
+    }
+  })
+  activeInFlight = hold
+  capTimer = setTimeout(releaseRef, inFlightCapMs)
+  return releaseRef
+}
+
+async function claimWindowSlot(
+  deadline?: RetryDeadline,
+  signal?: AbortSignal
+): Promise<() => void> {
   for (;;) {
+    if (activeInFlight) {
+      await waitForActiveInFlight(deadline, signal)
+    }
     if (signal?.aborted) {
       throw createAbortError()
     }
@@ -111,8 +197,11 @@ async function claimWindowSlot(deadline?: RetryDeadline, signal?: AbortSignal): 
     }
 
     const cooldownWait = cooldownUntil > now ? cooldownUntil - now : 0
+    const needsInterClaimGap = windowStarts.length >= burstFreeSlots
     const gapWait =
-      minGapMs > 0 && lastClaimAt !== -Infinity ? Math.max(0, lastClaimAt + minGapMs - now) : 0
+      needsInterClaimGap && minGapMs > 0 && lastClaimAt !== -Infinity
+        ? Math.max(0, lastClaimAt + minGapMs - now)
+        : 0
     const windowWait =
       windowMs > 0 && windowStarts.length >= CLI_WINDOW_BUDGET
         ? Math.max(1, windowMs - (now - windowStarts[0]) + 1)
@@ -124,7 +213,7 @@ async function claimWindowSlot(deadline?: RetryDeadline, signal?: AbortSignal): 
         windowStarts.push(now)
       }
       lastClaimAt = now
-      return
+      return beginInFlightHold()
     }
     const boundedWait = deadline ? Math.min(waitMs, Math.max(1, deadline.at - now)) : waitMs
     await sleepAbortable(boundedWait, signal)
@@ -144,7 +233,7 @@ function normalizeOptions(
 }
 
 /**
- * Claim a smooth-paced slot (rolling window + min inter-request gap + global 429 cooldown),
+ * Claim a paced slot (in-flight completion serialization + rolling window + global 429 cooldown),
  * then run the CLI task. Aborted callers exit immediately without consuming a slot.
  */
 export function runPacedWelinkTask<T>(
@@ -158,7 +247,7 @@ export function runPacedWelinkTask<T>(
   const slot = claimTail.then(() => claimWindowSlot(deadline, signal))
   claimTail = slot.then(ignore, ignore)
 
-  const racers: Promise<void>[] = [slot]
+  const racers: Promise<() => void>[] = [slot]
   let timer: ReturnType<typeof setTimeout> | undefined
   let onAbort: (() => void) | undefined
 
@@ -187,28 +276,34 @@ export function runPacedWelinkTask<T>(
         signal.removeEventListener('abort', onAbort)
       }
     })
-    .then(() => {
+    .then((releaseHold) => {
       if (signal?.aborted) {
+        releaseHold()
         throw createAbortError()
       }
-      return task()
+      return task().finally(releaseHold)
     })
 }
 
 /**
  * @internal Test seam. Passing `0` disables pacing and cooldowns for protocol tests;
+ * passing an explicit `nextMinGapMs` enforces uniform inter-claim spacing across all slots;
  * calling with no arguments restores production defaults.
  */
 export function _resetWelinkCliPacingForTests(
   nextWindowMs: number = CLI_WINDOW_MS,
-  nextMinGapMs: number = nextWindowMs === 0 ? 0 : CLI_MIN_GAP_MS,
+  nextMinGapMs?: number,
   nextCooldownBaseMs: number = nextWindowMs === 0 ? 0 : RATE_LIMIT_BASE_COOLDOWN_MS,
   nextCooldownJitterMs: number = nextWindowMs === 0 ? 0 : RATE_LIMIT_JITTER_MS
 ): void {
   windowStarts.length = 0
   windowMs = nextWindowMs
-  minGapMs = nextMinGapMs
+  const explicitGap = nextMinGapMs !== undefined
+  minGapMs = explicitGap ? nextMinGapMs : nextWindowMs === 0 ? 0 : CLI_MIN_GAP_MS
+  burstFreeSlots = explicitGap || nextWindowMs === 0 ? 0 : CLI_BURST_FREE_SLOTS
+  inFlightCapMs = explicitGap || nextWindowMs === 0 ? 0 : CLI_MAX_IN_FLIGHT_HOLD_MS
   lastClaimAt = -Infinity
+  activeInFlight = null
   cooldownBaseMs = nextCooldownBaseMs
   cooldownJitterMs = nextCooldownJitterMs
   consecutiveRateLimits = 0
