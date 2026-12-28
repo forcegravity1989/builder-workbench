@@ -1,0 +1,58 @@
+AGENTS.md
+  h_1dcaf127381c33 101
+CONTEXT.md
+  h_1dcaf127381c33 12
+ref/upstream.md
+  h_1dcaf127381c33 158
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  h_1dcaf127381c33 346-349
+src/renderer/src/components/feature-wall/tour/feature-wall-tour-localized-copy.ts
+  h_1dcaf127381c33 39
+src/renderer/src/i18n/locales/de.json
+  h_1dcaf127381c33 2480,27585
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 2660,28344
+src/renderer/src/i18n/locales/es.json
+  h_1dcaf127381c33 1762,28120
+src/renderer/src/i18n/locales/fr.json
+  h_1dcaf127381c33 2140,28112
+src/renderer/src/i18n/locales/ja.json
+  h_1dcaf127381c33 1719,27288
+src/renderer/src/i18n/locales/ko.json
+  h_1dcaf127381c33 1729,27630
+src/renderer/src/i18n/locales/pt.json
+  h_1dcaf127381c33 3292,28045
+src/renderer/src/i18n/locales/ru.json
+  h_1dcaf127381c33 28503
+src/renderer/src/i18n/locales/tr.json
+  h_1dcaf127381c33 2480,27542
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_1dcaf127381c33 2433,27228
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 1791,27538
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_1dcaf127381c33 603
+src/shared/feature-education/explore/feature-wall-workflows.ts
+  h_1dcaf127381c33 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "88e4f2e16ec402919241ed24e64af0ddac55bb2e",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_d3213b6ee6e41c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25dbc-e226-7430-927d-31d474e9f3a3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

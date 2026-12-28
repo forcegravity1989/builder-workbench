@@ -1,0 +1,19 @@
+ref/upstream.md
+  s_c28fcdf1d84c3a::t_9b1fd892f7a542 173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "0525d7b54d609a820bfba28bffd610125012af57",
+  "prompts": {},
+  "sessions": {
+    "s_c28fcdf1d84c3a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "fd38541e-b570-412f-978a-855f216394f0",
+        "model": "grok-4.7"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+docs/05-features/first-launch/prototype/W3PreviewCards.tsx
+  s_1ccf0b2e482bbd::t_0a237a14b7a48f 1-238
+docs/04-design-system/guidance.md
+  s_4f4e448de1a112::t_9447fda6f5a519 50-63
+docs/05-features/first-launch/prototype/optimized.css
+  s_4f4e448de1a112::t_7c9ca8c2a50b6e 1-223
+docs/05-features/first-launch/prototype/optimized.html
+  s_4f4e448de1a112::t_280dca5d6291dd 1-156
+docs/05-features/first-launch/prototype/optimized.jsx
+  s_4f4e448de1a112::t_537aae8f97938c 1-1222
+ref/orca-customizations/README.md
+  s_4f4e448de1a112::t_785f762a762bca 53
+ref/orca-customizations/behaviors.js
+  s_4f4e448de1a112::t_9eb76ff4e0ddcf 278-279,284,1038-1039
+ref/orca-customizations/paths.tsv
+  s_4f4e448de1a112::t_6367cd47683388 705,707
+ref/upstream.md
+  s_4f4e448de1a112::t_5d723ccec9ab8d 190
+docs/05-features/README.md
+  h_d0d195a8c70989 43-47
+docs/05-features/first-launch/intent.md
+  h_d0d195a8c70989 5
+docs/05-features/first-launch/prototype/build.mjs
+  h_d0d195a8c70989 1-28,55-67,72-77,100,121-124,137-140
+docs/05-features/first-launch/prototype/host.jsx
+  h_d0d195a8c70989 44
+docs/05-features/first-launch/spec.md
+  h_d0d195a8c70989 5,7,9,11-14,16,20-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "8f97e2c613c34500da366102a6a2ebe011b168b3",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1ccf0b2e482bbd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85e964e3-b5db-4eb6-8454-35574bee5f6c",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4f4e448de1a112": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cf-dc6f-7082-82b3-ac6f2a97c7bc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

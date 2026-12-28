@@ -1,0 +1,38 @@
+src/main/antigravity/antigravity-proxy-connect-retry.test.ts
+  s_00715f513786f5::t_34fc122dae46a0 1-467
+src/main/antigravity/antigravity-proxy-connect-retry.ts
+  s_00715f513786f5::t_473f0260445cd4 1-312
+src/main/antigravity/antigravity-proxy-retry-server.ts
+  s_00715f513786f5::t_457f3f55a02811 1-383
+src/main/acp/acp-dialects/antigravity-dialect.ts
+  h_d0d195a8c70989 21,27,140-142
+src/main/acp/acp-dialects/antigravity-executor-error.test.ts
+  h_d0d195a8c70989 7,82-98
+src/main/acp/acp-dialects/antigravity-executor-error.ts
+  h_d0d195a8c70989 32-33,37-41,144-146
+src/main/antigravity/antigravity-gzip-relay-launch.ts
+  h_d0d195a8c70989 1-5,15-16,71,77-86,90-104,106-108,110-135,144-145,150,153-154
+src/main/antigravity/antigravity-relay-upstream.ts
+  h_d0d195a8c70989 18-24,65-67,69,83-105,129-132,134-142,146-153,166-191,194-200,203,215-217,221,226-230,243-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "cdff66894beb9b1a1148a3859406fc7f3a9af8df",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_00715f513786f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1cc6bcb9-1a00-47bd-9ff0-e696e428a892",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

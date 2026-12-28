@@ -1,0 +1,16 @@
+services/bw-share/src/usage-report.mjs
+  h_1dcaf127381c33 98-105,108-110,113-119,121-127,129-137,139-168,170-171,173,176,180-209,212-219,222-239
+services/bw-share/usage-action-catalog.json
+  h_1dcaf127381c33 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "657fecf61f6230c9eeb4081fcc72a0b373e71db0",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

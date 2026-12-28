@@ -1,0 +1,19 @@
+.bw/planning/v1.4.0/data.json
+  s_6f316f7dbada1c::t_5b6d8d2978ac48 42-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "818058bf1329820cb27121557b56524a91d790f9",
+  "prompts": {},
+  "sessions": {
+    "s_6f316f7dbada1c": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "5b303747-3b0f-4069-a908-8bef060f99aa",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

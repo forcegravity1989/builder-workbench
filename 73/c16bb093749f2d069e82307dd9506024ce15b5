@@ -1,0 +1,31 @@
+.claude/skills/orca-sync-eval/run.mjs
+  s_e74c95bf836d3c::t_c19967a6433315 304
+.claude/skills/orca-sync-eval/cases.mjs
+  s_e74c95bf836d3c::t_c19967a6433315 6,8
+.claude/skills/orca-sync-eval/SKILL.md
+  s_e74c95bf836d3c::t_c19967a6433315 82,93
+.claude/skills/orca-sync-eval/favicon.mjs
+  s_e74c95bf836d3c::t_c19967a6433315 1-4,6-40,44-65,69-75,79-110,114-151,153-156,171-216,226-229,231-245,249-272,276-277,281-283,287-301,303-305,318-324,326-328,330-332,334-366,370-372,383-385,387-397,409-442,457-460,464-484
+  s_e74c95bf836d3c::t_643abd4617e2bd 152
+  s_e74c95bf836d3c::t_1734482bbf203e 41-43,66-68,76-78,111-113,246-248,273-275,278-280,284-286,461-463
+  s_e74c95bf836d3c::t_7151d2269e799a 5,217-225,230,302,306-317,325,329,333,367-369,373-382,386,398-408
+  s_e74c95bf836d3c::t_79e51dca507495 157-163,165-170,443-456
+  s_e74c95bf836d3c::t_49813d3f43293a 164
+  s_e74c95bf836d3c::t_16aac9ccd5a6d5 485-486
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "73c16bb093749f2d069e82307dd9506024ce15b5",
+  "prompts": {},
+  "sessions": {
+    "s_e74c95bf836d3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279f2-e5e1-7ca0-9e12-c2f8797345ea",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

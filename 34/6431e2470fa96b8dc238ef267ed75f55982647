@@ -1,0 +1,47 @@
+src/main/bots/bot-turn-rules-update.ts
+  s_dfd4244320e947::t_b38beadc4123ac 27,40,52-59,79-80
+docs/05-features/connectors/spec.md
+  s_2400d6b87986b1::t_d6a88c0fcfa26d 19-20
+ref/orca-customizations/paths.tsv
+  s_2400d6b87986b1::t_9d3deb04884cca 188,1326-1328
+src/main/bots/bot-preamble.ts
+  s_2400d6b87986b1::t_6cd73436848f7e 15,196-206,222-232,270,272,275-277,282,294,303-307
+src/main/bots/bot-session-instructions.ts
+  s_d19c4fafa65e4e::t_48c5838f090ea0 4,52,62-63
+src/main/bots/bot-session-resume.test.ts
+  s_2400d6b87986b1::t_f9a9421a3c59ba 8-9,226-253
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_2400d6b87986b1::t_27a35d4b9ada32 1-36,43-46,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "346431e2470fa96b8dc238ef267ed75f55982647",
+  "prompts": {},
+  "sessions": {
+    "s_2400d6b87986b1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b155-72ab-7322-9233-cea29575655e",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_d19c4fafa65e4e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b137-a920-7801-91f5-73232efbdede",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_dfd4244320e947": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b158-cb97-7dc2-bc0e-94b2e536d36a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+.claude/skills/orca-sync-eval/help-group-acceptance.mjs
+  s_19af84af0663e3::t_81ee3c70c0613d 4-11,14,79-107,110
+.claude/skills/orca-sync-eval/help-group-onboarding.mjs
+  s_19af84af0663e3::t_aca4a7a47f920b 5,27-28,31-32,41,100
+.claude/skills/orca-sync-eval/help-group-shell.mjs
+  s_19af84af0663e3::t_52551e80247fd3 1,20-52,59
+.claude/skills/orca-sync-eval/help-group-surfaces.mjs
+  s_19af84af0663e3::t_6b7dd9e0fa0977 58,109,248,250
+.claude/skills/orca-sync-eval/help-routes.md
+  s_19af84af0663e3::t_47b1b36c20f7cb 11-19
+.claude/skills/orca-sync-eval/run.mjs
+  s_19af84af0663e3::t_7eaed6ea4773eb 101
+.claude/skills/orca-sync-eval/sidebar-fixture.mjs
+  s_19af84af0663e3::t_ed321990a304a6 240,246-254,258-267,297
+.claude/skills/orca-sync-eval/wall-cases.mjs
+  s_19af84af0663e3::t_21cbd8d48bda57 1,96,98,106,367-373,424-425,427-439,441-453,466-467
+.claude/skills/orca-sync-eval/wall-picker.mjs
+  s_19af84af0663e3::t_091391b56dde74 1-58
+.claude/skills/orca-sync-eval/wall-routes.md
+  s_19af84af0663e3::t_69afd50beae281 9-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ba5584ac0543d8a479cbac70c460799efa7fd47e",
+  "prompts": {},
+  "sessions": {
+    "s_19af84af0663e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c61-6445-7632-99dd-af0d5eaeb3dd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

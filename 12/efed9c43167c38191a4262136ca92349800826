@@ -1,0 +1,36 @@
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 176
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 430-431
+ref/upstream.md
+  h_d0d195a8c70989 189
+src/renderer/src/components/bots/BotGroupChat.tsx
+  h_d0d195a8c70989 42-43,103,283-290
+src/renderer/src/components/bots/BotGroupPanelHeader.tsx
+  h_d0d195a8c70989 16,20,109-120,122-134
+src/renderer/src/components/bots/bot-group-member-list.test.ts
+  h_d0d195a8c70989 1-174
+src/renderer/src/i18n/en-runtime-required.json
+  h_d0d195a8c70989 1842-1845
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 29976-29986
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 30147-30157
+src/renderer/src/workbench/bots/BotGroupChatMembersBar.tsx
+  h_d0d195a8c70989 1-122
+src/renderer/src/workbench/bots/BotGroupMemberListPopover.tsx
+  h_d0d195a8c70989 1-240
+src/renderer/src/workbench/bots/bot-group-member-list.ts
+  h_d0d195a8c70989 1-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "12efed9c43167c38191a4262136ca92349800826",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

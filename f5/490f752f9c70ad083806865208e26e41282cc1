@@ -1,0 +1,29 @@
+src/renderer/src/components/settings/general/GeneralPane.tsx
+  s_c28fcdf1d84c3a::t_f27e6bde00de3a 4,34,110-115,125-128,137-142,160-166,179
+src/renderer/src/components/settings/general/GeneralWorkspaceSettingsSection.tsx
+  s_c28fcdf1d84c3a::t_c93ed5d8177ad4 5,31-32,62-63,141-145,148
+src/renderer/src/components/settings/navigation/use-settings-navigation-model.ts
+  s_c28fcdf1d84c3a::t_8207a09e96ec65 54
+src/renderer/src/components/settings/navigation/useSettingsNavigationMetadata.ts
+  s_c28fcdf1d84c3a::t_7348524bbb835a 21,146-148,172-176,178
+src/renderer/src/components/settings/page/use-settings-store-model.ts
+  s_c28fcdf1d84c3a::t_f899b687a24ac9 191-193,197
+src/renderer/src/components/settings/general/settings-host-worktree-visibility.ts
+  s_c28fcdf1d84c3a::t_43ee81a13cb51e 1-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "f5490f752f9c70ad083806865208e26e41282cc1",
+  "prompts": {},
+  "sessions": {
+    "s_c28fcdf1d84c3a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "fd38541e-b570-412f-978a-855f216394f0",
+        "model": "grok-4.7"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

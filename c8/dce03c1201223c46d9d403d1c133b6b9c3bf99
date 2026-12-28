@@ -1,0 +1,14 @@
+.bw/planning/v1.4.0/acceptance.json
+  h_1dcaf127381c33 363-369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "c8dce03c1201223c46d9d403d1c133b6b9c3bf99",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

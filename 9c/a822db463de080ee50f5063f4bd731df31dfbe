@@ -1,0 +1,19 @@
+src/renderer/src/workbench/task-port.test.ts
+  s_d3213b6ee6e41c::t_62b22037de73f5 441
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "9ca822db463de080ee50f5063f4bd731df31dfbe",
+  "prompts": {},
+  "sessions": {
+    "s_d3213b6ee6e41c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25dbc-e226-7430-927d-31d474e9f3a3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+src/main/runtime/rpc/methods/orchestration/worker/start/bot-worker-rules.test.ts
+  h_d0d195a8c70989 266-276
+src/main/runtime/rpc/methods/orchestration/worker/start/bot-worker-rules.ts
+  h_d0d195a8c70989 19,52-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c79045d0300ef954dd031d94b5722eea6fe46552",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

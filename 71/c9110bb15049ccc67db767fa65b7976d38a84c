@@ -1,0 +1,42 @@
+config/nsis/orca-process-check.nsh
+  s_8eaf5cc393f78b::t_cb666b7ceecf95 13,24-31,86-98,108-112,117,137-141,146,149-151,153-159,161,168-173,175
+src/renderer/src/components/maintenance/update-card/UpdateCard.tsx
+  s_86308579a6d3c2::t_c6ad36a5c4d856 2,28,57,106,109,149-150,257
+src/renderer/src/components/maintenance/update-card/UpdateCardStateContent.tsx
+  s_86308579a6d3c2::t_b625350b844088 25,44,128
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 35
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 1071-1072
+src/renderer/src/components/maintenance/update-card/UpdateCard.test.tsx
+  h_d0d195a8c70989 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "71c9110bb15049ccc67db767fa65b7976d38a84c",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_86308579a6d3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "26f47fa3-0b12-4fe8-9f18-ae295acf798e",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_8eaf5cc393f78b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281ce-12f6-7a70-801a-50a7c54a70cd",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

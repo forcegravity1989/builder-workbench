@@ -1,0 +1,28 @@
+src/renderer/src/components/sidebar/index.tsx
+  s_5f1b5759eff22f::t_31c6e19832d3c9 329
+  s_5f1b5759eff22f::t_9a423997ea76e6 99-100,107
+  s_5f1b5759eff22f::t_880919bae1bbbc 241-246
+docs/05-features/version-workspace/design.md
+  s_5f1b5759eff22f::t_dddf1ce2d9ac67 11
+src/renderer/src/app-shell/WorktreeSidebar.tsx
+  s_5f1b5759eff22f::t_651129604240e8 42
+  s_5f1b5759eff22f::t_94523e4a2c6821 6
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_5f1b5759eff22f::t_a8e254536e9b58 49-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "40b4cfceef9e6cd79dc4d3e3b37f9d3a0888c271",
+  "prompts": {},
+  "sessions": {
+    "s_5f1b5759eff22f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "17becb11-d151-471f-a398-e8bd0431ccc0",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

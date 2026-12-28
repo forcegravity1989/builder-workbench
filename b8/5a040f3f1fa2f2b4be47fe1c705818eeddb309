@@ -1,0 +1,19 @@
+.bw/metrics/snapshots/manifest.json
+  s_6f3a271cfa6b7a::t_a5aea5545c2ab8 9-12,18-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b85a040f3f1fa2f2b4be47fe1c705818eeddb309",
+  "prompts": {},
+  "sessions": {
+    "s_6f3a271cfa6b7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a2e463e9-148a-4322-9cc0-89e4368e935f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

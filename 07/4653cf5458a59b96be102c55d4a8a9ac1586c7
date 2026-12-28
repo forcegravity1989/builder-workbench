@@ -1,0 +1,19 @@
+navigation-verification.html
+  s_56f7c284780ddf::t_f6057058fdf99f 6-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "074653cf5458a59b96be102c55d4a8a9ac1586c7",
+  "prompts": {},
+  "sessions": {
+    "s_56f7c284780ddf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a742-9ba7-7681-b3ac-d1526efe4e95",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

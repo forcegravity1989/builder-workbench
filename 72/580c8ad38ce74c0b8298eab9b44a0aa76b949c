@@ -1,0 +1,28 @@
+docs/05-features/codex-request-optimization/spec.md
+  s_6b599d358c2e9f::t_8f70d669623316 9
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 1165
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 585,587,798,804,1000,1284-1291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "72580c8ad38ce74c0b8298eab9b44a0aa76b949c",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_6b599d358c2e9f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6f5-63a3-7cd0-90e3-d3c9fd43fb7b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

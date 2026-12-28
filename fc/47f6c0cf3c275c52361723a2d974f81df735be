@@ -1,0 +1,19 @@
+pr-900/verify-900-report.html
+  s_e96a911be1c830::t_72096f03f18373 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.6",
+  "base_commit_sha": "fc47f6c0cf3c275c52361723a2d974f81df735be",
+  "prompts": {},
+  "sessions": {
+    "s_e96a911be1c830": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb967680-a28c-4713-b9ae-e988ddaec704",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

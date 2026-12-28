@@ -1,0 +1,53 @@
+ref/orca-customizations/behaviors.js
+  s_a6c5daff4e3672::t_2a71306a95cdb9 481,1196
+ref/orca-customizations/paths.tsv
+  s_a6c5daff4e3672::t_067b19df913ca1 1309-1314
+src/main/ipc/mobile.test.ts
+  s_a6c5daff4e3672::t_07cac15bb649ac 1,64-67,91-98
+src/main/ipc/mobile.ts
+  s_a6c5daff4e3672::t_f1631621ca76b8 1,304
+src/main/runtime/rpc/methods/client-events/client-events.ts
+  s_a6c5daff4e3672::t_0eca67322c8d4e 1,158-160,173,201
+src/main/workbench/runtime-access-changes.ts
+  s_a6c5daff4e3672::t_faaa67b5dc255d 1-21
+src/renderer/src/hooks/ipc-events/runtime-events/runtime-client-ipc-bridge.ts
+  s_26806f187f502c::t_6f1fa0f642d79f 246-276,306
+src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ready.test.ts
+  s_a4a0fa630d640f::t_76ba9e44524a0c 29,33,51-64
+src/renderer/src/runtime/rpc/subscriptions/runtime-client-events.ts
+  s_a4a0fa630d640f::t_28fcb85f1de563 36-41,68-69,101-102,113-116,118-120
+src/shared/remote-runtime/session-graph/runtime-client-events.ts
+  s_a6c5daff4e3672::t_d0b002ef42cf86 11-14,115,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "86dd3e125a1b771b962d585edec363200303cd5f",
+  "prompts": {},
+  "sessions": {
+    "s_26806f187f502c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2985d-66ca-73d3-bd80-2faaf44416ea",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a4a0fa630d640f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296a2-0296-7a12-bac2-e9bd60a21f51",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a6c5daff4e3672": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d05-0bf1-7a23-9457-62240b0c2a48",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

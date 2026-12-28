@@ -1,0 +1,40 @@
+src/renderer/src/i18n/locales/en.json
+  s_990652e93a2377::t_2186fdafe075a7 74
+docs/05-features/codex-request-optimization/sharing.js
+  s_990652e93a2377::t_aba8d8f8e3f13f 9,29-30,33-34,57-58
+  s_990652e93a2377::t_8a3e5ddd49b411 31,35,67-68
+src/renderer/src/i18n/locales/zh.json
+  s_990652e93a2377::t_2186fdafe075a7 74
+resources/workbench/codex-request-optimizer/optimizer_sharing.py
+  s_990652e93a2377::t_aba8d8f8e3f13f 60-62,64-66
+  s_990652e93a2377::t_8a3e5ddd49b411 63
+docs/05-features/codex-request-optimization/spec.md
+  s_990652e93a2377::t_2186fdafe075a7 21
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  s_990652e93a2377::t_2186fdafe075a7 217
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 76-114
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 9-14,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "40f68b69a9d70d541760ef1941ff41169d4c09ca",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_990652e93a2377": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263e7-777b-7b70-9a0f-f1a2a1fe9823",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

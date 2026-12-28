@@ -1,0 +1,48 @@
+.oxfmtrc.json
+  s_4f4e448de1a112::t_64a15debc9abb8 11
+docs/05-features/codex-request-optimization/spec.md
+  s_6b599d358c2e9f::t_ec7e73aa073efa 7,49
+src/renderer/src/i18n/locales/en.json
+  s_6b599d358c2e9f::t_b464675ba3b23c 35995-35996,36087-36088
+src/renderer/src/i18n/locales/zh.json
+  s_6b599d358c2e9f::t_5d9ea4e40922a1 35840-35841,35932-35933
+src/renderer/src/workbench/settings/CodexRequestOptimizationSetting.tsx
+  s_6b599d358c2e9f::t_0cb497af834034 1,19,96-103
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  s_6b599d358c2e9f::t_0ae06daff68cd1 11,100-110
+docs/05-features/codex-request-optimization/prototype.html
+  h_d0d195a8c70989 10,15,19
+docs/05-features/codex-request-optimization/sharing.js
+  h_d0d195a8c70989 11
+src/renderer/src/workbench/settings/CodexSecurityWarning.tsx
+  h_d0d195a8c70989 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "2cb68783e014c315e2b3b3826221ef375d2606a6",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_4f4e448de1a112": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cf-dc6f-7082-82b3-ac6f2a97c7bc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_6b599d358c2e9f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6f5-63a3-7cd0-90e3-d3c9fd43fb7b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

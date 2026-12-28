@@ -1,0 +1,32 @@
+.github/workflows/pr.yml
+  h_d0d195a8c70989 263
+src/main/presentation/office-pdf-converter.test.ts
+  h_d0d195a8c70989 15-22,79-80,83,109-175
+src/main/presentation/office-pdf-converter.ts
+  h_d0d195a8c70989 74-75,79-80,85-86,101,113-115,292,299-304
+src/renderer/src/components/editor/presentation/PresentationViewer.tsx
+  h_d0d195a8c70989 280-283,561,574
+src/renderer/src/components/editor/presentation/SlidePdfLayer.test.tsx
+  h_d0d195a8c70989 1-64
+src/renderer/src/components/editor/presentation/SlidePdfLayer.tsx
+  h_d0d195a8c70989 35,38-41,60,75,114,128
+src/shared/presentation/pptx-ooxml-parser.test.ts
+  h_d0d195a8c70989 5,208-250
+src/shared/presentation/pptx-ooxml-parser.ts
+  h_d0d195a8c70989 1-7,9,343-345,347
+src/shared/presentation/pptx-xml-parser.ts
+  h_d0d195a8c70989 24-26,30-32
+src/shared/presentation/pptx-zip-archive.ts
+  h_d0d195a8c70989 1-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a8e0ff1daad4715a77288b494d48c270545f2662",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

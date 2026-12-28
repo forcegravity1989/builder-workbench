@@ -1,0 +1,52 @@
+src/main/workbench/reporting/welink-cli-executable.ts
+  s_b786e82755fc23::t_97c18c9262e587 3,7,60-67,77-97,99,104,109
+src/main/workbench/reporting/welink-cli-pacing.ts
+  s_b786e82755fc23::t_a421f8c34dac60 1,3-9,18-19,34-35,37,108-183,185,198,200-202,214,234,248,277,279,282,288,293,299-302,304
+src/main/workbench/reporting/welink-onebox-client.test.ts
+  s_b786e82755fc23::t_cc4549502ad221 6-7,48-58,431-461
+src/main/workbench/team-collaboration/team-directory-parse.ts
+  s_b786e82755fc23::t_4e09d5452668df 9,12-16,19-31,187-323
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_b786e82755fc23::t_9d4d307fa4654b 20,23-56,281-286,304-312
+src/renderer/src/workbench/TeamHostRefreshMenuItem.tsx
+  s_1c33c55dfc6763::t_f9b23ad510ceb0 1,10,12-22,30,38,42-46,50,72,81,84,89,94,104
+src/renderer/src/workbench/TeamHostSyncOnStart.tsx
+  s_b786e82755fc23::t_9aef42bb6a54e6 2,11-13
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 269-364
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 16,57-58,258,278,368,371,373-385,387-397,473,501
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 15,18-20,32,53-58,60,63-73,92-93,108,127,134,138,143-144,148-155,174-176,178-179,181,194-196,199,213-218,235,257-268,270-274,283-285,289-292,294-298,301,307,314,323,326,336
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 133-139,149-187,190-197,199-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c1f506e456b964cb9ac08e56e3ba90488fa0ceeb",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1c33c55dfc6763": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6302aaef-9003-43a1-8a12-0eb52f8d84fe",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_b786e82755fc23": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35f0ac1b-6318-4be0-ae5b-c569e8039cbf",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

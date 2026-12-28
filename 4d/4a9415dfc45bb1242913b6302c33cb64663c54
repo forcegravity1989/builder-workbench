@@ -1,0 +1,65 @@
+docs/05-features/version-planning/spec.md
+  s_ef1a593d7c318f::t_20ebae59497c50 49
+  h_1dcaf127381c33 14,65-78
+  s_ef1a593d7c318f::t_96127636c9f60f 13,15-17
+docs/05-features/version-acceptance/STATUS.md
+  s_ef1a593d7c318f::t_c27a3a5de4881c 50
+  h_1dcaf127381c33 12,24,43-49,51
+  s_ef1a593d7c318f::t_a42a12bb25e822 11,13-17,23,25-30,34-37
+docs/05-features/version-workspace/design.md
+  s_ef1a593d7c318f::t_e3985985439e01 56
+  s_ef1a593d7c318f::t_b6286f99c86498 101
+src/renderer/src/workbench/version-cycle/ensure-cycle-automation.test.ts
+  s_ef1a593d7c318f::t_ec0664a9be3a1d 138,145-156,158,161-163,167-179,183,186-187,189,191
+  s_ef1a593d7c318f::t_e869c6f3b7f786 110
+  s_ef1a593d7c318f::t_2e8b8a96e4d867 89
+  s_ef1a593d7c318f::t_353d71338fb619 128
+src/renderer/src/workbench/version-cycle/use-cycle-automation-draft.ts
+  s_ef1a593d7c318f::t_e692ce16df3385 29
+docs/06-module/会话与执行.md
+  s_ef1a593d7c318f::t_f6df9c8f006345 11
+src/renderer/src/workbench/version-cycle/ensure-cycle-automation.ts
+  s_ef1a593d7c318f::t_7399ab0a1e5b51 226-227
+  s_ef1a593d7c318f::t_351c799e2a3b9e 3,5-9,18-18,30,37,50,69,138,159,188,192-193,205,218,229-230,235,242
+  h_1dcaf127381c33 14-17
+docs/05-features/version-planning/STATUS.md
+  s_ef1a593d7c318f::t_c529a04b4a82bc 54
+  h_1dcaf127381c33 14,26,36-49
+  s_ef1a593d7c318f::t_0e379648e72955 13,15-19,25,27-32
+docs/05-features/version-acceptance/spec.md
+  s_ef1a593d7c318f::t_ed912e9439f86e 21
+  h_1dcaf127381c33 57-73
+  s_ef1a593d7c318f::t_1088dc29cc5019 9-13
+docs/05-features/version-planning/design.md
+  s_ef1a593d7c318f::t_a5c67220fca5e9 50
+  s_ef1a593d7c318f::t_c7a9dfef05ddff 9-16
+docs/architecture.md
+  h_1dcaf127381c33 23
+src/shared/workbench/improvement-skill-package.json
+  s_ef1a593d7c318f::t_115980c177e9dc 4-6,9
+src/shared/workbench/skill-package.json
+  s_ef1a593d7c318f::t_4c08fc2031eac7 4-6,9
+standard/references/version-records.md
+  s_ef1a593d7c318f::t_11ed920f77640a 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "4d4a9415dfc45bb1242913b6302c33cb64663c54",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_ef1a593d7c318f": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d8759226-ba3a-4405-b968-bb93a8a50bfb",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

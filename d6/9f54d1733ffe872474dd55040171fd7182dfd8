@@ -1,0 +1,23 @@
+src/renderer/src/components/automations/listing/AutomationHostFilterGroups.tsx
+  s_33dc632a9ba80c::t_4bbaf7558e8b1a 47-50,58-60,70-72
+src/renderer/src/components/automations/listing/automation-host-filter-groups.ts
+  s_33dc632a9ba80c::t_553841956f56fb 75
+src/renderer/src/components/automations/listing/automation-host-filter-groups.test.ts
+  s_33dc632a9ba80c::t_8c23a32cf46591 86-92,94-96,101-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "d69f54d1733ffe872474dd55040171fd7182dfd8",
+  "prompts": {},
+  "sessions": {
+    "s_33dc632a9ba80c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "956ff5e0-db12-4fb1-9428-e0ddb6f38eb0",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

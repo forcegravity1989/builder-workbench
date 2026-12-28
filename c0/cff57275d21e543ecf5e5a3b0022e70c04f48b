@@ -1,0 +1,18 @@
+services/bw-share/src/usage-dashboard.mjs
+  h_1dcaf127381c33 37,63,67-84,111,113,159-161
+services/bw-share/src/usage-operations-view.mjs
+  h_1dcaf127381c33 69,78,142,147,156,192,222,224,228,231,246,254,260,271,273,276-277,302,315
+services/bw-share/test/usage-batches.test.mjs
+  h_1dcaf127381c33 172-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "c0cff57275d21e543ecf5e5a3b0022e70c04f48b",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

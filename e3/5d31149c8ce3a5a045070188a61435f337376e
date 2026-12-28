@@ -1,0 +1,29 @@
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_661491acd109e5::t_3b8315c2f66199 70,73-73,77-82,98-116,119-133
+  h_1dcaf127381c33 74-76,117-118
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_661491acd109e5::t_765b0a4a1d96fb 18,256
+docs/05-features/team-collaboration/design.md
+  h_1dcaf127381c33 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "e35d31149c8ce3a5a045070188a61435f337376e",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_661491acd109e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2629f-8dd6-76e1-a81d-90eefa2e3cc7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

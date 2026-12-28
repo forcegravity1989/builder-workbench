@@ -1,0 +1,28 @@
+src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-header-items.tsx
+  s_90dba7e1548810::t_c2200f82b64fa9 358-361
+src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
+  s_90dba7e1548810::t_8320ce9068f8cd 47
+  s_90dba7e1548810::t_40554ccb77fe66 272-275
+src/renderer/src/components/sidebar/workspace-card/metadata/WorktreeCardMetaBadges.tsx
+  s_90dba7e1548810::t_91f4c08b67c357 2
+src/renderer/src/components/sidebar/worktree-list/rows/SectionHeader.tsx
+  s_90dba7e1548810::t_aae1fcc2042f12 319-339
+src/renderer/src/i18n/en-runtime-required.json
+  s_90dba7e1548810::t_04845ad4c9b167 4059
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "d2260794fb8576a9891f052dd231238713ff2ed1",
+  "prompts": {},
+  "sessions": {
+    "s_90dba7e1548810": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be67811b-bb47-47f0-8a86-3437792a5529",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

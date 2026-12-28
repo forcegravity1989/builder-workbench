@@ -1,0 +1,57 @@
+docs/05-features/version-planning/spec.md
+  s_001d0a21a3f48a::t_81c0f9b8166139 80-80
+  h_1dcaf127381c33 67-79
+src/renderer/src/i18n/locales/zh-Hant.json
+  s_001d0a21a3f48a::t_c9034a8e4b86b8 26314-26315
+src/renderer/src/i18n/locales/en.json
+  s_001d0a21a3f48a::t_81c0f9b8166139 27575-27576
+docs/05-features/version-acceptance/spec.md
+  s_001d0a21a3f48a::t_81c0f9b8166139 75-75
+  h_1dcaf127381c33 59-74
+tests/e2e/workbench/journeys/w02-cycle-main.spec.ts
+  s_001d0a21a3f48a::t_bdf4ab105a92b2 295
+  s_001d0a21a3f48a::t_24926c40ef8b31 321
+  s_001d0a21a3f48a::t_81c0f9b8166139 292,294,296-297,299-301,305-320,322-325,328,343,395
+  h_1dcaf127381c33 302-304
+src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts
+  s_001d0a21a3f48a::t_d962e3e8b718ed 164-166
+src/renderer/src/i18n/locales/zh.json
+  s_001d0a21a3f48a::t_c9034a8e4b86b8 26644-26645
+docs/04-design-system/guidance.md
+  s_7c7e1f6db3b952::t_c1c7732973af7e 80,106,109,114
+ref/orca-customizations/README.md
+  s_7c7e1f6db3b952::t_210e38caaee3a0 19-82
+ref/orca-customizations/paths.tsv
+  s_7c7e1f6db3b952::t_029fc3529d5bdc 601,759,767-768
+ref/upstream.md
+  s_7c7e1f6db3b952::t_c7cb7fdd553a05 225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "1f5fc7136b84daa40ebc1a42f4709cf6f399d30c",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_001d0a21a3f48a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263d6-7f54-7531-8902-c8bc9dd43813",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_7c7e1f6db3b952": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263d4-bb12-7d90-b83d-a630908d7278",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+docs/05-features/pr-review-notify/STATUS.md
+  s_0c6a38299572b7::t_c8018bbb62ce80 38
+docs/05-features/pr-review-notify/spec.md
+  s_7360390005b1dd::t_545e87ed7b091b 5-8,55-70
+ref/orca-customizations/README.md
+  s_2a70e55abc60ba::t_9c9239a470c740 42
+ref/orca-customizations/behaviors.js
+  s_0c6a38299572b7::t_3d2e8f3d542f18 116
+ref/orca-customizations/paths.tsv
+  s_2a70e55abc60ba::t_867acff52bf1fa 160-162
+ref/upstream.md
+  s_0c6a38299572b7::t_dcb8ef3dda6d8a 187
+src/main/browser/document-preview/doc-preview-file-reader.ts
+  s_2a70e55abc60ba::t_38990889dca9ab 208
+src/main/browser/document-preview/doc-preview-grant-registry.test.ts
+  s_2a70e55abc60ba::t_319fa8382bb6b1 5-7,54-103
+src/main/browser/document-preview/doc-preview-grant-registry.ts
+  s_2a70e55abc60ba::t_c9da732b93a8b6 169-178,181-184,191-200,220-222,227-249,264-268,354-355
+src/main/browser/document-preview/doc-preview-protocol.ts
+  s_2a70e55abc60ba::t_65e2e43ea5eb3e 80-88,100-103
+src/main/browser/document-preview/doc-preview-terminal-file-reader.ts
+  s_2a70e55abc60ba::t_1093406acad379 149,160-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "8866c1b12168ecc4666145eb5b0bf4de017cf912",
+  "prompts": {},
+  "sessions": {
+    "s_0c6a38299572b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795f-57ab-7a72-b859-89d1ed69f3be",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_2a70e55abc60ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27951-7fe1-7842-a3ea-c92458c10a17",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_7360390005b1dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795d-054b-7942-a4c0-7537c66d257f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

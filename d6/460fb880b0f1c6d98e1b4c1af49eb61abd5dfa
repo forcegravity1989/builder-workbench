@@ -1,0 +1,27 @@
+services/bw-share/src/usage-audit.mjs
+  s_b5615bd2eed33f::t_6b577ed33ccfb6 5-6,10,406-407
+services/bw-share/README.md
+  s_b5615bd2eed33f::t_efec79ec43e79f 41
+services/bw-share/src/usage-audit-html.mjs
+  s_b5615bd2eed33f::t_2632b73e2e79e5 1-356
+services/bw-share/test/usage-audit.test.mjs
+  s_b5615bd2eed33f::t_263d70570a3149 6-7,209-213
+services/bw-share/usage-audit.mjs
+  s_b5615bd2eed33f::t_f3f910f8f80039 3-4,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d6460fb880b0f1c6d98e1b4c1af49eb61abd5dfa",
+  "prompts": {},
+  "sessions": {
+    "s_b5615bd2eed33f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b749ec6c-3abe-45b0-ab48-0079d7667623",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

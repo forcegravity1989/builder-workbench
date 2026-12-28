@@ -1,0 +1,167 @@
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  s_a3573b97731986::t_980c3928765d69 1-186
+src/shared/workbench/antigravity-request-optimizer.ts
+  s_a3573b97731986::t_980c3928765d69 1-124
+ref/orca-customizations/paths.tsv
+  s_a3573b97731986::t_980c3928765d69 99,781,790,1016,1027,1029-1034
+  s_a3573b97731986::t_e6530d673feed3 221,374,389
+docs/05-features/pr-review-notify/spec.md
+  s_a3573b97731986::t_980c3928765d69 28-30,54
+src/preload/index.ts
+  s_a3573b97731986::t_980c3928765d69 38,156
+.claude/skills/orca-sync/SKILL.md
+  s_a3573b97731986::t_980c3928765d69 3,6,8,10,12,14,16,18-21,23-27,29,31,33-35,37,39,41-46,48-66
+docs/05-features/pr-review-notify/prototype/README.md
+  s_a3573b97731986::t_980c3928765d69 5,7,9
+docs/05-features/pr-review-notify/STATUS.md
+  s_a3573b97731986::t_980c3928765d69 7
+config/tsconfig.tc.web.json
+  s_a3573b97731986::t_980c3928765d69 18
+docs/05-features/pr-review-notify/prototype/index.html
+  s_a3573b97731986::t_980c3928765d69 2,5-10,13-95
+src/main/antigravity/antigravity-request-diagnostics.test.ts
+  s_a3573b97731986::t_980c3928765d69 1-144
+src/main/antigravity/antigravity-request-optimizer-config.ts
+  s_a3573b97731986::t_980c3928765d69 1-35
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  s_a3573b97731986::t_980c3928765d69 6-8
+src/preload/antigravity-request-optimizer.ts
+  s_a3573b97731986::t_980c3928765d69 1-2,4-8
+src/renderer/src/workbench/pr-review-notifications/prototype-store.ts
+  s_a3573b97731986::t_980c3928765d69 93-120,124-127,140
+docs/05-features/team-collaboration/spec.md
+  s_a3573b97731986::t_980c3928765d69 30
+docs/architecture.md
+  s_a3573b97731986::t_980c3928765d69 70
+src/main/antigravity/antigravity-request-diagnostics.ts
+  s_a3573b97731986::t_980c3928765d69 1-209
+src/renderer/src/i18n/locales/en.json
+  s_a3573b97731986::t_980c3928765d69 101-161
+src/shared/settings/global-settings-base.ts
+  s_a3573b97731986::t_980c3928765d69 3,55
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx
+  s_a3573b97731986::t_980c3928765d69 14,322-327
+src/main/ipc/antigravity-request-optimizer-ipc.ts
+  s_a3573b97731986::t_980c3928765d69 1-134
+src/preload/api/team-collaboration-bridge.ts
+  s_a3573b97731986::t_980c3928765d69 6-7
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host.ts
+  s_a3573b97731986::t_980c3928765d69 28-34,37-41,77,147-190,289
+src/renderer/src/workbench/pr-review-notifications/prototype-transport.ts
+  s_a3573b97731986::t_980c3928765d69 1,55,59
+docs/05-features/pr-review-notify/plan.md
+  s_a3573b97731986::t_980c3928765d69 11-13,16,32,63
+src/renderer/src/workbench/pr-review-notifications/transport.ts
+  s_a3573b97731986::t_980c3928765d69 1-5,32-48,55,58-67,72-73,75,79-119,122-124
+src/preload/api-types.ts
+  s_a3573b97731986::t_980c3928765d69 14,135
+src/main/antigravity/antigravity-auto-compact.test.ts
+  s_a3573b97731986::t_980c3928765d69 1-613
+src/renderer/src/workbench/settings/AntigravityRequestDiagnostics.tsx
+  s_a3573b97731986::t_980c3928765d69 1-2,4-9,12-21,23-34,36-37,40-53,55,57-58,61-66,68-72,74,76-77,80-94,97-102,104-122,124-140,142-163,165-172,174-192,194-195,197-209,213-231
+docs/05-features/pr-review-notify/prototype/review.css
+  s_a3573b97731986::t_980c3928765d69 1-199
+src/renderer/src/i18n/locales/zh.json
+  s_a3573b97731986::t_980c3928765d69 101-161
+src/renderer/src/workbench/settings/AntigravityRequestOptimizationSetting.tsx
+  s_a3573b97731986::t_980c3928765d69 1-2,4-14,16-21,23-25,27-92,95-101,104-108,110,112-137,139-174,179-182,184-186,188-201,203-269,271-347,350-354,356-368,371-384,386
+src/main/ipc/team-collaboration.ts
+  s_a3573b97731986::t_980c3928765d69 1,232-237
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialog.tsx
+  s_a3573b97731986::t_980c3928765d69 74-77,97,125-128
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsBody.tsx
+  s_a3573b97731986::t_980c3928765d69 1-239
+src/main/antigravity/antigravity-gzip-relay.test.ts
+  s_a3573b97731986::t_980c3928765d69 1-352
+docs/05-features/pr-review-notify/design.md
+  s_a3573b97731986::t_980c3928765d69 9-15,31
+src/main/native-chat/agent-session-wire/publication/subscribers/agent-session-context-usage-delivery.ts
+  s_a3573b97731986::t_980c3928765d69 21-23,27-35,46-48
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsFormat.ts
+  s_a3573b97731986::t_980c3928765d69 1-55
+src/main/ipc/settings/renderer-settings-update.ts
+  s_a3573b97731986::t_980c3928765d69 21
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_a3573b97731986::t_980c3928765d69 30,180
+ref/upstream.md
+  s_a3573b97731986::t_980c3928765d69 189,211-212
+src/main/antigravity/antigravity-gzip-relay.ts
+  s_a3573b97731986::t_980c3928765d69 1-406
+docs/05-features/pr-review-notify/prototype/review.js
+  s_a3573b97731986::t_980c3928765d69 1-250
+ref/orca-customizations/README.md
+  s_a3573b97731986::t_980c3928765d69 9-10,17,37-38,44,108-110,112
+src/main/antigravity/antigravity-auto-compact-host.ts
+  s_a3573b97731986::t_980c3928765d69 1-189
+ref/orca-customizations/behaviors.js
+  s_a3573b97731986::t_980c3928765d69 21,108-111,155-159,171-172
+  s_c5f5da877bca9f::t_ebd7e2d7f059bc 184
+src/shared/workbench/review-delivery.ts
+  s_a3573b97731986::t_980c3928765d69 1-19
+docs/development.md
+  s_a3573b97731986::t_980c3928765d69 25-29,104-111
+src/main/ipc/antigravity-request-optimizer-ipc.test.ts
+  s_a3573b97731986::t_980c3928765d69 1-118
+src/main/antigravity/antigravity-gzip-relay-launch.ts
+  s_a3573b97731986::t_980c3928765d69 1-121
+.claude/skills/orca-sync/scripts/catalog.mjs
+  s_a3573b97731986::t_980c3928765d69 1-81
+src/main/antigravity/antigravity-incremental-gzip.test.ts
+  s_a3573b97731986::t_980c3928765d69 1-242
+src/renderer/src/workbench/pr-review-notifications/store.ts
+  s_a3573b97731986::t_980c3928765d69 132
+.claude/skills/orca-sync/scripts/review.mjs
+  s_a3573b97731986::t_980c3928765d69 1-165
+src/main/workbench/review-delivery.ts
+  s_a3573b97731986::t_980c3928765d69 1-89
+src/main/antigravity/antigravity-relay-upstream.ts
+  s_a3573b97731986::t_980c3928765d69 1-308
+src/renderer/src/workbench/pr-review-notifications/ReviewSendDialogHost.tsx
+  s_a3573b97731986::t_980c3928765d69 10,54
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-controller.ts
+  s_a3573b97731986::t_980c3928765d69 17-18,21,24-28,31
+.claude/skills/orca-sync/scripts/check-index.mjs
+  s_a3573b97731986::t_980c3928765d69 9-15,25-52
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_a3573b97731986::t_980c3928765d69 5,278,283-301,308,320,336
+src/main/antigravity/antigravity-incremental-gzip.ts
+  s_a3573b97731986::t_980c3928765d69 1-441
+docs/05-features/pr-review-notify/intent.md
+  s_a3573b97731986::t_980c3928765d69 7,16
+src/main/antigravity/antigravity-auto-compact.ts
+  s_a3573b97731986::t_980c3928765d69 1-392
+src/preload/api/team-collaboration-api.ts
+  s_a3573b97731986::t_980c3928765d69 1,9
+.claude/skills/orca-sync/scripts/inventory.mjs
+  s_a3573b97731986::t_980c3928765d69 24-26,30-35,41-42,46-48,74,88
+.claude/skills/orca-sync/assets/report.md
+  s_a3573b97731986::t_980c3928765d69 1-32
+AGENTS.md
+  s_a3573b97731986::t_980c3928765d69 18
+docs/04-design-system/guidance.md
+  s_a3573b97731986::t_980c3928765d69 108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2b1b1705e9236ed2812a4de2435400b0a101e197",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_c5f5da877bca9f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27298-0229-7093-a30b-cb53a9b41916",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

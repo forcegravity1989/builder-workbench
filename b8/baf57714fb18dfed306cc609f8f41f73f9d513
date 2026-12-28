@@ -1,0 +1,30 @@
+docs/05-features/artifact-sharing/STATUS.md
+  s_0c6a38299572b7::t_f7fec8ddd0c875 41
+docs/05-features/artifact-sharing/spec.md
+  s_0c6a38299572b7::t_0941a28eb1935d 59-81
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 114
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "b8baf57714fb18dfed306cc609f8f41f73f9d513",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0c6a38299572b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795f-57ab-7a72-b859-89d1ed69f3be",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

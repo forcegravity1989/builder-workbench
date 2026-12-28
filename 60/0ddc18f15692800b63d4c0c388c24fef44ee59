@@ -1,0 +1,34 @@
+src/main/workbench/team-collaboration/team-directory-parse.ts
+  s_b786e82755fc23::t_e22438214c378d 188-198,209,215,229
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_b786e82755fc23::t_27783f4f7b2289 14,16-22,26-27,40,45-50,58,78,142,231,259-265
+src/main/ipc/team-collaboration.test.ts
+  h_d0d195a8c70989 30-34,36-38,61-69,76-80,89-90,108-120,123-126,132-138,141,151-157,159,171-196,324-387,390,394,396-400,402,407-409,506-509,567,612-630,638-647,681,707-712,729,757,796-812,814-823,826-827,829-830,832-839,841-844,846-875,877
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 250-253
+src/main/workbench/team-collaboration/team-directory-client.ts
+  h_d0d195a8c70989 16,33-37,62,65-68,126-130,136-142,145-148,157-161,190-191,193-194,214-219,285,288,295-296,328-335,469-470,474-475,485,503
+src/main/workbench/team-collaboration/team-member-profiles.ts
+  h_d0d195a8c70989 1-423
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "600ddc18f15692800b63d4c0c388c24fef44ee59",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b786e82755fc23": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35f0ac1b-6318-4be0-ae5b-c569e8039cbf",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

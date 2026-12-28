@@ -1,0 +1,14 @@
+report.html
+  h_d0d195a8c70989 193,199,207,211,216,220-221,225,229-231,233,235,238-246,248-256,262,264-273,275-276,278-286,288-289,291,293-298,304,309-312,317-318,320,323-324,326,333-334,352,357,362,367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2cd988d97c00ba8999c864c26d853ec1cdc901fb",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

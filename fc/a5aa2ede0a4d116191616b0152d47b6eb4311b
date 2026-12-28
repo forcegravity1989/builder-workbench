@@ -1,0 +1,69 @@
+src/renderer/src/workbench/first-launch/worktree.ts
+  s_474ae207a2034f::t_499d74f0010772 1-40
+src/renderer/src/app-shell/startup/use-onboarding-and-feature-tips.ts
+  s_474ae207a2034f::t_cb97467410ab33 24-39,43,74-78,84-86,225,231
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_16338ed118b67b::t_ea3098353486a8 1-7,11-13,15-21,28-58,65-82,87-88,90-106,110-111,113-144,160-161
+  s_474ae207a2034f::t_e78a08cf9bd766 22-27,112
+  s_474ae207a2034f::t_0c48798eadac4a 8-10,14,59-64,83-86,89,107-109,145-159
+src/renderer/src/components/onboarding/OnboardingStepper.tsx
+  s_474ae207a2034f::t_206eeef408d31f 10-13,37
+src/renderer/src/workbench/first-launch/Workspace.tsx
+  s_474ae207a2034f::t_1bf91d65d2e6af 4,13,16,41,75-79,84,87,102-112,135-141,148-158,160-191,193-205,207,210-280
+  s_474ae207a2034f::t_69e0d590dc10c6 1-3,5-12,14-15,17-40,42-74,80-83,85-86,88-101,113-134,142-147,159,192,206,208-209,281-282
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_474ae207a2034f::t_1c01f3733539a3 209,361-364
+  s_474ae207a2034f::t_003a82d30fdb9c 1-208,210-360,365-367
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_474ae207a2034f::t_1b62184e88c18b 1,16-20,26-29,75-79,123,125-127,146,172,176
+  s_474ae207a2034f::t_4377b6175c1ae2 2-15,21-25,30-74,80-122,124,128-145,147-171,173-175,177-182
+src/renderer/src/app-shell/AppRootSurfaces.tsx
+  s_474ae207a2034f::t_3f060b07dc44ff 386
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_474ae207a2034f::t_9bf2c2ee0752e3 34-35,37-38,40-41,43,49,58-60,66-67,69,94,226,228,230,285-306,308-373,375-382,386-390,392-393,397,401
+  s_474ae207a2034f::t_9240cbb3819d79 282
+  s_474ae207a2034f::t_39dbeba825a190 36,39,70-72,76-85,158,267,281,283-284,394-396
+src/renderer/src/workbench/first-launch/HistoryPicker.tsx
+  s_474ae207a2034f::t_48ef021c74f287 1-39,41-42,44-46,48,50-52,54-60,64-90,94-120,126,128-132,141,143,145-152,206,208,210
+  s_474ae207a2034f::t_eea3d4c42bf816 184-187
+  s_474ae207a2034f::t_6e1e28d67ace13 40,43,47,49,53,61-63,91-93,121-125,127,133-140,142,144,153-183,188-205,207,209
+src/renderer/src/workbench/first-launch/first-launch.css
+  s_474ae207a2034f::t_1beae40f8acf1a 1-160
+  s_474ae207a2034f::t_c7a5070aa2786b 161-378
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  s_474ae207a2034f::t_77d737aa791ce5 304-307
+src/renderer/src/workbench/first-launch/history-target.ts
+  s_474ae207a2034f::t_cfe581402c56e2 1-59
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_474ae207a2034f::t_4d8058f4c3fbdb 1-2,13-38,40-144,176-178,203,213,228-230
+  s_474ae207a2034f::t_efdf5af79c7ddf 3-12,39,145-175,179-202,204-212,214-227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "fca5aa2ede0a4d116191616b0152d47b6eb4311b",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_16338ed118b67b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283b1-d28d-7c70-85e4-23251fbd9494",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

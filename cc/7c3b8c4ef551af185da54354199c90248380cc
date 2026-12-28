@@ -1,0 +1,131 @@
+config/nsis/orca-installer-hooks.nsh
+  s_18a0ebfdf529d9::t_b57641d8da5898 96-112,128-137
+docs/05-features/codex-request-optimization/diagnostics.js
+  s_18a0ebfdf529d9::t_98a8ca73e1c15a 119,150-152,217-219,223-225,227,238,247,267-272
+docs/05-features/codex-request-optimization/prototype.html
+  s_18a0ebfdf529d9::t_8060ebebcb34ba 26
+docs/05-features/codex-request-optimization/spec.md
+  s_18a0ebfdf529d9::t_c12c9253f09722 35,62
+docs/05-features/connectors/spec.md
+  s_18a0ebfdf529d9::t_7c21a09a53077a 23-25
+docs/05-features/project-intake/spec.md
+  s_18a0ebfdf529d9::t_28458ae13702f8 36
+docs/05-features/team-collaboration/design.md
+  s_18a0ebfdf529d9::t_e57be6323239b2 7,24
+docs/05-features/workbench-release/spec.md
+  s_18a0ebfdf529d9::t_c2aa3cec85dd8c 16-17
+ref/orca-customizations/README.md
+  s_18a0ebfdf529d9::t_c5d0b801786bac 44
+ref/orca-customizations/behaviors.js
+  s_18a0ebfdf529d9::t_6203b573c90c2b 291,663,775,1018,1059,1193,1250,1264
+ref/orca-customizations/paths.tsv
+  s_18a0ebfdf529d9::t_0f6b3241f0f36e 79,927,1275
+ref/upstream.md
+  s_18a0ebfdf529d9::t_63fae1d19d6900 45,163,225
+resources/workbench/codex-request-optimizer/README.md
+  s_18a0ebfdf529d9::t_a3d540d6cd3ea8 28
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_18a0ebfdf529d9::t_0cba4035380e83 68-69,82,205,338-339
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_18a0ebfdf529d9::t_e286967e0b5cbc 1,6,16-17,20,27-98,100-108,112-113,119-131,135,208-210
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_18a0ebfdf529d9::t_152a48a114429e 5,50,65-69,191-195,219,268-290
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_18a0ebfdf529d9::t_e17a2fd3ad9f48 8,150-156,175
+src/main/bots/welink-gateway/welink-commands.ts
+  s_18a0ebfdf529d9::t_7acafdf10af272 1-14,29-48,62,65,86-99,108,115,127,131-263
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_18a0ebfdf529d9::t_9a91d0ced8196b 219
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_18a0ebfdf529d9::t_40e3fcc3c31d02 132-150,168-206,245-249,279-280,292-370,395,397
+src/main/bots/welink-gateway/welink-model.ts
+  s_18a0ebfdf529d9::t_a09141f0d76da0 1-108
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_18a0ebfdf529d9::t_9e6df4a2ceb8f6 35,39-47,49
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_18a0ebfdf529d9::t_45f3aaa805ed44 106
+src/main/ipc/team-collaboration.test.ts
+  s_18a0ebfdf529d9::t_422b0d76b7cda5 731-801
+src/main/ipc/team-collaboration.ts
+  s_18a0ebfdf529d9::t_243e1acede03d4 337-342,354-382,400-404
+src/main/updater/lifecycle/updater-automatic-install-hold.test.ts
+  s_18a0ebfdf529d9::t_9c0c21d4a37502 66,82,109,174
+src/main/updater/lifecycle/updater-install-execution.ts
+  s_18a0ebfdf529d9::t_1ee5a0fa59d6cb 177
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  s_18a0ebfdf529d9::t_a708f76eeb40f0 30,122
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_18a0ebfdf529d9::t_1f219bc570b825 21-26,205-210,219-220,266-281,335
+src/preload/api/team-collaboration-api.ts
+  s_18a0ebfdf529d9::t_94031c75330f45 18-24,52
+src/renderer/src/assets/main.css
+  s_18a0ebfdf529d9::t_b0fcd17a186c91 966-978
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_18a0ebfdf529d9::t_8cbcb8325e2619 36,86,88-93
+src/renderer/src/components/ui/sonner.test.tsx
+  s_18a0ebfdf529d9::t_57694bc91c4a0b 1-87
+src/renderer/src/components/ui/sonner.tsx
+  s_18a0ebfdf529d9::t_22cb4f09f77ad0 57-62,109,111-113
+src/renderer/src/i18n/locales/en.json
+  s_18a0ebfdf529d9::t_d45122cb5f8ea6 35946-35951
+src/renderer/src/i18n/locales/zh.json
+  s_18a0ebfdf529d9::t_8d2934ac057ebd 35791-35796
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_18a0ebfdf529d9::t_39de70afe3f0b9 4,124,136-137,142-143,203,205,211,235-240,242,254,276,279,287,296,312,396-404,486-487
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  s_18a0ebfdf529d9::t_b3a324bb90a981 2,67-71,84
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_18a0ebfdf529d9::t_5f28f6dc84c394 2-3,23-32,37-54
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_18a0ebfdf529d9::t_9e8b1f534608dc 17,127,211
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  s_18a0ebfdf529d9::t_0be8a5d781d603 46,125,128
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_18a0ebfdf529d9::t_f69f15f524e5e4 7,77,79-81,98,127-132,152
+src/renderer/src/workbench/project-remote-key.ts
+  s_18a0ebfdf529d9::t_2d3af0a6bcfdfb 1-12
+src/renderer/src/workbench/project-source-resolution.ts
+  s_18a0ebfdf529d9::t_086e30b6120a28 13,79,81
+src/renderer/src/workbench/project-version-catalog.tsx
+  s_18a0ebfdf529d9::t_734a3142a98552 10,71,78
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  s_18a0ebfdf529d9::t_0f2a3d01d8c0d4 73,81-83,190,197-237,277
+src/renderer/src/workbench/team-host-labels.ts
+  s_18a0ebfdf529d9::t_a57a14fab612e4 1-55
+src/renderer/src/workbench/team-hosts.ts
+  s_18a0ebfdf529d9::t_0b20c9d90cccf3 2,4,135,150-152,155-164
+src/renderer/src/workbench/version-catalog-source.ts
+  s_18a0ebfdf529d9::t_b22e47abdbb7f5 10,41,44,56
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  s_18a0ebfdf529d9::t_f07a03536fd3c1 2-3,110-145
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_18a0ebfdf529d9::t_db85e77700d710 15,125,131-132
+src/shared/team-directory.ts
+  s_18a0ebfdf529d9::t_25569bc313d370 7
+src/shared/team-host-refresh.test.ts
+  s_18a0ebfdf529d9::t_1d34b687a52693 3-8,46-79
+src/shared/team-host-refresh.ts
+  s_18a0ebfdf529d9::t_71204d218f4f2b 50-107
+src/shared/team-name.test.ts
+  s_18a0ebfdf529d9::t_6ca18a92d2b097 2-5,8,144-209
+src/shared/team-name.ts
+  s_18a0ebfdf529d9::t_c2d7d488c05c4f 103-138,140
+src/shared/workbench/codex-request-optimizer.ts
+  s_18a0ebfdf529d9::t_1dbdb8544f8bce 24,188-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "cc7c3b8c4ef551af185da54354199c90248380cc",
+  "prompts": {},
+  "sessions": {
+    "s_18a0ebfdf529d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac91-6095-76d1-bdcc-9ce3a18ebe81",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+src/main/ipc/worktrees/creation/worktree-display-name.ts
+  s_00d7ca02920b0b::t_ef3933982af163 72-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0f04a081905ff8d630c089e3185ed64c322ce181",
+  "prompts": {},
+  "sessions": {
+    "s_00d7ca02920b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29b98-2724-7a00-a3f2-ecad2aaa36f8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

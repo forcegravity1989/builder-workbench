@@ -1,0 +1,19 @@
+tests/e2e/app-fixtures/workbench-project-group-admission.ts
+  s_50adf077434849::t_f22b870437bb02 349-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ab416a25c8992e46b6afb8753b1797986cf2955a",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

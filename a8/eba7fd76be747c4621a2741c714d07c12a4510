@@ -1,0 +1,19 @@
+.bw/milestones.json
+  s_2c5d217b15de80::t_d8f0926ff37e29 23-37,41-132,398-413,416-428
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a8eba7fd76be747c4621a2741c714d07c12a4510",
+  "prompts": {},
+  "sessions": {
+    "s_2c5d217b15de80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29835-729f-74f2-9a21-bcff440eec56",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

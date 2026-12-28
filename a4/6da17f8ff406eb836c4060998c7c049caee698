@@ -1,0 +1,45 @@
+docs/05-features/codex-request-optimization/spec.md
+  s_e40af4c9f42f45::t_b6a3cf84c68311 45-47
+ref/orca-customizations/behaviors.js
+  s_e40af4c9f42f45::t_a60639a1cc59e4 175
+ref/upstream.md
+  s_e40af4c9f42f45::t_7c206d7c32709f 216
+resources/workbench/codex-request-optimizer/README.md
+  s_e40af4c9f42f45::t_0b0fbbae72e5e5 16,30
+resources/workbench/codex-request-optimizer/optimizer.py
+  s_de667cd6498544::t_c55f39a0530000 49-50,59,155,171-172,179-195,235,265-271
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_e40af4c9f42f45::t_ad47b22213e636 22,70-72,84,159,187,204,206-207,276-277
+resources/workbench/codex-request-optimizer/optimizer_sharing.py
+  s_de667cd6498544::t_1ccdcebaa32131 3-4,56-60,72
+resources/workbench/codex-request-optimizer/sharing_resume.py
+  s_de667cd6498544::t_cc86b269474ac2 1-135
+resources/workbench/codex-request-optimizer/sharing_smoke.py
+  s_de667cd6498544::t_69e6ebd8743b77 1-177
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_e40af4c9f42f45::t_352c67c8bd33e9 1328-1354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "a46da17f8ff406eb836c4060998c7c049caee698",
+  "prompts": {},
+  "sessions": {
+    "s_de667cd6498544": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281a5-5d32-7ce1-967f-5826e0520ab5",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_e40af4c9f42f45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27e27-5f1c-7fb0-91be-c8fdb27c933a",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

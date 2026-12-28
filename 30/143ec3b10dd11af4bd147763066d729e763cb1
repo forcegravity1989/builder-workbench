@@ -1,0 +1,106 @@
+src/renderer/src/i18n/locales/ru.json
+  s_a3573b97731986::t_c1d66cc824c583 7851-7852
+src/main/ipc/repos/repo-clone-lifecycle.ts
+  s_a3573b97731986::t_c1d66cc824c583 13,36,134,209-211,263-269
+services/bw-share/src/viewer-template.mjs
+  s_a3573b97731986::t_c1d66cc824c583 8
+services/bw-share/src/viewer.html
+  s_a3573b97731986::t_c1d66cc824c583 738,880-886,892,966-967,1031,1071,1080-1081,1101-1104,1133,1221,1240,1264,1281,1509,1515-1516
+docs/04-design-system/guidance.md
+  s_a3573b97731986::t_c1d66cc824c583 92,104
+src/renderer/src/workbench/overview-zone-series.test.ts
+  s_a3573b97731986::t_c1d66cc824c583 15-23,67-68,73,171-178,180-240,252
+src/renderer/src/i18n/locales/zh.json
+  s_a3573b97731986::t_c1d66cc824c583 6896-6897
+src/preload/api/projects/repos-bridge.ts
+  s_a3573b97731986::t_c1d66cc824c583 2,46-47
+services/bw-share/README.md
+  s_a3573b97731986::t_c1d66cc824c583 74-95
+src/renderer/src/components/sidebar/project-admission/dialog/useAddRepoCloneFlow.ts
+  s_a3573b97731986::t_c1d66cc824c583 1-2,4,55,74,166-191
+src/shared/keybindings/definitions-core-3.ts
+  s_a3573b97731986::t_c1d66cc824c583 11-12
+.bw/metrics.toml
+  s_a3573b97731986::t_c1d66cc824c583 22-23,32,40,49,57,66
+.bw/scripts/test_key_feature_metrics.py
+  s_a3573b97731986::t_c1d66cc824c583 39-86,91-92,102-103,112-120,123-124,138,140
+docs/04-design-system/guidelines.md
+  s_a3573b97731986::t_c1d66cc824c583 23-37,40,73-86,94-95,97-100,126-131,168-169,172-185
+src/main/ipc/repos/repo-clone-progress.ts
+  s_a3573b97731986::t_c1d66cc824c583 2,4-19,22-24
+src/renderer/src/workbench/overview-zone-series.ts
+  s_a3573b97731986::t_c1d66cc824c583 10-11
+ref/upstream.md
+  s_a3573b97731986::t_c1d66cc824c583 311,317
+src/renderer/src/i18n/locales/tr.json
+  s_a3573b97731986::t_c1d66cc824c583 7571-7572
+services/bw-share/src/annotation-context.mjs
+  s_a3573b97731986::t_c1d66cc824c583 1-18
+services/bw-share/src/bridge.js
+  s_a3573b97731986::t_c1d66cc824c583 112-114,127,189-190,192-212,214,216-296,298-386,389-392,394-401,420,424,429-441,451-452,462
+src/renderer/src/i18n/locales/es.json
+  s_a3573b97731986::t_c1d66cc824c583 6922-6923
+src/renderer/src/workbench/workbench-overview.css
+  s_a3573b97731986::t_c1d66cc824c583 220-241,292-294,301-304,307,313-325,331-356,365-367,370,376,387-407,409-414,417,426-428,430-479,481-487,492-560,563-569,571-586,592,600,606-615,637-639,641-642,644-716,718-747,749-764,766-771,773-778,781-938,963,965-969
+src/renderer/src/workbench/scoreboard-table.tsx
+  s_a3573b97731986::t_c1d66cc824c583 1-196
+ref/orca-customizations/README.md
+  s_a3573b97731986::t_c1d66cc824c583 45,98
+ref/orca-customizations/behaviors.js
+  s_a3573b97731986::t_c1d66cc824c583 40,133
+src/renderer/src/workbench/overview-scoreboard.tsx
+  s_a3573b97731986::t_c1d66cc824c583 26-34,41-43,88-97,101-105,115-116,135-198,253,256,309-321,325-333,335-376
+src/renderer/src/workbench/scoreboard-measure.tsx
+  s_a3573b97731986::t_c1d66cc824c583 1,7,68,80,102-115,121-123,131-132,134-151,153-261,263-276,278-298,335-336,338-355,357-360,363-382,389-390
+services/bw-share/test/annotations-http.test.mjs
+  s_a3573b97731986::t_c1d66cc824c583 31,41
+src/renderer/src/workbench/scoreboard-trend.ts
+  s_a3573b97731986::t_c1d66cc824c583 1-303
+src/renderer/src/i18n/locales/pt.json
+  s_a3573b97731986::t_c1d66cc824c583 13925-13926
+src/renderer/src/i18n/locales/zh-Hant.json
+  s_a3573b97731986::t_c1d66cc824c583 7445-7446
+.bw/scripts/pr-delivery-metrics.py
+  s_a3573b97731986::t_c1d66cc824c583 5-8,41-70,129,131,243-244,252,263
+src/renderer/src/i18n/locales/de.json
+  s_a3573b97731986::t_c1d66cc824c583 7571-7572
+src/renderer/src/i18n/locales/ko.json
+  s_a3573b97731986::t_c1d66cc824c583 6770-6771
+src/shared/git/clone/clone-target-check.ts
+  s_a3573b97731986::t_c1d66cc824c583 12-18
+src/renderer/src/i18n/locales/en.json
+  s_a3573b97731986::t_c1d66cc824c583 7985-7986
+docs/05-features/artifact-sharing/spec.md
+  s_a3573b97731986::t_c1d66cc824c583 38,75-76
+ref/orca-customizations/paths.tsv
+  s_a3573b97731986::t_c1d66cc824c583 224-225,387-388,648,651,658,787-796,911,918
+  s_a3573b97731986::t_f08b8cf9d02a1c 797
+src/preload/api/projects/repository-api.ts
+  s_a3573b97731986::t_c1d66cc824c583 6-8,104,114
+src/renderer/src/i18n/locales/ja.json
+  s_a3573b97731986::t_c1d66cc824c583 6684-6685
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoCloneStep.tsx
+  s_a3573b97731986::t_c1d66cc824c583 2,18,59-64,222-227
+services/bw-share/src/annotations-store.mjs
+  s_a3573b97731986::t_c1d66cc824c583 1,18,402-409
+src/renderer/src/i18n/locales/fr.json
+  s_a3573b97731986::t_c1d66cc824c583 7309-7310
+src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialogStepContent.tsx
+  s_a3573b97731986::t_c1d66cc824c583 2,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "30143ec3b10dd11af4bd147763066d729e763cb1",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

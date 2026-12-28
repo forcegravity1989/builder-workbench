@@ -1,0 +1,19 @@
+tests/monica-e2e/support/card.ts
+  s_7838eeb965deec::t_cb8e63a77f9c3e 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "240d3b5c5864b9a3a5d580c99e20e4c1000a63f7",
+  "prompts": {},
+  "sessions": {
+    "s_7838eeb965deec": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a722-e159-7070-88e3-93f41388ff98",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

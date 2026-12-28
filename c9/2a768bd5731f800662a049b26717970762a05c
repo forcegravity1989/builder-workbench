@@ -1,0 +1,44 @@
+src/renderer/src/workbench/pr-review-notifications/model.test.ts
+  h_d0d195a8c70989 8,267-273
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalRow.tsx
+  h_d0d195a8c70989 26-31,97-100,167,170,192-194,196,202-213,246-329,331,333-341
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalRows.tsx
+  h_d0d195a8c70989 15,50-51,53-71,105-120,127,146,165-167,172-179
+src/renderer/src/workbench/version-acceptance/AcceptanceMinutesSection.tsx
+  h_d0d195a8c70989 10-14,132,134-139,147-158,191,247,252,255,259-273,389-400,402-423
+src/renderer/src/workbench/version-acceptance/AcceptancePage.tsx
+  h_d0d195a8c70989 2-3,9,19-20,24-28,34-42
+src/renderer/src/workbench/version-acceptance/AcceptancePrReviewBoard.tsx
+  h_d0d195a8c70989 1-155
+src/renderer/src/workbench/version-acceptance/AcceptancePrepareSection.tsx
+  h_d0d195a8c70989 19-24,43-44,54,56,64-72,85-91,96-116,118,121,139-141,143-156,197-199,201-214,222,233-234,240,257-259,261-271
+src/renderer/src/workbench/version-cycle/CyclePrReviewView.tsx
+  h_d0d195a8c70989 15-19,34-39,41-42,45,238,258,260
+src/renderer/src/workbench/version-cycle/CycleWorkspaceShell.tsx
+  h_d0d195a8c70989 9,14-19,30-45
+src/renderer/src/workbench/version-cycle/cycle-pr-review.css
+  h_d0d195a8c70989 1,18,28,33-37,40,44-69,141-145,147,154-156,159-160,164-166,169-170,174-176,179-180,259-260,263-271,278,287,299-302,305-307,310-313,316-320,328-330,333,339-340,342-345,348,350
+src/renderer/src/workbench/version-cycle/cycle-review-diff-context.tsx
+  h_d0d195a8c70989 1,10-12,15-24,27-28,31-36,39,42-43,45-47,50,53-57,60-62,64-65,67-76,78-87,89-91
+src/renderer/src/workbench/version-planning/PlanningBoard.tsx
+  h_d0d195a8c70989 13-14,53,56-63
+src/renderer/src/workbench/version-planning/PlanningGoalCard.tsx
+  h_d0d195a8c70989 15-20,118-119,123,126,148-152,154,169-175,237-239,243-249,271-273,280-282,287-319,321-348
+src/renderer/src/workbench/version-planning/PlanningGoals.tsx
+  h_d0d195a8c70989 14,49-50,55-70,133-162,187,189,193,212-215,222-234
+src/renderer/src/workbench/version-planning/PlanningMinutesSection.tsx
+  h_d0d195a8c70989 9-13,50,52-57,70,78,88,133,152,157,159-172,261-279
+src/renderer/src/workbench/version-planning/PlanningPrReviewBoard.tsx
+  h_d0d195a8c70989 1-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c92a768bd5731f800662a049b26717970762a05c",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

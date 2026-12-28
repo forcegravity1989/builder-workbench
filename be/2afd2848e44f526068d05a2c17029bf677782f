@@ -1,0 +1,62 @@
+docs/04-design-system/guidance.md
+  s_f59ce528aa0c8b::t_1d7e8447fc379a 76-114
+docs/05-features/codex-request-optimization/intent.md
+  s_f59ce528aa0c8b::t_7217b4dfcc1a76 8-9
+docs/05-features/codex-request-optimization/prototype.html
+  s_f59ce528aa0c8b::t_5bb37004a0ab79 8-10,12,17-22,46-49
+docs/05-features/codex-request-optimization/sharing.js
+  s_f59ce528aa0c8b::t_9d846ccbbafe24 1-102
+docs/05-features/codex-request-optimization/spec.md
+  s_f59ce528aa0c8b::t_3e8dba43123904 15-22,25-26
+ref/orca-customizations/README.md
+  s_f59ce528aa0c8b::t_c846200da65793 26
+ref/upstream.md
+  s_f59ce528aa0c8b::t_3d463f4c2846ae 211
+resources/workbench/codex-request-optimizer/optimizer.py
+  s_f59ce528aa0c8b::t_111acac106ad28 157,160
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_f59ce528aa0c8b::t_da43f3e08dcc0a 19,91,160-164,251-253,304-305
+resources/workbench/codex-request-optimizer/optimizer_sharing.py
+  s_f59ce528aa0c8b::t_4513cf3e3dc68a 1-78
+src/main/ipc/codex-optimizer-control.ts
+  s_f59ce528aa0c8b::t_0dacd6e79fd3e8 1-75
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_f59ce528aa0c8b::t_7f390437e55f4e 6,12,14,21
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_f59ce528aa0c8b::t_8d468167f72bac 7-8,13,101-117
+src/preload/codex-request-optimizer.ts
+  s_f59ce528aa0c8b::t_f502edc87c35e9 5
+src/renderer/src/i18n/locales/en.json
+  s_f59ce528aa0c8b::t_48cb5b80b2cde3 63-96
+src/renderer/src/i18n/locales/zh.json
+  s_f59ce528aa0c8b::t_020746d368e54e 63-96
+src/renderer/src/workbench/settings/CodexRequestOptimizationSetting.tsx
+  s_f59ce528aa0c8b::t_386097f323b9ae 21-22,189
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  s_f59ce528aa0c8b::t_4c4c809d03757f 1-383
+src/shared/workbench/codex-request-optimizer.ts
+  s_f59ce528aa0c8b::t_8c1885a9b7b725 19,24-64
+resources/workbench/codex-request-optimizer/README.md
+  h_1dcaf127381c33 9-14,21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "be2afd2848e44f526068d05a2c17029bf677782f",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_f59ce528aa0c8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a264fa-1f98-7fa2-97e8-a2af9fde060b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

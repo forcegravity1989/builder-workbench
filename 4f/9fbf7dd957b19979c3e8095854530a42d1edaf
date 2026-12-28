@@ -1,0 +1,16 @@
+index.html
+  h_d0d195a8c70989 1-219
+verify-report.json
+  h_d0d195a8c70989 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4f9fbf7dd957b19979c3e8095854530a42d1edaf",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

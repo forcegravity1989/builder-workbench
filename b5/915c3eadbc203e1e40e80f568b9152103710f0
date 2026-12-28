@@ -1,0 +1,19 @@
+src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx
+  s_81bbbcb25ee98d::t_804a6d4bb6c7d5 34,36-37,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b5915c3eadbc203e1e40e80f568b9152103710f0",
+  "prompts": {},
+  "sessions": {
+    "s_81bbbcb25ee98d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28726-4deb-76e2-a4d0-3140d831b9a2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

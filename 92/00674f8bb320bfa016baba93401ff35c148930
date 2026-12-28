@@ -1,0 +1,14 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "9200674f8bb320bfa016baba93401ff35c148930",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

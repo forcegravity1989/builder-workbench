@@ -1,0 +1,54 @@
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 80,85,107,114
+docs/05-features/version-workspace/spec.md
+  h_1dcaf127381c33 50-51,56,75
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19-81
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 672,674,677,682-683,766,775,934
+ref/upstream.md
+  h_1dcaf127381c33 182
+src/renderer/src/components/sidebar/worktree-list/controls/FilterToggleRow.tsx
+  h_1dcaf127381c33 2,14-15,25,27,30,33,59-72
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  h_1dcaf127381c33 2,17,41-45,135-174,305-310
+src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx
+  h_1dcaf127381c33 300,303
+src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts
+  h_1dcaf127381c33 1-4,49-50,61-63,101-103,126,175-177,179,192-196,202
+src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
+  h_1dcaf127381c33 32-35,51,145-150,278-279,295
+src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts
+  h_1dcaf127381c33 2,36-37,92
+src/renderer/src/components/sidebar/worktree-list/navigation/version-tree-reveal-target.ts
+  h_1dcaf127381c33 6-7,22-24,59
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 32829-32835
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 31986-31992
+src/renderer/src/workbench/WorkbenchScreenGuide.tsx
+  h_1dcaf127381c33 29,97-105,164-167
+src/renderer/src/workbench/navigation/MonicaNavigationDialog.tsx
+  h_1dcaf127381c33 18,101-103
+src/renderer/src/workbench/sidebar-preferences.ts
+  h_1dcaf127381c33 1-16
+src/shared/settings/global-settings-types.ts
+  h_1dcaf127381c33 453-454
+src/shared/sidebar-list/feed/sidebar-feed-rows.ts
+  h_1dcaf127381c33 41,263,281
+src/shared/sidebar-list/hosts/host-filtering.ts
+  h_1dcaf127381c33 12,33-42
+src/shared/sidebar-list/hosts/host-section-rows.ts
+  h_1dcaf127381c33 122-123,135,144,154-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "6983c9db3a9247492e997baae235f81307aec853",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

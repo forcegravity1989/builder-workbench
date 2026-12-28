@@ -1,0 +1,19 @@
+src/main/antigravity/antigravity-proxy-connect-retry.test.ts
+  s_00715f513786f5::t_136f61dfdac85e 231,295,412
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e4d3601d79e9a85e5cee7506d6e04c101ce72082",
+  "prompts": {},
+  "sessions": {
+    "s_00715f513786f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1cc6bcb9-1a00-47bd-9ff0-e696e428a892",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

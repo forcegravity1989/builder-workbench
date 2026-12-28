@@ -1,0 +1,19 @@
+src/main/bots/welink-gateway/welink-mention-memory.ts
+  s_8c3203c3dd8f21::t_913967c2325d0c 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "d2ecd6482661badf9273edbed4e87d5797fe497a",
+  "prompts": {},
+  "sessions": {
+    "s_8c3203c3dd8f21": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a743-9680-7de3-a9ed-e907a4829155",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

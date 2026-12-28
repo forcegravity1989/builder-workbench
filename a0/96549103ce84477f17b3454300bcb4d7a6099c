@@ -1,0 +1,23 @@
+.claude/skills/orca-sync-eval/sidebar-adjacent.mjs
+  s_19af84af0663e3::t_a4aae3ff405b93 2-3,86-133,202-238,240-244,254,268-269
+.claude/skills/orca-sync-eval/sidebar-routes.md
+  s_19af84af0663e3::t_511fbb4e09d1b3 17
+.claude/skills/orca-sync-eval/sidebar-version-visibility.mjs
+  s_19af84af0663e3::t_09801ccc2a4f20 31-34,36-57,95-103,113,117,119,125,132-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a096549103ce84477f17b3454300bcb4d7a6099c",
+  "prompts": {},
+  "sessions": {
+    "s_19af84af0663e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c61-6445-7632-99dd-af0d5eaeb3dd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

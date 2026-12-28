@@ -1,0 +1,19 @@
+ref/orca-customizations/behaviors.js
+  s_ff9840bcc75276::t_fbb55744612901 6,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "cd9476d8c27691ee86c18a7724ab12df4f6cc71b",
+  "prompts": {},
+  "sessions": {
+    "s_ff9840bcc75276": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "15ccec9e-4a6c-4e4b-b4fb-e7a9d9ccabad",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

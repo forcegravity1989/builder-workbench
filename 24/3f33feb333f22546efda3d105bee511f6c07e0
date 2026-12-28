@@ -1,0 +1,30 @@
+services/bw-share/src/bridge.js
+  s_6a82938714224f::t_6f638b81f4ecb0 169,177-186,189-195,218
+services/bw-share/src/viewer.html
+  s_6a82938714224f::t_47133c15b4c750 398-401,552-555,836,880-883,885-886,889-890,942-955,1479-1484,1497
+docs/05-features/artifact-sharing/STATUS.md
+  h_1dcaf127381c33 21-44
+docs/05-features/artifact-sharing/spec.md
+  h_1dcaf127381c33 38,66-68,74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "243f33feb333f22546efda3d105bee511f6c07e0",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_6a82938714224f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2722a-f20c-7c42-b4c8-5bcf71775824",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+src/renderer/src/workbench/TeamBindingForm.tsx
+  h_d0d195a8c70989 4,6,20,67,118-120,123-125,130,140
+src/renderer/src/workbench/TeamGroupSpaceCombobox.tsx
+  h_d0d195a8c70989 20-21,99-105,116-118,120-140,206,251-253
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 2,4,6,11-23,37,50-53,60-68,70-72,74-78,87,91-95,97-98,100-110,208-219,223-224,247-256,267-282,289-291,294-296,303-310,320-322,344-345,352-366,370-377,379-381,392,397-400,433-442,468,471-477,482-487,489-495,520,525,528-533,539-545,549-550,566-586,588-600
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  h_d0d195a8c70989 13-14,50-51,60-62,74-76,82
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 1-272
+src/renderer/src/workbench/TeamSettingsSkeleton.tsx
+  h_d0d195a8c70989 1-200
+src/renderer/src/workbench/team-settings-loading.css
+  h_d0d195a8c70989 1-167
+src/renderer/src/workbench/use-welink-wait-phase.ts
+  h_d0d195a8c70989 1-93
+src/shared/team-settings-loading.test.ts
+  h_d0d195a8c70989 1-151
+src/shared/team-settings-loading.ts
+  h_d0d195a8c70989 1-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4346a0e0a75db86159da40ed5c6e8315c3120d60",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

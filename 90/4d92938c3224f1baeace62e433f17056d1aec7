@@ -1,0 +1,39 @@
+docs/05-features/project-intake/spec.md
+  s_fea36eddce10e8::t_99b37a29a65770 19
+ref/orca-customizations/behaviors.js
+  s_fea36eddce10e8::t_0429895e0e1f5f 1087,1089
+src/main/workbench/team-collaboration/project-material-sync.ts
+  s_fea36eddce10e8::t_eb39fc1e2c2448 16-23,241-243,253-254,262-264,275,281-312,376-385
+src/main/workbench/team-collaboration/project-material.ts
+  s_fea36eddce10e8::t_10bbcef478e5ef 57,195
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_fea36eddce10e8::t_9f8df505a815eb 473,497
+src/renderer/src/workbench/SharedProjectCard.tsx
+  s_fea36eddce10e8::t_57c93f2cbc13a4 1,71,88,101-102,108-109,144-153,155,175,192,207-211,214,225
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_fea36eddce10e8::t_f3321ff0cdc52b 5-6,20,142-150,207-218
+src/renderer/src/workbench/managed-project-copy.ts
+  s_fea36eddce10e8::t_58118448cc9e2b 15,55-78
+src/renderer/src/workbench/shared-project-versions.ts
+  s_fea36eddce10e8::t_a265eaf150447a 304-352
+src/renderer/src/workbench/use-managed-project.ts
+  s_fea36eddce10e8::t_f7639742d0a934 10,25,29,65,72,115-126,139
+src/shared/workbench/project-material.ts
+  s_fea36eddce10e8::t_ffe9827e8d6832 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "904d92938c3224f1baeace62e433f17056d1aec7",
+  "prompts": {},
+  "sessions": {
+    "s_fea36eddce10e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b025-c6b2-7910-8849-0c411b780b04",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

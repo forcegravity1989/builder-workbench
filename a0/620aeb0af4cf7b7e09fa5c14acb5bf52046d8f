@@ -1,0 +1,19 @@
+.claude/skills/orca-sync-eval/SKILL.md
+  s_6714e2c3264061::t_6b7e2487630687 80-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a0620aeb0af4cf7b7e09fa5c14acb5bf52046d8f",
+  "prompts": {},
+  "sessions": {
+    "s_6714e2c3264061": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dc8-e7a2-7d00-a430-c4016cca7793",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

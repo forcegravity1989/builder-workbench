@@ -1,0 +1,28 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 90
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 29-109
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 129,131
+ref/upstream.md
+  h_d0d195a8c70989 317
+src/renderer/src/components/settings/browser/routing/BrowserLinksInSideTabSetting.tsx
+  h_d0d195a8c70989 3,6,8,11-12,24-25,34-57
+src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts
+  h_d0d195a8c70989 124,130,134-141,171-188
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 1234-1237
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 489-492
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f3d6a9c207330165837fb1344c5cbe903dc9894c",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

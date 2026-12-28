@@ -1,0 +1,31 @@
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  s_fd795197d4e7b1::t_e3c2c5936da602 413-414
+  h_1dcaf127381c33 410-412
+src/renderer/src/workbench/version-cycle/version-cycle.css
+  s_fd795197d4e7b1::t_e3c2c5936da602 47,50-56
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 87-90
+ref/upstream.md
+  h_1dcaf127381c33 199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "9787bfc9d69bd9eb0c84195d4bcad15307356704",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_fd795197d4e7b1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2650d-6843-7ea3-9375-47dec00955e6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

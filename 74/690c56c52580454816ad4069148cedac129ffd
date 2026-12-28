@@ -1,0 +1,19 @@
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  s_0372e43e8fac35::t_07dc311cae7218 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "74690c56c52580454816ad4069148cedac129ffd",
+  "prompts": {},
+  "sessions": {
+    "s_0372e43e8fac35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26455-1dba-7910-aa70-f342d568d45b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

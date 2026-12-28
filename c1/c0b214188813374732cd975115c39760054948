@@ -1,0 +1,58 @@
+config/tsconfig.tc.web.json
+  h_d0d195a8c70989 18
+src/main/antigravity/antigravity-auto-compact.ts
+  h_d0d195a8c70989 19-20,73-79,81-82,89,309-310,313-326,332,355,369,373
+src/main/antigravity/antigravity-gzip-relay.ts
+  h_d0d195a8c70989 5,15,22-23,71-77,82-83,190,200,238-241,252-253,291,293-314,337,364,366,368-373,380,389-392,395
+src/main/antigravity/antigravity-request-diagnostics.test.ts
+  h_d0d195a8c70989 1-144
+src/main/antigravity/antigravity-request-diagnostics.ts
+  h_d0d195a8c70989 1-209
+src/main/antigravity/antigravity-request-optimizer-config.ts
+  h_d0d195a8c70989 1-35
+src/main/ipc/antigravity-request-optimizer-ipc.test.ts
+  h_d0d195a8c70989 1-118
+src/main/ipc/antigravity-request-optimizer-ipc.ts
+  h_d0d195a8c70989 1-134
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  h_d0d195a8c70989 29,178
+src/main/ipc/settings/renderer-settings-update.ts
+  h_d0d195a8c70989 21
+src/preload/antigravity-request-optimizer.ts
+  h_d0d195a8c70989 1-9
+src/preload/api-types.ts
+  h_d0d195a8c70989 13,134
+src/preload/index.ts
+  h_d0d195a8c70989 38,156
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx
+  h_d0d195a8c70989 14,322-327
+src/renderer/src/components/settings/agents/launch/AntigravityRequestOptimizationSetting.test.tsx
+  h_d0d195a8c70989 1-186
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 97-157
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 97-157
+src/renderer/src/workbench/settings/AntigravityRequestDiagnostics.tsx
+  h_d0d195a8c70989 1-231
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsBody.tsx
+  h_d0d195a8c70989 1-239
+src/renderer/src/workbench/settings/AntigravityRequestDiagnosticsFormat.ts
+  h_d0d195a8c70989 1-55
+src/renderer/src/workbench/settings/AntigravityRequestOptimizationSetting.tsx
+  h_d0d195a8c70989 1-388
+src/shared/settings/global-settings-base.ts
+  h_d0d195a8c70989 3,55
+src/shared/workbench/antigravity-request-optimizer.ts
+  h_d0d195a8c70989 1-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c1c0b214188813374732cd975115c39760054948",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

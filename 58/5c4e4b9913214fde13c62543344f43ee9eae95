@@ -1,0 +1,45 @@
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_54cafb821c23b3::t_be6f6f716471b9 98,165-166
+ref/orca-customizations/behaviors.js
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 14
+ref/orca-customizations/paths.tsv
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 534,536
+docs/05-features/team-collaboration/prototype/multi-team.js
+  s_54cafb821c23b3::t_be6f6f716471b9 301,698,716
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 40,193,306-307
+docs/05-features/team-collaboration/spec.md
+  s_54cafb821c23b3::t_be6f6f716471b9 147
+docs/05-features/project-intake/spec.md
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 5,15,89
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 22,47-49
+docs/05-features/team-collaboration/intent.md
+  s_54cafb821c23b3::t_be6f6f716471b9 32
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 147
+src/renderer/src/components/onboarding/use-onboarding-flow-actions.ts
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 192
+docs/04-design-system/guidance.md
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 104
+src/renderer/src/workbench/project-page-state.ts
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 28,44,49,54
+ref/upstream.md
+  s_54cafb821c23b3::t_1bd2d91a7fa41d 186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "585c4e4b9913214fde13c62543344f43ee9eae95",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+ref/orca-customizations/behaviors.js
+  s_a295c20206baa9::t_b73e9d63f03969 5,9,14,18,23
+  s_a295c20206baa9::t_d655fa2ef4a9d4 6-7,10-13,16,19-22,25-28,370
+  s_cd7d4a7c504e9f::t_c86c9715339cfd 8,15,17,24
+docs/05-features/connectors/spec.md
+  s_a295c20206baa9::t_d655fa2ef4a9d4 27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b453ea9b7870d6dfcd542feb897b36a5902f5cac",
+  "prompts": {},
+  "sessions": {
+    "s_a295c20206baa9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c7-167e-7c51-bc65-2e8430c61dd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_cd7d4a7c504e9f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1cf-d62c-7a00-891f-7fed88a46e92",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

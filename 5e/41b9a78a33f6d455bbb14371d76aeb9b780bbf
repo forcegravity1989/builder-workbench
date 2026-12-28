@@ -1,0 +1,21 @@
+.claude/skills/orca-sync-eval/SKILL.md
+  s_7df95e44d80ad6::t_dc24da17500f31 91
+.claude/skills/orca-sync-eval/clone.mjs
+  s_7df95e44d80ad6::t_4a985e83958f74 198-202,207-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5e41b9a78a33f6d455bbb14371d76aeb9b780bbf",
+  "prompts": {},
+  "sessions": {
+    "s_7df95e44d80ad6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795e-7617-7681-9ad1-6701761bf5aa",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

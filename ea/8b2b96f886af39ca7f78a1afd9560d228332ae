@@ -1,0 +1,21 @@
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_792443847d2916::t_b85b629ce344da 80,86,95-100
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_792443847d2916::t_3751c24e98ae9e 154-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "ea8b2b96f886af39ca7f78a1afd9560d228332ae",
+  "prompts": {},
+  "sessions": {
+    "s_792443847d2916": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2727f-4fcc-70b1-94a4-fa0ae4ba9d16",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

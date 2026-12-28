@@ -1,0 +1,45 @@
+src/main/w3-account/w3-account-session-store.ts
+  s_417ea9c7eddba9::t_9b58976fb38052 18-24,42-45,50,63-66,68-89,91-94,130-135
+docs/05-features/w3-account/STATUS.md
+  s_2b249429e6ca5b::t_f729dfa9c44f17 6,8-15,17
+docs/05-features/w3-account/intent.md
+  s_2b249429e6ca5b::t_b09bda00d921d5 38
+docs/05-features/w3-account/spec.md
+  s_2b249429e6ca5b::t_7cb07dd7cae28f 3,9,46-50,55,57,105-106,113,123-127,131
+src/main/ipc/w3-account-ipc.ts
+  s_2b249429e6ca5b::t_26d332bc36316a 20-24,302-323,388,419-427
+src/main/w3-account/w3-account-service.test.ts
+  s_2b249429e6ca5b::t_482fd5dc123857 1-209
+src/main/w3-account/w3-account-service.ts
+  s_2b249429e6ca5b::t_ebd74987cd8b21 12,23,48-51,58-59,100,105,116-128,142-150,208-210,264-266,347-349,448,491-493,514-517,525,600
+src/main/w3-account/w3-auto-session.ts
+  s_2b249429e6ca5b::t_8c26e289f39e64 1-217
+src/preload/api/w3-account-api.ts
+  s_2b249429e6ca5b::t_de968e29b4c66c 15-21,34
+src/renderer/src/app-shell/use-w3-account-bootstrap.ts
+  s_2b249429e6ca5b::t_b901df9dbdb2e4 16-23,70-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "0c0b12f2ec453e52b996ee57ab7d3c70993665d4",
+  "prompts": {},
+  "sessions": {
+    "s_2b249429e6ca5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fed69ca5-ae5f-44a8-aa54-596531f484db",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_417ea9c7eddba9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74ea7d03-48a8-4054-8d32-f266e2f37aac",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

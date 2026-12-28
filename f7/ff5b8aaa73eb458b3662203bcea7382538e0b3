@@ -1,0 +1,36 @@
+src/renderer/src/components/task-page/codehub/codehub-mr-merge-error.test.ts
+  s_8eb7a653be6244::t_471f9badfbe1a1 18,31-35,50-51,58,69
+  s_8eb7a653be6244::t_a2b73d850451d9 14-15,30,39-43,48-49,52-57,60-66,70-73
+  s_8eb7a653be6244::t_5b6d8e58eb9577 1-13,16-17,19-29,36-38,44-47,59,67-68,75-77
+  s_8eb7a653be6244::t_b0c6904e83beb1 74
+  s_8eb7a653be6244::t_ac43378b9e5dbc 78-80
+  s_8eb7a653be6244::t_ca7ba413604ff2 81
+src/renderer/src/i18n/locales/zh.json
+  s_8eb7a653be6244::t_df83e0ba15cb83 3645-3647
+src/renderer/src/components/task-page/codehub/PrSidebar.tsx
+  s_8eb7a653be6244::t_6064e5083e7382 11,90-98,100-103
+  s_8eb7a653be6244::t_b474e3ce6fbcf6 51-52,62
+  s_8eb7a653be6244::t_538603d0bb29e5 99
+src/renderer/src/i18n/locales/en.json
+  s_8eb7a653be6244::t_008afde509fa8f 4346-4347
+src/renderer/src/components/task-page/codehub/codehub-mr-merge-error.ts
+  s_8eb7a653be6244::t_bf585bc7fef602 15-18
+  s_8eb7a653be6244::t_7c793948fc619e 1-14,19-30,37-51
+  s_8eb7a653be6244::t_53d104bee7c3ae 31-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "f7ff5b8aaa73eb458b3662203bcea7382538e0b3",
+  "prompts": {},
+  "sessions": {
+    "s_8eb7a653be6244": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da5b4a21-668c-4946-b5c7-fa307bbe1c25",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

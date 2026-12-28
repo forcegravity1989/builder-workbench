@@ -1,0 +1,37 @@
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx
+  s_ffa811371adeac::t_8e7f5665494bd5 40
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelControls.tsx
+  s_ffa811371adeac::t_7f1a7c69176365 26-30,252
+  s_ffa811371adeac::t_8e7f5665494bd5 245,253,297,310
+docs/05-features/version-workspace/spec.md
+  s_ffa811371adeac::t_8e7f5665494bd5 29
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel.tsx
+  s_ffa811371adeac::t_8e7f5665494bd5 110,303
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 537
+ref/upstream.md
+  h_1dcaf127381c33 290
+src/renderer/src/components/right-sidebar/ai-vault/scope/use-persisted-ai-vault-view-options.ts
+  h_1dcaf127381c33 65-71,93,148-149,177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "b1f4c493b44d433d91a4b690854538164dedce57",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_ffa811371adeac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263bc-a400-7952-9e51-20d1150acb80",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

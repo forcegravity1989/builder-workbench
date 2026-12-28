@@ -1,0 +1,27 @@
+src/main/persistence/loading-store/profile-loading/normalize-loaded-global-settings.ts
+  s_4e3cc464f108d2::t_137f93ee20b8d0 72,196
+src/main/persistence/loading-store/profile-loading/prepare-loaded-profile-settings.ts
+  s_4e3cc464f108d2::t_4a5beed1c74dc9 24,60,179-188,306
+src/shared/agent-launch/choices/cursor-system-ca-default-env.test.ts
+  s_4e3cc464f108d2::t_796777ba7e12fd 1-61
+src/shared/agent-launch/choices/cursor-system-ca-default-env.ts
+  s_4e3cc464f108d2::t_3813719b190b8c 1-52
+src/shared/settings/global-settings-types.ts
+  s_4e3cc464f108d2::t_dd15664c1f8867 408-409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "027db14a018d93a72ec6bd5bd955f7f361e60232",
+  "prompts": {},
+  "sessions": {
+    "s_4e3cc464f108d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "20cd89dd-c65c-474a-b75c-a5822ddc0159",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

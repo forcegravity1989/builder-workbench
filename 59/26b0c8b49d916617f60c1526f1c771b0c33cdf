@@ -1,0 +1,27 @@
+src/renderer/src/i18n/locales/zh.json
+  s_54cafb821c23b3::t_d108eccff8ab32 32101-32104
+src/renderer/src/i18n/locales/en.json
+  s_54cafb821c23b3::t_d108eccff8ab32 32944-32947
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  s_54cafb821c23b3::t_d108eccff8ab32 110,117,119-123
+src/renderer/src/workbench/TeamSettingsIdentity.tsx
+  s_54cafb821c23b3::t_d108eccff8ab32 24-26,30
+src/renderer/src/workbench/TeamGroupSpaceCombobox.tsx
+  s_54cafb821c23b3::t_d8031c9304f781 143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5926b0c8b49d916617f60c1526f1c771b0c33cdf",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

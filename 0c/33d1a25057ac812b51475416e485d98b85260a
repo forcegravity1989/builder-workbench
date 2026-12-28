@@ -1,0 +1,47 @@
+docs/05-features/codex-request-optimization/diagnostics.js
+  s_a6c5daff4e3672::t_99501dc67ccb0d 119,150-152,217-219,223-225,227,238,247,267-272
+docs/05-features/codex-request-optimization/prototype.html
+  s_a6c5daff4e3672::t_53befde8e4f1a4 26
+docs/05-features/codex-request-optimization/spec.md
+  s_a6c5daff4e3672::t_13862899552683 35,62
+ref/orca-customizations/behaviors.js
+  s_a6c5daff4e3672::t_5e517e00c3fcdd 1018,1250
+ref/upstream.md
+  s_a6c5daff4e3672::t_68ae2307f0c385 225
+resources/workbench/codex-request-optimizer/README.md
+  s_a6c5daff4e3672::t_25c94adbd55a13 28
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_a6c5daff4e3672::t_606a85ac87f30c 68-69,82,205,338-339
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_a6c5daff4e3672::t_254830f882063d 1,6,16-17,20,27-98,100-108,112-113,119-131,135,208-210
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  s_a6c5daff4e3672::t_f4aa89d46e92df 5,50,65-69,191-195,219,268-290
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_a6c5daff4e3672::t_afbcb14e3d4cb4 35,39-47,49
+src/main/ipc/codex-request-optimizer-ipc.ts
+  s_a6c5daff4e3672::t_f9abf8c0b248d6 106
+src/renderer/src/i18n/locales/en.json
+  s_a6c5daff4e3672::t_9da0440edfdf0a 35946-35951
+src/renderer/src/i18n/locales/zh.json
+  s_a6c5daff4e3672::t_e328d3bd70e9e9 35791-35796
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  s_a6c5daff4e3672::t_700830caf67093 73,81-83,190,197-237
+src/shared/workbench/codex-request-optimizer.ts
+  s_a6c5daff4e3672::t_7fd902b6f57ef2 24,188-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "0c33d1a25057ac812b51475416e485d98b85260a",
+  "prompts": {},
+  "sessions": {
+    "s_a6c5daff4e3672": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d05-0bf1-7a23-9457-62240b0c2a48",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

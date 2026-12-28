@@ -1,0 +1,23 @@
+src/renderer/src/components/editor/markdown-preview/render-tree/markdown-preview-plugins.ts
+  s_bd40ef8b4f4c25::t_b0ac32724172ce 10,104,131-138
+src/renderer/src/components/editor/markdown-preview/links/markdown-image-data-url.ts
+  s_bd40ef8b4f4c25::t_83085f4c191ea9 1-3
+src/renderer/src/components/editor/markdown-preview/links/markdown-preview-url-transform.ts
+  s_bd40ef8b4f4c25::t_b0ac32724172ce 2,12-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e5c5c6fe7bdd4a84d5d9a863633edb5e785772e9",
+  "prompts": {},
+  "sessions": {
+    "s_bd40ef8b4f4c25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a599-3384-7b12-9e8f-824611859cba",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
