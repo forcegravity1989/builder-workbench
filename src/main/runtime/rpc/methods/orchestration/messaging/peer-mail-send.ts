@@ -94,12 +94,13 @@ export async function sendPeerMail(args: {
   const id = args.id ?? peerMailMessageId(args.orchestrationMutation)
   let approval: FileApproval | undefined
   if (params.files?.length) {
-    if (!server.takesFiles || server.sharedHost || !parseBotAddress(to) || params.chat)
+    if (!server.takesFiles || server.sharedHost || !parseBotAddress(to) || params.chat) {
       throw new OrchestrationError(
         'invalid_argument',
         '请指定支持文件直传的电脑和 Bot 或事项，双方需升级 Monica。',
         NOTHING_SENT
       )
+    }
     const granted = await checkOutgoing({
       runtime,
       serverKey: server.peerFingerprint,
@@ -113,7 +114,9 @@ export async function sendPeerMail(args: {
       refused: () => fileSendFailed(id, to, args.recordMutationReceipt),
       resume: (approved) => sendPeerMail({ ...args, id, approved })
     })
-    if (!granted) return pendingFiles(id, to, args.recordMutationReceipt)
+    if (!granted) {
+      return pendingFiles(id, to, args.recordMutationReceipt)
+    }
     approval = granted
   }
   const conversation = runtime.getOrchestrationDb().openHomePeerMailConversation({
@@ -180,13 +183,15 @@ export async function sendPeerMail(args: {
           typeof result !== 'object' ||
           !('chatId' in result) ||
           (result.chatId !== null && typeof result.chatId !== 'string')
-        )
+        ) {
           throw new OrchestrationError('invalid_argument', '对方不支持文件直传。')
+        }
         return result.chatId
       }
       const chat = await prepare()
-      if (chat) await send(chat)
-      else {
+      if (chat) {
+        await send(chat)
+      } else {
         warnings.push({
           code: 'recipient_delivery_held',
           recipient: to,
@@ -197,13 +202,36 @@ export async function sendPeerMail(args: {
             await delay(3000)
             const home = await prepare()
             if (home) {
+              warnings.length = 0
               await send(home)
+              recordReceiptBeforeNudge(
+                args.recordMutationReceipt,
+                {
+                  message: { id, to },
+                  server: server.name,
+                  ...(warnings.length ? { warnings } : {})
+                },
+                () => runtime.ensureOrchestrationPeerMailRelay(server.environmentId),
+                { kind: 'federation', environmentId: server.environmentId }
+              )
               return
             }
           }
-        })().catch(() => console.warn('[peer mail] Attachment delivery stopped', id))
+          throw new OrchestrationError('invalid_argument', '文件等待超时。')
+        })().catch(() => {
+          fileSendFailed(id, to, args.recordMutationReceipt)
+          if (type === 'question') {
+            forgetPeerQuestionOut(db, id)
+          }
+        })
+        const pending = { message: { id, to }, server: server.name, warnings: [...warnings] }
+        args.recordMutationReceipt?.(pending)
+        runtime.ensureOrchestrationPeerMailRelay(server.environmentId)
+        return pending
       }
-    } else await send()
+    } else {
+      await send()
+    }
   } catch (error) {
     if (type === 'question') {
       forgetPeerQuestionOut(db, id)

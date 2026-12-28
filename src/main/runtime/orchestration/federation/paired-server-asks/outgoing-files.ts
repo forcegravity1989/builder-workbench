@@ -19,10 +19,15 @@ import { remindOwner } from './remind-owner'
 import { clientAskCallerBotId } from '../client-asks/client-ask-root-session'
 import { checkMailFiles } from './file-limits'
 
-export const fileKey = (key: string): string => 'files:' + key
+export const fileKey = (key: string): string => `files:${key}`
 export const digest = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex')
 export type Attachment = { name: string; size: number; sha256: string }
-export type FileApproval = { key: string; target: string; files: Attachment[] }
+export type FileApproval = {
+  active?: () => boolean
+  key: string
+  target: string
+  files: Attachment[]
+}
 type Job = {
   refused: () => void
   runtime: OrcaRuntimeService
@@ -40,8 +45,9 @@ export function filePrompt(row: PairedServerAskRow): string | null {
 export function clearExpiredFiles(runtime: OrcaRuntimeService): void {
   const db = runtime.getOrchestrationDb()
   for (const row of listPairedServerAsks(db, { state: 'card' })) {
-    if (filePrompt(row) && jobs.get(row.message_id)?.runtime !== runtime)
+    if (filePrompt(row) && jobs.get(row.message_id)?.runtime !== runtime) {
       dropPairedServerAsk(db, row.message_id)
+    }
   }
 }
 export function settleFiles(
@@ -54,12 +60,16 @@ export function settleFiles(
     !dropPairedServerAsk(runtime.getOrchestrationDb(), row.message_id) ||
     !job ||
     job.runtime !== runtime
-  )
+  ) {
     return
+  }
   jobs.delete(row.message_id)
   clearTimeout(job.timer)
-  if (send) void job.resume().catch(job.refused)
-  else job.refused()
+  if (send) {
+    void job.resume().catch(job.refused)
+  } else {
+    job.refused()
+  }
 }
 // Only an exact instruction on the current local turn counts. Quoted text, prior
 // turns, automation, and an agent's own claim that the owner approved do not.
@@ -69,12 +79,12 @@ export function explicitFileInstruction(
   computer: string,
   target: string
 ): boolean {
-  const recipients = [computer + ' 的 ' + target, computer + '/' + target]
+  const recipients = [`${computer} 的 ${target}`, `${computer}/${target}`]
   return recipients.some((recipient) =>
     [
-      '把' + paths.join('、') + '发给' + recipient,
-      '发送 ' + paths.join(' ') + ' 给 ' + recipient,
-      'send ' + paths.join(' ') + ' to ' + recipient
+      `把${paths.join('、')}发给${recipient}`,
+      `发送 ${paths.join(' ')} 给 ${recipient}`,
+      `send ${paths.join(' ')} to ${recipient}`
     ].includes(text.trim())
   )
 }
@@ -97,8 +107,9 @@ export async function checkOutgoing(args: {
   const db = runtime.getOrchestrationDb()
   const key = JSON.stringify([serverKey, environmentId, args.pairing])
   if (args.approved) {
-    if (args.approved.key !== key || args.approved.target !== target)
+    if (args.approved.key !== key || args.approved.target !== target) {
       throw new OrchestrationError('request_mismatch', '收件电脑或 Bot 已变化，请重新发送。')
+    }
     return args.approved
   }
   await checkMailFiles(paths)
@@ -109,8 +120,18 @@ export async function checkOutgoing(args: {
   }
   const approval = { key, target, files }
   const access = getPairedServerAccess(db, fileKey(serverKey))
-  if (args.full?.() || (access?.state === 'allowed' && access.environmentId === environmentId))
-    return approval
+  if (args.full?.()) {
+    return { ...approval, active: args.full }
+  }
+  if (access?.state === 'allowed' && access.environmentId === environmentId) {
+    return {
+      ...approval,
+      active: () => {
+        const row = getPairedServerAccess(db, fileKey(serverKey))
+        return row?.state === 'allowed' && row.environmentId === environmentId
+      }
+    }
+  }
   const session = parseOrcaSessionAddress(args.caller)
   if (session && args.computer) {
     const turn = (await readBotTurn(runtime, db, session).catch(() => null))?.turn
@@ -121,19 +142,16 @@ export async function checkOutgoing(args: {
       !turn.automationRun &&
       turn.request &&
       explicitFileInstruction(turn.request, paths, args.computer, target)
-    )
+    ) {
       return approval
+    }
   }
   const botId = clientAskCallerBotId(runtime, args.caller)
-  if (!botId) throw new OrchestrationError('invalid_argument', '请从本机 Bot 发起文件传输。')
+  if (!botId) {
+    throw new OrchestrationError('invalid_argument', '请从本机 Bot 发起文件传输。')
+  }
   const id = fileKey(randomUUID())
-  const summary =
-    target +
-    ' 发送 ' +
-    files.length +
-    ' 个文件（' +
-    files.map((f) => f.name + ' · ' + f.size + ' B').join('、') +
-    '）'
+  const summary = `${target} 发送 ${files.length} 个文件（${files.map((f) => `${f.name} · ${f.size} B`).join('、')}）`
   holdPairedServerAsk(db, {
     message_id: id,
     server_key: fileKey(serverKey),
@@ -186,6 +204,6 @@ export function pendingFiles(id: string, to: string, record?: (receipt: unknown)
       }
     ]
   }
-  record?.(attachMutationReplayNudge(receipt, { kind: 'messages', targets: [] }))
+  record?.(receipt)
   return receipt
 }

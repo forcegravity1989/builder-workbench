@@ -6,7 +6,6 @@ import {
 } from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
 import { incomingId } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
 import { offerFiles } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
-import { replyClient } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { uploadPeerMailFiles } from './peer-mail-files'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
@@ -31,7 +30,10 @@ import {
   clientEnvironmentId,
   clientEnvironmentParts
 } from '../../../../orchestration/federation/client-asks/client-ask-environment'
-import { listenerForClientEnvironment } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
+import {
+  replyClient,
+  listenerForClientEnvironment
+} from '../../../../orchestration/federation/client-asks/client-ask-listeners'
 import { queueClientItem } from '../../../../orchestration/federation/client-asks/client-ask-queue'
 import type { ClientReplyPayload } from '../../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { replySubject } from '../../../../../../shared/orchestration/mailbox/reply-subject'
@@ -74,8 +76,9 @@ export async function replyOverPeerMail(args: {
     )
   }
 
-  if (params.files?.length && conversation.role !== 'peer')
+  if (params.files?.length && conversation.role !== 'peer') {
     throw new OrchestrationError('invalid_argument', '请在原始 Bot 请求上回传文件。')
+  }
   if (conversation.role === 'peer') {
     const files = params.files
     const transfer: { fileOffer?: Awaited<ReturnType<typeof offerFiles>>; uploaded?: string[] } = {}
@@ -88,8 +91,9 @@ export async function replyOverPeerMail(args: {
         (!server.takesFiles ||
           peerMailPairing(server) !== conversation.peer_fingerprint ||
           server.sharedHost)
-      )
+      ) {
         throw new OrchestrationError('invalid_argument', '对端无法接收文件。')
+      }
       const key = server?.peerFingerprint ?? incomingId(client!.deviceId)
       const approved = await checkOutgoing({
         runtime,
@@ -107,9 +111,12 @@ export async function replyOverPeerMail(args: {
         refused: () => fileSendFailed(id, original.from_handle, args.recordMutationReceipt),
         resume: (approved) => replyOverPeerMail({ ...args, id, approved })
       })
-      if (!approved) return pendingFiles(id, original.from_handle, args.recordMutationReceipt)
-      if (client) transfer.fileOffer = await offerFiles(runtime, client, files, approved)
-      else if (server) {
+      if (!approved) {
+        return pendingFiles(id, original.from_handle, args.recordMutationReceipt)
+      }
+      if (client) {
+        transfer.fileOffer = await offerFiles(runtime, client, files, id, approved)
+      } else if (server) {
         const result = await runtime.callOrchestrationWorkerServer(
           server.environmentId,
           'orchestration.peerMailPull',

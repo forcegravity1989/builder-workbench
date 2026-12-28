@@ -28,6 +28,7 @@ import {
 import { pairedServerLabel } from '../../../orchestration/federation/paired-server-asks/paired-server-display-name'
 
 import {
+  removeExpiredPreparations,
   incomingComputers,
   incomingDevice
 } from '../../../orchestration/federation/paired-server-asks/incoming-computer'
@@ -76,7 +77,7 @@ async function pairedServerItem(
   entry: { environmentId: string; name: string }
 ): Promise<PairedServerListItem> {
   const db = ctx.runtime.getOrchestrationDb()
-  if (incomingDevice(entry.environmentId))
+  if (incomingDevice(entry.environmentId)) {
     return {
       ...entry,
       serverName: entry.name,
@@ -86,6 +87,7 @@ async function pairedServerItem(
       access: getPairedServerAccess(db, entry.environmentId)?.state ?? null,
       fileAccess: getPairedServerAccess(db, fileKey(entry.environmentId))?.state ?? null
     }
+  }
   const server = await ctx.runtime
     .resolveOrchestrationWorkerServer(entry.environmentId)
     .catch(() => null)
@@ -125,11 +127,14 @@ export const PAIRED_SERVER_ASKS_METHODS = [
     share: 'not-shared',
     params: PairedServerAskListParams,
     handler: async (params, ctx) => {
-      if (ctx.accessMode === 'team-read') return { cards: [] }
+      if (ctx.accessMode === 'team-read') {
+        return { cards: [] }
+      }
       // One prompt per server, on the agent its oldest waiting ask names; read from the row alone,
       // so an ask that can't be read never hides its server's prompt.
       const db = ctx.runtime.getOrchestrationDb()
       clearExpiredFiles(ctx.runtime)
+      removeExpiredPreparations(ctx.runtime)
       const rows = listPairedServerPrompts(db).filter(
         (row) => params.botId === undefined || row.bot_id === params.botId
       )
@@ -183,7 +188,9 @@ export const PAIRED_SERVER_ASKS_METHODS = [
     share: 'not-shared',
     params: PairedServerServersParams,
     handler: async (_params, ctx) => {
-      if (ctx.accessMode === 'team-read') return { servers: [] }
+      if (ctx.accessMode === 'team-read') {
+        return { servers: [] }
+      }
       const paired = await ctx.runtime.listOrchestrationWorkerServers().catch(() => [])
       const incoming = incomingComputers(ctx.runtime.getOrchestrationDb()).flatMap(
         (environmentId) => {

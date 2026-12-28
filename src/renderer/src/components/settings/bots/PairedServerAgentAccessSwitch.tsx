@@ -94,7 +94,7 @@ export function PairedServerAgentAccessSection({
       title={
         <>
           {onFiles
-            ? '跨电脑 Bot 协作'
+            ? t('settings.pairedServerAccess.computers', '跨电脑 Bot 协作')
             : t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -116,9 +116,7 @@ export function PairedServerAgentAccessSection({
       {servers.flatMap((server) => [
         <PairedServerAgentAccessSwitch
           key={server.environmentId}
-          serverName={
-            onFiles ? '接受来自 ' + server.serverName + ' 的 Bot 任务' : server.serverName
-          }
+          serverName={onFiles ? `接受来自 ${server.serverName} 的 Bot 任务` : server.serverName}
           platform={server.platform}
           checked={server.access === 'allowed'}
           unsupported={server.supported === false}
@@ -127,8 +125,8 @@ export function PairedServerAgentAccessSection({
         />,
         onFiles && server.fileAccess !== undefined && !server.sharedAgentName && (
           <PairedServerAgentAccessSwitch
-            key={'files:' + server.environmentId}
-            serverName={'向 ' + server.serverName + ' 发送文件'}
+            key={`files:${server.environmentId}`}
+            serverName={`向 ${server.serverName} 发送文件`}
             checked={server.fileAccess === 'allowed'}
             onCheckedChange={(allowed) => onFiles(server, allowed)}
           />

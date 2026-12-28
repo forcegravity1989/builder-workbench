@@ -41,8 +41,9 @@ export class WelinkDelivery {
     if (
       owner !== undefined &&
       (!owner || target.groupId !== null || target.privateAccount !== owner)
-    )
+    ) {
       return 'SESSION_NOT_FOUND'
+    }
     const mentions = accounts(atList)
     if (
       atList &&

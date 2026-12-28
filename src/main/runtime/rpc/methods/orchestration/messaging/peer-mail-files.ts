@@ -35,8 +35,9 @@ export async function uploadPeerMailFiles(
   if (files.length === 0) {
     return undefined
   }
-  if ((params.to && !parseBotAddress(params.to)) || !approval)
+  if ((params.to && !parseBotAddress(params.to)) || !approval) {
     throw refused('请选择目标 Bot 并确认文件。')
+  }
   const call = (method: string, params: unknown) =>
     runtime.callOrchestrationWorkerServer(
       server.environmentId,
@@ -58,10 +59,20 @@ export async function uploadPeerMailFiles(
   if (!shown.success) {
     throw refused(`${server.name} didn't say which chat item ${params.item} is in.`)
   }
+  // Validate the entire batch before opening the first upload. A second check
+  // below pins the bytes used for each upload even if the file is replaced.
+  for (const [i, path] of files.entries()) {
+    if (digest(await readFile(path)) !== approval.files[i]?.sha256) {
+      throw refused('待发送文件已变化。')
+    }
+  }
   const stored: string[] = []
   for (const [index, path] of files.entries()) {
     const buffer = await readFile(path)
-    if (digest(buffer) !== approval.files[index]?.sha256) {
+    if (
+      (approval.active && !approval.active()) ||
+      digest(buffer) !== approval.files[index]?.sha256
+    ) {
       throw refused(`${basename(path)} changed while it was sent.`)
     }
     const { path: storedPath } = await uploadBufferWith(

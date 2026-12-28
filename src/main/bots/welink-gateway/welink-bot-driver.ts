@@ -212,15 +212,14 @@ export class WelinkBotDriver {
     }
     const privateAccount = groupId === null ? sender.trim() || undefined : undefined
     const entry = this.deps.conversations.get(toolSessionId)
+    const chat = { groupId, privateAccount, chatReceived: true }
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
       const now = Date.now()
       this.deps.conversations.put({
         toolSessionId,
         welinkSessionId,
-        groupId,
-        privateAccount,
-        chatReceived: true,
+        ...chat,
         parallel,
         modeEpoch: mode.epoch,
         serialSessionId: null,
@@ -233,13 +232,7 @@ export class WelinkBotDriver {
       entry.groupId !== groupId ||
       !entry.chatReceived
     ) {
-      this.deps.conversations.put({
-        ...entry,
-        groupId,
-        privateAccount,
-        chatReceived: true,
-        lastUsedAt: Date.now()
-      })
+      this.deps.conversations.put({ ...entry, ...chat, lastUsedAt: Date.now() })
     } else {
       this.deps.conversations.touch(toolSessionId)
     }

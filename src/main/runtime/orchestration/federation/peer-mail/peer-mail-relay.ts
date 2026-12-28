@@ -1,9 +1,11 @@
-import { PeerMailRelayPayload } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { claimReplyFiles, receiveFiles } from '../paired-server-asks/peer-file-transfer'
 import { safeJson } from '../paired-server-asks/paired-server-ask-import'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
-import { PeerMailItem } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import {
+  PeerMailRelayPayload,
+  PeerMailItem
+} from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { MessageRow } from '../../db/orchestration-records'
 import { federationRelayRetryDelayMs } from '../relay/federation-relay-scheduler'
@@ -350,20 +352,21 @@ export class PeerMailRelay {
         conversation.role !== 'home' ||
         conversation.environment_id !== environmentId ||
         !payload.data.replyTo
-      )
+      ) {
         return undefined
+      }
       try {
         const paths = await receiveFiles(
           this.runtime,
           environmentId,
           conversation.peer_fingerprint,
+          item.messageId,
           payload.data.fileOffer,
           () =>
             db.getPeerMailConversation(item.conversationId)?.peer_fingerprint ===
             conversation.peer_fingerprint
         )
-        payload.data.body +=
-          '\n' + (await claimReplyFiles(this.runtime, conversation.local_party, paths))
+        payload.data.body += `\n${await claimReplyFiles(this.runtime, conversation.local_party, paths)}`
       } catch {
         payload.data.body = '附件传输失败，请重新请求文件。'
         delete payload.data.botAnswer

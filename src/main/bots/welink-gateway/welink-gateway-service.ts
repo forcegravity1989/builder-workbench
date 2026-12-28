@@ -18,6 +18,7 @@ type GatewayInstance = {
 }
 
 export type WelinkGatewayService = {
+  currentOwner?: () => Promise<string | null>
   notifyOwner?(botId: string, owner: string, text: string): Promise<void>
   start(): Promise<void>
   stop(): void
@@ -30,7 +31,8 @@ export type WelinkGatewayService = {
 
 export function createWelinkGatewayService(
   runtime: OrcaRuntimeService,
-  toolVersion: string
+  toolVersion: string,
+  currentOwner?: () => Promise<string | null>
 ): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
 
@@ -131,6 +133,7 @@ export function createWelinkGatewayService(
       await connectBot(bot)
     },
     stopBot,
+    currentOwner,
     async notifyOwner(botId, owner, text) {
       await instances.get(botId)?.driver.push(null, text, undefined, owner)
     },

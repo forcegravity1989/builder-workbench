@@ -1,9 +1,10 @@
+import { declineHeldPairedServerAsk } from './paired-server-ask-import'
 import { botHomeMailSession } from '../../../../bots/bot-mail-chat'
 import { botOfAddress, parseBotAddress } from '../../../../../shared/bot-roster'
-import { admitPairedServerCard } from '../../db/federation/paired-server-asks-store'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import {
+  admitPairedServerCard,
   getPairedServerAccess,
   getPairedServerAsk,
   holdPairedServerAsk,
@@ -43,8 +44,9 @@ export function holdIncomingTask(
   const id = incomingId(deviceId)
   const old = getPairedServerAsk(db, mail.messageId)
   if (old) {
-    if (old.conversation_id !== mail.conversationId || old.environment_id !== id)
+    if (old.conversation_id !== mail.conversationId || old.environment_id !== id) {
       throw new OrchestrationError('request_mismatch', 'This request belongs to another computer.')
+    }
     if (
       old.state === 'admit' &&
       mail.attachments?.length &&
@@ -59,16 +61,20 @@ export function holdIncomingTask(
         saved.item !== mail.item ||
         saved.chat !== mail.chat ||
         saved.type !== mail.type
-      )
+      ) {
         throw new OrchestrationError('request_mismatch', '文件请求已变更。')
+      }
       return false
     }
     return true
   }
   const allowed = full || getPairedServerAccess(db, id)?.state === 'allowed'
-  if (allowed && !mail.preparing) return false
-  if (!runtime.readPairedDeviceName(deviceId))
+  if (allowed && !mail.preparing) {
+    return false
+  }
+  if (!runtime.readPairedDeviceName(deviceId)) {
     throw new OrchestrationError('request_mismatch', 'Computer no longer paired.')
+  }
   db.db
     .prepare(
       "INSERT OR IGNORE INTO peer_mail_conversations (conversation_id,role,peer_fingerprint) VALUES (?, 'peer', ?)"
@@ -84,6 +90,9 @@ export function holdIncomingTask(
     payload: JSON.stringify({ ...mail, rootSession: 'incoming' }),
     state: 'card'
   })
+  if (mail.preparing) {
+    setTimeout(() => expirePreparation(runtime, mail.messageId), 15 * 60_000).unref()
+  }
   if (allowed) {
     admitPairedServerCard(db, mail.messageId)
     return false
@@ -91,6 +100,30 @@ export function holdIncomingTask(
   notifyPairedServerCardsChanged(runtime, [botId])
   remindOwner(runtime, botId, mail.messageId, 'task')
   return true
+}
+
+function expirePreparation(runtime: OrcaRuntimeService, messageId: string): void {
+  try {
+    const row = getPairedServerAsk(runtime.getOrchestrationDb(), messageId)
+    if (row && incomingDevice(row.environment_id) && JSON.parse(row.payload).preparing) {
+      declineHeldPairedServerAsk(runtime, row)
+      notifyPairedServerCardsChanged(runtime)
+    }
+  } catch {
+    console.warn('[peer mail] Cannot settle expired attachment request', messageId)
+  }
+}
+
+export function removeExpiredPreparations(runtime: OrcaRuntimeService): void {
+  const db = runtime.getOrchestrationDb()
+  const expired = db.db
+    .prepare(
+      "SELECT message_id FROM paired_server_asks WHERE environment_id LIKE 'incoming:%' AND created_at<=datetime('now','-15 minutes')"
+    )
+    .all()
+  for (const row of expired) {
+    expirePreparation(runtime, String(row.message_id))
+  }
 }
 
 export function incomingComputers(db: OrchestrationDb): string[] {
@@ -112,16 +145,20 @@ export async function prepareIncomingFiles(
   db.assertPeerMailConversation(mail.conversationId, fingerprint)
   const name = parseBotAddress(mail.to)
   const bot = name ? botOfAddress(runtime.bots.list(), name) : null
-  if (!bot || bot.paused || !mail.type || mail.attachments || mail.chat)
+  if (!bot || bot.paused || !mail.type || mail.attachments || mail.chat) {
     throw new OrchestrationError('invalid_argument', '请指定可接收附件的 Bot 或事项。')
+  }
   if (
     db.db
       .prepare('SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND message_id=?')
-      .get(mail.conversationId, mail.messageId + '_declined')
-  )
+      .get(mail.conversationId, `${mail.messageId}_declined`)
+  ) {
     throw new OrchestrationError('invalid_argument', '对方已拒绝。')
+  }
   holdIncomingTask(runtime, deviceId, fingerprint, bot.id, mail, full)
   const row = getPairedServerAsk(db, mail.messageId)
-  if (row?.state !== 'admit' || row.bot_id !== bot.id) return { chatId: null }
+  if (row?.state !== 'admit' || row.bot_id !== bot.id) {
+    return { chatId: null }
+  }
   return { chatId: await botHomeMailSession(runtime, bot) }
 }

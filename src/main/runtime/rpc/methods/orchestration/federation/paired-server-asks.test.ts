@@ -1,3 +1,16 @@
+import { decidePairedServerAsk } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-decisions'
+import {
+  downloadChunk,
+  offerFiles
+} from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
+import {
+  digest,
+  explicitFileInstruction
+} from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
+import { ORCHESTRATION_CONTRACT_VERSION } from '../../../../../../shared/orchestration/orchestration-runtime-capabilities'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import {
@@ -490,6 +503,78 @@ describe('agents on a paired server messaging an agent on this computer', () => 
       )
     }
     expect(access()).toBe('allowed')
+  })
+
+  it('holds a team-read desktop request before waking a bot and admits it once', async () => {
+    const b = rig.computer
+    vi.spyOn(b.runtime, 'readPairedDeviceName').mockReturnValue('Paired desktop')
+    const id = 'msg_aaaabbbbcccc'
+    const send = () =>
+      b.dispatcher.dispatch(
+        {
+          id: 'approval',
+          authToken: 'a-device-token',
+          method: 'orchestration.peerMailDeliver',
+          params: {
+            conversationId: 'peerconv_aaaabbbbcccc',
+            messageId: id,
+            to: 'bot:Docs',
+            senderLabel: ASKER,
+            subject: 'Review',
+            type: 'question'
+          },
+          orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION
+        },
+        {
+          authenticatedCallerFingerprint: 'fingerprint_a',
+          pairedDeviceId: 'device_a',
+          clientKind: 'runtime',
+          accessMode: 'team-read'
+        }
+      )
+    expect(await send()).toMatchObject({ ok: true })
+    expect(getPairedServerAsk(b.db, id)?.state).toBe('card')
+    expect(b.db.getUnreadMessages(DOCS_HOME)).toHaveLength(0)
+    expect(await decidePairedServerAsk(b.runtime, id, 'once')).toBe(true)
+    await vi.waitFor(() => expect(b.db.getUnreadMessages(DOCS_HOME)).toHaveLength(1))
+    expect(await send()).toMatchObject({ ok: true })
+    expect(b.db.getUnreadMessages(DOCS_HOME)).toHaveLength(1)
+  })
+
+  it('binds a one-time file response to the requesting device, message and exact bytes', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'paired-file-'))
+    try {
+      const path = join(dir, 'report.bin')
+      const data = Buffer.from([0, 1, 128, 255, 0])
+      writeFileSync(path, data)
+      const { runtime } = rig.server
+      vi.spyOn(runtime, 'readPairedDeviceName').mockReturnValue('Laptop')
+      const approval = {
+        key: 'desktop',
+        target: 'bot:Docs',
+        files: [{ name: 'report.bin', size: data.length, sha256: digest(data) }]
+      }
+      const client = { deviceId: 'a', fingerprint: 'pair-a' }
+      const { token } = await offerFiles(runtime, client, [path], 'request', approval)
+      const pull = { token, messageId: 'request', index: 0, offset: 0 }
+      expect(() => downloadChunk(runtime, 'pair-b', 'a', pull)).toThrow()
+      expect(() => downloadChunk(runtime, 'pair-a', 'b', pull)).toThrow()
+      expect(() =>
+        downloadChunk(runtime, 'pair-a', 'a', { ...pull, messageId: 'another' })
+      ).toThrow()
+      expect(Buffer.from(downloadChunk(runtime, 'pair-a', 'a', pull), 'base64')).toEqual(data)
+      expect(() => downloadChunk(runtime, 'pair-a', 'a', pull)).toThrow()
+      writeFileSync(path, 'other')
+      await expect(offerFiles(runtime, client, [path], 'request', approval)).rejects.toThrow()
+      expect(
+        explicitFileInstruction(`把${path}发给Laptop 的 bot:Docs`, [path], 'Laptop', 'bot:Docs')
+      ).toBe(true)
+      expect(
+        explicitFileInstruction(`不要把${path}发给Laptop 的 bot:Docs`, [path], 'Laptop', 'bot:Docs')
+      ).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('lists each paired server with its switch', async () => {

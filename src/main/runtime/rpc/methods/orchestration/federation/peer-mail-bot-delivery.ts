@@ -61,8 +61,9 @@ export async function deliverPeerMailToBot(
           "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home' AND message_id=? AND json_extract(payload,'$.fromAddress')=?"
         )
         .get(params.conversationId, params.replyTo, params.to))
-  )
+  ) {
     throw new OrchestrationError('invalid_argument', '请用新任务发送消息。')
+  }
   if (reply || (!named && !reach())) {
     return { to: params.to }
   }
@@ -79,8 +80,9 @@ export async function deliverPeerMailToBot(
         ...params,
         ...(target.chat && !named ? { chat: target.chat } : {})
       })
-    )
+    ) {
       return 'waiting'
+    }
   }
   const link = () => {
     db.linkPeerMailMessage({
@@ -91,8 +93,9 @@ export async function deliverPeerMailToBot(
       ...(pulled ? { environmentId: pulled.environmentId } : {})
     })
     if (params.attachments?.length && !pulled && getPairedServerAsk(db, params.messageId)) {
-      if (!dropPairedServerAsk(db, params.messageId, 'admit'))
+      if (!dropPairedServerAsk(db, params.messageId, 'admit')) {
         throw new OrchestrationError('invalid_argument', '文件接收授权已失效。')
+      }
     }
     pulled?.alsoOnAdmitted()
   }
@@ -127,6 +130,8 @@ export async function deliverPeerMailToBot(
         },
         homeOnceClosed: params.homeOnceClosed,
         attachments: params.attachments,
+        localStoreCopy:
+          !!pulled && !incomingDeviceId && !pulled.environmentId.startsWith('incoming:'),
         from: params.senderLabel,
         to: params.to,
         sender,

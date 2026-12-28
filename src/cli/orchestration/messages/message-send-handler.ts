@@ -228,7 +228,9 @@ export const ORCHESTRATION_SEND_HANDLER: Record<string, CommandHandler> = {
           lifecycle && 'autoReleaseAt' in lifecycle && lifecycle.autoReleaseAt
             ? ` (terminal auto-release at ${lifecycle.autoReleaseAt})`
             : ''
-        return withWarnings(`Sent ${value.message.id}${autoRelease}`)
+        return withWarnings(
+          `${mailDeliveryLabel(warnings, 'Sent')} ${value.message.id}${autoRelease}`
+        )
       }
       if ('delivery' in value) {
         return withWarnings(
@@ -315,6 +317,18 @@ function sendFields(value: Exclude<OrchestrationSendResult, { delivery: string }
 }
 
 /** `--file`, each by its full path from the caller's folder. */
+export function mailDeliveryLabel(
+  warnings: readonly { message: string }[],
+  normal: string
+): string {
+  if (warnings.some((w) => 'code' in w && w.code === 'files_not_sent')) {
+    return 'Delivery unconfirmed'
+  }
+  if (warnings.some((w) => 'code' in w && w.code === 'recipient_delivery_held')) {
+    return 'Pending'
+  }
+  return normal
+}
 export function attachedFiles(
   flags: Map<string, string | boolean>,
   cwd: string

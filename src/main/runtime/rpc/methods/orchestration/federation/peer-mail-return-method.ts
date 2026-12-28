@@ -1,4 +1,7 @@
-import { claimReplyFiles } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
+import {
+  removeOffers,
+  claimReplyFiles
+} from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import {
   PeerMailRelayPayload,
@@ -40,6 +43,9 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
       }
       const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
       if (payload.success) {
+        if (payload.data.notice && ctx.pairedDeviceId) {
+          removeOffers(runtime, ctx.pairedDeviceId, payload.data.notice.requestId)
+        }
         const stripBotIdentity = workspaceTeammateOf(ctx) !== null
         if (payload.data.uploaded && !db.getMessageById(item.messageId)) {
           if (
@@ -50,12 +56,16 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
                 "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_worker' AND message_id=? AND kind='client_ask'"
               )
               .get(item.conversationId, payload.data.replyTo)
-          )
+          ) {
             continue
+          }
           try {
-            payload.data.body +=
-              '\n' +
-              (await claimReplyFiles(runtime, conversation.local_party, payload.data.uploaded))
+            payload.data.body += `\n${await claimReplyFiles(
+              runtime,
+              conversation.local_party,
+              payload.data.uploaded,
+              true
+            )}`
           } catch {
             payload.data.body = '附件接收失败，请重新请求文件。'
             delete payload.data.botAnswer

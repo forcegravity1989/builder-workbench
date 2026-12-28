@@ -306,11 +306,12 @@ export function replyClient(owner: ClientAskListenerOwner, fingerprint: string):
     monotonicNow(),
     systemPowerGeneration()
   ).filter((c) => c.fingerprint === fingerprint && c.acceptsFiles)
-  if (matches.length !== 1)
+  if (matches.length !== 1) {
     throw new OrchestrationError(
       'invalid_argument',
       '无法确认接收文件的电脑，请检查连接并升级 Monica。'
     )
+  }
   return matches[0]!
 }
 

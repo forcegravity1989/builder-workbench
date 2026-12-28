@@ -4,9 +4,11 @@ import { filePrompt, settleFiles } from './outgoing-files'
 // the peer-mail bot path, once allowed or approved; the waiting row goes in the admission's write.
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { OrchestrationError } from '../../orchestration-error'
-import { ClientAskPayload } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import {
+  PeerMailDeliverParams,
+  ClientAskPayload
+} from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { incomingDevice } from './incoming-computer'
-import { PeerMailDeliverParams } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { deliverPeerMailToBot } from '../../../rpc/methods/orchestration/federation/peer-mail-bot-delivery'
 import { peerMailSenderSnapshot } from '../peer-mail/peer-mail-sender-snapshot'
 import { getPublishedHostDescriptor } from '../../../hosts/platform-probe/host-descriptor'
@@ -58,7 +60,9 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
     decline()
     return
   }
-  if (direct?.success && direct.data.preparing) return
+  if (direct?.success && direct.data.preparing) {
+    return
+  }
   const server = device
     ? null
     : await runtime.resolveOrchestrationWorkerServer(row.environment_id).catch(() => null)
@@ -85,6 +89,7 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
             runtime,
             row.environment_id,
             pairing,
+            row.message_id,
             ask.fileOffer,
             () => getPairedServerAsk(db, row.message_id)?.state === 'admit'
           )

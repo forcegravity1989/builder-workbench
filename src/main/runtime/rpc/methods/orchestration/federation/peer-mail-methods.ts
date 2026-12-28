@@ -155,9 +155,10 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         return replayed
       }
       const teammate = workspaceTeammateOf(ctx)
-      if (!memberDevice(ctx) && !teammate)
+      if (!memberDevice(ctx) && !teammate) {
         throw new OrchestrationError('invalid_argument', '请升级 Monica 并使用独立的成员配对。')
-      if (params.preparing && !teammate)
+      }
+      if (params.preparing && !teammate) {
         return prepareIncomingFiles(
           runtime,
           ctx.pairedDeviceId!,
@@ -165,6 +166,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
           params,
           ctx.accessMode === 'full'
         )
+      }
       const senderForSnapshot =
         teammate !== null ? stripPeerMailSenderBotIdentity(params.sender) : params.sender
       const runtimeId =
@@ -242,11 +244,12 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
             : null
         return { items: [], chatId }
       }
-      if (params.download)
+      if (params.download) {
         return {
           items: [],
           chunk: downloadChunk(ctx.runtime, peerFingerprint, ctx.pairedDeviceId!, params.download)
         }
+      }
       const asks = memberDevice(ctx) ? params.clientAsks : undefined
       // A paired computer taking asks listens for as long as its session's pulls keep coming.
       const listening =

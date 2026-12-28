@@ -132,18 +132,19 @@ export async function sendClientAsk(args: {
   const id = args.id ?? peerMailMessageId(args.orchestrationMutation)
   let fileOffer: z.infer<typeof ClientAskPayload>['fileOffer']
   if (params.files?.length) {
-    if (!client.acceptsFiles || client.sharedBotId || !parseBotAddress(to))
+    if (!client.acceptsFiles || client.sharedBotId || !parseBotAddress(to)) {
       throw new OrchestrationError(
         'invalid_argument',
         '对方暂不支持文件直传，请检查连接并升级 Monica。',
         NOTHING_SENT
       )
+    }
     const key = incomingId(client.deviceId)
     const approved = await checkOutgoing({
       runtime,
       serverKey: key,
       environmentId: key,
-      pairing: client.fingerprint + ':' + client.installationId,
+      pairing: `${client.fingerprint}:${client.installationId}`,
       paths: params.files,
       caller: caller.address,
       target: to,
@@ -153,8 +154,10 @@ export async function sendClientAsk(args: {
       refused: () => fileSendFailed(id, to, args.recordMutationReceipt),
       resume: (approved) => sendClientAsk({ ...args, id, approved })
     })
-    if (!approved) return pendingFiles(id, to, args.recordMutationReceipt)
-    fileOffer = await offerFiles(runtime, client, params.files, approved)
+    if (!approved) {
+      return pendingFiles(id, to, args.recordMutationReceipt)
+    }
+    fileOffer = await offerFiles(runtime, client, params.files, id, approved)
   }
   const card = cardFor(
     { installationId: client.installationId, computer: client.name },

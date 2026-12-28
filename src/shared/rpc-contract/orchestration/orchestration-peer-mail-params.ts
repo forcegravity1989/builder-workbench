@@ -108,6 +108,7 @@ export const PeerMailPullParams = lazyZodSchema(() =>
     replyDestination: z.string().min(1).max(500).optional(),
     download: z
       .object({
+        messageId: z.string().min(1).max(500),
         token: z.string().uuid(),
         index: z.number().int().min(0).max(29),
         offset: z.number().int().nonnegative()

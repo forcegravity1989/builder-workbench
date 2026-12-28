@@ -1,3 +1,4 @@
+import { removeOffers } from '../paired-server-asks/peer-file-transfer'
 import { forgetServerRoute } from '../../db/federation/paired-server-asks-store'
 import { incomingId } from '../paired-server-asks/incoming-computer'
 // Asks and replies this Orca's agents send agents on a paired computer wait in the relay queue
@@ -114,6 +115,7 @@ function settleRemovedClientDevice(
   runtime: OrcaRuntimeService,
   device: { deviceId: string; name: string | null }
 ): void {
+  removeOffers(runtime, device.deviceId)
   forgetClientAskDevice(runtime, device.deviceId)
   forgetServerRoute(runtime.getOrchestrationDb(), incomingId(device.deviceId))
   const db = runtime.getOrchestrationDb()

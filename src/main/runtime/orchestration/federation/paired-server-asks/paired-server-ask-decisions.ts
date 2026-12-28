@@ -1,3 +1,4 @@
+import { removeOffers } from './peer-file-transfer'
 import { filePrompt, settleFiles, clearExpiredFiles } from './outgoing-files'
 // A person's choice about a paired server: Allow once delivers that one ask and leaves the switch
 // unchanged; Always allow (or turning the switch on) admits every waiting ask and all future ones;
@@ -56,13 +57,18 @@ function applyAccess(
     }
     return true
   })
+  const device = incomingDevice(route.environmentId)
+  if (applied && !allowed && device && route.serverKey.startsWith('files:')) {
+    removeOffers(runtime, device)
+  }
   if (!applied) {
     return false
   }
   notifyPairedServerCardsChanged(runtime)
   // The loop runs so the server updates its bot roster, and answers go back when it can.
-  if (!incomingDevice(route.environmentId))
+  if (!incomingDevice(route.environmentId)) {
     runtime.ensureOrchestrationPeerMailRelay(route.environmentId)
+  }
   if (allowed) {
     admitPairedServerAsksNow(runtime, route.environmentId)
   }
@@ -113,8 +119,9 @@ export async function decidePairedServerAsk(
     onceApproved.add(messageId)
     // The server's next waiting ask, if any, shows the prompt again.
     notifyPairedServerCardsChanged(runtime)
-    if (!incomingDevice(card.environment_id))
+    if (!incomingDevice(card.environment_id)) {
       runtime.ensureOrchestrationPeerMailRelay(card.environment_id)
+    }
     admitPairedServerAsksNow(runtime, card.environment_id)
     return true
   }
@@ -125,16 +132,20 @@ export async function decidePairedServerAsk(
       if (waiting?.state !== 'card') {
         return false
       }
-      if (filePrompt(waiting)) settleFiles(runtime, waiting, false)
-      else declineHeldPairedServerAsk(runtime, waiting, { kind: 'declined' })
+      if (filePrompt(waiting)) {
+        settleFiles(runtime, waiting, false)
+      } else {
+        declineHeldPairedServerAsk(runtime, waiting, { kind: 'declined' })
+      }
       return true
     })
     if (!declined) {
       return false
     }
     notifyPairedServerCardsChanged(runtime)
-    if (!incomingDevice(card.environment_id))
+    if (!incomingDevice(card.environment_id)) {
       runtime.ensureOrchestrationPeerMailRelay(card.environment_id)
+    }
     return true
   }
   return applyAccess(
