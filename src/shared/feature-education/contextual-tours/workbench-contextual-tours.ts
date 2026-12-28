@@ -17,9 +17,10 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
       },
       {
         id: 'workbench-workspace-resume',
-        title: '继续之前的工作',
-        body: '右侧栏的「智能体」里有历史会话，选中对话就能接着聊。',
-        targetSelector: 'button[data-activity-item-id="vault"], [data-tour-vault-overflow]',
+        title: '接着上次的对话',
+        body: '在「全部」里找到上次的对话，点开就能接着聊。打开工作区后，切到「项目」可以只看当前项目的会话。',
+        targetSelector:
+          '[data-tour-right-panel] [data-tour-session-history], [data-tour-right-panel]:not(:has([data-tour-session-history]))',
         preferredPlacement: 'left',
         targetPulse: true
       },

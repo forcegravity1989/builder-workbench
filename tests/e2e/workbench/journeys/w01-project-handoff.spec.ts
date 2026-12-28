@@ -113,13 +113,9 @@ test.describe('BW first-run project handoff', () => {
       workbenchPage.locator('[data-tour-add-project] button:visible').first()
     ).toBeVisible()
     await tour.getByRole('button', { name: /下一步|Next/ }).click()
-    await expect(tour).toContainText('打开工作区后')
+    await expect(tour).toContainText('在「全部」里')
     await expect(
-      workbenchPage
-        .locator(
-          'button[data-activity-item-id="vault"]:visible, [data-tour-vault-overflow]:visible'
-        )
-        .first()
+      workbenchPage.locator('[data-tour-right-panel] [data-tour-session-history="all"]')
     ).toBeVisible()
     await tour.getByRole('button', { name: /下一步|Next/ }).click()
     await expect(tour).toContainText('创建你的专属 Bot')

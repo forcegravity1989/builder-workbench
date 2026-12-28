@@ -136,7 +136,6 @@ export function TopActivityOverflowMenu({
           type="button"
           {...keepPaneFocusPressProps}
           data-activity-overflow-trigger=""
-          data-tour-vault-overflow={items.some((item) => item.id === 'vault') ? '' : undefined}
           data-holds-active-tab={holdsActiveTab ? '' : undefined}
           className={cn(
             'relative flex h-[36px] w-8 shrink-0 items-center justify-center transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
