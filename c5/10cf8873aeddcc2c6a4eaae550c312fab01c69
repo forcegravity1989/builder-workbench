@@ -1,0 +1,23 @@
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_cfc2b487ff5951::t_830856391b6ada 29
+standard/skills/onebox-archive/SKILL.md
+  s_cfc2b487ff5951::t_8a552d9afde068 12
+standard/skills/welink-push/SKILL.md
+  s_cfc2b487ff5951::t_9a6acd109e4780 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "c510cf8873aeddcc2c6a4eaae550c312fab01c69",
+  "prompts": {},
+  "sessions": {
+    "s_cfc2b487ff5951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc67-85d8-7b22-b7e2-1f1be2277ef0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
