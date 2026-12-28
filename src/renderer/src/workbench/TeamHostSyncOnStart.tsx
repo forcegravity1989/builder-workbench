@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { syncTeamHosts } from './team-hosts'
+import { shouldRunStartupTeamHostSync, syncTeamHosts } from './team-hosts'
 import { preloadTeamDirectories } from './use-team-directory-snapshots'
 
 const STARTUP_SYNC_DELAY_MS = 3000
@@ -8,6 +8,9 @@ const STARTUP_SYNC_DELAY_MS = 3000
 export function TeamHostSyncOnStart(): null {
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (!shouldRunStartupTeamHostSync()) {
+        return
+      }
       preloadTeamDirectories()
       void syncTeamHosts()
         .then((result) => {

@@ -1,3 +1,4 @@
+import type { WelinkRoute } from '../reporting/welink-onebox-client'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
@@ -10,7 +11,7 @@ export const TEAM_CACHE_VERSION = 1
 export const DIRECTORY_FRESH_TTL_MS = 10 * 60_000
 /** Between 10 minutes and 24 hours, return stale snapshot in 0ms and revalidate in background. */
 export const DIRECTORY_STALE_TTL_MS = 24 * 60 * 60_000
-/** Group roster & contact profiles are low-frequency metadata; refresh every 6h or on force refresh. */
+/** Contact profile TTL only. Group membership is refreshed on entering team settings. */
 export const MEMBERS_CACHE_TTL_MS = 6 * 60 * 60_000
 
 const MAX_PERSISTED_TEAMS = 24
@@ -23,8 +24,57 @@ export type PersistedTeamEntry = {
   fileMd5: string | null
   currentMemberId: string | null
   syncedAt: number
+  accountId?: string
   membersSyncedAt: number
   members: TeamDirectoryMember[]
+  // Preserve remote hosts absent from the selected roster without exposing them to host sync.
+  remoteHosts?: TeamDirectoryMember[]
+}
+
+export type TeamDirectoryReadResult = {
+  directory: TeamDirectory
+  fileId: string | null
+  currentMemberId: string | null
+}
+
+export const directorySnapshots = new Map<string, { at: number; result: TeamDirectoryReadResult }>()
+
+export function snapshotKey(
+  userDataPath: string | undefined,
+  route: WelinkRoute,
+  account: string,
+  groupId: string,
+  spaceId: string
+): string {
+  return `${JSON.stringify([userDataPath, route.wslDistro, account, groupId])}|${spaceId}`
+}
+
+export function toReadResult(entry: PersistedTeamEntry): TeamDirectoryReadResult {
+  return {
+    directory: entry.directory,
+    fileId: entry.fileId,
+    currentMemberId: entry.currentMemberId
+  }
+}
+
+export async function cacheWrittenDirectory(
+  userDataPath: string | undefined,
+  route: WelinkRoute,
+  entry: PersistedTeamEntry
+): Promise<void> {
+  if (!userDataPath || !entry.currentMemberId) {
+    return
+  }
+  const { team_group_id: groupId, team_space_id: spaceId } = entry.directory
+  const key = snapshotKey(
+    userDataPath,
+    route,
+    entry.accountId ?? entry.currentMemberId,
+    groupId,
+    spaceId
+  )
+  directorySnapshots.set(key, { at: entry.syncedAt, result: toReadResult(entry) })
+  await writeCachedTeamEntry(userDataPath, groupId, spaceId, entry)
 }
 
 export type PersistedMemberProfile = {
@@ -214,22 +264,6 @@ export async function invalidateCachedTeamSpace(
   if (changed) {
     await persistCache(userDataPath, cache)
   }
-}
-
-export async function findCachedBwFolderId(
-  userDataPath: string | undefined,
-  spaceId: string
-): Promise<string | null> {
-  if (!userDataPath) {
-    return null
-  }
-  const cache = await loadCache(userDataPath)
-  for (const [key, entry] of Object.entries(cache.entries)) {
-    if (key.endsWith(`|${spaceId}`) && entry.bwFolderId) {
-      return entry.bwFolderId
-    }
-  }
-  return null
 }
 
 export async function readCachedMemberProfiles(

@@ -1,3 +1,4 @@
+import { pointNotes } from '../../support/point-notes'
 import { test, evidence } from '../../support/evidence'
 import { prepareCard, checkDeleteAction } from '../../support/card'
 
@@ -5,15 +6,10 @@ test(
   'M039-03 · 只有普通工作树卡片提供快捷删除',
   {
     annotation: [
-      { type: '模块', description: '工作区与版本侧栏 / 工作树卡片' },
-      { type: '改动类型', description: 'Orca 原生改造' },
+      ...pointNotes('M039', ['delete']),
       {
         type: '场景',
         description: '直接悬停「审阅草稿」就能看到删除按钮，移到主工作树时只有其他快捷操作。'
-      },
-      {
-        type: '改动依据',
-        description: 'Monica 取消快捷删除的修饰键要求，同时保留主工作树保护（#656，59dc3c4b854）。'
       },
       { type: '环境', description: '本机工作树' },
       {

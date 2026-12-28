@@ -43,7 +43,7 @@ import { currentProjectRepo, resolveProjectSource } from './project-source-resol
 import { useProjectPage } from './project-page-state'
 import { toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { projectVersionKey } from './project-remote-key'
 import { cancelWorkbenchGuide, useWorkbenchScreenGuide } from './WorkbenchScreenGuide'
 import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
@@ -122,10 +122,10 @@ export function WorkbenchVersionNav({
       return false
     }
     const source = findRepoForHost(s.repos, preference.repoId, preference)
-    const identity = versionRepoIdentity(repo)
+    const identity = projectVersionKey(repo)
     return (
       !!source &&
-      (isSameRepoRow(repo, source) || (!!identity && versionRepoIdentity(source) === identity))
+      (isSameRepoRow(repo, source) || (!!identity && projectVersionKey(source) === identity))
     )
   })
   const navigationReveal = useNavigationVersion(getRepoRowIdentity(repo))

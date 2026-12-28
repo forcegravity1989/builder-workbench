@@ -105,6 +105,7 @@ export function registerAgentModelConnectionHandlers(
     (status) => {
       if (status.kind === 'signed-in') {
         autoSession.confirm()
+        void rateLimits.refresh().catch(() => undefined)
       }
       mainWindowWebContents()?.send(
         'workbench:agent-model-connection:axodendron-status-changed',

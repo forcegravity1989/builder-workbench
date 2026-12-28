@@ -1,8 +1,9 @@
-"""Opt-in metadata for the local diagnostics panel. All records live in memory."""
+"""Opt-in metadata for the local diagnostics panel. Only finished metadata is retained locally."""
 
 from collections import deque
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -12,33 +13,126 @@ from history_difference import Samples
 
 
 class RequestDiagnostics:
-    def __init__(self):
+    def __init__(self, directory):
+        self.path = directory / "diagnostics.snapshot"
         self.lock = threading.Lock()
         self.enabled = False
+        self.paused = False
         self.generation = 0
         self.records = deque()
         self.size = 0
         self.sequence = 0
         self.samples = None
 
-    def snapshot(self, enabled=None, *, include_difference=False):
+        self.started = self.latest = None
+        self.total = 0
+        self.saved = True
+        self.pending = self.path.with_suffix(".pending")
+        self.restore()
+
+    def discard_pending(self):
+        try:
+            self.pending.unlink(missing_ok=True)
+            return True
+        except OSError:
+            self.saved = False
+            return False
+
+    def restore(self):
+        self.discard_pending()
+        try:
+            with self.path.open("rb") as stream:
+                checksum, payload = stream.read(910_000).split(b"\n", 1)
+                if hashlib.sha256(payload).hexdigest().encode() != checksum:
+                    raise ValueError()
+                data = json.loads(payload)
+            rows = data["records"]
+            if (data["version"] != 1 or type(data["enabled"]) is not bool
+                    or not isinstance(rows, list) or len(rows) > 1000
+                    or any(type(data[k]) is not int or data[k] < 0 for k in ("sequence", "total"))
+                    or any(data[k] is not None and type(data[k]) is not int for k in ("started", "latest"))):
+                raise ValueError()
+            records = deque()
+            for row in rows:
+                if type(row["time"]) is not int or type(row["id"]) is not int:
+                    raise ValueError()
+                records.append((row, len(json.dumps(row)) + 2))
+        except FileNotFoundError:
+            return
+        except (ValueError, KeyError, TypeError, RecursionError, OSError):
+            self.saved = False
+            return
+        self.records = records
+        self.size = sum(size for _, size in records)
+        self.enabled = data["enabled"]
+        self.samples = Samples() if self.enabled else None
+        self.started, self.latest = data["started"], data["latest"]
+        self.total, self.sequence = data["total"], data["sequence"]
+        self.expire()
+
+    def save(self):
+        # Replace one complete snapshot so a crash cannot split preference and records.
+        if not self.discard_pending():
+            return
+        try:
+            with self.pending.open("xb") as stream:
+                payload = json.dumps(dict(version=1, enabled=self.enabled, sequence=self.sequence,
+                    started=self.started, latest=self.latest, total=self.total,
+                    records=[row for row, _ in self.records])).encode()
+                stream.write(hashlib.sha256(payload).hexdigest().encode() + b"\n" + payload)
+            os.replace(self.pending, self.path)
+            self.saved = True
+        except OSError:
+            self.saved = False
+            self.discard_pending()
+
+    def expire(self):
         with self.lock:
-            if enabled is not None and enabled != self.enabled:
-                self.enabled = enabled
+            cutoff = int(time.time() * 1000) - 7 * 86400_000
+            if any(row["time"] <= cutoff for row, _ in self.records):
+                self.records = deque((r, n) for r, n in self.records if r["time"] > cutoff)
+                self.size = sum(n for _, n in self.records)
+                self.save()
+
+    def snapshot(self, enabled=None, *, include_difference=False, retention=False, clear=False):
+        self.expire()
+        with self.lock:
+            if clear or (enabled is not None and enabled != self.enabled):
+                if clear:
+                    self.records.clear()
+                    self.size = self.total = 0
+                    self.latest = None
+                else:
+                    self.enabled = enabled
+                    if enabled:
+                        self.started = int(time.time() * 1000)
                 self.generation += 1
                 if self.samples is not None:
                     self.samples.close()
-                self.samples = Samples() if enabled else None
+                self.samples = Samples() if self.enabled else None
+                self.save()
             rows = sorted((row for row, _ in self.records), key=lambda row: row["id"], reverse=True)
             # Installed clients validate records strictly.
             if not include_difference:
                 rows = [{k: v for k, v in row.items() if k != "difference"}
                         if "difference" in row else row for row in rows]
-            return {"enabled": self.enabled, "records": rows}
+            result = {"enabled": self.enabled, "records": rows}
+            if retention:
+                result.update(started=self.started, latest=self.latest, total=self.total, saved=self.saved)
+            return result
+
+    def pause(self, paused):
+        with self.lock:
+            if paused and not self.paused:
+                self.generation += 1
+                if self.samples is not None:
+                    self.samples.close()
+                    self.samples = Samples()
+            self.paused = paused
 
     def begin(self, body, headers, route, kind):
         with self.lock:
-            if not self.enabled:
+            if self.paused or not self.enabled:
                 return None
             generation = self.generation
             samples = self.samples
@@ -111,3 +205,6 @@ class RequestDiagnostics:
                 self.size += size
                 while len(self.records) > 1000 or self.size > 900_000:
                     self.size -= self.records.popleft()[1]
+                self.latest = int(time.time() * 1000)
+                self.total += 1
+                self.save()

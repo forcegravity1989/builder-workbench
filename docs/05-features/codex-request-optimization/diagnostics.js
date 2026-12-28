@@ -116,6 +116,7 @@ const samples = [
 const methods = { new: '新建摘要', reuse: '复用摘要', direct: '直接转发' }
 const bytes = new Intl.NumberFormat('en-US')
 let count = 0
+let started, latest
 let capturing = false
 let timer
 const expandedTurns = new Set()
@@ -146,7 +147,9 @@ function renderDiagnostics() {
   get('captureStatus').textContent = capturing ? '采集中' : count ? '已停止' : '未开启'
   get('captureStatus').dataset.on = String(capturing)
   get('capture').textContent = capturing ? '停止采集' : '开启采集'
-  get('diagCount').textContent = `样例数据 · ${visible.length} 条请求`
+  get('clearRecords').disabled = !count
+  get('diagCount').textContent =
+    `本机保留 7 天 · 重启后保留采集选择 · 开始 ${started ?? '—'} · 累计 ${count} · 最近 ${latest ?? '—'}`
   const sections = []
   const other = []
   for (const key of new Set(visible.map((record) => record.session))) {
@@ -211,10 +214,17 @@ function renderDiagnostics() {
 }
 function capture(on) {
   clearInterval(timer)
+  if (on && !capturing) {
+    started = new Date().toLocaleTimeString()
+  }
   capturing = on
   if (on && count < samples.length) {
     timer = setInterval(() => {
+      if (get('children').hidden) {
+        return
+      }
       count++
+      latest = new Date().toLocaleTimeString()
       renderDiagnostics()
       if (count === samples.length) {
         clearInterval(timer)
@@ -225,6 +235,7 @@ function capture(on) {
 }
 function resetDiagnostics() {
   count = 0
+  started = latest = undefined
   expandedTurns.clear()
   get('sessionSearch').value = ''
   capture(false)
@@ -233,6 +244,7 @@ function openDiagnostics(sample = false) {
   if (sample) {
     resetDiagnostics()
     count = 7
+    latest = new Date().toLocaleTimeString()
     capture(true)
   }
   renderDiagnostics()
@@ -252,16 +264,17 @@ get('diagFeed').onclick = (event) => {
   }
   renderDiagnostics()
 }
+get('clearRecords').onclick = () => {
+  count = 0
+  latest = undefined
+  expandedTurns.clear()
+  capture(capturing)
+}
 get('capture').onclick = () => capture(!capturing)
 get('sessionSearch').oninput = renderDiagnostics
 get('openDiagnostics').onclick = () => openDiagnostics()
 get('closeDiagnostics').onclick = () => diagnosticsDialog.close()
 diagnosticsDialog.addEventListener('close', () => get('openDiagnostics').focus())
-get('master').addEventListener('click', () => {
-  if (get('children').hidden) {
-    capture(false)
-  }
-})
 if (location.hash === '#diagnostics') {
   get('scene').value = 'diagnostics'
   openDiagnostics(true)

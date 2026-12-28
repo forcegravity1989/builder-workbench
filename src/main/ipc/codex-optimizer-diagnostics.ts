@@ -32,13 +32,21 @@ export async function readCodexOptimizerRetries(directory: string): Promise<Code
 
 export async function readCodexOptimizerDiagnostics(
   directory: string,
-  enabled?: boolean
+  enabled?: boolean | 'clear'
 ): Promise<CodexOptimizerDiagnostics> {
   let result: unknown
   try {
-    result = await callCodexOptimizer(directory, { op: 'diagnostics', enabled }, 3000)
+    result = await callCodexOptimizer(
+      directory,
+      {
+        op: 'diagnostics',
+        retention: true,
+        ...(enabled === 'clear' ? { clear: true } : { enabled })
+      },
+      3000
+    )
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT' && enabled !== true) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' && enabled === undefined) {
       return { enabled: false, records: [], threads: {} }
     }
     throw error
