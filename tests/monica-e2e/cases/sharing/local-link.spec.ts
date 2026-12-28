@@ -13,6 +13,49 @@ const test = base.extend<{ shell: LocalDesktop }>({
   workbenchPage: async ({ shell }, provideFixture) => provideFixture(shell.page)
 })
 
+async function createUnusedLink(shell: LocalDesktop) {
+  const first = shell.page
+  await verifyRuntimeListener(shell.userDataDir, shell.pid)
+  return first.evaluate(async () => {
+    const api = window.api.mobile
+    if ((await api.listRuntimeAccessGrants()).grants.length) {
+      throw new Error('授权列表非空')
+    }
+    const offer = await api.getRuntimePairingUrl({
+      name: '本机访问测试',
+      address: '127.0.0.1',
+      reach: 'this-computer',
+      rotate: true
+    })
+    if (!offer.available) {
+      throw new Error('未生成本机链接')
+    }
+    const endpoint = new URL(offer.endpoint)
+    if (endpoint.hostname !== '127.0.0.1') {
+      throw new Error('链接地址不指向本机')
+    }
+    const { grants } = await api.listRuntimeAccessGrants()
+    if (grants.length !== 1 || grants[0].deviceId !== offer.deviceId || grants[0].lastSeenAt) {
+      throw new Error('未找到唯一的未用授权')
+    }
+    return { id: offer.deviceId, created: grants[0].createdAt, port: Number(endpoint.port) }
+  })
+}
+
+async function openLinks(page: LocalDesktop['page'], empty: boolean) {
+  await page.evaluate(() => {
+    const s = window.__store!.getState()
+    s.openSettingsTarget({ pane: 'servers', repoId: null })
+    s.openSettingsPage()
+  })
+  await page.getByRole('button', { name: empty ? /^(共享|Share)$/ : /^(管理|Manage)$/ }).click()
+  const list = page
+    .getByRole('heading', { name: /我分享出去的链接|Shared links/i })
+    .locator('../..')
+  await list.getByRole('button', { name: /^(链接|Links)$/ }).click()
+  return list
+}
+
 // Never put a pairing URL in screenshots or traces. Create only the prerequisite in the renderer.
 test.use({ trace: 'off' })
 test(
@@ -37,32 +80,7 @@ test(
     ]
   },
   async ({ shell }, info) => {
-    const first = shell.page
-    await verifyRuntimeListener(shell.userDataDir, shell.pid)
-    const original = await first.evaluate(async () => {
-      const api = window.api.mobile
-      if ((await api.listRuntimeAccessGrants()).grants.length) {
-        throw new Error('授权列表非空')
-      }
-      const offer = await api.getRuntimePairingUrl({
-        name: '本机访问测试',
-        address: '127.0.0.1',
-        reach: 'this-computer',
-        rotate: true
-      })
-      if (!offer.available) {
-        throw new Error('未生成本机链接')
-      }
-      const endpoint = new URL(offer.endpoint)
-      if (endpoint.hostname !== '127.0.0.1') {
-        throw new Error('链接地址不指向本机')
-      }
-      const { grants } = await api.listRuntimeAccessGrants()
-      if (grants.length !== 1 || grants[0].deviceId !== offer.deviceId || grants[0].lastSeenAt) {
-        throw new Error('未找到唯一的未用授权')
-      }
-      return { id: offer.deviceId, created: grants[0].createdAt, port: Number(endpoint.port) }
-    })
+    const original = await createUnusedLink(shell)
     const page = await shell.restart()
     const proof = await evidence(page, info)
     try {
@@ -82,16 +100,7 @@ test(
             )
           }, original)
           expect(unchanged).toBe(true)
-          await page.evaluate(() => {
-            const s = window.__store!.getState()
-            s.openSettingsTarget({ pane: 'servers', repoId: null })
-            s.openSettingsPage()
-          })
-          await page.getByRole('button', { name: /^(管理|Manage)$/ }).click()
-          const list = page
-            .getByRole('heading', { name: /我分享出去的链接|Shared links/i })
-            .locator('../..')
-          await list.getByRole('button', { name: /^(链接|Links)$/ }).click()
+          const list = await openLinks(page, false)
           await expect(list.getByText('本机访问测试', { exact: true })).toBeVisible()
           await expect(list.getByRole('button', { name: /^(撤销 |Revoke )/ })).toHaveCount(1)
           return `${status}。仍仅一条授权，编号和创建时间均未变。`
@@ -99,6 +108,124 @@ test(
       )
     } finally {
       await proof.close()
+    }
+  }
+)
+
+const revoke = '在原链接行撤销本机访问'
+const recheck = '重新打开应用，查看链接并查找原地址'
+
+// The independent clipboard journey needs a dedicated machine. Revocation must also
+// be testable without overwriting a user's clipboard or disclosing a pairing URL.
+test(
+  'M084-02 · 撤销本机链接后重启，原链接消失且不能再取回',
+  {
+    annotation: [
+      ...pointNotes('M084', { 'invalid/revoked': [revoke, recheck] }),
+      {
+        type: '场景',
+        description: '在「共享此电脑」的链接列表撤销一条尚未使用的本机链接，退出后重开。'
+      },
+      { type: '环境', description: '本机重启' },
+      { type: '前提', description: 'Windows 隔离配置中只有一条可取回地址的测试链接。' },
+      {
+        type: '范围',
+        description: '只验撤销及重启后的结果。未读写剪贴板，未验自然到期或团队链接。'
+      }
+    ]
+  },
+  async ({ shell }, info) => {
+    const { id } = await createUnusedLink(shell)
+    const first = shell.page
+    const list = await openLinks(first, false)
+    const proof = await evidence(first, info)
+    try {
+      await proof.check(
+        revoke,
+        '原链接可取回。撤销后列表为空，撤销记录属于这条链接。',
+        list,
+        async () => {
+          await expect(list.getByText('本机访问测试', { exact: true })).toBeVisible()
+          await expect(
+            list.getByRole('button', { name: /^复制 .+ 的链接$|^Copy link for / })
+          ).toBeEnabled()
+          expect(
+            await first.evaluate(
+              async (deviceId) =>
+                Boolean((await window.api.mobile.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl),
+              id
+            )
+          ).toBe(true)
+          await list.getByRole('button', { name: /^(撤销 |Revoke )/ }).click()
+          await expect(
+            list.getByText(/尚无共享服务器访问权限|No shared server access yet/)
+          ).toBeVisible({ timeout: 20000 })
+          await expect
+            .poll(
+              () =>
+                first.evaluate(
+                  async () => (await window.api.mobile.listRuntimeAccessGrants()).grants.length
+                ),
+              { timeout: 20000, message: '界面显示为空后，主机授权列表也应为空' }
+            )
+            .toBe(0)
+          // The audit writer appends asynchronously. Check the original grant independently.
+          await expect
+            .poll(
+              () =>
+                first.evaluate(async (deviceId) => {
+                  const { entries } = await window.api.mobile.listRuntimeAccessAudit()
+                  return entries.some(
+                    (entry) =>
+                      entry.deviceId === deviceId &&
+                      entry.method === 'access.revoke' &&
+                      entry.result === 'allowed'
+                  )
+                }, id),
+              { timeout: 30000, message: '主机应记录原编号的撤销成功事件' }
+            )
+            .toBe(true)
+          return '撤销前能取回本机链接，撤销记录与原编号一致，列表已空。'
+        },
+        ['M084/invalid/revoked']
+      )
+    } finally {
+      await proof.close()
+    }
+    const next = await shell.restart()
+    const after = await evidence(next, info)
+    try {
+      const target = next
+        .getByRole('heading', { name: /我分享出去的链接|Shared links/i })
+        .locator('../..')
+      await after.check(
+        recheck,
+        '原链接未恢复，列表无复制按钮，原编号也取不到地址。',
+        target,
+        async () => {
+          await verifyRuntimeListener(shell.userDataDir, shell.pid)
+          expect(
+            await next.evaluate(async (deviceId) => {
+              const api = window.api.mobile
+              return (
+                (await api.listRuntimeAccessGrants()).grants.length === 0 &&
+                (await api.getRuntimeAccessLinkUrl({ deviceId })).pairingUrl === null
+              )
+            }, id)
+          ).toBe(true)
+          const links = await openLinks(next, true)
+          await expect(
+            links.getByText(/尚无共享服务器访问权限|No shared server access yet/)
+          ).toBeVisible()
+          await expect(
+            links.getByRole('button', { name: /^复制 .+ 的链接$|^Copy link for / })
+          ).toHaveCount(0)
+          return '重启后仍无链接和复制按钮，按原编号也无法取回地址。'
+        },
+        ['M084/invalid/revoked']
+      )
+    } finally {
+      await after.close()
     }
   }
 )

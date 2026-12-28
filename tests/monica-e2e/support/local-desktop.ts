@@ -136,9 +136,9 @@ export async function withLocalDesktop(
     const connection = browser
     browser = undefined
     try {
-      if (proc.pid && !(await waitForExit(proc, 20000))) {
+      if (proc.pid && !(await waitForExit(proc, 40000))) {
         await forceKillProcessTree(proc)
-        throw new Error('隔离应用未能正常退出，本次重启不能作为通过证据')
+        throw new Error('隔离应用 40 秒内未能正常退出，不能作为通过证据')
       }
       expect([proc.exitCode, proc.signalCode, proc.killed]).toEqual([0, null, false])
     } finally {

@@ -182,9 +182,17 @@ for (const { id, points, conditions } of cases.values()) {
 const entries = [...index.keys()].sort().map((point) => [point, index.get(point).sort()])
 const focus = selection.length ? new Set(selection) : behaviors.keys()
 const counts = { auto: 0, guided: 0, missing: 0 }
+const byType = new Map()
+let unreviewed = 0
 for (const id of focus) {
   const row = behaviors.get(id)
+  if (!row.verified) {
+    unreviewed++
+    continue
+  }
   for (const [key, point] of Object.entries(row.changes ?? {})) {
+    const bucket = byType.get(point.type) ?? { auto: 0, guided: 0, missing: 0 }
+    byType.set(point.type, bucket)
     const tag = `${id}/${key}`
     const paths = point.conditions
       ? Object.keys(point.conditions).map((name) => `${tag}/${name}`)
@@ -192,6 +200,7 @@ for (const id of focus) {
     for (const path of paths) {
       const kind = index.has(path) ? 'auto' : assisted.has(path) ? 'guided' : 'missing'
       counts[kind]++
+      bucket[kind]++
     }
   }
 }
@@ -214,6 +223,15 @@ if (mode === '--write') {
 
 const dir = '.bw/runtime/verification/monica-e2e'
 if (mode === '--review') {
+  const total = counts.auto + counts.guided + counts.missing
+  console.log(
+    `已核实的验收要求共 ${total} 条。未核实的行为 ${unreviewed} 项不计入分母。脚本关联不代表执行通过。`
+  )
+  for (const [type, { auto, guided, missing }] of byType) {
+    console.log(
+      `${type} · 有脚本 ${auto}/${auto + guided + missing} · 仅分步 ${guided} · 待补 ${missing}`
+    )
+  }
   const { cases: sync } = await import('../../.claude/skills/orca-sync-eval/cases.mjs')
   const folder = '.claude/skills/orca-sync-eval'
   const scripts = readdirSync(folder)

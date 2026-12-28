@@ -246,8 +246,44 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M078/cardReview": [
     "M078-01"
   ],
+  "M084/invalid": [
+    "M084-02"
+  ],
+  "M084/invalid/revoked": [
+    "M084-02"
+  ],
   "M084/local": [
     "M084-01"
+  ],
+  "M085/hold": [
+    "M085-01"
+  ],
+  "M085/hold/desktop": [
+    "M085-01"
+  ],
+  "M085/resume": [
+    "M085-01"
+  ],
+  "M085/resume/connect": [
+    "M085-01"
+  ],
+  "M089/explain": [
+    "M089-01"
+  ],
+  "M089/explain/first": [
+    "M089-01"
+  ],
+  "M089/explain/reopen": [
+    "M089-01"
+  ],
+  "M089/explain/restart": [
+    "M089-01"
+  ],
+  "M089/status": [
+    "M089-01"
+  ],
+  "M089/status/narrow": [
+    "M089-01"
   ],
   "M093/entry": [
     "M093-01"
