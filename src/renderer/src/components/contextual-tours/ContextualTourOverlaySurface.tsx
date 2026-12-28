@@ -143,7 +143,7 @@ export function ContextualTourOverlaySurface({
   const primaryAction =
     renderState.primaryAction ??
     (workspaceGuide && renderState.isLastStep
-      ? { kind: 'complete' as const, label: '知道了' }
+      ? { kind: 'complete' as const, label: workspaceCopy.completeLabel }
       : defaultPrimaryAction)
   const showTargetRings = renderState.targetPulse === true
   const targetRingStyle = showTargetRings
@@ -204,10 +204,10 @@ export function ContextualTourOverlaySurface({
           size="icon-xs"
           data-contextual-tour-dismiss=""
           data-contextual-tour-skip
-          title={workspaceGuide ? '跳过全部' : undefined}
+          title={workspaceCopy.skipLabel}
           aria-label={
             workspaceGuide
-              ? '跳过全部'
+              ? workspaceCopy.skipLabel
               : renderState.isLastStep
                 ? t(
                     'auto.components.contextual.tours.ContextualTourOverlaySurface.d974f32a83',

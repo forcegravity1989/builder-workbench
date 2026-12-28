@@ -28,5 +28,10 @@ export function useWorkspaceGuide(workspaceGuide: boolean, target: Element) {
     return () => actions?.removeAttribute('data-tour-reveal')
   }, [workspaceGuide, target])
 
-  return { title: addingProject ? '添加你的第一个项目' : undefined, body }
+  return {
+    title: addingProject ? '添加你的第一个项目' : undefined,
+    body,
+    completeLabel: '知道了',
+    skipLabel: workspaceGuide ? '跳过全部' : undefined
+  }
 }
