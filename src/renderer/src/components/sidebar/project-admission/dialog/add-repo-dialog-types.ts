@@ -36,6 +36,8 @@ export type AddRepoDialogEntryRequest =
       id: number
       kind: 'clone'
       hostId: ExecutionHostId | null
+      /** Prefilled clone URL. */
+      cloneUrl?: string
       url?: string
     }
   | {

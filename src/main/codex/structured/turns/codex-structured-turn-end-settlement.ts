@@ -87,12 +87,13 @@ export function readCodexTurnEnd(method: string, params: unknown): CodexTurnEnd 
 
 /** Records a turn Codex opened, ahead of the frames that may report the thread idle before it ends. */
 export function noteCodexTurnOpened(
-  session: Pick<CodexSession, 'threadId' | 'dispatchEchoes'>,
+  session: Pick<CodexSession, 'threadId' | 'dispatchEchoes' | 'lastInterruptedTurnId'>,
   method: string,
   params: unknown
 ): void {
   const turnId = method === 'turn/started' ? readCodexTurnId(params) : null
   if (turnId && (readCodexThreadId(params) ?? session.threadId) === session.threadId) {
+    delete session.lastInterruptedTurnId
     session.dispatchEchoes.opened(session.threadId, turnId)
   }
 }
@@ -128,7 +129,7 @@ export function publishCodexTurnOpened(
 }
 
 export function settleCodexSendsInEndedTurn(
-  session: Pick<CodexSession, 'threadId' | 'dispatchEchoes' | 'account'>,
+  session: Pick<CodexSession, 'threadId' | 'dispatchEchoes' | 'account' | 'lastInterruptedTurnId'>,
   frame: { sessionId: string; method: string; params: unknown }
 ): void {
   const turnId = readCodexTurnId(frame.params)
@@ -142,6 +143,11 @@ export function settleCodexSendsInEndedTurn(
     (readCodexThreadId(frame.params) ?? session.threadId) !== session.threadId
   ) {
     return
+  }
+  if (end.status === 'interrupted' && readCodexThreadId(frame.params) === session.threadId) {
+    session.lastInterruptedTurnId = turnId
+  } else {
+    delete session.lastInterruptedTurnId
   }
   session.dispatchEchoes.endTurn(session.threadId, turnId, end)
 }

@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { deleteConfirmedListSnapshot } from '@/components/task-page/github/mutations/task-page-github-work-item-mutation-registry'
 import { deleteLastConfirmedClientValue } from '@/components/task-page/github/mutations/task-page-github-confirmed-client-values'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
@@ -136,7 +137,7 @@ export abstract class TaskRecordOwners {
     )
   }
   protected repo(repoId: string, hostId: string) {
-    return (this.store.getState().repos ?? []).find(
+    return taskSourceRepos(this.store.getState()).find(
       (r) => r.id === repoId && getRepoExecutionHostId(r) === hostId
     )
   }
@@ -287,7 +288,7 @@ export abstract class TaskRecordOwners {
     }
     const repo = row.repoHostId
       ? undefined
-      : getWorkItemRepo(this.store.getState().repos ?? [], row)
+      : getWorkItemRepo(taskSourceRepos(this.store.getState()), row)
     const hostId = row.repoHostId ?? (repo && getRepoExecutionHostId(repo))
     const record = hostId && this.records.get(this.key(row, hostId))
     return record && this.current(record.binding) ? this.projectWith(row, record) : row

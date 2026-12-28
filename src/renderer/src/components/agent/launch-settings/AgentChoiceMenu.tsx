@@ -16,6 +16,7 @@ import {
 } from './AgentChoiceOptionField'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { modelPickerSections } from '../../../../../shared/agent-session/options/model-catalog/legacy-agent-models'
 import { useLegacyModelsExpanded } from '../use-legacy-models-expanded'
 
 const LEGACY_TOGGLE = '__legacy__'
@@ -24,6 +25,7 @@ type AgentChoice = { value: string; label: string; legacy?: boolean }
 
 export function AgentChoiceMenu({
   label,
+  labelContent,
   hint,
   value,
   choices,
@@ -33,6 +35,7 @@ export function AgentChoiceMenu({
   onOpenChange
 }: {
   label: string
+  labelContent?: React.ReactNode
   hint?: string | null
   value: string
   /** Legacy choices fold under one row that expands them in place. */
@@ -50,16 +53,21 @@ export function AgentChoiceMenu({
   // Radix Select closes after every pick; picking the legacy row keeps it open.
   const toggledLegacy = useRef(false)
   const current = choices.find((choice) => choice.value === value)?.label ?? value
-  const folded = (choice: AgentChoice) => Boolean(choice.legacy)
-  const mainChoices = choices.filter((choice) => !folded(choice))
-  const legacyChoices = choices.filter(folded)
-  const shownLegacy = legacyExpanded ? legacyChoices : []
+  const { rows: mainChoices, legacy } = modelPickerSections({
+    models: choices,
+    current: value,
+    expanded: legacyExpanded
+  })
+  const shownLegacy = legacy?.rows ?? []
+  const legacyCount = legacy?.count ?? 0
   const toggleBody = (
     <>
       <span className="min-w-0 truncate py-0.5">
-        {t('agentPicker.moreModelsWithCount', 'More models ({{total}})', {
-          total: legacyChoices.length
-        })}
+        {legacyExpanded
+          ? t('agentPicker.fewerModels', 'Fewer models')
+          : t('agentPicker.moreModelsWithCount', 'More models ({{total}})', {
+              total: legacyCount
+            })}
       </span>
       <ChevronRight
         className={cn(
@@ -82,7 +90,7 @@ export function AgentChoiceMenu({
     )
     return (
       <div className="flex min-h-7 min-w-0 items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="text-xs text-muted-foreground">{labelContent ?? label}</span>
         <DropdownMenu
           onOpenChange={(open) => {
             if (open) {
@@ -107,7 +115,7 @@ export function AgentChoiceMenu({
             <DropdownMenuRadioGroup value={value}>
               {mainChoices.map(radioItem)}
               {shownLegacy.map(radioItem)}
-              {legacyChoices.length > 0 ? (
+              {legacyCount > 0 ? (
                 <DropdownMenuItem
                   inset
                   aria-expanded={legacyExpanded}
@@ -161,7 +169,7 @@ export function AgentChoiceMenu({
         <SelectContent>
           {mainChoices.map(selectItem)}
           {shownLegacy.map(selectItem)}
-          {legacyChoices.length > 0 ? (
+          {legacyCount > 0 ? (
             <SelectItem value={LEGACY_TOGGLE} aria-expanded={legacyExpanded}>
               <span className="flex w-full min-w-0 items-center gap-2">{toggleBody}</span>
             </SelectItem>

@@ -3,8 +3,13 @@ import type { Translate } from '@/i18n/use-translate'
 import type { SettingsSearchEntry } from '../../search/settings-search'
 import { translateSearchKeyword } from '../../search/settings-search-keywords'
 
-export function getBrowserLinkRoutingShortcutLabel(platform: { isMac: boolean }): string {
-  return platform.isMac ? '⇧⌘-click' : 'Shift+Ctrl+click'
+export function getBrowserLinkRoutingShortcutLabel(
+  platform: { isMac: boolean },
+  t: Translate = translate
+): string {
+  return platform.isMac
+    ? t('auto.components.settings.BrowserLinkRoutingSetting.shortcutMac', '⇧⌘-click')
+    : t('auto.components.settings.BrowserLinkRoutingSetting.shortcutOther', 'Shift+Ctrl+click')
 }
 
 // Modifier inversion changes always-copy; use complete localized variants because sentence suffixes cannot be safely stitched across locales.
@@ -22,7 +27,7 @@ export function getBrowserLinkRoutingDescription(
   return t(
     'auto.components.settings.BrowserLinkRoutingSetting.description',
     'Open http(s) links from anywhere in Orca in its built-in browser. Sign-in pages and {{shortcut}} always use your system browser.',
-    { shortcut: getBrowserLinkRoutingShortcutLabel(platform) }
+    { shortcut: getBrowserLinkRoutingShortcutLabel(platform, t) }
   )
 }
 
@@ -121,22 +126,28 @@ export function getLinkRoutingBackgroundSearchEntry(t?: Translate): SettingsSear
 }
 
 export function getLinksInSideTabTitle(t: Translate = translate): string {
-  return t('settings.browser.openLinksInSideTab.title', 'Open links and previews in a side tab')
+  return t('settings.browser.openLinksInSideTab.title', 'Links & previews layout')
 }
 
 export function getLinksInSideTabDescription(t: Translate = translate): string {
   return t(
     'settings.browser.openLinksInSideTab.description',
-    'Open file-tree files, chat file links, acceptance reports, editor previews, and Quick Links in a new tab to the right instead of taking over the current pane. Chat HTML links use the built-in Orca browser by default, with the system browser secondary. Off keeps the default single-pane behavior.'
+    'Choose whether files, links, and HTML previews open full-pane in the current pane or side by side in a split pane.'
   )
+}
+
+export function getLinksInSideTabCurrentPaneLabel(t: Translate = translate): string {
+  return t('settings.browser.openLinksInSideTab.optionCurrentPane', 'Current pane')
+}
+
+export function getLinksInSideTabSplitPaneLabel(t: Translate = translate): string {
+  return t('settings.browser.openLinksInSideTab.optionSplitPane', 'Split pane')
 }
 
 export function getLinksInSideTabSearchEntry(t: Translate = translate): SettingsSearchEntry {
   return {
     title: getLinksInSideTabTitle(t),
     description: getLinksInSideTabDescription(t),
-    // Reuse the localized keywords other browser entries already publish, so this new
-    // entry adds no untranslated UI strings and no new localization keys.
     keywords: [
       ...translateSearchKeyword(
         'auto.components.settings.browser.search.2d2d995c58',
@@ -163,6 +174,24 @@ export function getLinksInSideTabSearchEntry(t: Translate = translate): Settings
         t
       ),
       ...translateSearchKeyword(
+        'auto.components.settings.browser.search.linkRoutingBackground.tab',
+        'tab',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'settings.browser.openLinksInSideTab.optionCurrentPane',
+        'Current pane',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'settings.browser.openLinksInSideTab.optionSplitPane',
+        'Split pane',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
         'auto.components.settings.browser.search.8dd4805991',
         'file',
         undefined,
@@ -183,6 +212,48 @@ export function getLinksInSideTabSearchEntry(t: Translate = translate): Settings
       ...translateSearchKeyword(
         'auto.components.settings.browser.search.90425d313c',
         'shift',
+        undefined,
+        t
+      )
+    ]
+  }
+}
+
+export function getLinkPlacementSearchEntry(t: Translate = translate): SettingsSearchEntry {
+  return {
+    title: t('auto.components.settings.BrowserLinkPlacementSetting.title', 'Open links as'),
+    description: t(
+      'auto.components.settings.BrowserLinkPlacementSetting.description',
+      'Split opens a link beside the pane you clicked. Tab opens it as a tab in that pane.'
+    ),
+    keywords: [
+      ...translateSearchKeyword(
+        'auto.components.settings.browser.search.2d2d995c58',
+        'browser',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'auto.components.settings.browser.search.bea27bac4b',
+        'links',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'auto.components.settings.browser.search.linkPlacement.split',
+        'split',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'auto.components.settings.browser.search.linkRoutingBackground.tab',
+        'tab',
+        undefined,
+        t
+      ),
+      ...translateSearchKeyword(
+        'auto.components.settings.browser.search.linkPlacement.group',
+        'group',
         undefined,
         t
       )

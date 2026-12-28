@@ -1,5 +1,6 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useState } from 'react'
-import { FolderGit2, RadioTower, Save } from 'lucide-react'
+import { FolderGit2, RadioTower, Save, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,8 +10,10 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { PROJECT_BOT_TEMPLATE_ID } from '../../../../../shared/bots/bot-templates'
 import type { Bot } from '../../../../../shared/bot-types'
 import type {
@@ -30,7 +33,20 @@ const SK_MASK = '••••••••'
 const BOUND_ELSEWHERE = 'bound-elsewhere'
 
 const FIELD_CLASS =
-  'h-8 w-full rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+
+function welinkStatusIconClass(status: WelinkGatewayStatus | null): string {
+  if (status?.state === 'open') {
+    return 'text-status-success'
+  }
+  if (status?.state === 'connecting') {
+    return 'text-status-warning'
+  }
+  if (status?.state === 'closed') {
+    return 'text-destructive'
+  }
+  return 'text-muted-foreground'
+}
 
 export function welinkStatusLine(
   status: WelinkGatewayStatus | null,
@@ -69,6 +85,9 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const [binding, setBinding] = useState<WelinkProjectBinding | null>()
   const [saving, setSaving] = useState(false)
   const [bindingBusy, setBindingBusy] = useState(false)
+  // Null until main answers: an unread mode is unknown, not "off", so the switch stays out of reach.
+  const [parallel, setParallel] = useState<boolean | null>(null)
+  const [modeBusy, setModeBusy] = useState(false)
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -79,9 +98,11 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   }, [bot.id])
 
   useEffect(() => {
-    void refreshStatus()
-    const timer = setInterval(() => void refreshStatus(), STATUS_POLL_MS)
-    return () => clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void refreshStatus(),
+      intervalMs: STATUS_POLL_MS
+    })
+    return stopPolling
   }, [refreshStatus])
 
   useEffect(() => {
@@ -111,13 +132,37 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           .catch(() => {})
       }
     }
-    loadSetup()
-    const timer = setInterval(loadSetup, STATUS_POLL_MS)
+    const stopPolling = installWindowVisibilityInterval({
+      run: loadSetup,
+      intervalMs: STATUS_POLL_MS
+    })
     return () => {
       active = false
-      clearInterval(timer)
+      stopPolling()
     }
   }, [bot.id, sealed, binding, isProjectBot])
+
+  const readMode = useCallback(async (): Promise<void> => {
+    try {
+      setParallel(await window.api.welinkProjectBot.groupParallel({ botId: bot.id }))
+    } catch {
+      setParallel(null)
+    }
+  }, [bot.id])
+
+  // A mode that could not be read is retried on the status cadence, so one failed read is not a dead
+  // end until the panel is reopened. A mode already read back changes only by its owner's switch:
+  // a late poll must not undo what they just chose.
+  useEffect(() => {
+    if (parallel !== null) {
+      return
+    }
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void readMode(),
+      intervalMs: STATUS_POLL_MS
+    })
+    return stopPolling
+  }, [readMode, parallel])
 
   const sealedAk = sealed?.ak ?? ''
   const ak = akDraft ?? sealedAk
@@ -176,30 +221,68 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
     }
   }
 
+  // Either direction starts every sender over, so the toast says what the group gets next.
+  const switchMode = async (next: boolean): Promise<void> => {
+    setModeBusy(true)
+    try {
+      setParallel(
+        await window.api.welinkProjectBot.setGroupParallel({ botId: bot.id, parallel: next })
+      )
+      toast.success(
+        next
+          ? t(
+              'bots.settingsView.welink.parallelOn',
+              'Parallel: each sender gets their own conversation, starting fresh'
+            )
+          : t(
+              'bots.settingsView.welink.parallelOff',
+              'Serial: the group shares one conversation, starting fresh'
+            )
+      )
+    } catch (error) {
+      // Read back what main really holds, so a failed switch is visible as no switch.
+      void readMode()
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('bots.settingsView.welink.modeFailed', 'Save failed, please try again')
+      )
+    } finally {
+      setModeBusy(false)
+    }
+  }
+
   const boundPick = picks.find((pick) => binding && pick.binding.path === binding.path) ?? null
   const projectValue = binding ? (boundPick?.repoId ?? BOUND_ELSEWHERE) : ''
   const projectLabel = t('bots.settingsView.welink.project', 'Bound project')
   const akLabel = t('bots.settingsView.welink.ak', 'AK')
   const skLabel = t('bots.settingsView.welink.sk', 'SK')
   const saveLabel = t('bots.settingsView.welink.save', 'Save and reconnect')
+  const statusLine = welinkStatusLine(status, t)
 
   return (
     <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink')}>
-      <SettingsInsetRow
-        icon={<RadioTower />}
-        title={t('bots.settingsView.welink.connection', 'Gateway connection')}
-        value={welinkStatusLine(status, t)}
-      />
-      <div className="space-y-2 px-3 py-2.5">
-        {sealed && !sealed.hasSk ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'bots.settingsView.welink.credentialsMissing',
-              'Enter the WeLink AI assistant’s AK/SK and save; Workbench connects automatically on start.'
-            )}
-          </p>
-        ) : null}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+      <div
+        data-row-icon=""
+        className="flex min-h-11 w-full min-w-0 items-center gap-2.5 py-2 pr-2.5 pl-3 in-data-bot-settings-root:min-h-10 in-data-bot-settings-root:py-1.5"
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              role="img"
+              aria-label={statusLine}
+              className={cn(
+                'flex w-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 in-data-bot-settings-root:[&_svg]:size-3.5',
+                welinkStatusIconClass(status)
+              )}
+            >
+              <RadioTower aria-hidden />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{statusLine}</TooltipContent>
+        </Tooltip>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <input
             className={FIELD_CLASS}
             aria-label={akLabel}
@@ -227,7 +310,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           />
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex">
+              <span className="inline-flex shrink-0">
                 <Button
                   type="button"
                   aria-label={saveLabel}
@@ -307,6 +390,20 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           }
         />
       ) : null}
+      <SettingsInsetRow
+        icon={<Users />}
+        title={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
+        end={
+          <Switch
+            size="compact"
+            className="after:absolute after:-inset-2"
+            checked={parallel === true}
+            disabled={parallel === null || modeBusy}
+            aria-label={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
+            onCheckedChange={(next) => void switchMode(next)}
+          />
+        }
+      />
     </SettingsInsetGroup>
   )
 }

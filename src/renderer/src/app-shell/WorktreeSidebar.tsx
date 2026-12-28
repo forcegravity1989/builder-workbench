@@ -11,10 +11,12 @@ type WorktreeSidebarScrollRefs = {
 
 export function WorktreeSidebar({
   layout,
-  scrollRefs
+  scrollRefs,
+  navigationFooter
 }: {
   layout: AppChromeLayout
   scrollRefs: WorktreeSidebarScrollRefs
+  navigationFooter?: React.ReactNode
 }): React.JSX.Element {
   return (
     <RecoverableRenderErrorBoundary
@@ -37,6 +39,7 @@ export function WorktreeSidebar({
       <Sidebar
         worktreeScrollOffsetRef={scrollRefs.scrollOffsetRef}
         worktreeScrollAnchorRef={scrollRefs.scrollAnchorRef}
+        navigationFooter={navigationFooter}
       />
     </RecoverableRenderErrorBoundary>
   )

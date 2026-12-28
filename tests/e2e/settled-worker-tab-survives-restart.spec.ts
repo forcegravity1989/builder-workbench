@@ -7,16 +7,21 @@ import {
 } from '../../src/main/daemon/launch/daemon-spawner'
 import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '../../src/shared/orca-profiles/orca-profiles'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
-import { attachRepoAndOpenTerminal, createRestartSession } from './helpers/orca-restart'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
 import {
-  waitForActivePaneHookDescriptor,
-  waitForActivePanePtyId,
-  waitForActiveTerminalManager
-} from './helpers/terminal'
-import { FAKE_AGENT_WINDOWS_SHELL } from './helpers/fake-agent-command-override'
+  attachRepoAndOpenTerminal,
+  createRestartSession
+} from './desktop/electron-fixtures/orca-restart'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from './terminal/input/terminal-active-pane'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
+import { FAKE_AGENT_WINDOWS_SHELL } from './agents/session-fixtures/fake-agent-command-override'
 import {
   clearCompletedWorkerLedger,
   completedWorkerFakeCodexCommand,
@@ -25,7 +30,7 @@ import {
   readCompletedWorkerDispatchCapability,
   readCompletedWorkerLedger,
   seedCurrentCodexTranscript
-} from './helpers/completed-worker-retirement-fixture'
+} from './app-fixtures/completed-worker-retirement-fixture'
 import { RuntimeClient } from '../../src/cli/runtime/client'
 import type { RuntimeTerminalSummary } from '../../src/shared/terminal/runtime/runtime-terminal-contracts'
 import { splitWorktreeIdForFilesystem } from '../../src/shared/worktree/id'
@@ -111,6 +116,7 @@ function expectNoPersistedWorkerFence(userDataDir: string, paneKey: string): voi
 for (const daemonSessionGone of [false, true]) {
   test(`a settled worker tab survives restart with daemon session ${daemonSessionGone ? 'exited' : 'live'}`, async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
   {}, testInfo) => {
+    // Two real Electron launches wait for the daemon inventory and worker reconciliation.
     test.setTimeout(300_000)
     const repoPath = readFileSync(TEST_REPO_PATH_FILE, 'utf-8').trim()
     if (!repoPath || !existsSync(repoPath)) {
@@ -403,6 +409,7 @@ for (const daemonSessionGone of [false, true]) {
       await expect(visibleTab).toBeVisible()
       await ensureTerminalVisible(second.page)
       // Give the reconciler's async verdict time to land; the tab must never have left.
+      // ast-grep-ignore: test-no-real-time-wait -- Observe the tab for transient removal after its initial reveal, including the asynchronous reconciliation.
       await second.page.waitForTimeout(3_000)
       const transitions = await second.page.evaluate(
         () =>

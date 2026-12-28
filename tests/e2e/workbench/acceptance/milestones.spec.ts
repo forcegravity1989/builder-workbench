@@ -1,6 +1,6 @@
-import { projectSettingsTest } from '../../helpers/workbench-project-settings'
-import { verifyMilestones } from '../../helpers/workbench-milestones'
-import { verifyMilestoneRestart } from '../../helpers/workbench-milestone-restart'
+import { projectSettingsTest } from '../../app-fixtures/workbench-project-settings'
+import { verifyMilestones } from '../../app-fixtures/workbench-milestones'
+import { verifyMilestoneRestart } from '../../app-fixtures/workbench-milestone-restart'
 
 projectSettingsTest(
   'BW milestones: real editing, pointer drag, source return and safe submit failure @headful',

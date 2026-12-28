@@ -2,11 +2,9 @@ import { issueBrowserGuestNavigation } from '../host-guest/metadata/browser-gues
 import { queueKagiPrivateInitialNavigation } from '@/lib/kagi-private-initial-navigation'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
-import {
-  isPathInsideWorktree,
-  toWorktreeRelativePath
-} from '../../../../../shared/terminal/links/terminal-links'
+import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
 import { useAppStore } from '@/store/index'
+import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import {
   normalizeBrowserNavigationUrl,
@@ -32,6 +30,7 @@ import { requireRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-
 
 export type NavigateBrowserPageToUrlArgs = {
   url: string
+  sessionPartition?: string
   browserTabId: string
   worktreeId: string
   activeLoadFailureRef: MutableRefObject<BrowserLoadError | null>
@@ -43,10 +42,12 @@ export type NavigateBrowserPageToUrlArgs = {
   setAddressBarValue: (value: string) => void
   setResourceNotice: (notice: string | null) => void
   focusWebviewNow: () => boolean
+  hostInitiatedBlankNavigationRef?: MutableRefObject<boolean>
 }
 
 export function navigateBrowserPageToUrl({
   url,
+  sessionPartition,
   browserTabId,
   worktreeId,
   activeLoadFailureRef,
@@ -57,12 +58,17 @@ export function navigateBrowserPageToUrl({
   onUpdatePageStateRef,
   setAddressBarValue,
   setResourceNotice,
-  focusWebviewNow
+  focusWebviewNow,
+  hostInitiatedBlankNavigationRef
 }: NavigateBrowserPageToUrlArgs): void {
   const navigateBrowserUrl = (targetUrl: string): void => {
     const browserModelUrl = redactKagiSessionToken(targetUrl)
     const normalizedBrowserModelUrl =
       normalizeBrowserNavigationUrl(browserModelUrl) ?? browserModelUrl
+    if (hostInitiatedBlankNavigationRef) {
+      hostInitiatedBlankNavigationRef.current =
+        targetUrl === 'about:blank' || targetUrl === ORCA_BROWSER_BLANK_URL
+    }
     const recoveryLoadError =
       activeLoadFailureRef.current?.code === BROWSER_GUEST_RECOVERY_ERROR_CODE
         ? activeLoadFailureRef.current
@@ -77,7 +83,8 @@ export function navigateBrowserPageToUrl({
     setResourceNotice(null)
 
     const webview = webviewRef.current
-    if (!webview) {
+    // After a profile change the replacement guest reads the model URL on attach.
+    if (!webview || (sessionPartition && webview.getAttribute('partition') !== sessionPartition)) {
       return
     }
     lastKnownWebviewUrlRef.current = normalizedBrowserModelUrl
@@ -123,12 +130,11 @@ export function navigateBrowserPageToUrl({
 
         let relativePath = notebookPath
         // Why: a project link out of the project keeps its absolute path, so it reads as user-named.
-        if (
-          activeWorktree?.path &&
-          !stat.escapesWorktree &&
-          isPathInsideWorktree(notebookPath, activeWorktree.path)
-        ) {
-          relativePath = toWorktreeRelativePath(notebookPath, activeWorktree.path) ?? notebookPath
+        if (activeWorktree?.path && !stat.escapesWorktree) {
+          relativePath =
+            toWorktreeRelativePath(notebookPath, activeWorktree.path, {
+              foldUnicode: worktreeHostFoldsUnicodeSpellings(worktreeId, activeWorktree.path)
+            }) ?? notebookPath
         }
 
         // Why: file:// notebooks in the browser are otherwise rendered as raw JSON by Chromium.

@@ -47,12 +47,16 @@ export type Repo = {
   displayName: string
   /** BW wall visibility, stored on this host's registration; absent means personal. */
   projectVisibility?: 'personal' | 'team'
+  /** BW shared materials locator on the original folder. Visibility still follows projectVisibility. */
+  workbenchProjectId?: string
   badgeColor: string
   repoIcon?: RepoIcon | null
   /** Fork parent; same-name forks use its avatar, renamed forks keep their own. Absent means non-fork or unresolved. */
   upstream?: GitHubRepositoryIdentity | null
   addedAt: number
   kind?: RepoKind
+  /** Older clients may still hold workspaces from this registration's Git catalog. */
+  hadGitWorktreeCatalog?: true
   /** Git root proven during folder upgrade; keeps the original checkout locator stable. */
   folderUpgradeGitRootPath?: string
   gitUsername?: string

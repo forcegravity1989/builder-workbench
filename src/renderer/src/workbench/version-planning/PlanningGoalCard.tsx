@@ -12,6 +12,12 @@ import type { SendActionWrap } from '../plan-send-menu'
 import type { CycleTaskRead, CycleTaskSnapshot } from '../version-cycle/ports'
 import { PlanGoalMetrics } from './PlanGoalMetrics'
 import { PlanningGoalTasks } from './PlanningGoalTasks'
+import {
+  diffCardClass,
+  ReviewDiffBadge,
+  ReviewFieldDelta,
+  usePlanningReviewDiff
+} from '../version-cycle/cycle-review-diff-context'
 import type { usePlanMetrics } from './use-plan-metrics'
 
 function Field({
@@ -109,12 +115,15 @@ export function PlanningGoalCard({
     }
   }, [open])
 
+  const reviewDiff = usePlanningReviewDiff()
+  const goalDiff = reviewDiff?.diff.goals.find((item) => item.goalId === goalId) ?? null
   const headNumbers = numbersFor({ kinds: ['goal-title', 'goal'], goalId })
   return (
     <article
-      className={`g3-goal${open ? ' open' : ''}`}
+      className={`g3-goal${open ? ' open' : ''}${diffCardClass(goalDiff?.status)}`}
       id={`goal-${goalId}`}
       data-goal-id={goalId}
+      data-diff-status={goalDiff?.status}
       {...annotationAttributes({ kind: 'goal', goalId, label: `${goalNumber} 目标` })}
     >
       <div
@@ -136,8 +145,13 @@ export function PlanningGoalCard({
         >
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span className="g3-goal-id">{goalNumber}</span>
-          {!editing && <strong>{goal.title || '待明确目标'}</strong>}
+          {!editing && (
+            <strong className={goalDiff?.status === 'removed' ? 'cpr-strike' : undefined}>
+              {goal.title || '待明确目标'}
+            </strong>
+          )}
         </button>
+        <ReviewDiffBadge status={goalDiff?.status} />
         {editing && (
           <textarea
             className="g3-title-input"
@@ -152,10 +166,13 @@ export function PlanningGoalCard({
           label={`${goalNumber} 目标`}
           onOpenPanel={onOpenAnnotationPanel}
         />
-        <span className="g3-goal-count">
-          {issueMembershipKnown ? `${relatedTasks.length} Issue` : 'Issue 数未知'}
-        </span>
-        {open &&
+        {!reviewDiff && (
+          <span className="g3-goal-count">
+            {issueMembershipKnown ? `${relatedTasks.length} Issue` : 'Issue 数未知'}
+          </span>
+        )}
+        {!reviewDiff &&
+          open &&
           !confirmingDelete &&
           (editing ? (
             <BoardIconButton label="结束编辑目标" onClick={() => onEditingChange(false)}>
@@ -217,10 +234,19 @@ export function PlanningGoalCard({
             ) : (
               <>
                 <span>{goal.owner || '负责人待明确'}</span>
-                <span>{goal.deadline || '计划完成待明确'}</span>
+                {goal.deadline || !reviewDiff ? (
+                  <span>{goal.deadline || '计划完成待明确'}</span>
+                ) : null}
               </>
             )}
           </div>
+          {goalDiff?.status === 'modified' && (
+            <>
+              <ReviewFieldDelta field={goalDiff.fields.title} label="原目标" />
+              <ReviewFieldDelta field={goalDiff.fields.owner} label="原负责人" />
+              <ReviewFieldDelta field={goalDiff.fields.deadline} label="原截止" />
+            </>
+          )}
           <div className="g3-commitment">
             <div
               className="g3-acceptance"
@@ -242,58 +268,84 @@ export function PlanningGoalCard({
                 <>
                   <h3>
                     验收标准
+                    {goalDiff?.status === 'modified' && (
+                      <ReviewDiffBadge status={goalDiff.fields.acceptance.status} />
+                    )}
                     <AnnotationMarkers
                       numbers={numbersFor({ kinds: ['acceptance'], goalId })}
                       label={`${goalNumber} · 验收标准`}
                       onOpenPanel={onOpenAnnotationPanel}
                     />
                   </h3>
+                  {goalDiff?.status === 'modified' && (
+                    <ReviewFieldDelta field={goalDiff.fields.acceptance} />
+                  )}
                   <BoardLines text={goal.acceptance} />
                 </>
               )}
             </div>
-            <PlanGoalMetrics
-              goal={goal}
-              onChange={onChange}
-              metrics={metrics}
-              blockProps={annotationAttributes({
-                kind: 'metrics',
-                goalId,
-                label: `${goalNumber} · 指标承诺`
-              })}
-              headingExtra={
-                <AnnotationMarkers
-                  numbers={numbersFor({ kinds: ['metrics'], goalId })}
-                  label={`${goalNumber} · 指标承诺`}
-                  onOpenPanel={onOpenAnnotationPanel}
+            {goal.deliverable ? (
+              <div className="g3-acceptance">
+                <h3>
+                  交付约定
+                  {goalDiff?.status === 'modified' && (
+                    <ReviewDiffBadge status={goalDiff.fields.deliverable.status} />
+                  )}
+                </h3>
+                {goalDiff?.status === 'modified' && (
+                  <ReviewFieldDelta field={goalDiff.fields.deliverable} />
+                )}
+                <BoardLines text={goal.deliverable} />
+              </div>
+            ) : null}
+            {!reviewDiff || goal.metricTargets.length > 0 ? (
+              <PlanGoalMetrics
+                goal={goal}
+                onChange={onChange}
+                metrics={metrics}
+                blockProps={annotationAttributes({
+                  kind: 'metrics',
+                  goalId,
+                  label: `${goalNumber} · 指标承诺`
+                })}
+                headingExtra={
+                  <AnnotationMarkers
+                    numbers={numbersFor({ kinds: ['metrics'], goalId })}
+                    label={`${goalNumber} · 指标承诺`}
+                    onOpenPanel={onOpenAnnotationPanel}
+                  />
+                }
+              />
+            ) : null}
+          </div>
+          {!reviewDiff && (
+            <>
+              <div className="g3-task-head">
+                <h3>
+                  关联 Issue <span>{issueMembershipKnown ? relatedTasks.length : '未知'}</span>
+                </h3>
+                {onSendAction(
+                  `按 ${goalNumber} 验收标准核对已有 Issue，给出拆解与关联建议`,
+                  '拆解请求',
+                  <BoardActionButton data-contextual-tour-target="workbench-plan-issues">
+                    <BrainCircuit size={14} aria-hidden="true" /> 拆解 Issue
+                  </BoardActionButton>,
+                  'breakdown-goal'
+                )}
+              </div>
+              {issueMembershipKnown && (
+                <PlanningGoalTasks
+                  goal={goal}
+                  goalNumber={goalNumber}
+                  relatedTasks={relatedTasks}
+                  reads={reads}
+                  version={version}
+                  onTask={onTask}
+                  numbersFor={numbersFor}
+                  onOpenAnnotationPanel={onOpenAnnotationPanel}
                 />
-              }
-            />
-          </div>
-          <div className="g3-task-head">
-            <h3>
-              关联 Issue <span>{issueMembershipKnown ? relatedTasks.length : '未知'}</span>
-            </h3>
-            {onSendAction(
-              `按 ${goalNumber} 验收标准核对已有 Issue，给出拆解与关联建议`,
-              '拆解请求',
-              <BoardActionButton data-contextual-tour-target="workbench-plan-issues">
-                <BrainCircuit size={14} aria-hidden="true" /> 拆解 Issue
-              </BoardActionButton>,
-              'breakdown-goal'
-            )}
-          </div>
-          {issueMembershipKnown && (
-            <PlanningGoalTasks
-              goal={goal}
-              goalNumber={goalNumber}
-              relatedTasks={relatedTasks}
-              reads={reads}
-              version={version}
-              onTask={onTask}
-              numbersFor={numbersFor}
-              onOpenAnnotationPanel={onOpenAnnotationPanel}
-            />
+              )}
+            </>
           )}
         </div>
       )}

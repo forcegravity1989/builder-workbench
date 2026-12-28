@@ -1,13 +1,17 @@
 import { writeFile } from 'node:fs/promises'
-import { buildShellCommandFromArgv } from '../../src/shared/tui-agent-startup-shell'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { buildShellCommandFromArgv } from '../../src/shared/agent-launch/startup/tui-agent-startup-shell'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
   sendToTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
 
 test('OMP spaced-colon title renders working and clears on idle', async ({
   orcaPage

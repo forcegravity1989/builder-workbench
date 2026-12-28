@@ -1,11 +1,11 @@
-import { app } from 'electron'
-import type { BrowserWindow } from 'electron'
+import { app, type BrowserWindow, type WebContents } from 'electron'
 import {
   MAIN_RELEASE_REPO,
   type ReleaseBuild,
   type ReleaseChannel
 } from '../../../shared/updater/release-channel'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
+import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
 import {
   managesUpdates,
@@ -15,10 +15,12 @@ import {
 } from '../releases/updater-release-policy'
 import type {
   LinuxPackageInstallInstructions,
+  QuitAndInstallAdmission,
   UpdateCheckOptions,
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
 import type {
+  RemoteServerUpdateInstallOptions,
   RemoteServerUpdateInstallResult,
   RemoteServerUpdaterSnapshot,
   RemoteServerUpdateSupport
@@ -77,6 +79,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
   applyAutomaticUpdatesSetting(): void {
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
+      this.cancelInFlightBackgroundUpdateCheck()
       return
     }
     if (this.autoUpdaterInitialized) {
@@ -94,9 +97,10 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
   override quitAndInstall(
     trigger: UpdateInstallTrigger,
-    isCurrentTeamRestart?: () => boolean
-  ): void {
-    super.quitAndInstall(trigger, isCurrentTeamRestart)
+    isCurrentTeamRestart?: () => boolean,
+    sender?: WebContents
+  ): QuitAndInstallAdmission {
+    return super.quitAndInstall(trigger, isCurrentTeamRestart, sender)
   }
 
   isQuittingForUpdate(): boolean {
@@ -126,8 +130,11 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     return super.downloadRemoteServerUpdate(runtimeId)
   }
 
-  installRemoteServerUpdate(runtimeId: string): RemoteServerUpdateInstallResult {
-    return super.installRemoteServerUpdate(runtimeId)
+  installRemoteServerUpdate(
+    runtimeId: string,
+    options?: RemoteServerUpdateInstallOptions
+  ): RemoteServerUpdateInstallResult {
+    return super.installRemoteServerUpdate(runtimeId, options)
   }
 
   resolveUpdateInstallMode(isServeMode: boolean): UpdateInstallMode {
@@ -181,10 +188,16 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     if (serveHandoffFailure) {
       recordUpdaterLifecycle(
         'headless_serve_handoff_failed',
-        { reason: serveHandoffFailure },
+        { reason: serveHandoffFailure.reason },
         { level: 'warn', message: 'Supervised serve update did not complete' }
       )
-      this.sendErrorStatus(`The server update did not complete: ${serveHandoffFailure}`, true)
+      this.sendStatus({
+        state: 'error',
+        ...updaterCodedMessage('serveUpdateIncomplete', { reason: serveHandoffFailure.reason }),
+        failurePhase: 'install',
+        version: serveHandoffFailure.targetVersion,
+        userInitiated: true
+      })
     }
 
     if (!app.isPackaged) {
@@ -220,7 +233,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
       autoUpdater.setFeedURL(
-        getGenericUpdateFeedOptions(`https://github.com/${MAIN_RELEASE_REPO}/releases/latest/download`)
+        getGenericUpdateFeedOptions(
+          `https://github.com/${MAIN_RELEASE_REPO}/releases/latest/download`
+        )
       )
     }
     if (this.autoUpdaterInitialized) {

@@ -1,13 +1,18 @@
 import { hasAutomaticInstallBlockingWork } from './automatic-install-blocking-work'
 import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
-import { app } from 'electron'
-import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import { app, type WebContents } from 'electron'
+import { fullAppWindows } from '../../window/app-window-registry'
+import {
+  updaterCodedMessage,
+  type UpdaterCodedMessage
+} from '../../../shared/updater/updater-failure-copy'
 import {
   isWindowsSignatureCheckUnavailableFailure,
   isWindowsSignatureMismatchFailure
 } from '../../../shared/updater/updater-windows-signature-check'
 import { redactLinuxPackageInstallText } from '../linux-package/linux-package-install-diagnostic'
+import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { getTrackedLinuxPackageArtifact } from '../linux-package/linux-package-update-recovery'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { disarmUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
@@ -25,13 +30,13 @@ import {
 } from './updater-state'
 import { UpdaterCheckState } from './updater-check-state'
 import { releaseServeSupervisorPark } from './serve-supervisor-install-park'
+import { resumeWindowListAfterInstallerAbort } from './updater-installer-session-release'
 import {
   managesUpdates,
   teamAllowsUpdate,
   type TeamUpdatePolicy
 } from '../releases/updater-release-policy'
 import { setRecoverableReleaseFeed } from '../workbench-update-feed'
-import { UPDATE_PRODUCT_NAME } from '../../../shared/updater/release-channel'
 
 export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   protected configureTeamReleaseChannel(
@@ -144,10 +149,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
         }
       )
     }
-    this.sendErrorStatus(
-      'This orca serve process was not started by an update-capable supervisor. Keep it running and update Orca through its service manager.',
-      true
-    )
+    this.sendErrorStatus(updaterCodedMessage('serveNotSupervised'), true)
     return true
   }
 
@@ -171,48 +173,115 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     }
 
     const wslHold = wslMoveInstallHold()
-    const hold = wslHold
-      ? { message: wslHold.message }
-      : automatic && hasAutomaticInstallBlockingWork()
-        ? { ...updaterCodedMessage('automaticInstallTerminalBusy'), retryable: false }
-        : null
-    if (!hold) {
+    if (!wslHold && !(automatic && hasAutomaticInstallBlockingWork())) {
       return true
     }
 
-    if (wslHold) {
-      recordUpdaterLifecycle(wslHold.lifecycleEvent, { version: version || null })
-    }
     this.resetQuitForUpdateState()
     this.sendToMainWindow('updater:quitAndInstallAborted')
+    if (!wslHold) {
+      // Live sessions deliberately hold the restart; the update stays ready and a later check retries.
+      this.sendStatus({ state: 'downloaded', version, automaticInstallHeld: true }, { force: true })
+      return false
+    }
+    recordUpdaterLifecycle(wslHold.lifecycleEvent, { version: version || null })
     this.sendInstallFailureStatus({
       state: 'error',
       version,
       retryAction: 'install',
-      ...hold
+      message: wslHold.message
     })
     return false
   }
 
   protected abstract isRequiredTeamUpdate(version: string): boolean
 
-  protected async prepareRendererForInstall(version: string): Promise<boolean> {
-    const window = this.getMainWindow()
-    if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
-      this.cancelRendererInstallPreparation = await prepareRendererForUpdate(window.webContents)
-      if (!this.cancelRendererInstallPreparation) {
-        this.resetQuitForUpdateState()
-        this.sendInstallFailureStatus({
-          state: 'error',
-          version,
-          retryAction: 'install',
-          ...(this.canInstallOnNormalQuit(version) ? { installOnQuit: true } : {}),
-          ...updaterCodedMessage('automaticInstallCheckpointFailed')
-        })
-        return false
+  protected trackInstallDocument(contents: WebContents): {
+    isValid: () => boolean
+    dispose: () => void
+  } {
+    let valid = true
+    const invalidate = (): void => {
+      valid = false
+    }
+    const onNavigate = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
+      if (details.isMainFrame && !details.isSameDocument) {
+        invalidate()
       }
     }
-    return true
+    contents.on('did-start-navigation', onNavigate)
+    contents.on('render-process-gone', invalidate)
+    return {
+      isValid: () => valid,
+      dispose: () => {
+        contents.off('did-start-navigation', onNavigate)
+        contents.off('render-process-gone', invalidate)
+      }
+    }
+  }
+
+  protected async prepareRenderersForInstall(
+    trigger: UpdateInstallTrigger
+  ): Promise<(() => boolean) | null> {
+    const sender = trigger === 'manual' ? this.manualInstallSender : undefined
+    const currentWindows = () => {
+      const windows = fullAppWindows().map(({ window }) => window.webContents)
+      const main = this.getMainWindow()
+      if (
+        main &&
+        !main.isDestroyed() &&
+        !main.webContents.isDestroyed() &&
+        !windows.includes(main.webContents)
+      ) {
+        windows.push(main.webContents)
+      }
+      return windows
+    }
+    const windows = currentWindows()
+    const documents = new Map(
+      windows.map((contents) => [
+        contents,
+        contents === sender && this.manualInstallDocument
+          ? this.manualInstallDocument
+          : this.trackInstallDocument(contents)
+      ])
+    )
+    // The requesting renderer already completed its own checkpoint or explicitly discarded its draft.
+    const outcomes = await Promise.allSettled(
+      windows
+        .filter((contents) => contents !== sender)
+        .map((contents) => prepareRendererForUpdate(contents))
+    )
+    const cancel = () => {
+      for (const document of documents.values()) {
+        document.dispose()
+      }
+      for (const outcome of outcomes) {
+        if (outcome.status === 'fulfilled') {
+          outcome.value?.()
+        }
+      }
+    }
+    if (
+      !this.quitAndInstallInProgress ||
+      outcomes.some((outcome) => outcome.status === 'rejected' || !outcome.value)
+    ) {
+      cancel()
+      return null
+    }
+    this.cancelRendererInstallPreparation = cancel
+    return () => currentWindows().every((contents) => documents.get(contents)?.isValid())
+  }
+
+  protected reportInstallCheckpointFailure(version: string): void {
+    this.resetQuitForUpdateState()
+    this.sendInstallFailureStatus({
+      state: 'error',
+      version,
+      retryAction: 'install',
+      ...(this.canInstallOnNormalQuit(version) ? { installOnQuit: true } : {}),
+      ...updaterCodedMessage('automaticInstallCheckpointFailed')
+    })
   }
 
   protected cancelAutomaticInstall(version: string): void {
@@ -221,6 +290,17 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   protected resetQuitForUpdateState(): void {
+    const sender = this.manualInstallSender
+    this.manualInstallSender = undefined
+    this.manualInstallDocument?.dispose()
+    this.manualInstallDocument = undefined
+    if (sender && !sender.isDestroyed()) {
+      try {
+        sender.send('updater:quitAndInstallAborted')
+      } catch {
+        // The requesting renderer may disappear during recovery.
+      }
+    }
     this.cancelRendererInstallPreparation?.()
     this.cancelRendererInstallPreparation = null
     this.quitAndInstallInProgress = false
@@ -230,6 +310,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     this.clearMacDeferredStagingTimer()
     disarmUpdateInstallExitWatchdog()
     resetMacInstallState()
+    resumeWindowListAfterInstallerAbort()
     void releaseServeSupervisorPark()
   }
 
@@ -241,14 +322,13 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
   }
 
   /** macOS quitting re-stages a Squirrel-rejected update; elsewhere restart is not known to help. */
-  protected getPreCommitInstallFailureMessage(): string {
-    return process.platform === 'darwin'
-      ? this.getRestartToInstallFailureMessage()
-      : `Could not start the update installer. ${UPDATE_PRODUCT_NAME} remains open.`
-  }
-
-  protected getRestartToInstallFailureMessage(): string {
-    return `Could not restart to install the update. Quit and reopen ${UPDATE_PRODUCT_NAME}, then try again.`
+  protected getPreCommitInstallFailure(error: unknown): UpdaterCodedMessage {
+    const base = updaterCodedMessage(
+      process.platform === 'darwin' ? 'restartToInstallFailedMac' : 'installerStartFailed'
+    )
+    const message = this.withInstallFailureCause(base.message, error)
+    // An appended native cause is no longer the coded sentence, so it stays the host's English.
+    return message === base.message ? base : { message }
   }
 
   /** Force repeated failures through the preload abort relay or identical retries leave the renderer stuck at its restart checkpoint. */
@@ -264,7 +344,7 @@ export abstract class UpdaterInstallSupport extends UpdaterCheckState {
     // Sanitize even without a tracked artifact so home paths, usernames and terminal escapes cannot leak into recovery cards.
     const redacted =
       redactLinuxPackageInstallText(raw, getTrackedLinuxPackageArtifact()?.path ?? null) ?? ''
-    const cause = redacted.slice(0, this.installFailureCauseMaxLength)
+    const cause = sliceAtCodeUnitLimit(redacted, this.installFailureCauseMaxLength)
     if (!cause || cause === 'Unknown error') {
       return baseMessage
     }

@@ -1,5 +1,11 @@
 import { lstat, mkdir, realpath } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import { PROJECT_TOML_REL } from '../../shared/workbench/project-charter'
+import {
+  PROJECT_METRICS_PATH,
+  PROJECT_SNAPSHOT_PATH
+} from '../../shared/workbench/project-material'
+import { MILESTONES_PATH } from '../../shared/workbench/project-milestones'
 import {
   validatePlanningVersion,
   VersionDocumentError,
@@ -28,28 +34,26 @@ async function inspectPath(path: string, directory: boolean): Promise<boolean> {
   }
 }
 
-export async function resolveMilestoneDocumentPath(root: string, create = false): Promise<string> {
-  if (!isAbsolute(root)) {
-    throw new VersionDocumentError(
-      'unsafe-path',
-      'The registered workspace must have an absolute path'
-    )
+export function isProjectDocumentPath(path: string) {
+  return (
+    path === PROJECT_TOML_REL ||
+    path === MILESTONES_PATH ||
+    path === PROJECT_METRICS_PATH ||
+    path === PROJECT_SNAPSHOT_PATH
+  )
+}
+
+export function resolveMilestoneDocumentPath(root: string, create = false) {
+  return resolveProjectDocumentPath(root, MILESTONES_PATH, create)
+}
+
+export async function resolveProjectDocumentPath(root: string, path: string, create: boolean) {
+  if (!isProjectDocumentPath(path)) {
+    throw new VersionDocumentError('unsafe-path', 'Unknown project document')
   }
-  const directory = join(await realpath(root), '.bw')
-  if (!(await inspectPath(directory, true)) && create) {
-    try {
-      await mkdir(directory)
-    } catch (error) {
-      if (!isMissingFile(error)) {
-        throw error
-      }
-    }
-    await inspectPath(directory, true)
-  }
-  const file = join(directory, 'milestones.json')
-  await inspectPath(file, false)
-  await inspectPath(`${file}.lock`, true)
-  return file
+  const parts = path.split('/')
+  const directory = await resolveMaterialDirectory(root, parts.slice(0, -1), create)
+  return checkedDocumentPath(join(directory, parts.at(-1)!))
 }
 
 /** No directories are created when listing or reading materials. */
@@ -61,6 +65,18 @@ export async function resolveVersionPlanningRoot(
   if (version !== undefined) {
     validatePlanningVersion(version)
   }
+  return resolveMaterialDirectory(
+    trustedWorkspacePath,
+    ['.bw', 'planning', ...(version === undefined ? [] : [version])],
+    createDirectories
+  )
+}
+
+async function resolveMaterialDirectory(
+  trustedWorkspacePath: string,
+  segments: string[],
+  createDirectories: boolean
+) {
   if (!isAbsolute(trustedWorkspacePath)) {
     throw new VersionDocumentError(
       'unsafe-path',
@@ -69,7 +85,7 @@ export async function resolveVersionPlanningRoot(
   }
   let path = await realpath(trustedWorkspacePath)
   await inspectPath(path, true)
-  for (const segment of ['.bw', 'planning', ...(version === undefined ? [] : [version])]) {
+  for (const segment of segments) {
     path = join(path, segment)
     if (!(await inspectPath(path, true)) && createDirectories) {
       try {
@@ -97,7 +113,10 @@ export async function resolveVersionDocumentPath(
     throw new VersionDocumentError('unsafe-path', 'Unknown version workflow')
   }
   const path = await resolveVersionPlanningRoot(trustedWorkspacePath, createDirectories, version)
-  const file = join(path, workflow === 'plan' ? 'data.json' : 'acceptance.json')
+  return checkedDocumentPath(join(path, workflow === 'plan' ? 'data.json' : 'acceptance.json'))
+}
+
+async function checkedDocumentPath(file: string) {
   await inspectPath(file, false)
   // proper-lockfile uses a directory beside the document. Never follow a substituted lock path.
   await inspectPath(`${file}.lock`, true)

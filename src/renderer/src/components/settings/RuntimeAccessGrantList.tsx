@@ -4,7 +4,7 @@ import type { RuntimeAccessGrant } from '../../../../shared/remote-runtime/host-
 import { Button } from '../ui/button'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
-import { translate } from '@/i18n/i18n'
+import { getIntlLocale, translate } from '@/i18n/i18n'
 
 function GrantAvatar({ grant }: { grant: RuntimeAccessGrant }): React.JSX.Element {
   const [failedSource, setFailedSource] = useState<string | null>(null)
@@ -26,7 +26,7 @@ function GrantAvatar({ grant }: { grant: RuntimeAccessGrant }): React.JSX.Elemen
 }
 
 function formatAccessTimestamp(timestamp: number): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

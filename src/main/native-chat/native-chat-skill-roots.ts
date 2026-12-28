@@ -17,10 +17,10 @@ export type LinkedProjectSkill = {
   skillFile: string
 }
 
-/** A project a bot links for skills, as a chat about to start loads it. */
+/** A linked project's skills, or individual skills with no project path. */
 export type LinkedSkillProject = {
   name: string
-  repoPath: string
+  repoPath?: string
   skills: readonly LinkedProjectSkill[]
 }
 
@@ -36,7 +36,7 @@ export type LinkedSkills = {
 export const NO_LINKED_SKILLS: LinkedSkills = { root: null, projects: [] }
 
 /** A linked project's skills as a list names them. */
-export type LinkedSkillListing = Pick<LinkedSkillProject, 'name' | 'skills'>
+export type LinkedSkillListing = LinkedSkillProject
 
 // Codex budgets its skill list at 2% of context; the whole index stays well under that.
 const INDEX_MAX_CHARS = 12_000
@@ -77,20 +77,29 @@ export function linkedSkillsSection(
   if (projects.length === 0) {
     return null
   }
-  const names = projects.map((project) => project.name).join(', ')
+  const names = projects
+    .filter((project) => project.repoPath)
+    .map((project) => project.name)
+    .join(', ')
+  const hasLocal = projects.some((project) => !project.repoPath)
+  const loaded = projects.filter(
+    (project) => (named || !project.repoPath) && !unloaded.includes(project)
+  )
   return [
-    '## Skills from linked projects',
-    '',
-    `Skills from ${names}: use them to plan and drive that project's work; code work still goes to a worker in that project, which has them too; name the skill in the spec.`,
-    ...(named
+    hasLocal ? '## Linked skills' : '## Skills from linked projects',
+    ...(names
       ? [
           '',
-          ...projects
-            .filter((project) => !unloaded.includes(project))
-            .map(
-              (project) =>
-                `- ${project.name}: ${project.skills.map((skill) => skill.name).join(', ')}`
-            )
+          `Skills from ${names}: use them to plan and drive that project's work; code work still goes to a worker in that project, which has them too; name the skill in the spec.`
+        ]
+      : []),
+    ...(loaded.length
+      ? [
+          '',
+          ...loaded.map(
+            (project) =>
+              `- ${project.name}: ${project.skills.map((skill) => skill.name).join(', ')}`
+          )
         ]
       : []),
     ...(unloaded.length > 0 ? ['', ...skillIndex(unloaded)] : [])

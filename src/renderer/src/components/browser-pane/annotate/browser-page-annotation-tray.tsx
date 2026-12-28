@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { useTranslate } from '@/i18n/use-translate'
 import {
+  getBrowserAnnotationPayloads,
   GRAB_BUDGET,
   type BrowserAnnotationIntent,
   type BrowserPageAnnotation
@@ -129,12 +130,12 @@ export function BrowserPageAnnotationTray({
                 <button
                   ref={headerRef}
                   type="button"
-                  className="flex min-h-6 min-w-0 cursor-pointer items-center gap-2 rounded-sm text-left text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="flex min-h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-sm text-left text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <ToggleChevron className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">
                     {t('auto.components.right.sidebar.SourceControl.cc474e0b8c', 'Notes')}
                   </span>
+                  <ToggleChevron className="size-4 shrink-0 text-muted-foreground" />
                 </button>
               </CollapsibleTrigger>
             </TooltipTrigger>
@@ -259,6 +260,13 @@ export function BrowserPageAnnotationTray({
                         onRemove={editImages.removeImage}
                       />
                       <ToggleGroup
+                        onKeyDown={(event) => {
+                          if (isScreenSubmitShortcut(event)) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            handleSaveEdit()
+                          }
+                        }}
                         type="single"
                         size="sm"
                         variant="outline"
@@ -268,6 +276,7 @@ export function BrowserPageAnnotationTray({
                             setEditIntent(value as BrowserAnnotationIntent)
                           }
                         }}
+                        data-annotation-intents=""
                         className="mt-1.5 h-7 w-full [&_[data-slot=toggle-group-item]]:h-7 [&_[data-slot=toggle-group-item]]:flex-1 [&_[data-slot=toggle-group-item]]:px-1.5"
                         aria-label={t(
                           'auto.components.browser.pane.annotate.browser.page.annotation.tray.449d2c2629',
@@ -280,6 +289,7 @@ export function BrowserPageAnnotationTray({
                             <ToggleGroupItem
                               key={option.value}
                               value={option.value}
+                              title={option.label}
                               aria-label={option.label}
                               className="gap-1 text-[11px] data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground"
                             >
@@ -308,19 +318,52 @@ export function BrowserPageAnnotationTray({
                 })
               }
 
+              const intentLabel =
+                BROWSER_ANNOTATION_INTENT_OPTIONS.find(
+                  (option) => option.value === annotation.intent
+                )?.label ?? annotation.intent
               return annotationTrayRow<ReactNode, React.JSX.Element>(createElement, {
                 ...row,
-                title:
-                  annotation.payload.target.accessibility.accessibleName ||
-                  annotation.payload.target.textSnippet ||
-                  annotation.payload.target.tagName,
+                title: (() => {
+                  const targets = getBrowserAnnotationPayloads(annotation)
+                  if (targets.length === 1) {
+                    return (
+                      <div className="truncate font-medium text-foreground">
+                        {annotation.payload.target.accessibility.accessibleName ||
+                          annotation.payload.target.textSnippet ||
+                          annotation.payload.target.tagName}
+                      </div>
+                    )
+                  }
+                  return (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="font-medium text-foreground">
+                        {t('browser.annotateTray.elementCount', '{{count}} elements', {
+                          count: targets.length
+                        })}
+                      </span>
+                      {targets.slice(0, 3).map((item, targetIndex) => (
+                        <span
+                          key={`${annotation.id}-${targetIndex}`}
+                          title={item.target.selector}
+                          className="inline-flex max-w-28 items-center gap-1 truncate rounded bg-muted px-1 py-0.5 font-mono text-3xs text-muted-foreground"
+                        >
+                          {item.target.tagName}
+                        </span>
+                      ))}
+                      {targets.length > 3 ? (
+                        <span className="text-3xs text-muted-foreground">
+                          +{targets.length - 3}
+                        </span>
+                      ) : null}
+                    </div>
+                  )
+                })(),
                 comment: annotation.comment,
                 meta: (
                   <>
                     <span>
-                      {annotation.author
-                        ? `${annotation.author} · ${annotation.intent}`
-                        : annotation.intent}
+                      {annotation.author ? `${annotation.author} · ${intentLabel}` : intentLabel}
                     </span>
                     {annotation.imagePaths?.length ? (
                       <span className="flex items-center gap-0.5">

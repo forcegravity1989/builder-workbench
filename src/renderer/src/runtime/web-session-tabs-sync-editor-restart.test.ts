@@ -5,6 +5,7 @@ import { parseWorkspaceSession } from '../../../shared/workspace-session/workspa
 import { buildWorkspaceSessionPayload } from '../lib/workspace/persistence/workspace-session'
 import { createTestStore } from '../store/testing/app-store-test-fixture'
 import { makeWorktree } from '../store/slices/worktrees/worktree.test-fixture'
+import { publicRuntimeEnvironment } from './rpc/testing/paired-runtime-environment-test-fixture'
 import { buildMobileSessionTabSnapshots } from './sync-runtime-graph/mobile-session-snapshots'
 import { applyWebSessionTabsSnapshot } from './web-session-tabs-sync/snapshots/snapshot-api'
 import {
@@ -22,12 +23,34 @@ beforeEach(resetWebSessionTabsSyncTestState)
 const mirroredPath = '/worktree/mirror-test.txt'
 const cleanMirroredPath = '/worktree/clean-mirror.txt'
 const ownPath = '/worktree/opened-by-client.txt'
+const executionHostId = `runtime:${ENV}` as const
 
 function createClient() {
   const store = createTestStore()
   store.setState({
-    repos: [{ id: 'repo', path: '/worktree', displayName: 'Repo', badgeColor: '#000', addedAt: 0 }],
-    worktreesByRepo: { repo: [makeWorktree({ id: WT, repoId: 'repo', path: '/worktree' })] },
+    runtimeEnvironments: [publicRuntimeEnvironment({ id: ENV })],
+    repos: [
+      {
+        id: 'repo',
+        path: '/worktree',
+        displayName: 'Repo',
+        badgeColor: '#000',
+        addedAt: 0,
+        executionHostId
+      }
+    ],
+    worktreesByRepo: {
+      repo: [
+        makeWorktree({
+          id: WT,
+          repoId: 'repo',
+          path: '/worktree',
+          hostId: executionHostId,
+          runtimeOwnerEnvironmentId: ENV
+        })
+      ]
+    },
+    activeWorkspaceExecutionHostId: executionHostId,
     activeWorktreeId: WT
   })
   return store
@@ -35,19 +58,13 @@ function createClient() {
 
 it('does not echo restored mirrors, and host closure retires only the mirror without a local draft', () => {
   const beforeQuit = createClient()
-  beforeQuit.setState({
-    openFiles: [
-      {
-        id: ownPath,
-        filePath: ownPath,
-        relativePath: 'opened-by-client.txt',
-        worktreeId: WT,
-        language: 'plaintext',
-        isDirty: false,
-        runtimeEnvironmentId: ENV,
-        mode: 'edit'
-      }
-    ]
+  beforeQuit.getState().openFile({
+    filePath: ownPath,
+    relativePath: 'opened-by-client.txt',
+    worktreeId: WT,
+    language: 'plaintext',
+    runtimeEnvironmentId: ENV,
+    mode: 'edit'
   })
   const hostTab = {
     type: 'file' as const,

@@ -31,5 +31,5 @@ export type TeamGroupSpaceListResult =
 export type TeamGroupSpaceResolveFailure = TeamGroupSpaceListFailure | 'not-a-group-space'
 
 export type TeamGroupSpaceResolveResult =
-  | { ok: true; spaceId: string; groupId: string }
+  | { ok: true; spaceId: string; groupId: string; name?: string }
   | { ok: false; reason: TeamGroupSpaceResolveFailure }

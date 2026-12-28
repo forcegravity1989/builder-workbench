@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { lock } from 'proper-lockfile'
+import { withMaterialDocumentLock } from './version-document-store'
 import {
   MilestoneWorkingMaterialSchema,
   upgradeMilestoneMaterial,
@@ -54,24 +54,7 @@ export async function withMilestoneDocumentLock<T>(
   root: string,
   run: (file: string, isCurrent: () => boolean) => Promise<T>
 ): Promise<T> {
-  const file = await resolveMilestoneDocumentPath(root, true)
-  let compromised = false
-  const release = await lock(file, {
-    realpath: false,
-    retries: { retries: 20, factor: 1.3, minTimeout: 10, maxTimeout: 250, randomize: true },
-    onCompromised: () => {
-      compromised = true
-    }
-  })
-  try {
-    return await run(file, () => !compromised)
-  } finally {
-    await release().catch((error: unknown) => {
-      if (!compromised) {
-        throw error
-      }
-    })
-  }
+  return withMaterialDocumentLock(await resolveMilestoneDocumentPath(root, true), run)
 }
 
 export async function saveMilestoneDocument(

@@ -18,12 +18,17 @@ export function sanitizeRendererSettingsUpdate(
   // Plugin consent and enablement require main's reviewed-fingerprint handlers.
   // Account configuration must stop old writers and commit through the host account operation.
   delete sanitizedArgs.antigravityChatAuth
+  delete sanitizedArgs.antigravityRequestOptimizer
   delete sanitizedArgs.pluginConsents
   delete sanitizedArgs.disabledPlugins
   delete sanitizedArgs.pluginExternalHostGrants
-  // Main-owned: the frozen Floating Workspace cohort and its one-shot stamp are written only on load.
+  // Main-owned: frozen rollout cohorts and one-shot stamps are written only on load.
   delete sanitizedArgs.floatingWorkspaceInSettings
   delete sanitizedArgs.floatingTerminalDefaultedForAllUsers
+  delete sanitizedArgs.worktreeCardStyleInSettings
+  delete sanitizedArgs.workspaceBoardAvailable
+  delete sanitizedArgs.orcaChatHistoryNoticeEligible
+  delete sanitizedArgs.agentCliAutoUpdatePromptSeen
   // Telemetry identity, consent, and cohorts are main-owned.
   delete sanitizedArgs.telemetry
   if (

@@ -1,8 +1,14 @@
 import type { ProviderRateLimits, UsageRateLimitMetadata } from '../rate-limits/rate-limit-types'
 import { getProviderDisplayName } from '../display/usage-provider-windows'
 import { describeOwnerNotSetUp, getOwnerNotSetUpLabel } from './owner-not-set-up-copy'
-import { formatRateLimitUserFacingError } from './rate-limit-user-facing-error'
-import { isCodexUsageSignInRequired } from '../../agent-accounts/codex/codex-auth-errors'
+import {
+  formatRateLimitUserFacingError,
+  getKnownRateLimitErrorKey
+} from './rate-limit-user-facing-error'
+import {
+  isCodexUsageSignInRequired,
+  isCodexUsageUnavailable
+} from '../../agent-accounts/codex/codex-auth-errors'
 import type { UsageCopyTranslate } from './usage-copy-translate'
 import {
   isClaudeUsageWaitingForClaude,
@@ -17,10 +23,106 @@ export type UsageStatusCopySource = {
   usageMetadata?: Pick<UsageRateLimitMetadata, 'ownerNotSetUp' | 'unverifiableOwner'> & {
     failureKind?: string
     credentialSource?: string
+    upstreamQuotaError?: string
   }
 }
 
-function isUsageRateLimitError(p: UsageStatusCopySource): boolean {
+function formatUpstreamQuotaError(p: UsageStatusCopySource, t: UsageCopyTranslate): string | null {
+  if (p.provider !== 'claude') {
+    return null
+  }
+  const errorText = p.error?.trim() ?? ''
+  const reason = p.usageMetadata?.upstreamQuotaError
+  if (reason === 'network') {
+    const timeoutMatch = errorText.match(/timed out \((\d+)s\)/i)
+    if (timeoutMatch) {
+      return t(
+        'auto.components.status.bar.upstreamQuota.timeout',
+        'Upstream quota request timed out ({{seconds}}s).',
+        { seconds: timeoutMatch[1] }
+      )
+    }
+    const detailPrefix = 'Could not reach provider gateway: '
+    if (errorText.startsWith(detailPrefix)) {
+      const detail = errorText.slice(detailPrefix.length).trim()
+      if (detail) {
+        return t(
+          'auto.components.status.bar.upstreamQuota.networkDetail',
+          'Could not reach the provider gateway: {{detail}}',
+          { detail }
+        )
+      }
+    }
+  }
+  if (reason === 'server') {
+    if (/\bHTTP 429\b/i.test(errorText)) {
+      return t(
+        'auto.components.status.bar.upstreamQuota.rateLimited',
+        'Provider gateway rate limited the request (HTTP 429).'
+      )
+    }
+    const statusMatch = errorText.match(/\bHTTP (\d{3})\b/i)
+    if (statusMatch) {
+      return t(
+        'auto.components.status.bar.upstreamQuota.httpError',
+        'Provider gateway returned HTTP {{status}}.',
+        { status: statusMatch[1] }
+      )
+    }
+  }
+  switch (reason) {
+    case 'signed-out':
+      return t(
+        'auto.components.status.bar.upstreamQuota.signedOut',
+        'Sign in to Jianmu to read upstream quota.'
+      )
+    case 'auth':
+      return t(
+        'auto.components.status.bar.upstreamQuota.auth',
+        'Jianmu sign-in expired. Sign in again to read upstream quota.'
+      )
+    case 'account-changed':
+      return t(
+        'auto.components.status.bar.upstreamQuota.accountChanged',
+        'Jianmu account changed while reading upstream quota.'
+      )
+    case 'network':
+      return t(
+        'auto.components.status.bar.upstreamQuota.network',
+        'Could not reach the provider gateway to read upstream quota.'
+      )
+    case 'server':
+      return t(
+        'auto.components.status.bar.upstreamQuota.server',
+        'Provider gateway could not return upstream quota.'
+      )
+    case 'parse':
+      return t(
+        'auto.components.status.bar.upstreamQuota.parse',
+        'Provider returned an unreadable upstream quota response.'
+      )
+    case 'no-quota':
+      return t(
+        'auto.components.status.bar.upstreamQuota.noQuota',
+        'Provider has not enabled upstream quota for this channel.'
+      )
+    case 'no-channel':
+      return t(
+        'auto.components.status.bar.upstreamQuota.noChannel',
+        'No matching provider channel or provisioned key for upstream quota.'
+      )
+    case 'unavailable':
+      return t(
+        'auto.components.status.bar.upstreamQuota.unavailable',
+        'Upstream quota is unavailable right now.'
+      )
+    case undefined:
+    default:
+      return null
+  }
+}
+
+export function isUsageRateLimitError(p: UsageStatusCopySource): boolean {
   const failureKind = p.usageMetadata?.failureKind
   // Structured failure kinds outrank wording that may only name the unread rate limits.
   if (failureKind && failureKind !== 'unknown') {
@@ -68,6 +170,26 @@ function getDelegatedCliRefreshProvider(
   return p.provider === 'grok' || p.provider === 'kimi' ? p.provider : null
 }
 
+const KIMI_SESSION_EXPIRED_KEYS: ReadonlySet<string> = new Set([
+  'auto.lib.rateLimits.errors.kimiSessionExpiredLocal',
+  'auto.lib.rateLimits.errors.kimiSessionExpiredWsl',
+  'auto.lib.rateLimits.errors.kimiSessionExpiredWslDefault'
+])
+
+/** Kimi's expired-session copy, which names where to run kimi (this computer or a WSL distro); null for other errors. */
+export function formatKimiSessionExpired(
+  p: UsageStatusCopySource,
+  t: UsageCopyTranslate
+): string | null {
+  if (p.provider !== 'kimi') {
+    return null
+  }
+  const key = getKnownRateLimitErrorKey(p.error)
+  return key && KIMI_SESSION_EXPIRED_KEYS.has(key)
+    ? formatRateLimitUserFacingError(p.error, t)
+    : null
+}
+
 export { isClaudeUsageWaitingForClaude, isCodexUsageWaitingForCodex, isUsageWaitingForCli }
 
 export function getProviderUsageStatusLabel(
@@ -77,9 +199,25 @@ export function getProviderUsageStatusLabel(
   if (p.usageMetadata?.ownerNotSetUp) {
     return getOwnerNotSetUpLabel(p.usageMetadata.ownerNotSetUp, t)
   }
-  // Why: no refresh fixes an owner that cannot vouch for its usage, so never say "Refresh failed".
-  if (p.usageMetadata?.unverifiableOwner) {
+  // Why: no refresh fixes an unverifiable owner or a login with no usage to read, so never say "Refresh failed".
+  if (p.usageMetadata?.unverifiableOwner || isCodexUsageUnavailable(p)) {
     return t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')
+  }
+  if (p.provider === 'claude' && p.usageMetadata?.upstreamQuotaError) {
+    const reason = p.usageMetadata.upstreamQuotaError
+    if (reason === 'signed-out' || reason === 'auth') {
+      return t('auto.components.status.bar.upstreamQuota.labelAuth', 'Jianmu sign-in needed')
+    }
+    if (reason === 'server' && /\bHTTP 429\b/i.test(p.error ?? '')) {
+      return t('auto.components.status.bar.tooltip.7ad719c4bf', 'Limited')
+    }
+    if (reason === 'network') {
+      return t('auto.components.status.bar.tooltip.f8f0f9d8cc', 'Network issue')
+    }
+    return t(
+      'auto.components.status.bar.upstreamQuota.labelUnavailable',
+      'Upstream quota unavailable'
+    )
   }
   const delegatedCliProvider = getDelegatedCliRefreshProvider(p)
   if (delegatedCliProvider === 'grok') {
@@ -131,8 +269,11 @@ export function getProviderUsageStatusLabel(
   if (isCodexUsageSignInRequired(p)) {
     return t('accounts.codex.usageSignInLabel', 'Signed out')
   }
-  // MiniMax signals credential expiry in its payload, so generic refresh-failure copy is misleading.
-  if (p.provider === 'minimax' && p.usageMetadata?.failureKind === 'stale-token') {
+  // MiniMax and DeepSeek signal invalid/expired keys; generic refresh-failure copy is misleading.
+  if (
+    (p.provider === 'minimax' || p.provider === 'deepseek') &&
+    p.usageMetadata?.failureKind === 'stale-token'
+  ) {
     return t('auto.components.status.bar.tooltip.minimax.expired.label', 'Sign-in expired')
   }
   // Cursor-agent owns token rotation; signing into its CLI repairs expiry, not another Orca fetch.
@@ -161,9 +302,13 @@ const CLAUDE_NOTICE_FAILURE_KINDS: ReadonlySet<string> = new Set([
 /** Not a failure (not set up, unavailable, no subscription, still resolving): the chip shows "--", not the alert. */
 export function isUsageStatusNotice(p: UsageStatusCopySource): boolean {
   const kind = p.usageMetadata?.failureKind
+  if (p.usageMetadata?.upstreamQuotaError) {
+    return false
+  }
   return (
     Boolean(p.usageMetadata?.ownerNotSetUp || p.usageMetadata?.unverifiableOwner) ||
     kind === 'no-subscription' ||
+    isCodexUsageUnavailable(p) ||
     (p.provider === 'claude' && kind !== undefined && CLAUDE_NOTICE_FAILURE_KINDS.has(kind))
   )
 }
@@ -183,6 +328,10 @@ export function getProviderUsageErrorMessage(
   if (p.usageMetadata?.unverifiableOwner) {
     return p.error
   }
+  const upstreamQuotaError = formatUpstreamQuotaError(p, t)
+  if (upstreamQuotaError) {
+    return upstreamQuotaError
+  }
   const delegatedCliProvider = getDelegatedCliRefreshProvider(p)
   if (delegatedCliProvider === 'grok') {
     return t(
@@ -191,9 +340,12 @@ export function getProviderUsageErrorMessage(
     )
   }
   if (delegatedCliProvider === 'kimi') {
-    return t(
-      'auto.components.status.bar.tooltip.a37e8c15d4',
-      'Run kimi in a terminal on the computer running Orca and wait for it to start, then retry usage.'
+    return (
+      formatKimiSessionExpired(p, t) ??
+      t(
+        'auto.components.status.bar.tooltip.a37e8c15d4',
+        'Run kimi in a terminal on the computer running Orca and wait for it to start, then retry usage.'
+      )
     )
   }
   if (isCodexUsageWaitingForCodex(p)) {
@@ -256,11 +408,17 @@ export function getProviderUsageErrorMessage(
         break
     }
   }
-  if (isCodexUsageSignInRequired(p)) {
+  if (isCodexUsageSignInRequired(p) || isCodexUsageUnavailable(p)) {
     return getProviderUsageStatusLabel(p, t)
   }
   if (isUsageRateLimitError(p)) {
     return formatRateLimitUserFacingError(p.error, t) || p.error
+  }
+  if (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token') {
+    return t(
+      'auto.components.status.bar.tooltip.deepseek.expired.apiKey',
+      'DeepSeek API key was rejected. Replace it in Settings.'
+    )
   }
   if (p.provider === 'minimax' && p.usageMetadata?.failureKind === 'stale-token') {
     return p.usageMetadata.credentialSource === 'api-key'
@@ -275,7 +433,7 @@ export function getProviderUsageErrorMessage(
   }
   // The entitlement verdict names the account state; generic auth copy would bury it.
   if (p.usageMetadata?.failureKind === 'no-subscription') {
-    return p.error
+    return formatRateLimitUserFacingError(p.error, t) || p.error
   }
   if (isUsageAuthError(p.error)) {
     const name = getProviderDisplayName(p.provider)

@@ -19,6 +19,7 @@ export type StructuredAgentSessionStopWindDown = {
   feedbackId?: string
   noteFence?: () => number
   waitsForProvider: boolean
+  interruptedTurnId?: string
   stoppedAt: number
   stopNote: AgentJournalItemIdentity
   stopNoteWrite?: Promise<void>

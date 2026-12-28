@@ -25,28 +25,28 @@ import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings/eff
 import { normalizeSourceControlGroupOrder } from '../../../shared/source-control/listing/source-control-group-order'
 import { normalizeAppIconId } from '../../../shared/app-lifecycle/identity/app-icon'
 import { normalizeUiLanguage } from '../../../shared/i18n/ui-language'
+import { normalizeLinkPlacementUpdate } from '../../../shared/browser/navigation/browser-link-opening-settings'
 import { normalizeWorktreeVisibilityDefaults } from '../../../shared/worktree/visibility/external-worktree-visibility'
 import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { normalizeMachineName } from '../../../shared/remote-runtime/host-metadata/machine-name'
-import { normalizeWorkspaceCleanupRules } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { mergeWorkspaceCleanupRulesInput } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import {
   addMobilePairingCustomAddress,
   normalizeMobilePairingCustomAddress,
   normalizeMobilePairingCustomAddresses
 } from '../../../shared/remote-runtime/pairing/mobile-pairing-custom-address'
-import { mergeLegacyCommitMessageAiIntoSourceControlAi } from '../../../shared/source-control/ai/settings/source-control-ai-legacy-reconciliation'
-import { normalizeSourceControlAiSettings } from '../../../shared/source-control/ai/settings/source-control-ai-settings'
-import { projectSourceControlAiToLegacyCommitMessageAi } from '../../../shared/source-control/ai/settings/source-control-ai-legacy-projection'
 import type { ProtectedSecretPersistence } from '../../credentials/protected-secret-persistence'
 import { normalizeNotificationSettings } from './onboarding-normalization'
-import { retireLegacyInstructionsForClearedTextActionRecipes } from './source-control-settings'
+import { reconcileSourceControlSettingsUpdate } from './source-control-settings'
 import {
   buildWorkspaceDirHistoryForUpdate,
   normalizeWorkspaceDirSetting,
   stripRetiredGlobalSettings
 } from './terminal-settings-migrations'
 import { chatHistoryDeletionUpdates } from '../../../shared/settings/workspace-chat-history-settings'
+import { applyProviderAccountOrderUpdate } from './provider-account-order-update'
+import { applyAutomaticAccountSwitchSettingsUpdate } from './automatic-account-switch-settings-update'
 
 export type SettingsMutationOperations = {
   state: PersistedState
@@ -73,12 +73,22 @@ export function updateSettings(
       }
     }
   }
+  applyProviderAccountOrderUpdate(operations.state.settings, sanitizedUpdates)
+  applyAutomaticAccountSwitchSettingsUpdate(operations.state.settings, updates, sanitizedUpdates)
+  if (
+    Object.keys(updates).length === 1 &&
+    (('providerAccountOrder' in updates && sanitizedUpdates.providerAccountOrder === undefined) ||
+      ('pausedAccounts' in updates && sanitizedUpdates.pausedAccounts === undefined))
+  ) {
+    return operations.state.settings
+  }
   Object.assign(sanitizedUpdates, chatHistoryDeletionUpdates(operations.state.settings, updates))
   const linkBehavior = updates.terminalLinkClickBehavior
   if (linkBehavior === 'actions' || linkBehavior === 'open' || linkBehavior === 'none') {
     // Loaded defaults are ambiguous; synchronize the legacy switch only on an explicit write.
     sanitizedUpdates.terminalLinkActionPopoverEnabled = linkBehavior === 'actions'
   }
+  Object.assign(sanitizedUpdates, normalizeLinkPlacementUpdate(updates))
   const windowMaterial = updates.windowMaterial
   if (windowMaterial === 'off' || windowMaterial === 'translucent' || windowMaterial === 'blur') {
     // Every writer (settings, Ghostty import) mirrors the legacy switch an older Orca reads after rollback.
@@ -100,11 +110,18 @@ export function updateSettings(
   if ('agentSkillSharingEnabled' in updates) {
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
   }
+  if ('browserStandaloneAnnotateButton' in updates) {
+    sanitizedUpdates.browserStandaloneAnnotateButton =
+      updates.browserStandaloneAnnotateButton === true
+  }
   if ('experimentalAppRail' in updates) {
     sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true
     if (!sanitizedUpdates.experimentalAppRail) {
       sanitizedUpdates.experimentalActivityCenter = false
     }
+  }
+  if ('appRailAutoHide' in updates) {
+    sanitizedUpdates.appRailAutoHide = updates.appRailAutoHide === true
   }
   if ('experimentalActivityCenter' in updates) {
     const railEnabled =
@@ -144,7 +161,8 @@ export function updateSettings(
     }
   }
   if ('workspaceCleanupPolicy' in updates) {
-    sanitizedUpdates.workspaceCleanupPolicy = normalizeWorkspaceCleanupRules(
+    sanitizedUpdates.workspaceCleanupPolicy = mergeWorkspaceCleanupRulesInput(
+      operations.state.settings.workspaceCleanupPolicy,
       updates.workspaceCleanupPolicy
     )
   }
@@ -279,26 +297,7 @@ export function updateSettings(
     sanitizedUpdates.telemetry !== undefined
       ? { ...operations.state.settings.telemetry, ...sanitizedUpdates.telemetry }
       : operations.state.settings.telemetry
-  if ('sourceControlAi' in sanitizedUpdates) {
-    sanitizedUpdates.sourceControlAi = retireLegacyInstructionsForClearedTextActionRecipes(
-      sanitizedUpdates.sourceControlAi,
-      operations.state.settings
-    )
-    const normalizedSourceControlAi = normalizeSourceControlAiSettings(
-      sanitizedUpdates.sourceControlAi,
-      operations.state.settings.commitMessageAi
-    )
-    sanitizedUpdates.sourceControlAi = normalizedSourceControlAi
-    sanitizedUpdates.commitMessageAi = projectSourceControlAiToLegacyCommitMessageAi(
-      normalizedSourceControlAi,
-      operations.state.settings.commitMessageAi
-    )
-  } else if ('commitMessageAi' in sanitizedUpdates) {
-    sanitizedUpdates.sourceControlAi = mergeLegacyCommitMessageAiIntoSourceControlAi(
-      operations.state.settings.sourceControlAi,
-      sanitizedUpdates.commitMessageAi
-    )
-  }
+  reconcileSourceControlSettingsUpdate(operations.state.settings, sanitizedUpdates)
   const previousSettings = operations.state.settings
   operations.state.settings = {
     ...operations.state.settings,

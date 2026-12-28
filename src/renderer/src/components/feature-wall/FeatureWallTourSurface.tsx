@@ -36,6 +36,7 @@ import { useFeatureWallTourKeyboardShortcut } from './tour/use-feature-wall-tour
 import { useFeatureWallTourRailKeydown } from './tour/use-feature-wall-tour-rail-keydown'
 import { BwExploreLayout } from '@/workbench/explore/BwExploreLayout'
 import type { ExploreDemo } from '@/workbench/explore/bw-explore-catalog'
+import { appStoreActions } from '@/store/actions'
 
 type FeatureWallTourSurfaceProps = {
   isOpen: boolean
@@ -82,7 +83,7 @@ export function FeatureWallTourSurface({
           )
       : footerTextOverride
   const settings = useAppStore((s) => s.settings)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const activeSkillRuntime = useActiveProjectSkillRuntime()
   const assetBaseUrl = useFeatureWallAssetBaseUrl(isOpen)
   const prefersReducedMotion = usePrefersReducedMotion()

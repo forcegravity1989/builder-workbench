@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { Folder } from 'lucide-react'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ type CloneStepProps = {
   cloneDestination: string
   cloneError: string | null
   cloneFolder?: CloneFolderOverride | null
-  cloneProgress: { phase: string; percent: number } | null
+  cloneProgress: RepoCloneProgress | null
   isCloning: boolean
   disableDestinationPicker?: boolean
   runtimeEnvironmentId?: string | null
@@ -47,7 +48,25 @@ export function CloneStep({
   submitDisabled = false
 }: CloneStepProps): React.JSX.Element {
   const t = useTranslate()
+  const urlFieldId = useId()
+  const destinationFieldId = useId()
   const [browsingDestination, setBrowsingDestination] = useState(false)
+  const destinationRef = useRef<HTMLInputElement>(null)
+  const cloneButtonRef = useRef<HTMLButtonElement>(null)
+  const initialFocusPending = useRef(cloneFromWall && !cloneDestination)
+  const cancelInitialFocus = (): void => {
+    initialFocusPending.current = false
+  }
+  // The local parent may arrive after Radix has focused the empty field.
+  useLayoutEffect(() => {
+    if (!initialFocusPending.current || !cloneDestination) {
+      return
+    }
+    initialFocusPending.current = false
+    if (cloneFromWall && destinationRef.current === document.activeElement) {
+      cloneButtonRef.current?.focus()
+    }
+  }, [cloneDestination, cloneFromWall])
   const canBrowseRemoteDestination = Boolean(runtimeEnvironmentId)
   const canClone =
     !!cloneUrl.trim() &&
@@ -55,6 +74,12 @@ export function CloneStep({
     (!cloneFolder || !!cloneFolder.name.trim()) &&
     !isCloning &&
     !submitDisabled
+  const progressStatus =
+    cloneProgress?.percent === null
+      ? t('auto.components.sidebar.AddRepoSteps.importingProject', 'Importing project…')
+      : cloneProgress?.percent === 100
+        ? t('auto.components.sidebar.AddRepoSteps.finishingClone', 'Finishing clone…')
+        : null
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -121,12 +146,18 @@ export function CloneStep({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-3 pt-1">
+      <div
+        className="space-y-3 pt-1"
+        onPointerDownCapture={cancelInitialFocus}
+        onKeyDownCapture={cancelInitialFocus}
+        onChangeCapture={cancelInitialFocus}
+      >
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-muted-foreground">
+          <label htmlFor={urlFieldId} className="text-[11px] font-medium text-muted-foreground">
             {t('auto.components.sidebar.AddRepoSteps.3d4acbe693', 'Git URL')}
           </label>
           <Input
+            id={urlFieldId}
             value={cloneUrl}
             onChange={(e) => onUrlChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -141,11 +172,16 @@ export function CloneStep({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-muted-foreground">
+          <label
+            htmlFor={destinationFieldId}
+            className="text-[11px] font-medium text-muted-foreground"
+          >
             {t('auto.components.sidebar.AddRepoSteps.cloneParentFolder', 'Parent folder')}
           </label>
           <div className="flex gap-2">
             <Input
+              ref={destinationRef}
+              id={destinationFieldId}
               value={cloneDestination}
               data-add-repo-initial-focus={(cloneFromWall && !cloneDestination) || undefined}
               onChange={(e) => onDestChange(e.target.value)}
@@ -198,9 +234,12 @@ export function CloneStep({
           />
         )}
 
-        {cloneError && <p className="text-[11px] text-destructive">{cloneError}</p>}
+        {cloneError && (
+          <p className="text-[11px] text-destructive [overflow-wrap:anywhere]">{cloneError}</p>
+        )}
 
         <Button
+          ref={cloneButtonRef}
           onClick={onClone}
           disabled={!canClone}
           data-add-repo-initial-focus={cloneFromWall || undefined}
@@ -212,7 +251,12 @@ export function CloneStep({
         </Button>
 
         {/* Place progress below the button so its appearance cannot shift the target. */}
-        {isCloning && cloneProgress && (
+        {isCloning && progressStatus && (
+          <p role="status" className="text-[11px] text-muted-foreground">
+            {progressStatus}
+          </p>
+        )}
+        {isCloning && cloneProgress && !progressStatus && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>{cloneProgress.phase}</span>

@@ -1,3 +1,8 @@
+import { startSpan } from '../../../observability/tracer'
+import {
+  githubFailureKind,
+  githubFailureDetail
+} from '../../../../shared/github/api/github-request-failure'
 import {
   classifyGhRateLimitBucket,
   createGhRateLimitBlockedError,
@@ -18,6 +23,7 @@ import {
   resolveHostGitHubCli
 } from './github-cli-host-fallback'
 import { execFileCaptureToTermination } from '../process-capture/exec-file-capture'
+import { withBridgeCliDistroSlot } from './bridge-cli-distro-gate'
 import { withConfiguredProxyEnv } from '../../../network/configured-proxy-child-env'
 import { logHostedCliDeadlineKill } from './hosted-cli-deadline-log'
 import type { GitExecOptions } from '../git-exec-options'
@@ -74,7 +80,8 @@ function ghRateLimitScope(
     options.env?.GH_HOST ??
     process.env.GH_HOST ??
     'github.com'
-  return ghRateLimitScopeKey(runtime, host)
+  const accountUser = args[0] === 'auth' ? undefined : options.ghAccount?.user
+  return ghRateLimitScopeKey(runtime, host, accountUser)
 }
 
 function assertGhRateLimitScopeAvailable(
@@ -103,8 +110,22 @@ export async function ghExecFileAsync(
   options: GhExecOptions = {},
   lifetimeHooks?: GhCaptureLifetimeHooks
 ): Promise<{ stdout: string; stderr: string }> {
-  const { stdout, stderr } = await ghExecFileWithScopeAsync(args, options, lifetimeHooks)
-  return { stdout, stderr }
+  // One span per logical invocation, including retries. Never log argv, stdin or command output.
+  const span = startSpan('gh.exec', {
+    attributes: { operation: args[0] === 'api' ? 'api' : 'other' }
+  })
+  try {
+    const { stdout, stderr } = await ghExecFileWithScopeAsync(args, options, lifetimeHooks)
+    span.end()
+    return { stdout, stderr }
+  } catch (error) {
+    if (options.signal?.aborted) {
+      span.interrupt()
+    } else {
+      span.fail(githubFailureKind(githubFailureDetail(error)))
+    }
+    throw error
+  }
 }
 
 /** Includes the successful runtime's breaker scope after any host/WSL fallback. */
@@ -120,7 +141,7 @@ export async function ghExecFileWithScopeAsync(
     options = { ...options, host: options.ghAccount.host.trim().toLowerCase() }
   }
   args = applyGhHostToArgs(args, options.host)
-  let resolved = resolveCommand('gh', args, options.cwd, options.wslDistro)
+  let resolved = resolveCommand('gh', args, options.cwd, options.wslDistro, { env: options.env })
   // Skip blocked API buckets; exempt reset probes and local token reads, and isolate host/runtime quotas.
   const rateLimitBucket = classifyGhRateLimitBucket(args)
   const rateLimitExempt = isGhRateLimitProbe(args) || isGhLocalOnlyCommand(args)
@@ -189,26 +210,31 @@ export async function ghExecFileWithScopeAsync(
       if (availability) {
         await availability
       }
-      // gh holds no mutation fence, so a lost worker ends its lifetime as a termination does.
-      const reportChildEnded = lifetime?.capture()
-      // gh may be a shim chain; terminate the whole tree so descendants cannot outlive the deadline.
-      const { stdout, stderr } = await execFileCaptureToTermination(
-        resolved.binary,
-        resolved.args,
-        {
-          cwd: resolved.cwd,
-          encoding: (options.encoding ?? 'utf-8') as BufferEncoding,
-          maxBuffer: options.maxBuffer,
-          timeout: timeoutMs,
-          // WSLENV is not extended, so wsl.exe-routed gh keeps the distro's proxy like WSL terminals.
-          env: nonInteractiveGhEnv(withConfiguredProxyEnv(boundEnv ?? options.env)),
-          signal: options.signal,
-          stdin: options.stdin,
-          onChildTerminated: reportChildEnded,
-          workerLossEndsLifetime: true,
-          onDeadlineKill: () => logHostedCliDeadlineKill('gh', resolved.binary, args, timeoutMs)
-        },
-        resolved.termination
+      const command = resolved
+      const { stdout, stderr } = await withBridgeCliDistroSlot(
+        command,
+        { signal: options.signal, timeoutMs, urgent: !idempotent },
+        (remainingMs) =>
+          // gh may be a shim chain; terminate the whole tree so descendants cannot outlive the deadline.
+          execFileCaptureToTermination(
+            command.binary,
+            command.args,
+            {
+              cwd: command.cwd,
+              encoding: (options.encoding ?? 'utf-8') as BufferEncoding,
+              maxBuffer: options.maxBuffer,
+              timeout: remainingMs,
+              // WSLENV is not extended, so wsl.exe-routed gh keeps the distro's proxy like WSL terminals.
+              env: nonInteractiveGhEnv(withConfiguredProxyEnv(boundEnv ?? options.env)),
+              signal: options.signal,
+              stdin: options.stdin,
+              // gh holds no mutation fence, so a lost worker ends its lifetime as a termination does.
+              onChildTerminated: lifetime?.capture(),
+              workerLossEndsLifetime: true,
+              onDeadlineKill: () => logHostedCliDeadlineKill('gh', command.binary, args, timeoutMs)
+            },
+            command.termination
+          )
       )
       if (lifetime) {
         await lifetime.waitPending(options.signal)

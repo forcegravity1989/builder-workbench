@@ -4,14 +4,15 @@ import { mkdtemp } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import {
-  focusActiveTerminalInput,
-  getTerminalContent,
-  waitForActivePanePtyId,
-  waitForActiveTerminalManager
-} from './helpers/terminal'
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
 
 test.use({ dismissOnboarding: false, seedTestRepo: false })
 

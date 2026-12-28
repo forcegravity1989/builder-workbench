@@ -8,6 +8,8 @@ import {
 } from '../../shared/workbench/share'
 import {
   sendUsageBatch,
+  type ProjectRequest,
+  requestProject,
   createShare,
   deleteShare,
   enrollClient,
@@ -20,12 +22,15 @@ import {
   SHARE_SERVER_URL
 } from './self-hosted-share-config'
 import { createShareRecordStore } from './self-hosted-share-records'
+import { previewAssetReader } from './share-preview-assets'
 import { inlineLocalHtmlAssets } from './share-html-inline'
 
 export type ShareService = {
+  project: (request: ProjectRequest) => Promise<unknown>
   uploadUsageBatch: (body: string) => Promise<void>
   publish: (request: {
     sourceKey: string
+    previewGrantId?: string
     content: string
     fileName: string
     title?: string
@@ -137,6 +142,7 @@ export function createShareService(options: {
 
   async function publishOnce(request: {
     sourceKey: string
+    previewGrantId?: string
     content: string
     fileName: string
     title?: string
@@ -144,9 +150,15 @@ export function createShareService(options: {
     try {
       // The service stores one HTML string: inline relative stylesheets and their assets here so
       // the share page renders like the local file. Size is checked on the inlined bytes — that is
-      // what actually gets uploaded. Remote source keys and unexpected failures fall back to the
+      // what actually gets uploaded. Remote sources without a matching preview and unexpected failures fall back to the
       // original content inside the inliner.
-      const content = await inlineLocalHtmlAssets(request.content, request.sourceKey)
+      const content = await inlineLocalHtmlAssets(
+        request.content,
+        request.sourceKey,
+        request.previewGrantId
+          ? previewAssetReader(request.previewGrantId, request.sourceKey)
+          : undefined
+      )
       const bytes = shareContentByteLength(content)
       if (bytes > maxContentBytes) {
         const mib = Math.round(maxContentBytes / 1024 / 1024)
@@ -225,6 +237,7 @@ export function createShareService(options: {
   }
 
   return {
+    project: (request) => withShareToken((config) => requestProject(config, request)),
     uploadUsageBatch: (body) => withUsageToken((config) => sendUsageBatch(config, body)),
     publish(request) {
       return serialized(request.sourceKey, () => publishOnce(request))

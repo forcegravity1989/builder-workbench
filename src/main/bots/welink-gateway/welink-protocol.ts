@@ -1,7 +1,7 @@
 // The WeLink AI-gateway wire protocol: AK/SK subprotocol auth, register/heartbeat frames, and the
 // tool_event sequence that posts one aggregated assistant reply into a WeLink conversation.
 // Ported from the welink-claude-bridge protocol layer (innersource/AI-Coding_G/bridge); frames the
-// BW gateway does not send yet (permission/question cards, thinking parts, quote-reply ext) stay
+// BW gateway does not send yet (permission/question cards, thinking parts) stay
 // out until their increments need them.
 import { createHmac, randomUUID } from 'node:crypto'
 
@@ -63,7 +63,7 @@ export function buildHeartbeat(): unknown {
 export type WelinkToolEvent = {
   type: 'tool_event'
   toolSessionId: string
-  event: { type: string; properties: Record<string, unknown> }
+  event: { protocol?: 'cloud'; type: string; properties: Record<string, unknown> }
 }
 
 function toolEvent(
@@ -79,9 +79,45 @@ function frameId(prefix: string): string {
 }
 
 /** An assistant message with its full text in one part: the frames WeLink renders as one reply. */
-export function buildReplyFrames(toolSessionId: string, text: string): WelinkToolEvent[] {
+export function buildReplyFrames(
+  toolSessionId: string,
+  text: string,
+  business?: {
+    atList?: string[]
+    quoteMessageId?: string
+    messageType?: 'FILE_MSG' | 'PICTURE_MSG' | 'VIDEO_MSG' | 'IMAGESPAN_MSG'
+  },
+  replyTrace?: string
+): (
+  | WelinkToolEvent
+  | { type: 'tool_done'; toolSessionId: string; traceId: string; businessPushType: string }
+)[] {
   const messageId = frameId('msg')
   const partId = frameId('prt')
+  // Bridge SDK projects message boundaries into cloud step events and ends the run with tool_done.
+  if (business?.atList?.length || business?.messageType || business?.quoteMessageId) {
+    const envelope = {
+      toolSessionId,
+      traceId: replyTrace || randomUUID(),
+      businessPushType: replyTrace ? 'q_a' : 'active_push'
+    }
+    const cloud = (type: string, properties: Record<string, unknown>): WelinkToolEvent => ({
+      ...envelope,
+      type: 'tool_event',
+      event: { protocol: 'cloud', type, properties }
+    })
+    return [
+      cloud('step.start', { messageId }),
+      cloud('text.done', {
+        messageId,
+        partId,
+        content: text,
+        extParameters: { businessExtParam: business }
+      }),
+      cloud('step.done', { messageId }),
+      { ...envelope, type: 'tool_done' }
+    ]
+  }
   const stepTokens = { total: Math.ceil(text.length * 1.5), input: 0, output: 0 }
   return [
     toolEvent(toolSessionId, 'message.updated', {

@@ -1,8 +1,10 @@
 import type {
   DiscoveredSkill,
+  SkillDiscoverySource,
   SkillDiscoveryResult
 } from '../../../../../shared/skills/discovery/skills'
 import { AI_VAULT_AGENT_LABELS } from '../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { isNetworkEntry, NETWORK_LABEL } from './network-skills'
 import { translate } from '@/i18n/i18n'
 
 /** Roots like `.agents/skills` that every agent reads, so no single one owns them. */
@@ -11,19 +13,24 @@ export const SHARED_SKILL_AGENT = 'shared'
 export type SkillAgentOption = { id: string; label: string; count: number }
 
 export function skillAgentLabel(agentId: string): string {
+  if (agentId === 'network') {
+    return NETWORK_LABEL
+  }
   if (agentId === SHARED_SKILL_AGENT) {
     return translate('auto.components.skills.filter.sharedAgent', 'Shared (.agents)')
   }
   return (AI_VAULT_AGENT_LABELS as Record<string, string>)[agentId] ?? agentId
 }
 
+export function skillSourceAgent(source: SkillDiscoverySource): string {
+  return isNetworkEntry(source) ? 'network' : (source.owner ?? SHARED_SKILL_AGENT)
+}
+
 /** Resolve agent ownership from discovery roots; provider tags collapse most agents into agent-skills. */
 export function skillAgentByRootPath(
   result: SkillDiscoveryResult | null
 ): ReadonlyMap<string, string> {
-  return new Map(
-    (result?.sources ?? []).map((source) => [source.path, source.owner ?? SHARED_SKILL_AGENT])
-  )
+  return new Map((result?.sources ?? []).map((source) => [source.path, skillSourceAgent(source)]))
 }
 
 function skillAgents(

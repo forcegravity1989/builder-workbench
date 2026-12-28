@@ -1,3 +1,4 @@
+import type { WorkItemLoadFailure } from '@/store/github/github-slice-contract'
 import { useTaskPageGitHubCollectionState } from './use-task-page-github-collection-state'
 import type { TaskPageProviderStateModel } from '../../use-task-page-provider-state'
 import { useState, useRef, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
@@ -11,6 +12,7 @@ import { taskPageGitHubResumeCache } from '@/components/task-page/github/cache/t
 import { githubTaskBinding } from '@/lib/work-items/github/github-task-observation'
 import { useAppStore } from '@/store/index'
 import type { GitHubListRestoreWrite } from './task-page-github-list-scroll-restore'
+import { appStoreActions } from '@/store/actions'
 export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
   const {
     pageData,
@@ -47,8 +49,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
   // Why: the landing fetch replaces every page when it lands, so paging while it runs would be undone.
   const [githubListRevalidating, setGithubListRevalidating] = useState(false)
   const [tasksError, setTasksError] = useState<string | null>(null)
-  // Why: per-repo failure count for the "N of M" banner; IPC rejections use tasksError instead so partial-failure and hard-reject don't double-show.
-  const [failedCount, setFailedCount] = useState(0)
+  // Why: per-repo diagnostics for the "N of M" banner; IPC rejections use tasksError instead so partial-failure and hard-reject don't double-show.
+  const [loadFailures, setLoadFailures] = useState<WorkItemLoadFailure[]>([])
   // Why: when every refresh fails (GitHub outage/network/rate limit), attribute it to GitHub instead of showing an empty or stale list as current.
   const [githubUnavailable, setGithubUnavailable] = useState(false)
   const [taskRefreshNonce, setTaskRefreshNonce] = useState(0)
@@ -58,7 +60,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
   // Distinguish explicit refresh nonce changes from repo/filter reruns while the nonce is already positive.
   const lastFetchedNonceRef = useRef(-1)
   // Why: invalidation-nonce analog of lastFetchedNonceRef; a preference flip must force past fetch-dedupe or the fan-out collapses onto a stale in-flight request from the pre-flip source.
-  const lastFetchedInvalidationNonceRef = useRef(0)
+  // Seeded with the nonce at mount: a flip before mount already moved the cache and in-flight keys, so only a flip while mounted forces.
+  const lastFetchedInvalidationNonceRef = useRef(workItemsInvalidationNonce)
   const paginationGenerationRef = useRef(0)
   // Why: entering Tasks with fresh cache still verifies remote status once, reconciled into existing rows to avoid a full table shuffle.
   const landingGitHubRefreshKeysRef = useRef<ReadonlySet<string>>(new Set())
@@ -105,8 +108,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
     countedTotalPagesRef.current = countedTotalPages
   })
   const hardRefreshEpochRef = useRef(0)
-  const fetchWorkItemsNextPage = useAppStore((s) => s.fetchWorkItemsNextPage)
-  const countWorkItemsAcrossRepos = useAppStore((s) => s.countWorkItemsAcrossRepos)
+  const fetchWorkItemsNextPage = appStoreActions.fetchWorkItemsNextPage
+  const countWorkItemsAcrossRepos = appStoreActions.countWorkItemsAcrossRepos
   useEffect(() => {
     const page = pages[currentPage]
     if (!taskResumeApplied || taskSource !== 'github' || githubMode !== 'items' || !page) {
@@ -202,8 +205,8 @@ export function useTaskPageGitHubListState(model: TaskPageProviderStateModel) {
     setGithubListRevalidating,
     tasksError,
     setTasksError,
-    failedCount,
-    setFailedCount,
+    loadFailures,
+    setLoadFailures,
     githubUnavailable,
     setGithubUnavailable,
     taskRefreshNonce,

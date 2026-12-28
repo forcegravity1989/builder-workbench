@@ -869,7 +869,7 @@ function freshProjects(){
     Workbench:{id:'Workbench',kind:'real',light:'yellow',name:"Builders' Workbench(Workbench)",shortName:'Workbench',hasHistory:true,
       oneLiner:'V4 MVP 高保真中,减负线待合入',version:'0.4.0-v4',repo:'forcegravity1989/builder-workbench',owner:'Gravity',standardVersion:'5.7',lastDelivery:'08-17',
       card:{name:"Builders' Workbench(Workbench)",intent:'AI Coding 里一个人的一张工作台,把一个小项目从想法管到能验收的结果',benchmark:'Linear / Orca 的工作台形态;传统 PM 的五角色十流程',northstar:'2026-11-18 前,5 个内部项目在 Workbench 上各跑完 ≥4 个完整周循环',northstarAssumed:true}},
-    jianmu:{id:'jianmu',kind:'placeholder',light:'green',name:'建木',shortName:'建木',oneLiner:'✱ 内部项目,演示假设值',version:'v0.1 ✱',repo:'jianmu ✱',owner:'Gravity',standardVersion:'—',lastDelivery:'—',
+    axodendron:{id:'axodendron',kind:'placeholder',light:'green',name:'建木',shortName:'建木',oneLiner:'✱ 内部项目,演示假设值',version:'v0.1 ✱',repo:'axodendron ✱',owner:'Gravity',standardVersion:'—',lastDelivery:'—',
       card:{name:'建木',intent:'✱ 未展开',benchmark:'✱ 未展开',northstar:'✱ 未展开',northstarAssumed:true}},
     opsboard:{id:'opsboard',kind:'placeholder',light:'gray',name:'运维看板',shortName:'运维看板',oneLiner:'✱ 刚接入,无数据',version:'v0.1 ✱',repo:'ops-board ✱',owner:'Gravity',standardVersion:'—',lastDelivery:'—',
       card:{name:'运维看板',intent:'✱ 未展开',benchmark:'✱ 未展开',northstar:'✱ 未展开',northstarAssumed:true}},
@@ -881,7 +881,7 @@ function freshProjects(){
 }
 var REPO_LIST=[
   {id:'forcegravity1989/builder-workbench',label:'forcegravity1989/builder-workbench',real:true},
-  {id:'jianmu',label:'jianmu ✱',real:false},
+  {id:'axodendron',label:'axodendron ✱',real:false},
   {id:'ops-board',label:'ops-board ✱',real:false},
   {id:'benchmark',label:'benchmark ✱',real:false},
   {id:'bridge',label:'bridge ✱',real:false},
@@ -1817,7 +1817,7 @@ function modalHTML(){
 
 /* ===================== 渲染:项目墙 ===================== */
 function renderWall(){
-  var order=['Workbench','jianmu','opsboard','benchmark','bridge'].filter(function(id){return !!state.projects[id];});
+  var order=['Workbench','axodendron','opsboard','benchmark','bridge'].filter(function(id){return !!state.projects[id];});
   var totalN=order.length;
   var counts={green:0,yellow:0,red:0,gray:0};
   order.forEach(function(id){ var l=state.projects[id].light; if(counts[l]===undefined)counts.gray++; else counts[l]++; });

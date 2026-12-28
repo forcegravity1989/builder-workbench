@@ -10,8 +10,9 @@ export type WindowsPathRegistryRead = {
   value: string | null
 }
 
-const MACHINE_ENVIRONMENT_KEY = 'SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'
-const USER_ENVIRONMENT_KEY = 'Environment'
+export const MACHINE_ENVIRONMENT_KEY =
+  'SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'
+export const USER_ENVIRONMENT_KEY = 'Environment'
 const PATH_VALUE = 'Path'
 
 let windowsRegistryLoader = loadWindowsNativeRegistry

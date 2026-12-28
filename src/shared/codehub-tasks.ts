@@ -1,3 +1,22 @@
+export type CodeHubMrNormalizedState = 'open' | 'closed' | 'merged' | 'locked' | 'draft'
+
+export function normalizeCodeHubMrState(state: string): CodeHubMrNormalizedState | null {
+  const normalized = state.trim().toLowerCase()
+  if (normalized === 'opened' || normalized === 'open' || normalized === 'reopened') {
+    return 'open'
+  }
+  if (normalized === 'locked' || normalized === 'merging') {
+    return 'locked'
+  }
+  if (normalized === 'draft') {
+    return 'draft'
+  }
+  if (normalized === 'closed' || normalized === 'merged') {
+    return normalized
+  }
+  return null
+}
+
 export type CodeHubTaskItem = {
   type: 'issue' | 'mr'
   iid: number

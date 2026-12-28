@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -16,6 +17,12 @@ import type {
 import type { AcceptanceMaterial } from '../../../../shared/workbench/version-material'
 import { BoardActionButton, BoardIconButton } from '../board-ui'
 import type { SendActionWrap } from '../plan-send-menu'
+import {
+  diffCardClass,
+  ReviewDiffBadge,
+  ReviewFieldDelta,
+  useAcceptanceReviewDiff
+} from '../version-cycle/cycle-review-diff-context'
 import { latestVerificationArtifact } from './acceptance-model'
 import { AcceptancePackage } from './AcceptancePackage'
 
@@ -34,7 +41,8 @@ export function AcceptancePrepareSection({
   onSendAction,
   prepareReportPrompt,
   onOpenMaterial,
-  sectionRef
+  sectionRef,
+  reviewMode = false
 }: {
   document?: AcceptanceMaterial
   packages: PackagePipelinePort
@@ -44,7 +52,10 @@ export function AcceptancePrepareSection({
   prepareReportPrompt(): Promise<string>
   onOpenMaterial(location: string): void
   sectionRef: Ref<HTMLElement>
+  reviewMode?: boolean
 }) {
+  const managed = useManagedProject()
+  const reviewDiff = useAcceptanceReviewDiff()
   const [packageOpen, setPackageOpen] = useState(false)
   const [latest, setLatest] = useState<PackageLatest | null>(null)
   const candidate = document?.candidateRef
@@ -52,6 +63,15 @@ export function AcceptancePrepareSection({
   const demoEnv = document?.demoEnv
   const meeting = document?.meeting
   const meetingLink = meeting?.link
+  if (
+    reviewMode &&
+    reviewDiff?.changedOnly &&
+    reviewDiff.diff.planRef.status === 'unchanged' &&
+    reviewDiff.diff.demoEnv.status === 'unchanged' &&
+    reviewDiff.diff.artifacts.every((item) => item.status === 'unchanged')
+  ) {
+    return null
+  }
   return (
     <section id="prepare" ref={sectionRef} aria-label="验收准备">
       <div className="acc-section-title">
@@ -64,35 +84,43 @@ export function AcceptancePrepareSection({
                     ? '已登记包'
                     : '未登记包'
                 }`
-              : '候选未固定 · 尚未出包'}
+              : (managed || reviewMode) && document?.planRef
+                ? `计划依据 ${document.planRef.version}${
+                    document.planRef.kind === 'committed'
+                      ? ` @ ${document.planRef.sourceCommit.slice(0, 7)}`
+                      : ''
+                  }`
+                : '候选未固定 · 尚未出包'}
           </small>
         </h2>
       </div>
 
-      <div className="acc-package-block">
-        <button
-          type="button"
-          className="acc-package-summary"
-          aria-expanded={packageOpen}
-          onClick={() => setPackageOpen(!packageOpen)}
-        >
-          {packageOpen ? (
-            <ChevronDown size={14} aria-hidden="true" />
-          ) : (
-            <ChevronRight size={14} aria-hidden="true" />
-          )}
-          <span>出包</span>
-          <span className="acc-muted">
-            {latest ? `最新包 ${latest.version} · ${latest.created}` : '暂无制品包'}
-          </span>
-        </button>
-        <div className={packageOpen ? undefined : 'acc-collapsed'} aria-hidden={!packageOpen}>
-          <AcceptancePackage port={packages} scope={scope} onLatestChange={setLatest} />
+      {!managed && !reviewMode && (
+        <div className="acc-package-block">
+          <button
+            type="button"
+            className="acc-package-summary"
+            aria-expanded={packageOpen}
+            onClick={() => setPackageOpen(!packageOpen)}
+          >
+            {packageOpen ? (
+              <ChevronDown size={14} aria-hidden="true" />
+            ) : (
+              <ChevronRight size={14} aria-hidden="true" />
+            )}
+            <span>出包</span>
+            <span className="acc-muted">
+              {latest ? `最新包 ${latest.version} · ${latest.created}` : '暂无制品包'}
+            </span>
+          </button>
+          <div className={packageOpen ? undefined : 'acc-collapsed'} aria-hidden={!packageOpen}>
+            <AcceptancePackage port={packages} scope={scope} onLatestChange={setLatest} />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="acc-prepare-rows">
-        <div className="acc-prepare-row">
+        <div className={`acc-prepare-row${diffCardClass(reviewDiff?.diff.demoEnv.status)}`}>
           <MonitorSmartphone size={15} aria-hidden="true" />
           <span className="acc-prepare-label">演示环境</span>
           {demoEnv?.kind === 'url' ? (
@@ -110,19 +138,25 @@ export function AcceptancePrepareSection({
               已启动 · {demoEnv.detail}
             </span>
           ) : (
-            <span className="acc-muted">未部署 · 点「部署」注入请求</span>
+            <span className="acc-muted">
+              {managed || reviewMode ? '未记录' : '未部署 · 点「部署」注入请求'}
+            </span>
           )}
-          {onSendAction(
-            '下载最新安装包，按项目自有部署入口部署启动，完成后给出本次演示环境',
-            '部署请求',
-            <BoardActionButton
-              disabled={disabled || !latest}
-              title={latest ? '向验收助手会话注入部署请求' : '尚无制品包；先出包'}
-            >
-              <BrainCircuit size={14} aria-hidden="true" /> 部署
-            </BoardActionButton>,
-            'deploy'
-          )}
+          <ReviewDiffBadge status={reviewDiff?.diff.demoEnv.status} />
+          <ReviewFieldDelta field={reviewDiff?.diff.demoEnv} label="原演示环境" />
+          {!managed &&
+            !reviewMode &&
+            onSendAction(
+              '下载最新安装包，按项目自有部署入口部署启动，完成后给出本次演示环境',
+              '部署请求',
+              <BoardActionButton
+                disabled={disabled || !latest}
+                title={latest ? '向验收助手会话注入部署请求' : '尚无制品包；先出包'}
+              >
+                <BrainCircuit size={14} aria-hidden="true" /> 部署
+              </BoardActionButton>,
+              'deploy'
+            )}
         </div>
 
         <div className="acc-prepare-row">
@@ -163,19 +197,25 @@ export function AcceptancePrepareSection({
               </span>
             </div>
           ) : (
-            <span className="acc-muted">未预订 · 点「预订会议」注入请求</span>
+            <span className="acc-muted">
+              {managed || reviewMode ? '未记录' : '未预订 · 点「预订会议」注入请求'}
+            </span>
           )}
-          {onSendAction(
-            '预订本周五的版本验收会议。先给我完整预览：起止时间、与会人、议题；与会人默认取本项目绑定项目群的全部成员，没有绑定项目群就问我群号；时间或与会人缺失先问我，不要猜。确认后用 welink-cli meeting create 创建，再用 meeting info 读回会议 ID 与链接，向项目群发一条会议通知（标题、时间、会议号、入会链接、议题，单独预览确认），把会议信息写回验收材料的 meeting 字段。',
-            '预订会议请求',
-            <BoardActionButton
-              disabled={Boolean(meeting)}
-              title={meeting ? '已预订；改期或取消在会话中说明' : '向验收助手会话注入预订会议请求'}
-            >
-              <BrainCircuit size={14} aria-hidden="true" /> 预订会议
-            </BoardActionButton>,
-            'book-meeting'
-          )}
+          {!managed &&
+            !reviewMode &&
+            onSendAction(
+              '预订本周五的版本验收会议。先给我完整预览：起止时间、与会人、议题；与会人默认取本项目绑定项目群的全部成员，没有绑定项目群就问我群号；时间或与会人缺失先问我，不要猜。确认后用 welink-cli meeting create 创建，再用 meeting info 读回会议 ID 与链接，向项目群发一条会议通知（标题、时间、会议号、入会链接、议题，单独预览确认），把会议信息写回验收材料的 meeting 字段。',
+              '预订会议请求',
+              <BoardActionButton
+                disabled={Boolean(meeting)}
+                title={
+                  meeting ? '已预订；改期或取消在会话中说明' : '向验收助手会话注入预订会议请求'
+                }
+              >
+                <BrainCircuit size={14} aria-hidden="true" /> 预订会议
+              </BoardActionButton>,
+              'book-meeting'
+            )}
         </div>
 
         <AcceptanceEvidenceReportRow
@@ -183,6 +223,7 @@ export function AcceptancePrepareSection({
           onSendAction={onSendAction}
           prepareReportPrompt={prepareReportPrompt}
           onOpenMaterial={onOpenMaterial}
+          reviewMode={reviewMode || !!managed}
         />
       </div>
     </section>
@@ -193,12 +234,14 @@ export function AcceptanceEvidenceReportRow({
   report,
   onSendAction,
   prepareReportPrompt,
-  onOpenMaterial
+  onOpenMaterial,
+  reviewMode = false
 }: {
   report?: AcceptanceMaterial['preparedArtifacts'][number]
   onSendAction: SendActionWrap
   prepareReportPrompt?: () => Promise<string>
   onOpenMaterial(location: string): void
+  reviewMode?: boolean
 }) {
   return (
     <div className="acc-prepare-row">
@@ -215,18 +258,21 @@ export function AcceptanceEvidenceReportRow({
           <ArrowUpRight size={13} aria-hidden="true" />
         </button>
       ) : (
-        <span className="acc-muted">未生成 · 点「聚合」交给验收助手</span>
+        <span className="acc-muted">
+          {reviewMode ? '未记录' : '未生成 · 点「聚合」交给验收助手'}
+        </span>
       )}
-      {onSendAction(
-        '聚合本次验收的证据报告。',
-        '聚合请求',
-        <BoardActionButton title="向验收助手会话注入聚合请求：按目标归并各 Issue/PR 的验收件">
-          <BrainCircuit size={14} aria-hidden="true" /> 聚合
-        </BoardActionButton>,
-        'aggregate-report',
-        prepareReportPrompt
-      )}
-      {!report && (
+      {!reviewMode &&
+        onSendAction(
+          '聚合本次验收的证据报告。',
+          '聚合请求',
+          <BoardActionButton title="向验收助手会话注入聚合请求：按目标归并各 Issue/PR 的验收件">
+            <BrainCircuit size={14} aria-hidden="true" /> 聚合
+          </BoardActionButton>,
+          'aggregate-report',
+          prepareReportPrompt
+        )}
+      {!reviewMode && !report && (
         <BoardIconButton label="报告未生成；先点「聚合」" disabled>
           <FileText size={15} aria-hidden="true" />
         </BoardIconButton>

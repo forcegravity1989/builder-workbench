@@ -1,7 +1,7 @@
 import { selectWslHostsServing } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
 import { useCallback, useMemo, useState } from 'react'
 import { persistedUIValuesEqual } from '../../../../../../shared/collections/persisted-ui-equality'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
@@ -15,7 +15,10 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import {
+  indexHiddenProjects,
+  NO_HIDDEN_PROJECTS
+} from '../../../../../../shared/project/catalog/hidden-projects'
 import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
@@ -161,6 +164,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         sortBy: args.sortBy,
         worktrees,
         repoMap,
+        repos,
         repoOfWorktree,
         prGroupOf: createSidebarPRGroupReader(repoMap, prCacheForPlan),
         repoOrder,
@@ -182,7 +186,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         pinnedDisplayPolicy: args.pinnedDisplayPolicy,
         pinnedOnlyIdentities: args.pinnedOnlyIdentities,
         filterRepoIds: args.filterRepoIds,
-        hiddenProjects: indexHiddenProjects(repos, defaultHostId)
+        hiddenProjects: args.ignoreHiddenProjects
+          ? NO_HIDDEN_PROJECTS
+          : indexHiddenProjects(repos, defaultHostId)
       }),
     [
       args.groupBy,
@@ -209,7 +215,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       pendingCreations,
       hostLabelById,
       args.pinnedDisplayPolicy,
-      args.filterRepoIds
+      args.filterRepoIds,
+      args.ignoreHiddenProjects
     ]
   )
   const effectiveCollapsedGroups = useEffectiveCollapsedGroups({
@@ -276,8 +283,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       collapsedHostKeys: effectiveCollapsedGroups,
       forceCollapseHosts: hostDragActive,
       hostGrouping,
-      // Use host-specific collapse keys when the active grouping scopes rows by host.
-      preferProjectGrouping: true
+      // Why: projects/workspaces are the primary sidebar object; host sections are only an explicit host-filter view.
+      preferProjectGrouping: true,
+      getProjectGroupHostIds: rowPlan.getProjectGroupHostIds
     })
     return hostScopedGroups
       ? scopeHostSectionCollapse({
@@ -295,6 +303,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     hostGrouping,
     hostScopedGroups,
     orderedHostOptions,
+    rowPlan.getProjectGroupHostIds,
     rows
   ])
   const renderedSidebarRowKeys = useMemo(

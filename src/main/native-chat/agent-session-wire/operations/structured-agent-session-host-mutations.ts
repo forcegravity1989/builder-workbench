@@ -5,6 +5,8 @@ import {
   forgetNativeChatPrompt,
   rememberNativeChatPrompt
 } from '../../../telemetry/native-chat-prompt-submissions'
+import { agentChildWorkViewOffersStop } from '../../../../shared/agent-status/child-work/agent-child-work-stop-targets'
+import type { AgentChildWorkView } from '../../../../shared/agent-status/child-work/agent-status-child-work-view'
 import type {
   AgentSessionCancelResult,
   AgentSessionMutationEnvelope,
@@ -42,8 +44,9 @@ import { promptPlan } from './structured-agent-session-prompt-plan'
 import { noteBackgroundStopRequested } from '../termination/background-stop-requests'
 import { agentSessionMutationAdmitsNow } from './structured-agent-session-mutation-admits-now'
 import {
+  admitStructuredAgentSessionCommandSend,
   admitStructuredAgentSessionSend,
-  type StructuredSendAdmissionParams
+  type StructuredSendHostParams
 } from '../delivery/structured-agent-session-send-admission'
 import { cancelStructuredAgentSessionPrompt } from './structured-agent-session-prompt-cancel'
 import { mutateWithChatStop } from './structured-agent-session-chat-stop'
@@ -78,12 +81,9 @@ export function sendStructuredAgentSessionTurn(
     personsMessage?: true
     beforeRun?: () => void | Promise<void>
     /** The journal has the message: called as soon as its admission commits. */
-    admitted?: () => void
+    admitted?: () => void | Promise<void>
   } & Parameters<typeof sendTellingAdmitted>[2] &
-    Pick<
-      StructuredSendAdmissionParams,
-      'expectedContinuationLaunch' | 'expectedEpoch' | 'admitting'
-    >,
+    StructuredSendHostParams,
   arrival?: Parameters<typeof sendPreparation>[2]
 ): Promise<AgentSessionMutationResult<AgentSessionSendResult>> {
   const plan = sendPlan(params)
@@ -112,10 +112,12 @@ export function sendStructuredAgentSessionTurn(
           }
           try {
             const sent = await sendTellingAdmitted(context.deps, record, params, ctx, () =>
-              admitStructuredAgentSessionSend(context, ctx, params)
+              params.body.command
+                ? admitStructuredAgentSessionCommandSend(context, ctx, params)
+                : admitStructuredAgentSessionSend(context, ctx, params)
             )
             if (sent.ok) {
-              params.admitted?.()
+              await params.admitted?.()
             } else {
               forgetNativeChatPrompt(ctx.journal, params.envelope.clientOperationId)
             }
@@ -163,11 +165,14 @@ export function cancelStructuredAgentSessionTurn(
             sessionId,
             targets.map((target) => target.providerId)
           ),
-        // At rest, Stop all can end unlisted work with its agent.
+        // At rest, Stop all can end unlisted or unstoppable open work with its agent.
         ...(params.taskId === undefined
           ? {
               unlisted: {
-                present: () => context.childWorkIncomplete(sessionId),
+                present: () =>
+                  context.childWorkIncomplete(sessionId) ||
+                  (context.childWorkOpen(sessionId) &&
+                    hasUnstoppableOpenChildWork(context.readChildWork(sessionId))),
                 stop: () => context.stopAgent(sessionId, { cause: 'evict', resting: true })
               }
             }
@@ -261,6 +266,7 @@ export async function setStructuredAgentSessionOption(
         }
         if (picked.ok && params.key === AGENT_CHAT_PERMISSION_MODE_OPTION_ID) {
           applyStructuredAgentSessionPermissionPick(context, ctx)
+          context.deps.onPermissionPicked?.(ctx.sessionId, caller.callerKey)
         } else if (picked.ok) {
           const confirming = confirmIdleStructuredAgentSessionOption(context, ctx, params)
           context.trackProviderOperation?.(confirming)
@@ -312,5 +318,18 @@ export async function changeStructuredAgentSessionThreadGoal(
       beforeAgent: (record) =>
         refuseThreadGoalUnsupported(context.deps.adapter, context.deps.agents, record?.provider)
     }
+  )
+}
+
+function hasUnstoppableOpenChildWork(views: readonly AgentChildWorkView[] | undefined): boolean {
+  if (!views || views.length === 0) {
+    return true
+  }
+  return views.some(
+    (view) =>
+      view.membership !== 'settled' &&
+      view.state !== 'done' &&
+      view.state !== 'idle' &&
+      !agentChildWorkViewOffersStop(view)
   )
 }

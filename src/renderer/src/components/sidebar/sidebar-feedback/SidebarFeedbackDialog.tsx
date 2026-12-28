@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/dialog'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
-import { cn } from '@/lib/class-names'
 import type { GitHubViewer } from '../../../../../shared/github/pull-requests/pull-request-types'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -22,11 +21,20 @@ import {
 } from '@/components/sidebar/sidebar-feedback/feedback-image-attachments'
 import { stripClientEnvironmentFooter } from '../../../../../shared/feedback/client-environment-info'
 import { FEEDBACK_PAYLOAD_TOO_LARGE_STATUS } from '../../../../../shared/feedback/feedback-image-limits'
+import { clipboardEventHasRealText } from '@/lib/clipboard/clipboard-real-text'
 import { SidebarFeedbackImageAttachments } from './SidebarFeedbackImageAttachments'
 import { useSidebarFeedbackEnvironmentPrefill } from './use-sidebar-feedback-environment-prefill'
 import { useSidebarFeedbackImages } from './use-sidebar-feedback-images'
+import { FeedbackUpdatePromptDialog } from './FeedbackUpdatePromptDialog'
+import {
+  getKnownNewerUpdate,
+  saveFeedbackTextForRestart,
+  takeFeedbackTextSavedForRestart,
+  useRestoreFeedbackTextAfterUpdate
+} from './feedback-update-prompt'
 import { openHelpLink } from '../chrome/help-link-open'
 import { runWithFinally } from '@/lib/run-with-finally'
+import { appStoreActions } from '@/store/actions'
 
 const GITHUB_ISSUES_URL = 'https://github.com/stablyai/orca/issues/'
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
@@ -65,9 +73,10 @@ export function SidebarFeedbackDialog({
   // Keep unfinished feedback in the store so it survives closing the dialog.
   const feedback = useAppStore((s) => s.feedbackDraft.feedback)
   const submitAnonymously = useAppStore((s) => s.feedbackDraft.submitAnonymously)
-  const setFeedbackDraft = useAppStore((s) => s.setFeedbackDraft)
-  const clearFeedbackDraft = useAppStore((s) => s.clearFeedbackDraft)
+  const setFeedbackDraft = appStoreActions.setFeedbackDraft
+  const clearFeedbackDraft = appStoreActions.clearFeedbackDraft
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false)
   const [viewer, setViewer] = useState<GitHubViewer | null>(null)
   const [isViewerLoading, setIsViewerLoading] = useState(false)
   const mountedRef = useMountedRef()
@@ -92,6 +101,8 @@ export function SidebarFeedbackDialog({
     },
     [setFeedbackDraft]
   )
+
+  useRestoreFeedbackTextAfterUpdate(open)
 
   useSidebarFeedbackEnvironmentPrefill({
     open,
@@ -132,7 +143,9 @@ export function SidebarFeedbackDialog({
     }
   }, [open])
 
-  const handleSubmit = async (): Promise<void> => {
+  const handleSubmit = async (options?: { skipUpdatePrompt?: boolean }): Promise<void> => {
+    setUpdatePromptOpen(false)
+    takeFeedbackTextSavedForRestart()
     if (isSubmitting || hasPendingImageReads()) {
       return
     }
@@ -145,6 +158,13 @@ export function SidebarFeedbackDialog({
           'Please enter feedback before submitting.'
         )
       )
+      return
+    }
+    // Reuse the updater's last result; never block sending on a fresh network check.
+    if (!options?.skipUpdatePrompt && getKnownNewerUpdate(useAppStore.getState().updateStatus)) {
+      // Saved while asking: an automatic update can restart before the user answers.
+      saveFeedbackTextForRestart(userText)
+      setUpdatePromptOpen(true)
       return
     }
 
@@ -244,17 +264,15 @@ export function SidebarFeedbackDialog({
         // Handle image paste across the dialog even without a textarea caret.
         onPaste={(event) => {
           const pasted = extractImageFilesFromDataTransfer(event.clipboardData)
-          if (pasted.length === 0) {
+          if (
+            pasted.length === 0 ||
+            (event.target === feedbackTextareaRef.current && clipboardEventHasRealText(event))
+          ) {
             return
           }
           // Consume only attachable image pastes; rejection toasts must not cost co-pasted text.
           const reserved = getReservedImageCapacity()
-          // An optimistic shrink may fail; let co-pasted text insert now rather than restore it later.
-          if (
-            hasAttachableFeedbackImage(pasted, reserved.count, reserved.bytes, {
-              allowShrinking: event.clipboardData.getData('text/plain').length === 0
-            })
-          ) {
+          if (hasAttachableFeedbackImage(pasted, reserved.count, reserved.bytes)) {
             event.preventDefault()
           }
           handleAddFiles(pasted)
@@ -270,7 +288,7 @@ export function SidebarFeedbackDialog({
             {workbench
               ? t(
                   'auto.components.sidebar.SidebarFeedbackDialog.workbenchDescription',
-                  "Share what's working, what's broken, or what Workbench should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account."
+                  "Share what's working, what's broken, or what Monica should do next. Reports are uploaded to the WeLink feedback space using your current WeLink account."
                 )
               : t(
                   'auto.components.sidebar.SidebarFeedbackDialog.a828fa4aee',
@@ -337,6 +355,10 @@ export function SidebarFeedbackDialog({
             'auto.components.sidebar.SidebarFeedbackDialog.d46ddd66fc',
             'What could we improve?'
           )}
+          aria-label={t(
+            'auto.components.sidebar.SidebarFeedbackDialog.0eb643f07f',
+            'Send Feedback'
+          )}
           rows={7}
           className="min-h-32 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
@@ -367,10 +389,7 @@ export function SidebarFeedbackDialog({
                   onChange={(event) =>
                     setFeedbackDraft({ submitAnonymously: event.target.checked })
                   }
-                  className={cn(
-                    'size-3.5 rounded border border-border bg-background align-middle',
-                    'accent-foreground'
-                  )}
+                  className="size-3.5 rounded border border-border bg-background align-middle accent-foreground"
                 />
                 {workbench
                   ? t(
@@ -422,6 +441,13 @@ export function SidebarFeedbackDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+      {updatePromptOpen ? (
+        <FeedbackUpdatePromptDialog
+          hasImages={images.length > 0}
+          onSendAnyway={() => void handleSubmit({ skipUpdatePrompt: true })}
+          onClose={() => setUpdatePromptOpen(false)}
+        />
+      ) : null}
     </Dialog>
   )
 }

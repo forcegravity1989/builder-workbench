@@ -4,30 +4,35 @@ import type { Repo } from '../repository/repo-types'
 import type { ProjectGroup } from '../project/groups/project-group-types'
 import { getProjectGroupSubtreeIds } from '../project/groups/project-groups'
 import { requiredString } from '../rpc-contract/rpc-param-primitives'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const WorkbenchRepoRemoval = z.object({
-  repoId: requiredString('Missing repository ID'),
-  hostId: z.string().transform((value, ctx) => {
-    const hostId = normalizeExecutionHostId(value)
-    if (!hostId) {
-      ctx.addIssue({ code: 'custom', message: 'Invalid host ID' })
-      return z.NEVER
-    }
-    return hostId
-  }),
-  path: z.string().min(1),
-  addedAt: z.number()
-})
+export const WorkbenchRepoRemoval = lazyZodSchema(() =>
+  z.object({
+    repoId: requiredString('Missing repository ID'),
+    hostId: z.string().transform((value, ctx) => {
+      const hostId = normalizeExecutionHostId(value)
+      if (!hostId) {
+        ctx.addIssue({ code: 'custom', message: 'Invalid host ID' })
+        return z.NEVER
+      }
+      return hostId
+    }),
+    path: z.string().min(1),
+    addedAt: z.number()
+  })
+)
 
 export type ConfirmedRepoRegistration = z.output<typeof WorkbenchRepoRemoval>
 export const WorkbenchGuardedRepoRemoval = WorkbenchRepoRemoval.omit({ hostId: true })
 export const RepoRegistrationSnapshotSchema = WorkbenchGuardedRepoRemoval.omit({ repoId: true })
 export type RepoRegistrationSnapshot = z.output<typeof RepoRegistrationSnapshotSchema>
 
-export const WorkbenchGroupRemoval = z.object({
-  groupId: requiredString('Missing project group ID'),
-  members: z.array(WorkbenchRepoRemoval)
-})
+export const WorkbenchGroupRemoval = lazyZodSchema(() =>
+  z.object({
+    groupId: requiredString('Missing project group ID'),
+    members: z.array(WorkbenchRepoRemoval)
+  })
+)
 
 export function hasConfirmedGroupMembership(
   groups: readonly ProjectGroup[],

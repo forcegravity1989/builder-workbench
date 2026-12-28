@@ -5,12 +5,12 @@ import type { TerminalLayoutSnapshot } from '../../src/shared/workspace-layout/t
 import {
   launchHeadlessPairedRuntimeHost,
   type HeadlessPairedRuntimeHost
-} from './helpers/headless-paired-runtime-host'
-import { expect, test } from './helpers/orca-app'
+} from './app-fixtures/headless-paired-runtime-host'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   launchPairedElectronClient,
   type PairedElectronClient
-} from './helpers/paired-electron-client'
+} from './remote/paired-runtime/client-hosts/paired-electron-client'
 
 async function callEnvironment<TResult>(
   page: Page,

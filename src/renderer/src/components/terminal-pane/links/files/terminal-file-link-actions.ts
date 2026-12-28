@@ -1,8 +1,12 @@
 import {
   buildHttpLinkActions,
   canSourceOwnerOpenInOrca,
-  type HttpLinkActionDestinations
+  type HttpLinkActionDestinations,
+  httpLinkDestinationLabel
 } from '@/lib/browser/navigation/http-link-destinations'
+import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
+import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
+import { statConfinedFile } from './terminal-file-open-deps'
 import { openDetectedFilePath } from './terminal-file-open-routing'
 import {
   getTerminalFileContext,
@@ -29,6 +33,7 @@ import {
 import '@/store/slices/editor/tabs/editor-open-target-group'
 import { canOpenLinkInSourceGroup } from '@/lib/links/placement/link-open-intent'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { wslHostDefaultAppOwner } from '@/runtime/files/reads/runtime-file-wsl-host-open'
 import type { FileOpenFailure } from './terminal-file-open-failure'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
@@ -51,6 +56,9 @@ export type TerminalFileLinkActionDeps = {
   preferInAppBrowser?: boolean
   /** Chat menus leave out the redundant source-group action. */
   omitOpenInNewTab?: boolean
+  /** Require the resolved file to stay inside worktreePath (no cross-workspace fallback, host grant, symlink escape, or directory). */
+  confineToWorktree?: boolean
+  onContainmentRefused?: (reason: 'outside-worktree' | 'is-directory') => void
 }
 
 export type FileLinkActions = Pick<
@@ -103,12 +111,14 @@ export function buildFileLinkActions(
     deps.worktreePath,
     deps.runtimeEnvironmentId
   )
-  const worktreeRoot = resolveKnownWorktreeRootPathLink(
-    mappedPath,
-    useAppStore.getState(),
-    fileContext
-  )
+  const worktreeRoot = deps.confineToWorktree
+    ? null
+    : resolveKnownWorktreeRootPathLink(mappedPath, useAppStore.getState(), fileContext)
   const canOpenWithSystemDefault = shouldOpenTerminalFileWithSystemDefault(fileContext)
+  // A WSL host's file on this Windows desktop opens in place, with no copy to download first.
+  const opensInPlace =
+    canOpenWithSystemDefault ||
+    (fileContext.sourceHostResolved && wslHostDefaultAppOwner(fileContext) !== null)
   // Hover is synchronous: avoid a stat per link, so only a trailing separator marks a folder.
   const looksLikeFolder = options?.directoryHint === true || /[/\\]$/.test(mappedPath)
   const isMac = navigator.userAgent.includes('Mac')
@@ -135,7 +145,7 @@ export function buildFileLinkActions(
       : // Why: "Open folder" already opens it with the OS here, or reveals it remotely.
         looksLikeFolder
         ? null
-        : canOpenWithSystemDefault
+        : opensInPlace
           ? {
               label: t(
                 'auto.components.terminal.pane.TerminalLinkActionPopover.openWithDefaultApp',
@@ -161,7 +171,7 @@ export function buildFileLinkActions(
             }
   // Why: a paired web client has no local disk to save into.
   const downloadRow =
-    systemDefaultRow && !canOpenWithSystemDefault && !isPairedWebClientWindow()
+    systemDefaultRow && !opensInPlace && !isPairedWebClientWindow()
       ? {
           label: t('auto.components.terminal.pane.TerminalLinkActionPopover.download', 'Download…'),
           run: () => openDetectedFilePath(filePath, line, column, { ...deps, downloadOnly: true })
@@ -181,7 +191,20 @@ export function buildFileLinkActions(
     ? {
         external: true,
         label: getRevealInFileManagerLabel(t),
-        run: () => revealInFileManager(mappedPath, revealOwner)
+        run: async () => {
+          if (deps.confineToWorktree) {
+            const confinedStat = await statConfinedFile(
+              fileContext,
+              mappedPath,
+              beginLinkOpenRequest(),
+              deps
+            )
+            if (!confinedStat) {
+              return
+            }
+          }
+          await revealInFileManager(mappedPath, revealOwner)
+        }
       }
     : null
   // Why: eligibility is unknown until the path resolves, so the row may still be refused then.
@@ -215,6 +238,12 @@ export function buildFileLinkActions(
     )
       ? ({ primary: 'orca', alternate: 'system' } satisfies HttpLinkActionDestinations)
       : localHtmlFileDestinations()
+  const canPreviewRemoteHtml =
+    !worktreeRoot &&
+    !canOpenWithSystemDefault &&
+    !looksLikeFolder &&
+    isHtmlFilePath(mappedPath) &&
+    canShowWorkspaceFileBrowserAction(useAppStore.getState(), deps.worktreeId, mappedPath)
   const rows =
     !worktreeRoot && canOpenWithSystemDefault && isHtmlFilePath(mappedPath)
       ? buildHttpLinkActions(
@@ -224,26 +253,35 @@ export function buildFileLinkActions(
           undefined,
           t
         )
-      : {
-          primary: {
-            label: worktreeRoot
-              ? t(
-                  'auto.components.terminal.pane.TerminalLinkActionPopover.switchWorkspace',
-                  'Switch workspace'
-                )
-              : looksLikeFolder
+      : canPreviewRemoteHtml
+        ? {
+            primary: {
+              external: false,
+              label: httpLinkDestinationLabel('orca', t),
+              run: () => openDetectedFilePath(filePath, line, column, deps)
+            },
+            ...(systemDefaultRow ? { alternate: systemDefaultRow } : {})
+          }
+        : {
+            primary: {
+              label: worktreeRoot
                 ? t(
-                    'auto.components.terminal.pane.TerminalLinkActionPopover.openFolder',
-                    'Open folder'
+                    'auto.components.terminal.pane.TerminalLinkActionPopover.switchWorkspace',
+                    'Switch workspace'
                   )
-                : t(
-                    'auto.components.terminal.pane.TerminalLinkActionPopover.openFile',
-                    'Open file'
-                  ),
-            run: () => openDetectedFilePath(filePath, line, column, deps)
-          },
-          ...(systemDefaultRow ? { alternate: systemDefaultRow } : {})
-        }
+                : looksLikeFolder
+                  ? t(
+                      'auto.components.terminal.pane.TerminalLinkActionPopover.openFolder',
+                      'Open folder'
+                    )
+                  : t(
+                      'auto.components.terminal.pane.TerminalLinkActionPopover.openFile',
+                      'Open file'
+                    ),
+              run: () => openDetectedFilePath(filePath, line, column, deps)
+            },
+            ...(systemDefaultRow ? { alternate: systemDefaultRow } : {})
+          }
   return {
     destination: mappedPath,
     kind: worktreeRoot ? 'workspace' : 'file',

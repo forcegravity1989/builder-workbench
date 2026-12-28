@@ -19,6 +19,18 @@
 - 这条例外只适用于「注册表文件不存在」。「注册表存在但不可信」——读不出来、损坏、截断、被改成别的形状、来自更新版本的写入，**或形状合法却一条可用令牌都不剩**（被清空、或所有 hash 都非法）——都不算全新实例：服务照常启动、继续提供链接查看，**已有分享的覆盖与删除也照常**（它们只认各自的编辑令牌，不依赖注册表），但**新建分享与设备登记**一律返回 503 `registry_unavailable`，日志会点名该文件。恢复方式：修好或删掉该文件后**重启服务**（判定只在启动时做一次，不自动重读）；删掉即主动接受上面那条开放姿态。注册表本身也走 fsync 落盘，断电不会留下零长文件把服务变成匿名可写。
 - 到期自动清理，默认 30 天。
 
+### 可选的多仓项目登记
+
+默认关闭。启用前确认允许长期保存项目清单、提交署名和正式资料，且允许持有地址或匹配业务仓清单的已登记客户端读写。服务进程需能运行 Git。`BW_SHARE_PROJECTS_DIR` 使用独立、可写、未对外静态托管的绝对路径。只运行一个写入实例，整目录备份和恢复（含各仓的 `project.json`）。项目仓不参与 HTML 过期清理。停用时去掉该配置并重启，保留历史。反向代理须放行服务前缀下的 `/api/projects/` 和 `/api/client-tokens`，并转发设备登记和认证请求头。
+
+- 每次读写都要求通过 `/api/client-tokens` 登记的工件设备令牌，请求头为 `x-upload-token`。空注册表也拒绝匿名请求。静态上传令牌、遥测令牌和 HTML 编辑令牌均不能访问项目。无需 W3 登录或群登记。可选 `author` 记录客户端提交的 W3 显示名或安装 ID，仅作 Git 署名，服务不核验身份。取消群登记仅撤掉群内发现入口，已同步的资料和团队主机可见性保持不变。
+- `PUT /api/projects/:id` 接收 `{schema_version:1,name,repositories}` 准备项目。相同业务仓清单或完整包含一个已有项目的清单可找回原地址。未指定已有地址时，部分重叠或匹配多个项目返回 409。已持址的成员可以在尚未添加全部新增仓时继续提交资料。增删仓库需单独提交清单。服务不提供全站项目列表。仓库标识沿用 Orca 的主机名与项目路径。GitHub.com 路径统一按小写匹配，CodeHub 路径保留大小写。读取旧清单时移除传输端口，更新清单时沿用原项目 ID。移除端口后出现重复标识的项目会返回 409，需先核对仓库。
+- `POST` 向同一地址提交 `{base,operationId,files,author?}`。首次以 `null` 为基线提交与准备清单一致的 `.bw/repositories.json`，后续在最新提交上提交变动文件，自动保留其余文件。单独提交清单可同时增删仓库，须保留至少两个仓库。其他项目已占用的仓库不能加入。移出的仓库可加入其他项目，原项目的计划、验收及历史清单保留。每次只提交用户选中的一份资料。指标配置 `.bw/metrics.toml` 和项目快照 `.bw/metrics/snapshots/project.json` 作为一份资料原子提交。JSON 合计 2 MiB，完整快照不超过 512 个文件和 8 MiB。过期基线或复用操作 UUID 提交不同内容返回 409。同一操作重试返回原提交 `revision` 和当前主干 `current`。准备和提交的响应都附带对应修订的已存快照，未发布清单时 `revision` 为 `null`。
+- 初次共享只发布项目名及业务仓远端标识清单，再单独提交用户选择的资料。无需登记群。准备和每次发布都计入 `BW_SHARE_RATE_LIMIT`。
+- `GET /api/projects/:id` 读取当前正式快照，也可指定主干历史上的 `revision`。返回的 `publishedAt` 属于本次快照，`fileRevisions[路径]` 的 `revision` 和 `publishedAt` 属于该文件最后一次变更。
+- 资料只接收已确认的公开字段。名片 `.bw/project.toml` 使用标准字符串字段与可选的 `[chat].group_id`，里程碑 `.bw/milestones.json` 用第 4 版结构。计划和验收为 `.bw/planning/<版本>/data.json` 与同目录的 `acceptance.json`，沿用第 3 版结构。JSON 使用 UTF-8 和 `JSON.stringify` 编码，可缩进、换行。验收的 `planRef` 和计划的 `summary.progressSource` 必须分别指向本项目同一条提交链上更早的计划和验收。服务逐一核对提交、版本、周期 ID 和原文字节摘要。共享验收时必须提供任务快照并引用当前已共享的对应计划。
+- 发布前核对可见范围，尤其是目标、会议纪要和任务快照中的人员及问题详情。服务拒绝未知字段、草稿引用、执行路径、出包材料、远端主机上下文和账号配置。文字字段仍需发布人核实，禁止将受限内容、业务代码或凭据写入正式资料。
+
 ### 写入权限的真实边界
 
 登记密钥编译在 Workbench 客户端里，也写在 `src/config.mjs` 的 `DEFAULT_ENROLL_KEY`，而本仓库是公开的。所以它能挡住的只是「不知道这套协议的无关网络客户端」，**挡不住任何能读到本仓库的人**：真实边界等于「网络可达即可登记、即可写入」。据此部署：
@@ -34,29 +46,31 @@
 
 Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后以该令牌调用 `POST /api/usage-batches`，响应 `{"stored":true}` 表示批次已保存。此路径不创建分享链接。事件中的可选 W3 用户名来自操作发生时的桌面登录状态，仅供运营归组。服务端按应用事件日期保存至 `<dataDir>/usage-batches/YYYY-MM-DD/`，每天为 UTC 日，定时清理约 90 天前的明细。统计按事件 ID 和安装去重。遥测登记和批次上传共用独立的每来源 IP 写入额度，额度大小沿用 `BW_SHARE_RATE_LIMIT`。遥测令牌哈希保存在 `<dataDir>/usage-tokens/client-tokens.json`，分享和批注继续使用自己的额度。
 
+可选环境变量 `BW_SHARE_USAGE_USER_MAP` 指向服务可读的私有 JSON 文件，例如 `{"install-a":["示例用户"],"shared":["甲","乙"],"$aliases":{"旧名":"示例用户"}}`。名单由运营维护，放在公开目录和仓库之外，限制读取权限，更新时原子替换。看板、汇总接口和命令行每次统计重读文件，先按可选的 `$aliases` 对所有安装的上报姓名和名单姓名做精确匹配，再检查冲突并对缺名记录使用唯一非空姓名。只配置已确认且全局无歧义的别名，直接指向最终姓名，不逐级解析。未配置、文件不可读、JSON 损坏、条目无效或同一安装在保留期内出现其他姓名时保留匿名。名单变化会影响历史统计，含推断时汇总返回 `hasInferredActivity: true`。推断仅用于统计，不用于身份验证，不改写原始事件。设备转交时及时撤销映射。
+
 运营人员使用 HTTPS 打开工件服务的 `/operations`，账号填 `operations`，口令由部署环境的 `BW_SHARE_OPERATIONS_PASSWORD` 提供。日期默认近 7 天，按北京时间最多选择 90 天，总览汇总所有版本；用户画像可按 W3 用户名、版本、功能、活跃和异常筛选，点击卡片查看该用户在期间内的操作记录。个人页与总览共用运营认证。程序读取汇总使用同样的认证访问 `GET /api/usage-summary?start=YYYY-MM-DD&end=YYYY-MM-DD`。口令留空时，两个入口均返回 404。部署目录与工件服务共用，系统服务启动后即可访问。
 
 在有权读取数据的环境中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](usage-action-catalog.json)为准。
 
 ## HTTP 接口
 
-| 方法与路径                                | 用途         | 请求头                                         | 成功响应                              |
-| ----------------------------------------- | ------------ | ---------------------------------------------- | ------------------------------------- |
-| `GET /healthz`                            | 存活检查     | —                                              | `200 {"status":"ok","time":"..."}`    |
-| `GET /api/auth/session`                   | 当前登录     | Cookie（可无）                                 | `200 {ssoEnabled, user}`              |
-| `GET /api/auth/sso/login`                 | 跳到身份源   | —                                              | `302` 到授权地址                      |
-| `GET /api/auth/sso/callback`              | 登录回调     | —                                              | `302` 回分享页并写会话 Cookie         |
-| `POST /api/client-tokens`                 | 登记设备     | `x-enroll-key`                                 | `201 {token, createdAt}`              |
-| `POST /api/shares`                        | 新建分享     | `x-upload-token`                               | `201 {id, url, editToken, expiresAt}` |
-| `PUT /api/shares/:id`                     | 覆盖内容     | `x-edit-token`                                 | `200 {id, url, expiresAt, updatedAt}` |
-| `DELETE /api/shares/:id`                  | 删除         | `x-edit-token`                                 | `204`                                 |
-| `GET /s/:id`                              | 打开查看页   | —                                              | `200 text/html`                       |
-| `GET /s/:id/raw`                          | 原始 HTML    | —                                              | `200 text/html`                       |
-| `GET /s/:id/content`                      | 内容+批注桥  | —                                              | `200 text/html`                       |
-| `GET /api/shares/:id/annotations`         | 批注列表     | —                                              | `200 {items:[...]}`                   |
-| `POST /api/shares/:id/annotations`        | 添加批注     | `content-type: application/json`               | `201 {annotation, deleteToken?}`      |
-| `PATCH /api/shares/:id/annotations/:aid`  | 修改批注正文 | SSO Cookie 或 `x-delete-token`，JSON           | `200` 更新后的批注                    |
-| `DELETE /api/shares/:id/annotations/:aid` | 删除批注     | SSO Cookie、`x-delete-token` 或 `x-edit-token` | `204`                                 |
+| 方法与路径                                | 用途           | 请求头                                         | 成功响应                              |
+| ----------------------------------------- | -------------- | ---------------------------------------------- | ------------------------------------- |
+| `GET /healthz`                            | 存活检查       | —                                              | `200 {"status":"ok","time":"..."}`    |
+| `GET /api/auth/session`                   | 当前登录       | Cookie（可无）                                 | `200 {ssoEnabled, user}`              |
+| `GET /api/auth/sso/login`                 | 跳到身份源     | —                                              | `302` 到授权地址                      |
+| `GET /api/auth/sso/callback`              | 登录回调       | —                                              | `302` 回分享页并写会话 Cookie         |
+| `POST /api/client-tokens`                 | 登记设备       | `x-enroll-key`                                 | `201 {token, createdAt}`              |
+| `POST /api/shares`                        | 新建分享       | `x-upload-token`                               | `201 {id, url, editToken, expiresAt}` |
+| `PUT /api/shares/:id`                     | 覆盖内容       | `x-edit-token`                                 | `200 {id, url, expiresAt, updatedAt}` |
+| `DELETE /api/shares/:id`                  | 删除           | `x-edit-token`                                 | `204`                                 |
+| `GET /s/:id`                              | 打开查看页     | —                                              | `200 text/html`                       |
+| `GET /s/:id/raw`                          | 原始 HTML      | —                                              | `200 text/html`                       |
+| `GET /s/:id/content`                      | 内容+批注桥    | —                                              | `200 text/html`                       |
+| `GET /api/shares/:id/annotations`         | 批注列表       | —                                              | `200 {items:[...]}`                   |
+| `POST /api/shares/:id/annotations`        | 添加批注       | `content-type: application/json`               | `201 {annotation, deleteToken?}`      |
+| `PATCH /api/shares/:id/annotations/:aid`  | 修改正文和意图 | SSO Cookie 或 `x-delete-token`，JSON           | `200` 更新后的批注                    |
+| `DELETE /api/shares/:id/annotations/:aid` | 删除批注       | SSO Cookie、`x-delete-token` 或 `x-edit-token` | `204`                                 |
 
 创建与更新的请求体：
 
@@ -73,7 +87,7 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 - `POST` 请求体：`{"text":"批注内容","target":{"selector":"#btn","text":"元素摘要","rect":{"x":0,"y":0,"width":0,"height":0}}}`；`target` 可省略（页面级批注）。未配置 SSO 时仍接受可选 `author`（空则记为「匿名」，查看页不展示）。配置 SSO 后忽略 `author`，作者改由会话写入；没有会话返回 `401 login_required`。文字上限 2000 字符、作者名 50、selector 500、元素摘要 200；元素摘要可为空字符串（图标、图片、svg 等无文本元素），但字段须为字符串。批注内容本身不可为空。单链接批注上限 500 条，写满返回 409 `annotations_full`。
 - `POST` 必须带 `content-type: application/json`，否则 `415`。这不只是契约：沙箱里的被分享内容发不出这个类型的跨域请求（预检不被允许），`text/plain` 简单请求又被 `415` 挡下——被分享的 HTML 灌不了自己链接的批注。
-- 匿名批注凭 `x-delete-token` 修改正文。W3 署名批注凭与作者账号一致的会话 Cookie 修改。请求体为 `{"text":"修订后的正文"}`。定位、作者和创建时间沿用原值。
+- 匿名批注凭 `x-delete-token` 修改正文和意图。W3 署名批注凭与作者账号一致的会话 Cookie 修改。请求体示例 `{"text":"修订后的正文","intent":"fix"}`。新增与修改均可传 `intent`（`fix`、`change`、`question`、`approve`）。省略时新增不附意图，修改保留原值。元素定位可附 `tagName`。定位、作者和创建时间沿用原值。
 - 删除批注：匿名批注凭查看页发的 `x-delete-token`（服务端只存哈希），W3 署名批注凭作者的 SSO 会话；**分享者/运维用编辑令牌直调** `curl -X DELETE .../annotations/<aid> -H 'x-edit-token: <编辑令牌>'` 可删任意批注——这是清理滥用批注的运维入口，BW CLI 本期不加命令。
 - 批注随链接删除或过期一起消失；覆盖内容不影响批注（selector 失效的元素级批注在查看页加载/刷新时经桥主动探测并标注「元素已变化」，文字保留）。
 - `GET /s/:id` 是查看页（沙箱 iframe + 悬浮批注托盘），`GET /s/:id/content` 在原始内容后追加批注桥脚本（content-length 覆盖两者），`GET /s/:id/raw` 与上传内容逐字节一致。
@@ -149,7 +163,9 @@ Node 22.9+ 自带 `fetch`、`node:test` 和 `--env-file-if-exists`，服务无�
 4. 前面挂 Nginx：参考 [`deploy/nginx.conf.example`](deploy/nginx.conf.example)，`BW_SHARE_TRUST_PROXY=true`，`client_max_body_size` 至少 1300 MB（200 MiB 内容经 JSON 转义后传输体可达约 1.2 GiB，反代低于这个值会先于服务返回自己的 413 页面）。服务把 `X-Forwarded-For` 的**最右一项**当作限流键，即受信任代理实际看到的对端：单层代理下用 `$remote_addr` 覆盖或用 `$proxy_add_x_forwarded_for` 追加都安全；多层代理则每层追加、只信任最后一跳，否则所有用户会共用最内层代理这一个限流键。
 5. 验证：`curl -f localhost:8787/healthz`；再真实上传一份、在另一台机器打开链接。
 
-容器部署同样可行：单进程、无依赖、数据目录挂卷即可。
+启用多仓项目时，先备份项目仓和设备令牌注册表，升级服务并重启，再更新桌面客户端。服务账号须能执行 Git。使用示例 systemd 单元时可将 `BW_SHARE_PROJECTS_DIR` 设为 `/var/lib/bw-share/projects`，若使用其他目录则检查 `ProtectSystem=strict` 下该目录的写权限。升级后用已登记的设备核对原项目、提交的资料和增删后的清单能否读回，既有 Git 历史无需改写。
+
+容器部署同样可行。使用单进程，挂载数据目录，启用多仓项目时同时安装 Git 并持久化项目仓。
 
 ### 数据与备份
 

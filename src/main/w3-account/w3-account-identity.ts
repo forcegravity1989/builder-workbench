@@ -3,8 +3,8 @@
 //   - HTTP 421 ("No login user found.") = not logged in yet → keep waiting;
 //   - HTTP 200 + parseable employeeNumber/uid = a real W3 session;
 //   - anything else = failure. Page load / URL / cookie presence never counts.
-// Only `displayName` and `employeeNumber` are surfaced; uid, profile,
-// ihrManager and the raw JSON never cross to the renderer or the logs.
+// Only displayName and employeeNumber are surfaced outside the service; uid is
+// for main-process account comparison, never renderer payloads or logs.
 import type { W3Identity } from '../../shared/w3-account'
 import type { W3AccountConfig } from './w3-account-config'
 
@@ -15,7 +15,7 @@ const MAX_BODY_LENGTH = 64 * 1024
 export const W3_NOT_LOGGED_IN_STATUS = 421
 
 export type W3AccountPollResult =
-  | { state: 'authenticated'; identity: W3Identity | null }
+  | { state: 'authenticated'; identity: W3Identity | null; subject?: string }
   | { state: 'unauthenticated' }
   | { state: 'unavailable' }
   | { state: 'login-failed' }
@@ -50,27 +50,48 @@ export async function checkW3AccountIdentity(
   fetch: (partition: string, url: string, init: W3FetchInit) => Promise<W3FetchResponse>,
   config: W3AccountConfig,
   partition: string,
-  timeoutMs: number
+  timeoutMs: number,
+  signal?: AbortSignal
 ): Promise<W3AccountPollResult> {
   const controller = new AbortController()
-  // Why a latch next to abort(): abort() alone does not reliably interrupt
-  // an already-started body read, so the timeout needs its own resolution.
-  let fireTimeoutLatch: (() => void) | null = null
-  const timeoutLatch = new Promise<null>((resolve) => {
-    fireTimeoutLatch = () => resolve(null)
+  // Why: abort() alone does not reliably interrupt an already-started request
+  // or body read, so both timeout and caller cancellation resolve this latch.
+  let finishRequestLatch: (() => void) | null = null
+  const finishRequest = new Promise<null>((resolve) => {
+    finishRequestLatch = () => resolve(null)
   })
-  const timer = setTimeout(() => {
+
+  const abortRequest = () => {
     controller.abort()
-    fireTimeoutLatch?.()
-  }, timeoutMs)
+    finishRequestLatch?.()
+  }
+  const onAbort = () => abortRequest()
+  if (signal) {
+    if (signal.aborted) {
+      abortRequest()
+    } else {
+      signal.addEventListener('abort', onAbort, { once: true })
+    }
+  }
+  const timer = setTimeout(abortRequest, timeoutMs)
   try {
+    if (controller.signal.aborted) {
+      return { state: 'unavailable' }
+    }
     let response: W3FetchResponse
     try {
-      response = await fetch(partition, config.accountApiUrl, {
-        redirect: 'manual',
-        credentials: 'include',
-        signal: controller.signal
-      })
+      const result = await Promise.race([
+        fetch(partition, config.accountApiUrl, {
+          redirect: 'manual',
+          credentials: 'include',
+          signal: controller.signal
+        }),
+        finishRequest
+      ])
+      if (result === null) {
+        return { state: 'unavailable' }
+      }
+      response = result
     } catch {
       return { state: 'unavailable' }
     }
@@ -92,7 +113,7 @@ export async function checkW3AccountIdentity(
     }
     let body = ''
     try {
-      const raced = await Promise.race([response.text(), timeoutLatch])
+      const raced = await Promise.race([response.text(), finishRequest])
       if (raced === null) {
         return { state: 'unavailable' }
       }
@@ -103,6 +124,7 @@ export async function checkW3AccountIdentity(
     return parseW3AccountResponse(response.status, body)
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
   }
 }
 
@@ -172,8 +194,6 @@ export function parseW3AccountResponse(status: number, bodyText: string): W3Acco
     return { state: 'parse-failed' }
   }
   const displayName = normalizeW3DisplayName(record)
-  if (!displayName && !employeeNo) {
-    return { state: 'authenticated', identity: null }
-  }
-  return { state: 'authenticated', identity: { displayName, employeeNo } }
+  const identity = displayName || employeeNo ? { displayName, employeeNo } : null
+  return { state: 'authenticated', identity, ...(uid ? { subject: uid } : {}) }
 }

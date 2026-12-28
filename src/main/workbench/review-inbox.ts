@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -11,7 +12,9 @@ import {
   type ReviewRepoIdentity
 } from '../../shared/workbench/pr-review-request'
 
-const InboxSchema = z.array(z.preprocess(migrateStoredReviewRequest, ReviewIncomingSchema))
+const InboxSchema = lazyZodSchema(() =>
+  z.array(z.preprocess(migrateStoredReviewRequest, ReviewIncomingSchema))
+)
 let writes: Promise<unknown> = Promise.resolve()
 const inboxPath = () => join(getCanonicalUserDataPath(), 'workbench-review-inbox.json')
 

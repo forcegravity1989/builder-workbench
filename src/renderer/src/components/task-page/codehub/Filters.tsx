@@ -204,12 +204,9 @@ export function TaskPageCodeHubFilters({
               onChange={(event) => {
                 const value = event.target.value
                 setSearchDraft(value)
-                if (codehubView !== 'mrs') {
-                  setCodehubQuery(value)
-                }
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                   event.preventDefault()
                   setCodehubQuery(searchDraft)
                 }

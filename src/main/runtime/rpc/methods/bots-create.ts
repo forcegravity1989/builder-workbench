@@ -4,7 +4,8 @@ import { BotCreate } from '../../../../shared/rpc-contract/bots-params'
 import { botFirstKickoff } from '../../../../shared/bots/bot-import'
 import { botMadeForWorkspacesKickoff } from '../../../../shared/bots/bot-made-for-workspaces'
 import { runtimeBotChats } from '../../../bots/bot-chat-session'
-import { ownerOnly } from './bots-caller-gates'
+import { checkBotLocalSkills, ownerOnly } from './bots-caller-gates'
+import { relinkBotSkills } from '../../../bots/bot-skill-projects'
 import { createBotFromShare } from '../../../bots/sharing/bot-share-create'
 import { botTemplateCreation, createBotFromTemplate } from '../../../bots/bot-template-create'
 import { botShareCreateDeps } from './bots-share-create-deps'
@@ -13,6 +14,7 @@ import { defineMethod, InvalidArgumentError } from '../core'
 export const BOT_CREATE_METHOD = defineMethod({
   name: 'bots.create',
   permission: 'workspace',
+  share: 'not-shared',
   params: BotCreate,
   handler: async (
     { handOff, takingOver, fromOffer, fromShare, fromTemplate, ...params },
@@ -25,6 +27,9 @@ export const BOT_CREATE_METHOD = defineMethod({
       context,
       'A bot can’t create a bot. Propose one with `orca bot create --offer`; your owner creates it from the card.'
     )
+    if (params.localSkillIds !== undefined) {
+      await checkBotLocalSkills(context, params.localSkillIds)
+    }
     let bot
     if (fromShare) {
       bot = await createBotFromShare(botShareCreateDeps(runtime), { ...params, fromShare })
@@ -55,6 +60,12 @@ export const BOT_CREATE_METHOD = defineMethod({
     } else {
       bot = await runtime.bots.create(params)
     }
+    if (bot.localSkillIds?.length) {
+      await relinkBotSkills(bot, runtime.listRepos())
+    }
+    if (bot.projectId) {
+      runtime.notifyMcpServersChanged?.()
+    }
     // Made in Hand to bot: its first turn is the hand-over, once the workspace is under its home.
     if (takingOver) {
       return { bot }
@@ -64,6 +75,7 @@ export const BOT_CREATE_METHOD = defineMethod({
     // from a link, it says whose; made from a template, it says which.
     const first = runtimeBotChats(runtime).sendToChat(
       bot.id,
+      'owner',
       handOff ? botMadeForWorkspacesKickoff(handOff) : botFirstKickoff(bot),
       'bot-created'
     )

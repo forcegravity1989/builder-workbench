@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import type { Bot } from '../../../../shared/bot-types'
 import type { PairedServerAskCard } from '../../../../shared/rpc-contract/paired-server-asks-params'
 import { PairedAskNeedRow } from './BotPairedAskNeedRow'
-import { usePairedServerCardsForChat } from './use-paired-server-asks'
+import { usePairedServerCardsForHosts } from './use-paired-server-asks'
 
 const mocks = vi.hoisted(() => ({ open: vi.fn(), call: vi.fn() }))
 vi.mock('@/lib/agent-session/open/open-agent-message-sender', () => ({
   openOrchestrationDispatch: mocks.open
 }))
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: mocks.call }))
-vi.mock('./use-bot-host-label', () => ({ useBotHostLabel: () => 'Lab server' }))
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row reads only the bot's name.
 const docs = { id: 'docs', name: 'Docs', hostId: 'local' } as Bot
@@ -44,11 +44,11 @@ describe('asks from agents on a paired server', () => {
     })
   })
 
-  it('never reads the card list for a chat on this computer', () => {
+  it('only reads the card list when a sender chat has a receiving host', () => {
     mocks.call.mockResolvedValue({ cards: [] })
-    renderHook(() => usePairedServerCardsForChat(null, 'orca_session_id:chat_here'))
+    renderHook(() => usePairedServerCardsForHosts([]))
     expect(mocks.call).not.toHaveBeenCalled()
-    renderHook(() => usePairedServerCardsForChat('env_s', 'orca_session_id:chat_plain'))
+    renderHook(() => usePairedServerCardsForHosts([LOCAL_EXECUTION_HOST_ID]))
     expect(mocks.call).toHaveBeenCalledWith(expect.anything(), 'pairedServerAsks.list', {})
   })
 })

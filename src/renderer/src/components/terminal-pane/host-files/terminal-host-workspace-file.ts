@@ -5,9 +5,13 @@ import {
   runtimeTargetEnvironmentId
 } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
-import { isRemoteRuntimeFileOperation } from '@/runtime/files/runtime-file-routing'
+import {
+  getRelativePathInsideWorktree,
+  isRemoteRuntimeFileOperation
+} from '@/runtime/files/runtime-file-routing'
 import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -51,6 +55,13 @@ export type HostGrantedFile = {
   isDirectory: false
   /** Older hosts mint read-only grants for chat-cited files. */
   readOnly: boolean
+}
+
+/** A host file outside every workspace confirmed by a stat-only existence check (no grant minted). */
+export type HostExistingFile = {
+  kind: 'exists'
+  absolutePath: string
+  isDirectory: false
 }
 
 /** Editor tab fields for a granted host file: the grant is its only read and write authority; older hosts may grant read-only. */
@@ -148,7 +159,7 @@ async function opensInPlace(environmentId: string): Promise<boolean> {
 }
 
 export function isHostWorkspaceRoot(
-  file: HostWorkspaceFile | HostGrantedFile | ClientLocalFile | null
+  file: HostWorkspaceFile | HostGrantedFile | HostExistingFile | ClientLocalFile | null
 ): boolean {
   return file?.kind === 'host' && file.isDirectory && file.absolutePath === file.worktreePath
 }
@@ -170,7 +181,7 @@ export async function resolveHostWorkspaceFile(
     existenceOnly?: boolean
     openWithSystemDefault?: boolean
   } = {}
-): Promise<HostWorkspaceFile | HostGrantedFile | ClientLocalFile | null> {
+): Promise<HostWorkspaceFile | HostGrantedFile | HostExistingFile | ClientLocalFile | null> {
   const environmentId = runtimeTargetEnvironmentId(context.target)
   if (
     !environmentId ||
@@ -188,6 +199,7 @@ export async function resolveHostWorkspaceFile(
         worktree,
         pathText: absolutePath,
         ...(crossWorkspace ? { crossWorkspace: true } : {}),
+        ...(source.existenceOnly ? { existenceOnly: true } : {}),
         // Why: older hosts grant a file outside their workspaces only to the terminal that printed it.
         ...(source.terminalHandle ? { terminal: source.terminalHandle } : {})
       },
@@ -207,16 +219,49 @@ export async function resolveHostWorkspaceFile(
   if (relativePath === null || !resolved.absolutePath) {
     const openTarget = resolved.openTarget
     if (openTarget?.kind === 'absolute-file') {
+      const readOnly = openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+      // Why: a junction back into this workspace cannot renew its absolute grant. Use the
+      // workspace only if the editor and runtime agree on the exact relative file name.
+      const insidePath = getRelativePathInsideWorktree(
+        context.worktreePath,
+        openTarget.absolutePath
+      )
+      if (
+        !readOnly &&
+        !source.existenceOnly &&
+        !source.openWithSystemDefault &&
+        resolved.worktree === context.worktreeId &&
+        resolved.absolutePath === openTarget.absolutePath &&
+        context.worktreePath &&
+        insidePath &&
+        insidePath === toWorktreeRelativePath(openTarget.absolutePath, context.worktreePath)
+      ) {
+        return {
+          kind: 'host',
+          absolutePath: openTarget.absolutePath,
+          worktreeId: context.worktreeId,
+          worktreePath: context.worktreePath,
+          executionHostId: toRuntimeExecutionHostId(environmentId),
+          isDirectory: false
+        }
+      }
       // Why: a host grant means the host owns the path; it never becomes a read of this computer.
       return {
         kind: 'grant',
         absolutePath: openTarget.absolutePath,
         grantId: openTarget.grantId,
         isDirectory: false,
-        readOnly: openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+        readOnly
       }
     }
     if (resolved.exists) {
+      if (source.existenceOnly && !resolved.isDirectory) {
+        return {
+          kind: 'exists',
+          absolutePath: resolved.absolutePath ?? absolutePath,
+          isDirectory: false
+        }
+      }
       // Why: hosts grant files, not folders; the folder is still the host's, never this computer's.
       throw new HostFileRefusal(`${absolutePath} is a folder outside every workspace on its host`)
     }

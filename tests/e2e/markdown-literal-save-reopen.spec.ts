@@ -1,8 +1,8 @@
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { test, expect } from './helpers/orca-app'
-import { switchToWorktree, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { switchToWorktree, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   cleanupMarkdownFixture,
   closeActiveEditorTab,
@@ -10,13 +10,13 @@ import {
   getActiveWorktreeContext,
   openMarkdownFixture,
   waitForRichMarkdownEditor
-} from './helpers/markdown-editor-fixture'
+} from './app-fixtures/markdown-editor-fixture'
 import {
   createRuntimeDesktopPairingOffer,
   launchPairedElectronClient,
   type PairedElectronClient
-} from './helpers/paired-electron-client'
-import { waitForPairedClientWorktree } from './helpers/paired-client-host-session'
+} from './remote/paired-runtime/client-hosts/paired-electron-client'
+import { waitForPairedClientWorktree } from './app-fixtures/paired-client-host-session'
 
 const SOURCE = '# Compatibility\n\n[[]] [[a|]]\n\n[**Bold**](https://example.com)\n\nEnd\n'
 const TYPED = '[typed](./target.md)'

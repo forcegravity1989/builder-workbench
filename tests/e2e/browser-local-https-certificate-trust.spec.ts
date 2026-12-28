@@ -1,13 +1,13 @@
 import type { Locator, Page } from '@stablyai/playwright-test'
 
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   ensureTerminalVisible,
   getActiveWorktreeId,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
-import { startLocalHttpProbeServer, startLocalHttpsServer } from './helpers/local-https-test-server'
+} from './desktop/renderer-probes/store'
+import { startLocalHttpProbeServer, startLocalHttpsServer } from './app-fixtures/local-https-test-server'
 
 // Why: the shell renders in the OS locale, so every control this spec drives must be
 // matched in both English and Chinese (this suite is not in the CI testMatch lane and

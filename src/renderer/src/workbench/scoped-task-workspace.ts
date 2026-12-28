@@ -1,3 +1,6 @@
+import { taskSourceParent, taskSourceRepos } from './project-task-sources'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
+import { projectRepositoryKey } from '../../../shared/workbench/team-project'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
@@ -43,6 +46,7 @@ export function matchScopedTaskWorkspaces<T extends Worktree>(args: {
   }
   const candidates = findVersionTaskWorktrees(worktrees, {
     version: scope.version,
+    ...(scope.project ? { projectCycleId: scope.project.cycleId } : {}),
     number,
     source: sourceContext,
     provider,
@@ -193,6 +197,9 @@ export function resolveScopedComposerAdditions(args: {
     return {}
   }
   const itemRepoId = item.repoId
+  if (scope.project && !scope.project.repoIds.includes(itemRepoId)) {
+    return {}
+  }
   const repo = repoMap.get(itemRepoId)
   if (!repo) {
     return {}
@@ -200,6 +207,10 @@ export function resolveScopedComposerAdditions(args: {
   const reference = scope.references.find((candidate) => {
     if (candidate.provider !== item.provider || candidate.number !== item.number) {
       return false
+    }
+    // A fork and its upstream can both own an Issue with this number.
+    if (scope.project) {
+      return projectRepositoryKey(repo) === candidate.repository
     }
     // 仓库维度围栏：同范围携带两仓同号引用时目标归属不串仓；引用仓库解析
     // 不出则不按该引用预填（回落 scope.goalId）——归属只认可证明的匹配。
@@ -217,6 +228,7 @@ export function resolveScopedComposerAdditions(args: {
   const goalId = reference?.goalId ?? scope.goalId ?? undefined
   const workbenchCreation: WorkbenchCreationContext = {
     version: scope.version,
+    ...(scope.project ? { projectCycleId: scope.project.cycleId } : {}),
     workflow: 'issue',
     ...(goalId ? { goalId } : {}),
     repoId: itemRepoId
@@ -226,6 +238,7 @@ export function resolveScopedComposerAdditions(args: {
   }
   const suggested = findGoalParentSuggestion({
     version: scope.version,
+    ...(scope.project ? { projectCycleId: scope.project.cycleId } : {}),
     goalId,
     worktrees: useAppStore.getState().allWorktrees(),
     home: { repoId: itemRepoId, hostId: repo ? getRepoExecutionHostId(repo) : null }
@@ -233,4 +246,44 @@ export function resolveScopedComposerAdditions(args: {
   return suggested
     ? { workbenchCreation, initialParentWorktreeId: suggested }
     : { workbenchCreation }
+}
+
+export function taskMemberWorkspaceTarget(
+  repo: Repo | undefined,
+  binding: WorkbenchCreationContext | undefined,
+  number: number,
+  provider: 'github' | 'codehub'
+) {
+  const parent = taskSourceParent(repo)
+  if (!parent || !repo) {
+    return {}
+  }
+  if (binding?.projectCycleId) {
+    const { version, projectCycleId: cycleId, goalId } = binding
+    void Promise.all([
+      import('./shared-project-versions'),
+      import('./shared-project-issue-return')
+    ]).then(([{ bindingProject }, { admitProjectIssue }]) => {
+      const project = bindingProject(repo.id, binding, taskSourceRepos(useAppStore.getState()))
+      const repository = projectRepositoryKey(repo)
+      if (!project || !repository) {
+        toast.error('项目来源已变化，请刷新任务后重试。')
+        return
+      }
+      admitProjectIssue(
+        project,
+        { version, cycleId },
+        { provider, repository, number, goalId },
+        repo
+      )
+    })
+    return null
+  }
+  return {
+    initialRepoId: parent.id,
+    initialWorkspaceTarget: getRepoWorkspaceCreationTargetHint(
+      parent,
+      useAppStore.getState().projectHostSetups
+    )
+  }
 }

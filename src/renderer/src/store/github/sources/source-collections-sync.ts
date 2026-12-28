@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import type { StoreApi } from 'zustand'
 import type { AppState } from '../../types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -40,11 +41,13 @@ export function createGitHubSourceCollections(store: StoreApi<AppState>) {
   store.subscribe((state, previous) => {
     if (
       state.repos !== previous.repos ||
+      state.projects !== previous.projects ||
+      state.projectHostSetups !== previous.projectHostSetups ||
       state.runtimeEnvironments !== previous.runtimeEnvironments ||
       state.sshConnectionStates !== previous.sshConnectionStates ||
       state.sshStateByEnvironment !== previous.sshStateByEnvironment
     ) {
-      cache.sync(state.repos ?? [])
+      cache.sync(state.repos ? taskSourceRepos(state) : [])
     }
   })
   return cache

@@ -8,8 +8,8 @@
 
 import { createServer, type Server } from 'node:http'
 import type { Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, getActiveWorktreeId, waitForActiveWorktree } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { ensureTerminalVisible, getActiveWorktreeId, waitForActiveWorktree } from './desktop/renderer-probes/store'
 
 type RuntimeResponse = {
   ok: boolean

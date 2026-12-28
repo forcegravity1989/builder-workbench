@@ -8,39 +8,50 @@ import {
   type PlanningMaterial,
   type AcceptanceMaterial
 } from './version-material'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const VersionHistoryListSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  /** Omitted keeps overview/catalog reads on the trunk baseline. */
-  source: z.enum(['trunk', 'cycle']).optional(),
-  version: MaterialVersion.optional(),
-  workflow: z.enum(['plan', 'acceptance']).optional(),
-  /** Overview reads one current file per version rather than the commit history. */
-  currentOnly: z.boolean().optional(),
-  /** Retain each material revision, including multiple weeks with the same cycleId. */
-  allRevisions: z.boolean().optional()
-})
-export const VersionTreePlansSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  adoptedCommit: SourceCommit.optional()
-})
-export const VersionPlanEntryTimesSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  baselineCommit: SourceCommit
-})
-export const VersionHistoryReadPlanSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  planRef: PlanReferenceSchema
-})
-export const VersionHistoryReadSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  source: z.enum(['trunk', 'cycle']).optional(),
-  sourceCommit: SourceCommit,
-  expectedRevision: MaterialRevision.optional(),
-  version: MaterialVersion,
-  cycleId: z.string().min(1),
-  workflow: z.enum(['plan', 'acceptance'])
-})
+export const VersionHistoryListSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    /** Omitted keeps overview/catalog reads on the trunk baseline. */
+    source: z.enum(['trunk', 'cycle']).optional(),
+    version: MaterialVersion.optional(),
+    workflow: z.enum(['plan', 'acceptance']).optional(),
+    /** Overview reads one current file per version rather than the commit history. */
+    currentOnly: z.boolean().optional(),
+    /** Retain each material revision, including multiple weeks with the same cycleId. */
+    allRevisions: z.boolean().optional()
+  })
+)
+export const VersionTreePlansSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    adoptedCommit: SourceCommit.optional()
+  })
+)
+export const VersionPlanEntryTimesSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    baselineCommit: SourceCommit
+  })
+)
+export const VersionHistoryReadPlanSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    planRef: PlanReferenceSchema
+  })
+)
+export const VersionHistoryReadSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    source: z.enum(['trunk', 'cycle']).optional(),
+    sourceCommit: SourceCommit,
+    expectedRevision: MaterialRevision.optional(),
+    version: MaterialVersion,
+    cycleId: z.string().min(1),
+    workflow: z.enum(['plan', 'acceptance'])
+  })
+)
 export type VersionHistorySource = {
   version: string
   cycleId: string

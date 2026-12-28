@@ -10,7 +10,7 @@ import {
   type KbGroup,
   type KbNote
 } from './knowledge-demo-data'
-import { gapMark } from './knowledge-gap-utils'
+import { gapMark } from './knowledge-gap-model'
 import { openAddProject } from './project-page-state'
 
 type Props = {

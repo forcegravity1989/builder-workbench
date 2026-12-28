@@ -1,11 +1,11 @@
+import { readThroughReceiver } from '../../../../shared/proxy-property-read'
 import { noopUnsubscribe } from './web-storage'
 
 export function withFallback<T extends object>(target: T, path: string[]): T {
   return new Proxy(target, {
     get(current, property, receiver) {
       if (property in current) {
-        // oxlint-disable-next-line anti-slop/no-reflect-get -- Proxy `get` trap: only Reflect.get forwards a raw string|symbol key with the proxy receiver.
-        const value = Reflect.get(current, property, receiver) as unknown
+        const value = readThroughReceiver(current, property, receiver)
         if (value && typeof value === 'object' && !Array.isArray(value)) {
           return withFallback(value as object, [...path, String(property)])
         }

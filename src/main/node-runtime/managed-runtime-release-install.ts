@@ -14,6 +14,7 @@ import { DownloadChecksumError } from '../network/resumable-artifact-download'
 import { redactString } from '../../shared/observability/redactor'
 import { renameFileWithWindowsRetryAsync } from '../../shared/file-write/windows-retry-file-operations'
 import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
+import { formatFileSize } from '../../shared/text/format-bytes'
 import {
   resolveInstalledRuntimeRelease,
   ManagedRuntimeStartError,
@@ -347,8 +348,6 @@ async function extractWholeArchive(
   await rm(archive, { force: true })
 }
 
-const megabytes = (bytes: number): number => Math.ceil(bytes / 1024 ** 2)
-
 function assertFreeSpace(
   label: string,
   available: number | null,
@@ -358,7 +357,9 @@ function assertFreeSpace(
   const manual = needed + FREE_SPACE_MARGIN_BYTES
   if (automaticMargin === undefined) {
     if (available !== null && available < manual) {
-      throw new Error(`${label} needs ${megabytes(manual)} MB of free disk space to install.`)
+      throw new Error(
+        `${label} needs ${formatFileSize(manual, 'up')} of free disk space to install.`
+      )
     }
     return
   }
@@ -370,7 +371,7 @@ function assertFreeSpace(
   const automatic = needed + automaticMargin
   if (available < automatic) {
     throw new Error(
-      `Orca updates ${label} by itself only with ${megabytes(automatic)} MB free, and this host has ${megabytes(available)} MB. Update needs ${megabytes(manual)} MB.`
+      `Orca updates ${label} by itself only with ${formatFileSize(automatic, 'up')} free, and this host has ${formatFileSize(available, 'down')}. Update needs ${formatFileSize(manual, 'up')}.`
     )
   }
 }

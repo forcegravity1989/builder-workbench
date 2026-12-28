@@ -9,8 +9,8 @@ import type {
   AgentSessionCancelOutcome
 } from '../providers/structured-agent-session-adapter-stop'
 
+import { isStructuredAgentSessionCommandTurnId } from '../../../../shared/agent-session/view/structured-agent-session-command-turn-identity'
 import {
-  isStructuredAgentSessionCommandTurnId,
   structuredAgentSessionCommandWasStopped,
   structuredAgentSessionStopNoteIdentity
 } from './structured-agent-session-command-turn'
@@ -249,6 +249,7 @@ async function cancelAndNote(
       noteFence: input.noteFence,
       operationId: input.clientOperationId,
       waitsForProvider: taken === true,
+      interruptedTurnId: taken === true ? stoppedTurn : undefined,
       stoppedAt,
       stopNote: noteIdentity,
       stopNoteWrite,

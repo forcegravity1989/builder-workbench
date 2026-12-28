@@ -10,19 +10,19 @@ import {
   type TestInfo
 } from '@stablyai/playwright-test'
 
-import { expect, forwardElectronProcessLogs, test } from './helpers/orca-app'
-import { getE2ECompletedOnboardingProfile } from './helpers/e2e-completed-onboarding-profile'
-import { cleanupE2EDaemons, closeElectronAppForE2E } from './helpers/electron-process-shutdown'
+import { expect, forwardElectronProcessLogs, test } from './desktop/electron-fixtures/orca-app'
+import { getE2ECompletedOnboardingProfile } from './app-fixtures/e2e-completed-onboarding-profile'
+import { cleanupE2EDaemons, closeElectronAppForE2E } from './app-fixtures/electron-process-shutdown'
 import {
   assertElectronResolvedIsolatedHome,
   createElectronHomeIsolation
-} from './helpers/electron-home-isolation'
-import { launchHeadlessPairedRuntimeHost } from './helpers/headless-paired-runtime-host'
+} from './desktop/electron-fixtures/electron-home-isolation'
+import { launchHeadlessPairedRuntimeHost } from './app-fixtures/headless-paired-runtime-host'
 import {
   launchPairedElectronClient,
   type PairedElectronClient,
   type RuntimeDesktopPairingOffer
-} from './helpers/paired-electron-client'
+} from './remote/paired-runtime/client-hosts/paired-electron-client'
 
 const PACKAGED_EXECUTABLE_ENV = 'ORCA_CROSS_VERSION_PACKAGED_EXECUTABLE'
 const CLIENT_HOST_CAPABILITY = 'browser.clientHost.v1'

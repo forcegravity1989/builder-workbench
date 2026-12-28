@@ -33,8 +33,8 @@
     var style = document.createElement('style')
     style.id = 'bw-anno-styles'
     style.textContent =
-      `.${HIGHLIGHT_CLASS} { outline: 2px solid #f59e0b; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(245,158,11,.25); }` +
-      `.${HOVER_CLASS} { outline: 2px dashed #f59e0b; outline-offset: 2px; }` +
+      `.${HIGHLIGHT_CLASS} { outline: 2px solid #0284c7 !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px rgba(56,189,248,.3) !important; }` +
+      `.${HOVER_CLASS} { outline: 2px dashed #0284c7 !important; outline-offset: 2px !important; box-shadow: inset 0 0 0 100vmax rgba(56,189,248,.12) !important; }` +
       // The viewer's own crosshair never shows because this iframe covers it; the selection
       // cursor has to be set inside the shared document. It outranks page rules (inline cursor,
       // links) and the hover rule above.
@@ -60,6 +60,9 @@
   }
 
   function selectorFor(el) {
+    if (el === document.body || el === document.documentElement) {
+      return 'body'
+    }
     try {
       if (el.id) {
         return `#${CSS.escape(el.id)}`
@@ -112,13 +115,14 @@
     event.preventDefault()
     event.stopPropagation()
     var el = event.target
-    stopSelecting()
+    clearHover()
     clearHighlight()
     el.classList.add(HIGHLIGHT_CLASS)
     highlighted = el
     post({
       type: 'bw-anno-select',
       selector: selectorFor(el),
+      tagName: el.localName.slice(0, 64),
       text: textFor(el),
       rect: {
         x: Math.round(el.getBoundingClientRect().left),
@@ -136,20 +140,30 @@
     event.preventDefault()
     clearHover()
     hovered = /** @type {Element} */ (event.target)
-    if (hovered && hovered.classList) {
+    if (hovered && hovered !== highlighted && hovered.classList) {
       hovered.classList.add(HOVER_CLASS)
     }
   }
 
   function onKeyDown(event) {
-    if (selecting && event.key === 'Escape') {
+    if (selecting && !event.isComposing && event.keyCode !== 229 && event.key === 'Escape') {
       event.preventDefault()
-      stopSelecting()
       post({ type: 'bw-anno-cancel' })
     }
   }
 
+  // Layout and scrolling stay inside the opaque-origin document.
+  function reportBounds() {
+    if (!selecting || !highlighted) {
+      return
+    }
+    const { x, y, width, height } = highlighted.getBoundingClientRect()
+    post({ type: 'bw-anno-bounds', rect: { x, y, width, height } })
+  }
+
   function startSelecting() {
+    window.addEventListener('resize', reportBounds)
+    document.addEventListener('scroll', reportBounds, true)
     selecting = true
     clearHighlight()
     injectStyles()
@@ -159,6 +173,8 @@
   }
 
   function stopSelecting() {
+    window.removeEventListener('resize', reportBounds)
+    document.removeEventListener('scroll', reportBounds, true)
     selecting = false
     document.removeEventListener('click', onSelectionClick, true)
     document.removeEventListener('mouseover', onSelectionOver, true)
@@ -166,14 +182,18 @@
     clearHover()
   }
 
+  function uniqueTarget(selector) {
+    try {
+      var matches = selector && document.querySelectorAll(selector)
+      return matches && matches.length === 1 ? matches[0] : null
+    } catch {
+      return null
+    }
+  }
+
   function locate(selector) {
     clearHighlight()
-    var el = null
-    try {
-      el = selector ? document.querySelector(selector) : null
-    } catch {
-      el = null // Invalid selector (content changed shape); report as stale.
-    }
+    var el = uniqueTarget(selector)
     if (!el) {
       return { found: false }
     }
@@ -193,6 +213,125 @@
     el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
     var rect = el.getBoundingClientRect()
     return { found: true, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } }
+  }
+
+  // Mirror Orca's viewport markers without exposing annotation text to the shared page.
+  var markers = []
+  var markerHost
+  var layoutObserver = new MutationObserver(scheduleMarkers)
+  var markerFrame
+  var resizeObserver
+  var intersectionObserver
+
+  function scheduleMarkers() {
+    if (!markers.length || markerFrame) {
+      return
+    }
+    markerFrame = requestAnimationFrame(function () {
+      markerFrame = null
+      var positions = markers.map(function (marker) {
+        var el = marker.target
+        if (
+          !el.isConnected ||
+          !el.getClientRects().length ||
+          getComputedStyle(el).visibility !== 'visible'
+        ) {
+          return null
+        }
+        var rect = el.getBoundingClientRect()
+        if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) {
+          return null
+        }
+        return `translate3d(${rect.left + rect.width / 2 - 12}px,${rect.bottom - 12}px,0)`
+      })
+      markers.forEach(function (marker, index) {
+        marker.node.style.display = positions[index] && !marker.clipped ? 'flex' : 'none'
+        if (positions[index]) {
+          marker.node.style.transform = positions[index]
+        }
+      })
+    })
+  }
+
+  function syncMarkers(next) {
+    if (
+      next.length === markers.length &&
+      next.every(function (item, i) {
+        return item.target === markers[i].target && item.number === markers[i].number
+      })
+    ) {
+      scheduleMarkers()
+      return
+    }
+    if (markerHost) {
+      layoutObserver.disconnect()
+      markerHost.remove()
+      markerHost = null
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+      }
+      if (intersectionObserver) {
+        intersectionObserver.disconnect()
+      }
+      window.removeEventListener('scroll', scheduleMarkers, true)
+      window.removeEventListener('resize', scheduleMarkers)
+    }
+    markers = next
+    if (!markers.length) {
+      return
+    }
+
+    markerHost = document.createElement('div')
+    markerHost.setAttribute('aria-hidden', 'true')
+    markerHost.style.cssText =
+      'all:initial;position:fixed;inset:0;z-index:2147483646;pointer-events:none;contain:layout style paint;overflow:hidden'
+    var root = markerHost.attachShadow({ mode: 'closed' })
+    var style = document.createElement('style')
+    style.textContent =
+      '.marker{box-sizing:border-box;position:absolute;left:0;top:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:9999px;border:1px solid rgba(255,255,255,0.95);background:#2563eb;color:#fff;font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.18);will-change:transform;pointer-events:none;user-select:none;}'
+    root.appendChild(style)
+    document.documentElement.appendChild(markerHost)
+    // Sibling changes can move a target without resizing it. Shadow writes stay outside this observer.
+    layoutObserver.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true
+    })
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(scheduleMarkers)
+      resizeObserver.observe(document.documentElement)
+    }
+    if (typeof IntersectionObserver === 'function') {
+      intersectionObserver = new IntersectionObserver(function (entries) {
+        var clipped = new Map()
+        entries.forEach(function (entry) {
+          clipped.set(entry.target, !entry.isIntersecting)
+        })
+        markers.forEach(function (marker) {
+          if (clipped.has(marker.target)) {
+            marker.clipped = clipped.get(marker.target)
+          }
+        })
+        scheduleMarkers()
+      })
+    }
+    markers.forEach(function (marker) {
+      marker.node = document.createElement('div')
+      marker.node.className = 'marker'
+      marker.node.textContent = String(marker.number)
+      marker.node.style.display = 'none'
+      root.appendChild(marker.node)
+      if (resizeObserver) {
+        resizeObserver.observe(marker.target)
+      }
+      if (intersectionObserver) {
+        intersectionObserver.observe(marker.target)
+      }
+    })
+    window.addEventListener('scroll', scheduleMarkers, true)
+    window.addEventListener('resize', scheduleMarkers)
+    scheduleMarkers()
   }
 
   window.addEventListener('message', function (event) {
@@ -223,16 +362,16 @@
         // Existence check without highlighting or scrolling, so the viewer can mark stale
         // targets as soon as the list loads instead of waiting for a click.
         var entries = Array.isArray(data.selectors) ? data.selectors : []
+        var next = []
         var results = entries.map(function (entry) {
-          var exists = false
-          try {
-            exists = Boolean(entry && entry.selector && document.querySelector(entry.selector))
-          } catch {
-            exists = false
+          var target = uniqueTarget(entry && entry.selector)
+          if (target && Number.isInteger(entry.number)) {
+            next.push({ target: target, number: entry.number })
           }
-          return { id: entry && entry.id, found: exists }
+          return { id: entry && entry.id, found: Boolean(target) }
         })
         post({ type: 'bw-anno-probe-result', results: results })
+        syncMarkers(next)
         break
       }
       case 'bw-anno-clear':

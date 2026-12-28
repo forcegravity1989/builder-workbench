@@ -3,7 +3,7 @@ import { issueReadState } from './version-acceptance/acceptance-issue-annotation
 import type { VersionCatalogState } from './use-version-catalog'
 import type { VersionWorkflowProgress } from './version-workflow-progress'
 
-export type WallCardReadings =
+export type WallCardDisplay =
   | { kind: 'loading' }
   | { kind: 'empty' }
   | { kind: 'unknown'; reason: string; version?: string }
@@ -15,8 +15,12 @@ export type WallCardReadings =
       plan: VersionWorkflowProgress
       acceptance: VersionWorkflowProgress
       tasks: { closed: number; total: number } | null
-      catalog: VersionCatalogState
+      taskProblem?: string
     }
+
+export type WallCardReadings =
+  | Exclude<WallCardDisplay, { kind: 'version' }>
+  | (Extract<WallCardDisplay, { kind: 'version' }> & { catalog: VersionCatalogState })
 
 /** Use the same provider states as the plan and acceptance screens. */
 export function wallTaskCounts(

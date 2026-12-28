@@ -1,6 +1,7 @@
 import type { QuickSubmitPreparationInput } from './quick-submit-input-contract'
 
 import { useCallback } from 'react'
+import { isNumberedGitIssue } from '../../../../../shared/workspace/naming/workspace-name'
 import { settleComposerSubmit } from '@/lib/workspace/creation/composer-submit-cancellation'
 import { getWorkspaceSourceProvider } from '../../../../../shared/new-workspace/workspace-source'
 import { canUseIssueCommandForLinkedItemProvider } from '@/lib/workspace/creation/new-workspace'
@@ -186,11 +187,13 @@ export function useQuickSubmitPreparation(input: QuickSubmitPreparationInput) {
 
       const submitBaseBranch = baseBranchSettlement.value
 
-      const createDisplayName = !nameIsAutoManaged
-        ? workspaceName
-        : smartGitHubResolution.kind === 'none'
-          ? submitTitleName?.displayName
-          : smartGitHubCreateNames.displayName
+      // Keep the generated label branch-based so the sidebar follows the linked Issue title.
+      const createDisplayName =
+        !nameIsAutoManaged || isNumberedGitIssue(submitLinkedWorkItem)
+          ? workspaceName
+          : smartGitHubResolution.kind === 'none'
+            ? submitTitleName?.displayName
+            : smartGitHubCreateNames.displayName
 
       // Why: quick create shares the blank-name flow; the card needs an explicit marker, not a guess from the title.
       const pendingFirstAgentMessageRename =

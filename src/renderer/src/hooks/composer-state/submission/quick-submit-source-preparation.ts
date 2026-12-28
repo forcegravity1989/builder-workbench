@@ -19,7 +19,10 @@ type QuickSubmitSourcePreparationInput = Pick<
 
 import { useCallback } from 'react'
 import { isTuiAgentEnabled } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
-import { getLinkedWorkItemWorkspaceName } from '../../../../../shared/workspace/naming/workspace-name'
+import {
+  getLinkedWorkItemWorkspaceName,
+  isNumberedGitIssue
+} from '../../../../../shared/workspace/naming/workspace-name'
 import { getJiraIssueKeyCasingSeedOptions } from '@/lib/work-items/jira/jira-issue-key-casing'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { PendingSmartGitHubSubmitResolution } from '../linked-work-items/source-selection-decisions'
@@ -88,10 +91,16 @@ export function useQuickSubmitSourcePreparation(input: QuickSubmitSourcePreparat
               nameIsAutoManaged
             })
 
+      // A title without branch-safe words still identifies a numbered Issue.
+      const linkedSeed =
+        submitTitleName?.seedName ??
+        (isNumberedGitIssue(submitLinkedWorkItem)
+          ? `issue-${submitLinkedWorkItem.number}`
+          : undefined)
       const workspaceName =
         smartGitHubResolution.kind === 'none'
-          ? nameIsAutoManaged && submitTitleName
-            ? submitTitleName.seedName
+          ? nameIsAutoManaged && linkedSeed
+            ? linkedSeed
             : workspaceNameSeed
           : smartGitHubCreateNames.workspaceName
 

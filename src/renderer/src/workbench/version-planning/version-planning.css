@@ -671,10 +671,20 @@ html[data-skin='ds'].dark .g3-annotate-entry.g3-mode-on .g3-annotate-count {
 .g3-commitment {
   padding: 20px 0 24px;
   border-top: 1px solid var(--border);
+}
+.g3-commitment .g3-acceptance + .g3-acceptance {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.g3-acceptance .g3-lines {
   max-width: 860px;
 }
 .g3-commitment h3,
 .g3-task-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: var(--muted-foreground);
   font-weight: 500;
@@ -846,7 +856,10 @@ html[data-skin='ds'].dark .g3-annotate-entry.g3-mode-on .g3-annotate-count {
   text-decoration: underline;
 }
 .g3-task .g3-id {
-  flex: 0 0 32px;
+  flex: none;
+  min-width: 40px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .g3-task-state {
   font-size: 12px;

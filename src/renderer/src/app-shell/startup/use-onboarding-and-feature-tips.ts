@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useShallow } from 'zustand/react/shallow'
 import { onOnboardingReopened } from '../../components/onboarding/show-onboarding-event'
 import { shouldShowOnboarding } from '../../components/onboarding/should-show-onboarding'
 import {
@@ -14,15 +13,34 @@ import {
   trackOrcaCliFeatureTipShown
 } from '../../components/feature-tips/feature-tip-telemetry'
 import { useAppStore } from '../../store/index'
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { isWebClientLocation } from '../platform/web-client-location'
 import { useBotsEnabled, useHasBot } from '../../lib/bot-catalog'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
+import { appStoreActions } from '@/store/actions'
 
 export type OnboardingGate = ReturnType<typeof useOnboardingAndFeatureTips>
+
+// Manual reopening clears closedAt, so keep the entry point across an interrupted walkthrough.
+const manualKey = 'workbench.onboarding.manual'
+function manualEntry(value?: boolean) {
+  try {
+    if (value === true) {
+      localStorage.setItem(manualKey, '1')
+    }
+    if (value === false) {
+      localStorage.removeItem(manualKey)
+    }
+    return localStorage.getItem(manualKey) === '1'
+  } catch {
+    return value ?? false
+  }
+}
 
 /** Keep feature-tip education suppressed until onboarding state is known. */
 export function useOnboardingAndFeatureTips() {
   const [onboarding, setOnboarding] = useState<OnboardingState | null>(null)
+  const [reopened, setReopened] = useState(() => manualEntry())
   const [onboardingLoaded, setOnboardingLoaded] = useState(false)
   const [featureTipCliInstalled, setFeatureTipCliInstalled] = useState<boolean | null>(null)
   const [chatUiHereCornerCardOpen, setChatUiHereCornerCardOpen] = useState(false)
@@ -37,16 +55,15 @@ export function useOnboardingAndFeatureTips() {
   const chatUiLaunchTipVariant = useAppStore((s) => s.chatUiLaunchTipVariant)
   const contextualToursAutoEligible = useAppStore((s) => s.contextualToursAutoEligible)
   const botsEnabled = useBotsEnabled()
-  const hasBot = useHasBot(botsEnabled && !isWebClientLocation())
-  const actions = useAppStore(
-    useShallow((s) => ({
-      openModal: s.openModal,
-      markFeatureTipsSeen: s.markFeatureTipsSeen,
-      setChatUiLaunchTipVariant: s.setChatUiLaunchTipVariant,
-      setContextualToursAutoEligible: s.setContextualToursAutoEligible,
-      setContextualToursOnboardingVisible: s.setContextualToursOnboardingVisible
-    }))
-  )
+  const needsBotTipCheck =
+    botsEnabled &&
+    !isWebClientLocation() &&
+    persistedUIReady &&
+    onboardingLoaded &&
+    !shouldShowOnboarding(onboarding) &&
+    !featureTipsSeenIds.includes('bots-teammate')
+  const hasBot = useHasBot(needsBotTipCheck)
+  const actions = appStoreActions
 
   const applyStartupOnboardingState = useCallback((state: OnboardingState): void => {
     setOnboarding(state)
@@ -54,12 +71,19 @@ export function useOnboardingAndFeatureTips() {
   }, [])
 
   useEffect(() => {
-    return onOnboardingReopened(setOnboarding)
+    return onOnboardingReopened((state) => {
+      manualEntry(true)
+      setReopened(true)
+      setOnboarding(state)
+    })
   }, [])
 
   useEffect(() => {
     // Suppress tours during unknown onboarding so first-run users cannot consume them before onboarding.
     const suppressTours = !onboardingLoaded || shouldShowOnboarding(onboarding)
+    if (!suppressTours) {
+      manualEntry(false)
+    }
     actions.setContextualToursOnboardingVisible(suppressTours)
   }, [actions, onboarding, onboardingLoaded])
 
@@ -122,6 +146,9 @@ export function useOnboardingAndFeatureTips() {
   }, [actions, persistedUIReady])
 
   useEffect(() => {
+    if (!isMainWindow()) {
+      return
+    }
     const featureTipsDecision = getFeatureTipsAppOpenDecision({
       activeModal,
       cliInstalled: featureTipCliInstalled,
@@ -195,11 +222,12 @@ export function useOnboardingAndFeatureTips() {
     () => ({
       applyStartupOnboardingState,
       onboarding,
+      reopened,
       setOnboarding,
       shouldRender,
       chatUiHereCornerCardOpen,
       setChatUiHereCornerCardOpen
     }),
-    [applyStartupOnboardingState, onboarding, shouldRender, chatUiHereCornerCardOpen]
+    [reopened, applyStartupOnboardingState, onboarding, shouldRender, chatUiHereCornerCardOpen]
   )
 }

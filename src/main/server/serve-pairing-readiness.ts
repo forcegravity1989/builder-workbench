@@ -24,6 +24,7 @@ export async function buildServePairingReadiness(
       } as const)
     : rpc.createPairingOffer({
         address: options.pairingAddress,
+        headlessOffer: true,
         name: `${options.mobilePairing ? 'Mobile' : 'CLI'} ${new Date().toLocaleDateString()}`,
         scope: options.mobilePairing ? 'mobile' : 'runtime',
         grants: options.grantDesktopControl ? ['desktop-control'] : []

@@ -1,5 +1,5 @@
-import { expect, test } from './helpers/orca-app'
-import { waitForSessionReady } from './helpers/store'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
 
 const CHECK_ERROR = 'E2E update check failed: connection refused'
 

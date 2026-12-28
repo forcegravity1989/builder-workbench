@@ -1,4 +1,5 @@
 import { protocol, session } from 'electron'
+import { translateMain } from '../../i18n/main-i18n'
 import {
   DOC_PREVIEW_PARTITION,
   DOC_PREVIEW_SCHEME,
@@ -41,7 +42,7 @@ export function isDocPreviewSession(candidate: Electron.Session): boolean {
 }
 
 // Block outbound requests that could exfiltrate grant-readable files.
-// Electron 43 DNS-prefetch bypasses these request hooks.
+// DNS prefetch bypasses these hooks; the guest renderer disables it.
 const DOC_PREVIEW_CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
@@ -77,12 +78,15 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
   if (!target) {
     return notFound('Not found')
   }
-  const [{ getDocPreviewGrant }, { publishDocPreviewFailure }, { readDocPreviewFile }] =
-    await Promise.all([
-      import('./doc-preview-grant-registry'),
-      import('./doc-preview-failure-notice'),
-      import('./doc-preview-file-reader')
-    ])
+  const [
+    { getDocPreviewGrant, prepareHtmlPreviewRequest },
+    { publishDocPreviewFailure },
+    { readDocPreviewFile }
+  ] = await Promise.all([
+    import('./doc-preview-grant-registry'),
+    import('./doc-preview-failure-notice'),
+    import('./doc-preview-file-reader')
+  ])
   const grant = getDocPreviewGrant(target.grantId)
   if (!grant) {
     // Keep missing and revoked grants indistinguishable; tell the shell to replace the error body.
@@ -94,6 +98,10 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
     return notFound('Not found')
   }
   const relativePath = target.relativePath || grant.entryRelativePath
+  if (!prepareHtmlPreviewRequest(grant, relativePath)) {
+    publishDocPreviewFailure({ grantId: grant.id, relativePath, reason: 'unreadable' })
+    return notFound('Not found')
+  }
   const outcome = await readDocPreviewFile(grant, relativePath, {
     firstRead: firstMediaRead(request),
     signal: request.signal
@@ -103,7 +111,14 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
     if (!request.signal.aborted) {
       publishDocPreviewFailure({ grantId: target.grantId, relativePath, reason: outcome.reason })
     }
-    return new Response(outcome.message, {
+    const message =
+      outcome.reason === 'authorization-required'
+        ? translateMain(
+            'browser.docPreview.permissionRequired',
+            'This file needs permission before the preview can read it.'
+          )
+        : outcome.message
+    return new Response(message, {
       status: outcome.status,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' }
     })
@@ -113,20 +128,26 @@ export async function handleDocPreviewRequest(request: Request): Promise<Respons
     const { createMediaRangeResponse } = await import('../../media/media-range-response')
     return createMediaRangeResponse(request, outcome.contentType, outcome.media)
   }
+  const headers = {
+    'Content-Type': outcome.contentType,
+    'Content-Security-Policy': DOC_PREVIEW_CONTENT_SECURITY_POLICY,
+    'Cache-Control': 'no-store'
+  }
+  if ('html' in outcome) {
+    const { streamDocPreviewHtml } = await import('./doc-preview-ranged-read')
+    const body = streamDocPreviewHtml(grant, outcome.html, request.signal, () => {
+      publishDocPreviewFailure({ grantId: grant.id, relativePath, reason: 'unreadable' })
+    })
+    return new Response(body, {
+      headers: { ...headers, 'Content-Length': String(outcome.html.size) }
+    })
+  }
   const bytes = outcome.bytes
   const body =
     bytes.buffer instanceof ArrayBuffer
       ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
       : new Uint8Array(bytes)
-  return new Response(body, {
-    status: 200,
-    headers: {
-      'Content-Type': outcome.contentType,
-      'Content-Security-Policy': DOC_PREVIEW_CONTENT_SECURITY_POLICY,
-      // Reload must re-read workspace files.
-      'Cache-Control': 'no-store'
-    }
-  })
+  return new Response(body, { headers })
 }
 
 export function isAllowedDocPreviewRequestUrl(url: string): boolean {
@@ -143,7 +164,7 @@ export function installDocPreviewProtocolHandler(): void {
   if (previewSession.protocol.isProtocolHandled(DOC_PREVIEW_SCHEME)) {
     return
   }
-  // Block network requests beyond CSP; explicit DNS-prefetch bypasses this hook.
+  // Block network requests beyond CSP.
   // Why first: if the block can't be held, previews never get their scheme and stay closed.
   holdBrowserSessionWebRequest(previewSession, 'onBeforeRequest', (details, callback) => {
     callback({ cancel: !isAllowedDocPreviewRequestUrl(details.url) })

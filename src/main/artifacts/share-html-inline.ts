@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
-import { dirname, extname, isAbsolute, resolve } from 'node:path'
+import nativePath, { dirname, extname, isAbsolute } from 'node:path'
 
 const MAX_RESOURCE_BYTES = 200 * 1024 * 1024
 const MAX_IMPORT_DEPTH = 8
@@ -21,12 +21,22 @@ const ASSET_MIME: Record<string, string> = {
 }
 
 // The share service stores one HTML string, so relative stylesheets, their @import chain and
-// url() assets would 404 on the share origin. Inline them for local source keys only; remote
-// tuples (["ssh", …] / ["editor", …]) name files this process cannot reach.
+// url() assets would 404 on the share origin. Remote tuples require a reader bound to the live preview.
 const HAS_LOCAL_ASSETS = /<(?:link|style|script|img|source|video|audio)\b|\sstyle\s*=/i
 
-export async function inlineLocalHtmlAssets(content: string, sourceKey: string): Promise<string> {
-  const baseDir = localBaseDir(sourceKey)
+export type AssetReader = {
+  dir: string
+  paths: Pick<typeof nativePath, 'resolve' | 'dirname'>
+  read: (path: string) => Promise<Buffer | null>
+}
+
+export async function inlineLocalHtmlAssets(
+  content: string,
+  sourceKey: string,
+  reader?: AssetReader | null
+): Promise<string> {
+  const local = reader === undefined ? localBaseDir(sourceKey) : null
+  const baseDir = local ? { dir: local, paths: nativePath, read: readResource } : reader
   if (!baseDir || !HAS_LOCAL_ASSETS.test(content)) {
     return content
   }
@@ -55,7 +65,7 @@ type Edit = { start: number; end: number; text: string }
 const HTML_SCAN =
   /(?<comment><!--[\s\S]*?(?:-->|$))|(?<rawOpen><(?<rawText>script|textarea|title|xmp|iframe|noembed|noframes)(?=[\t\n\f\r />])(?:[^"'<>]|"[^"]*"|'[^']*')*>)[\s\S]*?(?:<\/\k<rawText>[\t\n\f\r ]*>|$)|(?<link><link(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)|(?<styleOpen><style(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)(?<styleBody>[\s\S]*?)<\/style\s*>|(?<tag><[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>)/gi
 
-async function inlineHtml(content: string, baseDir: string): Promise<string> {
+async function inlineHtml(content: string, baseDir: AssetReader): Promise<string> {
   const edits: Edit[] = []
   for (const match of content.matchAll(HTML_SCAN)) {
     const start = match.index ?? 0
@@ -100,7 +110,7 @@ const TAG_NAME = /^<\s*([a-z][a-z0-9-]*)/i
 const SCRIPT_ATTR =
   /[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >]+)))?/g
 
-async function inlineScript(tag: string, baseDir: string): Promise<string | null> {
+async function inlineScript(tag: string, baseDir: AssetReader): Promise<string | null> {
   const attrs = Array.from(tag.matchAll(SCRIPT_ATTR))
   const first = (name: string) => attrs.find((attr) => attr[1]?.toLowerCase() === name)
   const value = (attr: RegExpMatchArray | undefined) => attr?.[2] ?? attr?.[3] ?? attr?.[4] ?? ''
@@ -120,7 +130,7 @@ async function inlineScript(tag: string, baseDir: string): Promise<string | null
   ) {
     return null
   }
-  const bytes = await readResource(resolve(baseDir, path))
+  const bytes = await baseDir.read(baseDir.paths.resolve(baseDir.dir, path))
   if (!bytes) {
     return null
   }
@@ -142,7 +152,7 @@ const TAG_ASSET_ATTRS: Record<string, readonly string[]> = {
   audio: ['src']
 }
 
-async function inlineTagAssets(tag: string, baseDir: string): Promise<string | null> {
+async function inlineTagAssets(tag: string, baseDir: AssetReader): Promise<string | null> {
   const name = (TAG_NAME.exec(tag)?.[1] ?? '').toLowerCase()
   const assetAttrs = Object.hasOwn(TAG_ASSET_ATTRS, name) ? TAG_ASSET_ATTRS[name] : undefined
   const edits: Edit[] = []
@@ -171,7 +181,7 @@ async function inlineTagAssets(tag: string, baseDir: string): Promise<string | n
   return edits.length === 0 ? null : applyEdits(tag, edits)
 }
 
-async function inlineSrcset(raw: string, baseDir: string): Promise<string | null> {
+async function inlineSrcset(raw: string, baseDir: AssetReader): Promise<string | null> {
   // Comma-separated commas live inside data URIs too; leave an already-inlined set untouched.
   if (raw.includes('data:')) {
     return null
@@ -195,7 +205,7 @@ async function inlineSrcset(raw: string, baseDir: string): Promise<string | null
   return changed ? candidates.join(', ') : null
 }
 
-async function inlineLinkTag(tag: string, baseDir: string): Promise<string | null> {
+async function inlineLinkTag(tag: string, baseDir: AssetReader): Promise<string | null> {
   const attrs = new Map<string, string>()
   for (const match of tag.matchAll(ATTR)) {
     attrs.set((match[1] ?? '').toLowerCase(), match[2] ?? match[3] ?? match[4] ?? '')
@@ -207,12 +217,17 @@ async function inlineLinkTag(tag: string, baseDir: string): Promise<string | nul
   if (!href || extname(href).toLowerCase() !== '.css') {
     return null
   }
-  const path = resolve(baseDir, href)
-  const css = await readResourceText(path)
+  const path = baseDir.paths.resolve(baseDir.dir, href)
+  const css = await readResourceText(path, baseDir)
   if (css === null) {
     return null
   }
-  const processed = await inlineCss(css, dirname(path), 0, new Set([path]))
+  const processed = await inlineCss(
+    css,
+    { ...baseDir, dir: baseDir.paths.dirname(path) },
+    0,
+    new Set([path])
+  )
   const media = attrs.get('media')
   return `<style${media ? ` media="${escapeAttr(media)}"` : ''}>${escapeStyleText(processed)}</style>`
 }
@@ -245,7 +260,7 @@ const CSS_SCAN =
 
 async function inlineCss(
   css: string,
-  cssDir: string,
+  cssDir: AssetReader,
   depth: number,
   seen: Set<string>
 ): Promise<string> {
@@ -269,7 +284,7 @@ async function inlineCss(
 }
 
 // Only url() references, for CSS that is not a stylesheet resource (an element's style attribute).
-async function inlineCssUrls(css: string, cssDir: string): Promise<string> {
+async function inlineCssUrls(css: string, cssDir: AssetReader): Promise<string> {
   const edits: Edit[] = []
   for (const match of css.matchAll(CSS_SCAN)) {
     if (match.groups?.impBody !== undefined) {
@@ -283,7 +298,7 @@ async function inlineCssUrls(css: string, cssDir: string): Promise<string> {
   return applyEdits(css, edits)
 }
 
-async function urlAssetEdit(match: RegExpMatchArray, cssDir: string): Promise<Edit | null> {
+async function urlAssetEdit(match: RegExpMatchArray, cssDir: AssetReader): Promise<Edit | null> {
   const dq = match.groups?.dq
   const sq = match.groups?.sq
   const uq = match.groups?.uq
@@ -305,7 +320,7 @@ async function urlAssetEdit(match: RegExpMatchArray, cssDir: string): Promise<Ed
 
 async function inlineImport(
   body: string,
-  cssDir: string,
+  cssDir: AssetReader,
   depth: number,
   seen: Set<string>
 ): Promise<string | null> {
@@ -322,16 +337,21 @@ async function inlineImport(
   if (!rel || extname(rel).toLowerCase() !== '.css') {
     return null
   }
-  const path = resolve(cssDir, rel)
+  const path = cssDir.paths.resolve(cssDir.dir, rel)
   if (seen.has(path)) {
     return null
   }
-  const css = await readResourceText(path)
+  const css = await readResourceText(path, cssDir)
   if (css === null) {
     return null
   }
   seen.add(path)
-  const processed = await inlineCss(css, dirname(path), depth + 1, seen)
+  const processed = await inlineCss(
+    css,
+    { ...cssDir, dir: cssDir.paths.dirname(path) },
+    depth + 1,
+    seen
+  )
   // A file imported through two branches (diamond) must inline in both; only cycles are skipped.
   seen.delete(path)
   // Preserve import ordering and layer/supports/media grammar; only the resource URL changes.
@@ -339,7 +359,7 @@ async function inlineImport(
   return `@import url("data:text/css;base64,${data}")${body.slice(reference[0].length)};`
 }
 
-async function inlineAssetRef(raw: string, dir: string): Promise<string | null> {
+async function inlineAssetRef(raw: string, dir: AssetReader): Promise<string | null> {
   const rel = relativeLocalPath(raw)
   if (!rel) {
     return null
@@ -348,7 +368,7 @@ async function inlineAssetRef(raw: string, dir: string): Promise<string | null> 
   if (!mime) {
     return null
   }
-  const bytes = await readResource(resolve(dir, rel))
+  const bytes = await dir.read(dir.paths.resolve(dir.dir, rel))
   if (bytes === null) {
     return null
   }
@@ -356,8 +376,8 @@ async function inlineAssetRef(raw: string, dir: string): Promise<string | null> 
   return `data:${mime};base64,${bytes.toString('base64')}${fragment}`
 }
 
-async function readResourceText(path: string): Promise<string | null> {
-  const bytes = await readResource(path)
+async function readResourceText(path: string, reader: AssetReader): Promise<string | null> {
+  const bytes = await reader.read(path)
   return bytes === null ? null : bytes.toString('utf8')
 }
 

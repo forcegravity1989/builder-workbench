@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   type RefObject,
   type HTMLAttributes
@@ -48,6 +49,16 @@ export function useMilestoneViewport(
   })
   const calendar = milestoneCalendar(draft, undefined, { date: anchor })
   const { start: origin, end, weeks } = calendar
+  const [seenLocation, setSeenLocation] = useState(props.locate)
+  if (props.locate !== seenLocation) {
+    setSeenLocation(props.locate)
+    if (props.locate) {
+      const day = milestoneDay(props.locate.date)
+      if (day < origin || day > end - 30) {
+        setAnchor(props.locate.date)
+      }
+    }
+  }
   const canvasWidth = (end - origin + 1) * width
   const days = Array.from({ length: end - origin + 1 }, (_, i) => {
     const day = origin + i,
@@ -73,7 +84,10 @@ export function useMilestoneViewport(
       setAnchor(milestoneDate(Math.floor(start)))
     }
   }
+  const readEffectRange = useEffectEvent(readRange)
+  const shiftGestureViewport = useEffectEvent((shift: number) => gesture.shiftViewport(shift))
   const previousOrigin = useRef<number | null>(null)
+  const appliedLocation = useRef<MilestoneLocation | null>(props.locate)
   useLayoutEffect(() => {
     const el = viewport.current
     if (!el) {
@@ -88,42 +102,41 @@ export function useMilestoneViewport(
     } else if (previousOrigin.current !== origin) {
       const shift = (previousOrigin.current - origin) * width
       el.scrollLeft += shift
-      gesture.shiftViewport(shift)
+      shiftGestureViewport(shift)
       if (pan.current) {
         pan.current.left += shift
       }
     }
     previousOrigin.current = origin
-    readRange()
-  }, [origin])
+    if (!props.locate || props.locate === appliedLocation.current) {
+      readEffectRange()
+    }
+  }, [origin, props.locate, viewport])
   useEffect(() => {
-    const observer = new ResizeObserver(readRange)
+    const observer = new ResizeObserver(readEffectRange)
     if (viewport.current) {
       observer.observe(viewport.current)
     }
     return () => observer.disconnect()
-  }, [origin])
-  const appliedLocation = useRef<MilestoneLocation | null>(props.locate)
+  }, [viewport])
   useLayoutEffect(() => {
-    if (!props.locate || props.locate === appliedLocation.current || !viewport.current) {
+    const el = viewport.current
+    if (!props.locate || props.locate === appliedLocation.current || !el) {
       return
     }
     const day = milestoneDay(props.locate.date)
-    if ((day < origin || day > end - 30) && anchor !== props.locate.date) {
-      setAnchor(props.locate.date)
-      return
-    }
-    viewport.current.scrollLeft = Math.max(0, (day - origin) * width)
+    el.scrollLeft = Math.max(0, (day - origin) * width)
     appliedLocation.current = props.locate
-    readRange()
-  }, [props.locate, origin, end])
+    readEffectRange()
+  }, [props.locate, origin, viewport])
   const previousNewFeature = useRef(props.newFeature)
   useLayoutEffect(() => {
-    if (props.newFeature !== previousNewFeature.current && props.newFeature && viewport.current) {
-      viewport.current.scrollTop = 0
+    const el = viewport.current
+    if (props.newFeature !== previousNewFeature.current && props.newFeature && el) {
+      el.scrollTop = 0
     }
     previousNewFeature.current = props.newFeature
-  }, [props.newFeature])
+  }, [props.newFeature, viewport])
 
   const scrollProps: HTMLAttributes<HTMLDivElement> = {
     onScroll: readRange,

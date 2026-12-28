@@ -1,3 +1,5 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { uiDateTimeFormat, uiNumberFormat } from '@/i18n/ui-intl-formatters'
 import { ChevronRight, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { groupedBy } from '../../../../shared/collections/grouped-by'
@@ -19,6 +21,7 @@ import {
   DialogTrigger
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { RequestTimeline } from './RequestTimeline'
 import { Input } from '@/components/ui/input'
 
 export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): React.JSX.Element {
@@ -57,15 +60,17 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
         pending = false
       }
     }
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 1500)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void refresh(),
+      intervalMs: 1500
+    })
     return () => {
       closed = true
-      window.clearInterval(timer)
+      stopPolling()
     }
   }, [open])
 
-  async function toggle(): Promise<void> {
+  async function update(clear = false): Promise<void> {
     if (!snapshot || updating.current) {
       return
     }
@@ -73,7 +78,9 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
     updating.current = true
     setSaving(true)
     try {
-      setSnapshot(await window.api.codexRequestOptimizer.diagnostics(!snapshot.enabled))
+      setSnapshot(
+        await window.api.codexRequestOptimizer.diagnostics(clear ? 'clear' : !snapshot.enabled)
+      )
       setError(false)
     } catch {
       setError(true)
@@ -180,13 +187,54 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
               variant="outline"
               size="xs"
               disabled={!snapshot || saving || error}
-              onClick={() => void toggle()}
+              onClick={() => void update()}
             >
               {snapshot?.enabled
                 ? t('codexDiagnostics.stop', 'Stop collection')
                 : t('codexDiagnostics.start', 'Start collection')}
             </Button>
           </div>
+          {snapshot && !error && snapshot.total !== undefined && (
+            <div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                {t(
+                  'codexDiagnostics.retention',
+                  'Metadata stays on this device for up to 7 days. Collection resumes after restart until stopped.'
+                )}
+              </span>
+              {snapshot.started != null && (
+                <span>
+                  {t('codexDiagnostics.started', 'Started')}{' '}
+                  {uiDateTimeFormat(DATE_TIME_OPTIONS).format(new Date(snapshot.started))}
+                </span>
+              )}
+              <span>
+                {t('codexDiagnostics.total', 'Collected since clearing')} {snapshot.total}
+              </span>
+              {snapshot.latest != null && (
+                <span>
+                  {t('codexDiagnostics.latest', 'Last collected')}{' '}
+                  {uiDateTimeFormat(DATE_TIME_OPTIONS).format(new Date(snapshot.latest))}
+                </span>
+              )}
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={saving || (!snapshot.total && snapshot.saved !== false)}
+                onClick={() => void update(true)}
+              >
+                {t('codexDiagnostics.clear', 'Clear all records')}
+              </Button>
+              {snapshot.saved === false && (
+                <span role="alert" className="text-destructive">
+                  {t(
+                    'codexDiagnostics.unsaved',
+                    'Local storage failed. Previous settings and records may return after restart.'
+                  )}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <div className="scrollbar-sleek min-h-32 overflow-auto px-4 pb-4 sm:px-6">
           {error && (
@@ -225,8 +273,9 @@ export function CodexRequestDiagnostics({ disabled }: { disabled: boolean }): Re
   )
 }
 
-const numberFormat = new Intl.NumberFormat()
-const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' })
+const NUMBER_OPTIONS: Intl.NumberFormatOptions = {}
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'medium' }
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = { timeStyle: 'medium' }
 
 function DiagnosticSession({
   label,
@@ -322,10 +371,11 @@ function DiagnosticSession({
 function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.JSX.Element {
   const t = useTranslate()
   const [expanded, setExpanded] = useState(false)
+  const created = record.trace?.validCount ?? record.summaryCalls
   const label =
-    record.summaryFailed || record.stopReason
+    record.summaryFailed || (!record.trace && record.stopReason)
       ? t('codexDiagnostics.summaryFailed', 'Summary failed')
-      : record.summaryCalls
+      : created
         ? t('codexDiagnostics.created', 'New summary')
         : record.reused
           ? t('codexDiagnostics.reused', 'Reused summary')
@@ -333,7 +383,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
             ? t('codexDiagnostics.direct', 'Forwarded')
             : '—'
   const display = (value: number | null): string =>
-    value === null ? '—' : numberFormat.format(value)
+    value === null ? '—' : uiNumberFormat(NUMBER_OPTIONS).format(value)
   return (
     <>
       <tr>
@@ -349,14 +399,14 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
               ? `${t('codexDiagnostics.turn', 'Turn')} ${record.turn.slice(-8)}`
               : `#${record.id}`}
             <span className="block text-xs text-muted-foreground">
-              {timeFormat.format(record.time)}
+              {uiDateTimeFormat(TIME_OPTIONS).format(record.time)}
             </span>
           </button>
         </td>
         <td className="whitespace-nowrap px-3 py-2 text-left">
           <span
             className={
-              record.summaryCalls
+              created
                 ? 'rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary'
                 : record.reused
                   ? 'rounded border bg-muted px-1.5 py-0.5'
@@ -374,9 +424,22 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
             <span title={t('codexDiagnostics.nextHop', 'Sent to the next local relay')}> *</span>
           )}
         </td>
-        <td className={record.state === 'complete' ? 'px-3 py-2' : 'px-3 py-2 text-destructive'}>
+        <td
+          className={
+            (record.trace ? record.trace.reason === 'complete' : record.state === 'complete')
+              ? 'px-3 py-2'
+              : 'px-3 py-2 text-destructive'
+          }
+        >
           {record.status ?? '—'}
-          {record.state !== 'complete' && (
+          {record.trace && record.trace.reason !== 'complete' && (
+            <span className="ml-1">
+              {record.trace.reason === 'cancelled'
+                ? t('codexDiagnostics.timeline.cancelled', 'Stopped')
+                : t('codexDiagnostics.failed', 'Interrupted')}
+            </span>
+          )}
+          {!record.trace && record.state !== 'complete' && (
             <span className="ml-1">{t('codexDiagnostics.failed', 'Interrupted')}</span>
           )}
         </td>
@@ -402,7 +465,8 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
               <span>
                 {t('codexDiagnostics.calls', 'Summary calls')}{' '}
                 {display(
-                  record.lastWireBytes == null &&
+                  !record.trace &&
+                    record.lastWireBytes == null &&
                     record.state !== 'complete' &&
                     record.summaryCalls === 0
                     ? null
@@ -427,6 +491,7 @@ function DiagnosticRow({ record }: { record: CodexOptimizerDiagnostic }): React.
                 {display(record.inputTokens)}
               </span>
             </div>
+            {record.trace && <RequestTimeline trace={record.trace} />}
           </td>
         </tr>
       )}

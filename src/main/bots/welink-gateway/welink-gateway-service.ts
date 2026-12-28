@@ -1,6 +1,5 @@
-import { rmSync } from 'node:fs'
+import { botHomeFolder } from '../bot-home'
 import { hostname } from 'node:os'
-import { join } from 'node:path'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { botTurns, runtimeBotAutomationSessions } from '../bot-automation-sessions'
@@ -11,7 +10,7 @@ import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
 import { readWelinkCredentials } from './welink-credentials'
 import { WelinkGatewayConnection, type WelinkGatewayStatus } from './welink-gateway-connection'
-import { welinkGatewayFolder } from './welink-gateway-paths'
+import { createWelinkPushServer } from './welink-push-server'
 
 type GatewayInstance = {
   connection: WelinkGatewayConnection
@@ -28,18 +27,24 @@ export type WelinkGatewayService = {
   statuses(): Record<string, WelinkGatewayStatus>
 }
 
-/** Everything a deleted bot leaves here: its sealed pair and its conversation map. */
-export function forgetWelinkGatewayState(botId: string): void {
-  const folder = welinkGatewayFolder()
-  rmSync(join(folder, `${botId}.welink-credentials.json`), { force: true })
-  rmSync(join(folder, `${botId}.conversations.json`), { force: true })
-}
-
 export function createWelinkGatewayService(
   runtime: OrcaRuntimeService,
   toolVersion: string
 ): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
+
+  const server = createWelinkPushServer((assistant, groupId, text, atList) => {
+    const matches = runtime.bots.list().filter((bot) => bot.name === assistant)
+    if (matches.length > 1) {
+      return 'ASSISTANT_AMBIGUOUS'
+    }
+    if (!matches.length) {
+      return 'ASSISTANT_NOT_FOUND'
+    }
+    const instance = instances.get(matches[0].id)
+    return instance ? instance.driver.push(groupId, text, atList) : 'ASSISTANT_NOT_CONNECTED'
+  })
+  server.on('error', (error) => console.warn('[welink-gateway] local push unavailable', error))
 
   const stopBot = (botId: string): void => {
     const instance = instances.get(botId)
@@ -47,10 +52,14 @@ export function createWelinkGatewayService(
       instance.driver.dispose()
       instance.connection.disconnect()
       instances.delete(botId)
+      if (!instances.size) {
+        server.close()
+        server.closeAllConnections()
+      }
     }
   }
 
-  const connectBot = async (bot: { id: string; name: string }): Promise<void> => {
+  const connectBot = async (bot: { id: string; name: string; folder: string }): Promise<void> => {
     const credentials = readWelinkCredentials(bot.id)
     stopBot(bot.id)
     if (!credentials) {
@@ -72,6 +81,7 @@ export function createWelinkGatewayService(
       }
     })
     const driver = new WelinkBotDriver({
+      mentionHome: botHomeFolder(bot),
       getBot: () =>
         runtime.bots.enabled()
           ? runtime.bots.list().find((entry) => entry.id === bot.id)
@@ -79,14 +89,17 @@ export function createWelinkGatewayService(
       connection,
       conversations: new WelinkConversationStore(bot.id),
       sessions: runtimeBotAutomationSessions(runtime),
-      watchTurns: async () =>
-        watchBotTurnEnds(await requireStructuredHost(runtime), { ownTurnOnly: true }),
+      watchTurns: async (waitForShared) =>
+        watchBotTurnEnds(await requireStructuredHost(runtime), { ownTurnOnly: !waitForShared }),
       sessionHost: getStructuredAgentSessionHost,
       stopTurn: async (sessionId) =>
         (await stopChat(getStructuredAgentSessionHost(), { sessionId })).outcome === 'accepted',
       turnRunning: botTurns.running
     })
     instances.set(bot.id, { connection, driver })
+    if (instances.size === 1) {
+      server.listen(3000, '127.0.0.1')
+    }
     await connection.connect().catch((error: unknown) => {
       // The connection keeps its own closed status with the reason; a failed first attempt still
       // schedules reconnects from the close handler.
@@ -130,22 +143,4 @@ export function createWelinkGatewayService(
       return statuses
     }
   }
-}
-
-let active: WelinkGatewayService | null = null
-
-/** The one gateway service of this Workbench process; started with the main window's services. */
-export function startWelinkGatewayService(
-  runtime: OrcaRuntimeService,
-  toolVersion: string
-): WelinkGatewayService {
-  if (!active) {
-    active = createWelinkGatewayService(runtime, toolVersion)
-  }
-  void active.start()
-  return active
-}
-
-export function welinkGatewayService(): WelinkGatewayService | null {
-  return active
 }

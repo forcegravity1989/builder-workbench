@@ -5,7 +5,20 @@ import { parseWslUncPath, toWindowsWslPath } from '../../../../shared/file-acces
 import { readAgentStateFileSync } from '../../configuration/agent-state-file-reader'
 import { readCodexConfiguredSqliteHome } from '../../configuration/toml/config-toml-shared-sqlite-home'
 
+// Synchronous by design: only the foreign SQLite reader worker calls in (codex-state-db-off-main).
+
 const STATE_DB_FILE_PATTERN = /^state_(\d+)\.sqlite$/
+const INDEXED_THREADS_QUERY_CHUNK_SIZE = 500
+
+export type CodexStateDbIndexedThreadsResult =
+  | {
+      kind: 'ok'
+      indexedIds: string[]
+      details?: Record<string, { title: string | null; workspace: string | null }>
+    }
+  | { kind: 'backfill-incomplete'; status: string }
+  | { kind: 'missing' }
+  | { kind: 'unreadable'; error: string }
 
 export type CodexStateDbBackfillStatus =
   | { kind: 'complete'; stateDbPath: string }
@@ -14,37 +27,46 @@ export type CodexStateDbBackfillStatus =
   | { kind: 'not-tracked'; stateDbPath: string }
   | { kind: 'unreadable'; stateDbPath: string; error: string }
 
-export function findNewestCodexStateDbPath(codexHomePath: string): string | null {
+function findCodexStateDbPaths(codexHomePath: string): { version: number; path: string }[] {
   let entries: string[]
   try {
     entries = readdirSync(codexHomePath)
   } catch {
-    return null
+    return []
   }
-  let newest: { version: number; name: string } | null = null
+  const found: { version: number; path: string }[] = []
   for (const name of entries) {
     const match = STATE_DB_FILE_PATTERN.exec(name)
-    if (!match) {
-      continue
-    }
-    const version = Number(match[1])
-    if (!newest || version > newest.version) {
-      newest = { version, name }
+    if (match) {
+      found.push({ version: Number(match[1]), path: join(codexHomePath, name) })
     }
   }
-  return newest ? join(codexHomePath, newest.name) : null
+  return found
+}
+
+function findNewestCodexStateDbPath(codexHomePath: string): string | null {
+  let newest: { version: number; path: string } | null = null
+  for (const entry of findCodexStateDbPaths(codexHomePath)) {
+    if (!newest || entry.version > newest.version) {
+      newest = entry
+    }
+  }
+  return newest ? newest.path : null
 }
 
 // Codex's own order: the home's config, then CODEX_SQLITE_HOME, then the home itself. A shared
 // account home keeps its databases in the history store.
-export function resolveCodexSqliteHome(codexHomePath: string): string {
+export function resolveCodexSqliteHome(
+  codexHomePath: string,
+  sqliteHomeEnv: string | null
+): string {
   let config = ''
   try {
     config = readAgentStateFileSync(join(codexHomePath, 'config.toml'))
   } catch {
     // No readable config: Codex uses its defaults too.
   }
-  const configured = readCodexConfiguredSqliteHome(config) ?? process.env.CODEX_SQLITE_HOME?.trim()
+  const configured = readCodexConfiguredSqliteHome(config) ?? sqliteHomeEnv?.trim()
   if (!configured) {
     return codexHomePath
   }
@@ -54,8 +76,14 @@ export function resolveCodexSqliteHome(codexHomePath: string): string {
     : configured
 }
 
-export function readCodexStateDbBackfillStatus(codexHomePath: string): CodexStateDbBackfillStatus {
-  const stateDbPath = findNewestCodexStateDbPath(resolveCodexSqliteHome(codexHomePath))
+// No default: the worker's env is a spawn-time copy, so main's live value is always passed in.
+export function readCodexStateDbBackfillStatus(
+  codexHomePath: string,
+  sqliteHomeEnv: string | null
+): CodexStateDbBackfillStatus {
+  const stateDbPath = findNewestCodexStateDbPath(
+    resolveCodexSqliteHome(codexHomePath, sqliteHomeEnv)
+  )
   if (!stateDbPath) {
     return { kind: 'missing' }
   }
@@ -92,7 +120,7 @@ export function readCodexStateDbBackfillStatus(codexHomePath: string): CodexStat
   }
 }
 
-export function countCodexSessionFilesUpTo(sessionsRoot: string, limit: number): number {
+function countCodexSessionFilesUpTo(sessionsRoot: string, limit: number): number {
   let count = 0
   const pendingDirectories = [sessionsRoot]
   while (pendingDirectories.length > 0 && count < limit) {
@@ -120,14 +148,14 @@ export function countCodexSessionFilesUpTo(sessionsRoot: string, limit: number):
   return count
 }
 
-export const BACKFILL_PENDING_MIN_SESSION_FILES = 100
+const BACKFILL_PENDING_MIN_SESSION_FILES = 100
 
 export type CodexStateDbBackfillPendingState = 'pending' | 'not-pending' | 'unreadable'
 
-export function readCodexStateDbBackfillPendingState(
-  codexHomePath: string
+export function codexStateDbBackfillPendingStateFromStatus(
+  codexHomePath: string,
+  status: CodexStateDbBackfillStatus
 ): CodexStateDbBackfillPendingState {
-  const status = readCodexStateDbBackfillStatus(codexHomePath)
   if (status.kind === 'incomplete') {
     return 'pending'
   }
@@ -145,6 +173,106 @@ export function readCodexStateDbBackfillPendingState(
     : 'not-pending'
 }
 
-export function isCodexStateDbBackfillPending(codexHomePath: string): boolean {
-  return readCodexStateDbBackfillPendingState(codexHomePath) === 'pending'
+/** Worker only: checks backfill_state and returns which candidate threadIds are already in threads. */
+export function readCodexStateDbIndexedThreads(
+  codexHomePath: string,
+  sqliteHomeEnv: string | null,
+  threadIds: readonly string[],
+  includeDetails = false
+): CodexStateDbIndexedThreadsResult {
+  const stateDbPaths = findCodexStateDbPaths(resolveCodexSqliteHome(codexHomePath, sqliteHomeEnv))
+  if (stateDbPaths.length === 0) {
+    return { kind: 'missing' }
+  }
+  if (!includeDetails && stateDbPaths.length > 1) {
+    // After a CLI downgrade, an older schema DB may be active alongside a newer one; heal via CLI instead of false-skipping.
+    return {
+      kind: 'unreadable',
+      error: 'Multiple Codex state databases present; cannot determine active schema version'
+    }
+  }
+  const stateDbPath = stateDbPaths.reduce((newest, item) =>
+    item.version > newest.version ? item : newest
+  ).path
+  let db: SyncDatabase | null = null
+  try {
+    db = new SyncDatabase(stateDbPath, { readonly: true, fileMustExist: true, timeout: 250 })
+    const backfillTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backfill_state'")
+      .get()
+    if (backfillTable && !includeDetails) {
+      const row = db.prepare('SELECT status FROM backfill_state WHERE id = 1').get() as
+        | { status?: unknown }
+        | undefined
+      if (row && typeof row.status === 'string' && row.status !== 'complete') {
+        return { kind: 'backfill-incomplete', status: row.status }
+      }
+    }
+    if (threadIds.length === 0) {
+      return { kind: 'ok', indexedIds: [] }
+    }
+    const threadsTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'threads'")
+      .get()
+    if (!threadsTable) {
+      return { kind: 'ok', indexedIds: [] }
+    }
+    const indexedIds: string[] = []
+    const details = new Map<string, { title: string | null; workspace: string | null }>()
+    const columns = includeDetails
+      ? new Set(
+          db
+            .prepare('PRAGMA table_info(threads)')
+            .all()
+            .map((column) => column.name)
+        )
+      : new Set()
+    const titleColumns = ['name', 'title', 'first_user_message'].filter((column) =>
+      columns.has(column)
+    )
+    const detailColumns = [...titleColumns, 'cwd'].filter((column) => columns.has(column))
+    const projections = [
+      'id',
+      ...detailColumns.map((column) => `substr(${column}, 1, 4096) AS ${column}`)
+    ]
+    for (let offset = 0; offset < threadIds.length; offset += INDEXED_THREADS_QUERY_CHUNK_SIZE) {
+      const chunk = threadIds.slice(offset, offset + INDEXED_THREADS_QUERY_CHUNK_SIZE)
+      const placeholders = chunk.map(() => '?').join(',')
+      const rows = db
+        .prepare(`SELECT ${projections.join(', ')} FROM threads WHERE id IN (${placeholders})`)
+        .all(...chunk)
+      for (const row of rows) {
+        if (typeof row === 'object' && row !== null && 'id' in row && typeof row.id === 'string') {
+          indexedIds.push(row.id.toLowerCase())
+          if (includeDetails) {
+            details.set(row.id, {
+              title:
+                titleColumns
+                  .map((column) => row[column])
+                  .find(
+                    (value): value is string => typeof value === 'string' && Boolean(value.trim())
+                  ) ?? null,
+              workspace: typeof row.cwd === 'string' ? row.cwd.trim() || null : null
+            })
+          }
+        }
+      }
+    }
+    return {
+      kind: 'ok',
+      indexedIds,
+      ...(includeDetails ? { details: Object.fromEntries(details) } : {})
+    }
+  } catch (error) {
+    return {
+      kind: 'unreadable',
+      error: error instanceof Error ? error.message : String(error)
+    }
+  } finally {
+    try {
+      db?.close()
+    } catch {
+      // A close failure cannot change the read-only result already collected.
+    }
+  }
 }

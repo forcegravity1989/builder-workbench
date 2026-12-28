@@ -1,3 +1,5 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import { appStoreActions } from '@/store/actions'
 import { ErrorDetails, notifyWorkbenchError } from './error-feedback'
 import {
   worktreeHostMatchOptions,
@@ -23,14 +25,14 @@ import {
   type KbNoteKind,
   type KbTab
 } from './knowledge-demo-data'
-import { openGapCount } from './knowledge-gap-utils'
+import { openGapCount } from './knowledge-gap-model'
 import { useKnowledgeRepo } from './use-knowledge-repo'
 import { joinFsPath } from './project-charter'
 import './workbench-kb.css'
 
 /** V7 保真：文档 / 代码 / 对账 — 文档正文从 activeRepo 仓库读取。 */
 export function KnowledgePage(): React.JSX.Element {
-  const openSettingsPage = useAppStore((s) => s.openSettingsPage)
+  const openSettingsPage = appStoreActions.openSettingsPage
   const {
     activeRepo,
     docs,
@@ -127,7 +129,7 @@ export function KnowledgePage(): React.JSX.Element {
       return ''
     }
     const options = worktreeHostMatchOptions(s, activeRepo.id, 'local')
-    const list = s.worktreesByRepo[activeRepo.id] ?? []
+    const list = selectWorktreesByRepo(s)[activeRepo.id] ?? []
     return (
       list.find((tree) => tree.isMainWorktree && worktreeMatchesHost(tree, 'local', options))?.id ??
       ''

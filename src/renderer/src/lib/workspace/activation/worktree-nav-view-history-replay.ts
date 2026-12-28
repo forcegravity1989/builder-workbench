@@ -1,5 +1,6 @@
 import { useAppStore } from '@/store/index'
 import type { WorktreeNavHistoryViewEntry } from '@/store/slices/ui/workspace-navigation-history'
+import { restoreWorkbenchGlobalPage } from '@/workbench/project-page-location'
 
 // Replay via setActiveView: open*Page would mutate previousViewBefore* or duplicate history (navigateToIndex).
 export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): void {
@@ -9,6 +10,10 @@ export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): v
       useAppStore.setState({ automationsPageFocusTitleOnOpen: true })
     }
     useAppStore.getState().setActiveView(entry)
+    return
+  }
+  if (typeof entry === 'object' && entry.kind === 'workbench-page') {
+    restoreWorkbenchGlobalPage(entry.page)
     return
   }
   if (typeof entry === 'object' && entry.kind === 'automations-page') {

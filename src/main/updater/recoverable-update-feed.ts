@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { createHash, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer, type ServerResponse } from 'node:http'
@@ -11,22 +12,24 @@ type FeedOptions = {
   cacheDir: string
   fetch: (url: string, init: RequestInit) => Promise<Response>
 }
-const manifestSchema = z
-  .object({
-    version: z.string().min(1),
-    files: z
-      .array(
-        z
-          .object({
-            url: z.string().min(1),
-            sha512: z.string(),
-            size: z.number().int().positive()
-          })
-          .passthrough()
-      )
-      .min(1)
-  })
-  .passthrough()
+const manifestSchema = lazyZodSchema(() =>
+  z
+    .object({
+      version: z.string().min(1),
+      files: z
+        .array(
+          z
+            .object({
+              url: z.string().min(1),
+              sha512: z.string(),
+              size: z.number().int().positive()
+            })
+            .passthrough()
+        )
+        .min(1)
+    })
+    .passthrough()
+)
 
 function artifactUrl(feed: string, filename: string, version: string): string {
   const base = feed.includes('/releases/latest/download')
@@ -64,9 +67,12 @@ export async function startRecoverableUpdateFeed(
       }
       const filename = path.slice(prefix.length)
       if (filename === (options.manifestName ?? 'latest.yml')) {
-        const upstream = await options.fetch(`${options.upstream.replace(/\/+$/, '')}/${filename}`, {
-          signal: AbortSignal.timeout(5_000)
-        })
+        const upstream = await options.fetch(
+          `${options.upstream.replace(/\/+$/, '')}/${filename}`,
+          {
+            signal: AbortSignal.timeout(5_000)
+          }
+        )
         if (!upstream.ok) {
           response.writeHead(upstream.status).end()
           await upstream.body?.cancel()

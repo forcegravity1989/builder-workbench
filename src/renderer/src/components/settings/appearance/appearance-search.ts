@@ -1,6 +1,10 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { getTerminalAppearanceSearchEntries } from '../terminal/terminal-search'
-import { getSidebarEntries, getWorkspaceCardLayoutEntry } from './appearance-sidebar-search'
+import {
+  getSidebarEntries,
+  getWorkbenchProjectHierarchyEntry,
+  getWorkspaceCardLayoutEntry
+} from './appearance-sidebar-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { translate } from '@/i18n/i18n'
@@ -13,25 +17,13 @@ import { getStatusBarUsageFormatEntry } from './appearance-status-bar-usage-form
 import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system-presence-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
 import { getAppIconEntries } from './appearance-app-icon-search'
+import {
+  getPluginIconThemeSearchEntry,
+  getThemeEntries,
+  getThemeSlotSearchEntries
+} from './appearance-theme-slot-search'
 
-export const getThemeEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
-  {
-    title: translate('auto.components.settings.appearance.search.71e06350b4', 'Theme'),
-    description: translate(
-      'auto.components.settings.appearance.search.0709c794f7',
-      'Choose how Orca looks in the app window.'
-    ),
-    keywords: [
-      ...translateSearchKeyword('auto.components.settings.appearance.search.262fe1d24f', 'dark'),
-      ...translateSearchKeyword('auto.components.settings.appearance.search.44d873fd18', 'light'),
-      ...translateSearchKeyword('auto.components.settings.appearance.search.3a9b69d734', 'system'),
-      ...translateSearchKeyword(
-        'auto.components.settings.appearance.search.matchTerminal',
-        'match terminal'
-      )
-    ]
-  }
-])
+export { getThemeEntries }
 
 export const APPEARANCE_EDITOR_THEME_SETTING_ID = 'appearance-editor-theme'
 
@@ -288,14 +280,18 @@ type AppearancePaneSearchOptions = {
   showMenuBarIcon?: boolean
   showTilingWindowMode?: boolean
   showWorkspaceCardLayout?: boolean
+  showPluginIconTheme?: boolean
 }
 
 export function getAppearancePaneSearchEntries(
   options: AppearancePaneSearchOptions = {}
 ): SettingsSearchEntry[] {
+  const projectHierarchyEntry = getWorkbenchProjectHierarchyEntry()
   return [
     ...getAppearanceSectionEntries(),
     ...getThemeEntries(),
+    ...Object.values(getThemeSlotSearchEntries()),
+    ...(options.showPluginIconTheme ? [getPluginIconThemeSearchEntry()] : []),
     ...getCodeEditorThemeEntries(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTypographyEntries(),
@@ -307,6 +303,7 @@ export function getAppearancePaneSearchEntries(
     ...getReduceVisualEffectsEntries(),
     ...getStatusBarEntries(),
     ...getSidebarEntries(),
+    ...(projectHierarchyEntry ? [projectHierarchyEntry] : []),
     ...(options.showWorkspaceCardLayout ? [getWorkspaceCardLayoutEntry()] : []),
     ...getAppIconEntries(),
     ...getSystemTrayEntries(options),

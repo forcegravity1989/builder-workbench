@@ -1,3 +1,4 @@
+import { taskSourceRepos } from './project-task-sources'
 import { useAppStore } from '@/store'
 import {
   getRepoExecutionHostId,
@@ -45,6 +46,9 @@ function viewProviderFor(references: readonly { provider: string }[]): 'github' 
 function scopeReferences(scope: WorkbenchTaskScope) {
   const seen = new Set<string>()
   return scope.references.filter((reference) => {
+    if (scope.project && scope.goalId && reference.goalId !== scope.goalId) {
+      return false
+    }
     const key = JSON.stringify([
       reference.provider,
       normalizeGitRemoteUrl(reference.repository) ?? reference.repository,
@@ -101,7 +105,10 @@ export function cachedWorkbenchTaskScope(
 ): TaskScopeLoadResult | null {
   const references = scopeReferences(scope)
   const visible = visibleReferences(references)
-  const values = nativeTaskReferenceReader.cached(home, visible)
+  const values = nativeTaskReferenceReader.cached(
+    scope.project ? { ...home, projectRepoIds: scope.project.repoIds } : home,
+    visible
+  )
   return values || !visible.length ? projectScope(references, values ?? []) : null
 }
 export async function loadWorkbenchTaskScope(
@@ -110,15 +117,20 @@ export async function loadWorkbenchTaskScope(
   force = false
 ): Promise<TaskScopeLoadResult> {
   const references = scopeReferences(scope)
-  const values = await nativeTaskReferenceReader.read(home, visibleReferences(references), force)
+  const values = await nativeTaskReferenceReader.read(
+    scope.project ? { ...home, projectRepoIds: scope.project.repoIds } : home,
+    visibleReferences(references),
+    force
+  )
   return projectScope(references, values)
 }
 
 /**
  * 侧栏「任务」/目标目录行的打开入口：范围随 TaskPageData 带入同一个原生任务屏，
- * 不新建页面或任务正本。目标引用由调用方从 Issue 读回并按目标过滤。
+ * 不新建页面或任务正本。多仓保留各仓引用，目标视图在读取时过滤。
  */
 export function openVersionTasksPage(args: {
+  project?: { cycleId: string; repos: readonly Repo[] }
   version: string
   goal?: { goalId: string; label?: string } | null
   references: readonly CycleTaskReference[]
@@ -127,6 +139,9 @@ export function openVersionTasksPage(args: {
   runtimeOwnerEnvironmentId?: string
 }): void {
   const scope: WorkbenchTaskScope = {
+    ...(args.project
+      ? { project: { cycleId: args.project.cycleId, repoIds: args.project.repos.map((r) => r.id) } }
+      : {}),
     version: args.version,
     ...(args.homeHostId ? { homeHostId: args.homeHostId } : {}),
     ...(args.runtimeOwnerEnvironmentId
@@ -142,7 +157,7 @@ export function openVersionTasksPage(args: {
       ...(reference.goalId ? { goalId: reference.goalId } : {})
     }))
   }
-  const homeRepo = useAppStore.getState().repos.find(
+  const homeRepo = taskSourceRepos(useAppStore.getState()).find(
     (repo) =>
       repo.id === args.homeRepoId &&
       (!args.homeHostId ||
@@ -172,7 +187,7 @@ function versionTaskScopeHome(
 ): TaskReadHome | null {
   const state = source ?? useAppStore.getState()
   const repoId = preselectedRepoId ?? state.activeRepoId ?? state.repos[0]?.id ?? null
-  const matches = state.repos.filter(
+  const matches = (source?.repos ?? taskSourceRepos(useAppStore.getState())).filter(
     (item) =>
       item.id === repoId && (!hostId || repoOnTaskHost(item, { hostId, runtimeOwnerEnvironmentId }))
   )

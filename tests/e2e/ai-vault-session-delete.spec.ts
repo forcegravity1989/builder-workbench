@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import type { AiVaultSession } from '../../src/shared/ai-vault/contracts/ai-vault-types'
 import type { AiVaultDeleteSessionResult } from '../../src/shared/ai-vault/contracts/ai-vault-session-deletion'
 

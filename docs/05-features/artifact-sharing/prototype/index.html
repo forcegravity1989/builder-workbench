@@ -1261,7 +1261,8 @@
             state.busy = null
             state.pop = 'link'
             syncStageSelect()
-            showToast({ kind: 'success', title: T.toastShared }, true)
+            showCopied()
+            showToast({ kind: 'success', title: T.copySuccess }, true)
           })
           return
         }

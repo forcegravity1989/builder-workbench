@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { useGitHubItemTargetIdentity } from './github-work-item-target-context'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -48,7 +49,7 @@ export function useGitHubTaskRefresh({
 }) {
   const registeredRepo = useAppStore((s) =>
     workItem
-      ? getWorkItemRepo(s.repos, {
+      ? getWorkItemRepo(taskSourceRepos(s), {
           ...workItem,
           repoHostId: workItem.repoHostId ?? sourceContext?.hostId
         })

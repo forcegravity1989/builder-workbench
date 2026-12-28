@@ -1,4 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
 import type { PendingEditorReveal } from '@/store/slices/editor/types/pending-editor-reveal'
 import type { GitDiffResult } from '../../../../../shared/git/diff/git-diff-compare-types'
@@ -12,8 +13,10 @@ import {
   IpynbViewer,
   MermaidViewer,
   MonacoEditor,
-  MediaViewer
+  MediaViewer,
+  PresentationViewer
 } from '../editor-lazy-views'
+import { isPresentationFilePath } from '../../../../../shared/presentation/presentation-types'
 import type { EditorConflictNavigation } from '../conflict-review/useEditorConflictNavigation'
 import { EditorFileLoadErrorView } from '../loading/EditorFileLoadErrorView'
 import { RecoverableRenderErrorBoundary } from '../../error-boundaries/RecoverableRenderErrorBoundary'
@@ -117,6 +120,9 @@ export function EditorEditFileSurface({
   reloadContent: (file: OpenFile, options?: ReloadContentOptions) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const presentationPreviewEnabled = useAppStateValue(
+    (s) => s.settings?.presentationPreviewEnabled !== false
+  )
   if (activeFile.conflict?.kind === 'conflict-placeholder') {
     return <ConflictPlaceholderView file={activeFile} />
   }
@@ -201,6 +207,28 @@ export function EditorEditFileSurface({
         </div>
       )
     }
+    if (presentationPreviewEnabled && isPresentationFilePath(activeFile.filePath)) {
+      return (
+        <div className="flex h-full min-h-0 flex-col">
+          {activeFile.externalMutation === 'changed' ? (
+            <ExternalFileChangeBanner
+              file={activeFile}
+              currentContent=""
+              reloadContent={reloadContent}
+              binary
+            />
+          ) : null}
+          <div className="min-h-0 flex-1">
+            <PresentationViewer
+              key={activeFile.id}
+              file={activeFile}
+              fileContent={fileContent}
+              onReload={() => reloadContent(activeFile)}
+            />
+          </div>
+        </div>
+      )
+    }
     return (
       <div className="flex h-full flex-col">
         <PluginEditorSourceFallbackNotice fileId={activeFile.id} filePath={activeFile.filePath} />
@@ -231,6 +259,7 @@ export function EditorEditFileSurface({
         activeFile={activeFile}
         dc={diffContent}
         modifiedContent={currentContent}
+        hasEditBuffer={editBuffer !== undefined}
         activeConflictEntry={activeConflictEntry}
         resolvedLanguage={monacoLanguage}
         sideBySide={sideBySide}
@@ -240,15 +269,14 @@ export function EditorEditFileSurface({
         onSave={isMarkdown ? markdownDocuments.mdSave : handleSave}
       />
     )
-    if (!externalChangeBanner) {
-      return changesView
-    }
     // ChangesModeView sizes itself with flex-1, which a block parent ignores.
-    return (
+    return externalChangeBanner ? (
       <div className="flex flex-1 min-h-0 flex-col">
         {externalChangeBanner}
         <div className="flex min-h-0 flex-1 flex-col">{changesView}</div>
       </div>
+    ) : (
+      changesView
     )
   }
 

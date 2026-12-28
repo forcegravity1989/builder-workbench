@@ -5,29 +5,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { restrictWindowsFile } from '../../shared/secure-storage/secure-path-windows-acl'
 import { createShareRecordStore } from './self-hosted-share-records'
 
+const futureExpiry = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+
 const record = (id: string, updatedAt: string) => ({
   id,
   url: `http://share.example.com/s/${id}`,
   editToken: `edit-${id}`,
-  expiresAt: '2026-12-16T00:00:00.000Z',
+  expiresAt: futureExpiry(),
   updatedAt
 })
 
 vi.mock('../../shared/secure-storage/secure-path-windows-acl', () => ({
   restrictWindowsFile: vi.fn(async () => true),
   restrictWindowsPathSync: vi.fn(() => true),
-  restrictWindowsDirectory: vi.fn(async () => true),
-  resetSecureFileWindowsUserSidForTests: vi.fn()
+  restrictWindowsDirectory: vi.fn(async () => true)
 }))
 
 describe('createShareRecordStore', () => {
   let dataDir: string
 
   beforeEach(async () => {
+    // Keep the clock inside the fixture's enrollment and expiry window without faking I/O timers.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T00:00:00Z') })
     dataDir = await mkdtemp(join(tmpdir(), 'bw-share-records-'))
   })
 
   afterEach(async () => {
+    vi.useRealTimers()
     await rm(dataDir, { recursive: true, force: true })
   })
 
@@ -147,7 +151,7 @@ describe('createShareRecordStore', () => {
         records: {
           '/repo/gone.md': {
             ...record('gone', stamp),
-            expiresAt: new Date(Date.now() - 1000).toISOString()
+            expiresAt: '2000-01-01T00:00:00.000Z'
           },
           // '' is what the service reports when it keeps links forever.
           '/repo/forever.md': { ...record('forever', stamp), expiresAt: '' },

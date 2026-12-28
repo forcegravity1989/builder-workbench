@@ -3,7 +3,7 @@ import {
   collapseDuplicateTaskProjectGroups,
   getAllTaskPickerRepoIds,
   getCanonicalProjectFingerprint,
-  getDefaultTaskRepoSelection,
+  getInitialTaskRepoSelection,
   getTaskProjectPickerGroups,
   getTaskRepoProjectKey,
   normalizeTaskRepoSelection,
@@ -109,6 +109,6 @@ describe('project picker dedupe (#848)', () => {
     expect(
       [...normalizeTaskRepoSelection([local, snap], new Set(['local', 'snap']))].sort()
     ).toEqual(['local', 'snap'])
-    expect(getDefaultTaskRepoSelection([local, snap]).size).toBe(2)
+    expect(getInitialTaskRepoSelection([local, snap], undefined, undefined).size).toBe(2)
   })
 })

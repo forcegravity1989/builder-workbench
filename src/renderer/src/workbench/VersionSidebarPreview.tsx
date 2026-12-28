@@ -102,6 +102,14 @@ export function VersionSidebarPreview({
       {entries.slice(0, PREVIEW_LIMIT).map(renderRow)}
       {moreVersionCount > 0 ? (
         <>
+          <div
+            id={moreVersionsId}
+            hidden={!showMore}
+            className={showMore ? 'flex min-w-0 flex-col' : undefined}
+            style={rowSpacing}
+          >
+            {showMore ? entries.slice(PREVIEW_LIMIT).map(renderRow) : null}
+          </div>
           <Button
             type="button"
             variant="ghost"
@@ -118,14 +126,6 @@ export function VersionSidebarPreview({
           >
             {showMore ? '收起更多版本' : `显示另外 ${moreVersionCount} 个版本`}
           </Button>
-          <div
-            id={moreVersionsId}
-            hidden={!showMore}
-            className={showMore ? 'flex min-w-0 flex-col' : undefined}
-            style={rowSpacing}
-          >
-            {showMore ? entries.slice(PREVIEW_LIMIT).map(renderRow) : null}
-          </div>
         </>
       ) : null}
     </div>

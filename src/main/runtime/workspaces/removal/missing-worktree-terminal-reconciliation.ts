@@ -1,7 +1,7 @@
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 import type { IPtyProvider } from '../../../providers/pty/provider-contract'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { splitWorktreeId } from '../../../../shared/worktree/id'
+import { repoCatalogCoversWorktree } from '../../../../shared/worktree/id'
 import { mapWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
 import { killAllProcessesForWorktree, type WorktreeTeardownRuntime } from './lazy-worktree-teardown'
 
@@ -15,8 +15,8 @@ function withSharedProcessSnapshot(provider: IPtyProvider): IPtyProvider {
     get(target, property) {
       if (property !== 'listProcesses') {
         // Bind to the real provider so internal this.listProcesses reads live state, not this sweep's cache.
-        // oxlint-disable-next-line anti-slop/no-reflect-get -- Proxy get trap default forward.
-        const member: unknown = Reflect.get(target, property)
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: absent provider keys return undefined.
+        const member: unknown = target[property as keyof IPtyProvider]
         return typeof member === 'function' ? member.bind(target) : member
       }
       return async (opts?: Parameters<IPtyProvider['listProcesses']>[0]) => {
@@ -67,8 +67,7 @@ export async function stopMissingWorktreeTerminals(
   const missingIds = [
     ...new Set(
       knownWorktreeIds.filter(
-        (worktreeId) =>
-          splitWorktreeId(worktreeId)?.repoId === repo.id && !detectedIds.has(worktreeId)
+        (worktreeId) => repoCatalogCoversWorktree(repo, worktreeId) && !detectedIds.has(worktreeId)
       )
     )
   ]
@@ -85,7 +84,10 @@ export async function stopMissingWorktreeTerminals(
         MISSING_WORKTREE_TEARDOWN_CONCURRENCY,
         async (worktreeId) => {
           try {
-            await deps.runtime.stopTerminalsForWorktree(worktreeId, hostFence(repo, worktreeId))
+            await deps.runtime.stopTerminalsForWorktree(worktreeId, {
+              list: 'every',
+              ...hostFence(repo, worktreeId)
+            })
             return worktreeId
           } catch {
             return null

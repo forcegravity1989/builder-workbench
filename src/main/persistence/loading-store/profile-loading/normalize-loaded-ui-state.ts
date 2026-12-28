@@ -1,4 +1,7 @@
+import { normalizeBotSidebarView } from '../../../../shared/bots/bot-sidebar-view'
+import { normalizeVisibleExecutionHostIds } from '../../../../shared/execution-host/execution-host'
 import { applyDefaultOnStatusBarItems } from '../../../../shared/status-bar/status-bar-defaults'
+import { withoutTeammateViewActivityMarkSeeds } from '../../../../shared/agent-status/activity-marks/activity-mark-seeds'
 import { normalizeGitGraphFilters } from '../../../../shared/git/history/git-graph-filters'
 import { resolveStatusBarCompactChangeNoticeDismissed } from '../../../../shared/status-bar/status-bar-compact-change-notice'
 import { migrateExplorerDisplayRoots } from '../../../../shared/file-listing/file-explorer-display-root'
@@ -25,6 +28,7 @@ import {
   resolveSetupGuideSidebarDismissedOnLoad
 } from '../../applying-settings/onboarding-normalization'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
+import { ONE_SHOT_MIGRATION_MARKERS } from './new-profile-cohort-seeds'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 
 export function normalizeLoadedUiState(
@@ -207,12 +211,45 @@ export function normalizeLoadedUiState(
   if (statusBarDefaultOn.needsSave) {
     markNeedsSave()
   }
+  const cleanedActivityMarkSeeds = withoutTeammateViewActivityMarkSeeds(
+    parsed.ui?.activityMarkSeeds
+  )
+  if (cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds) {
+    markNeedsSave()
+  }
+  const savedBotSidebarView = parsed.ui?.botSidebarView
+  const legacyBotHostIds =
+    savedBotSidebarView &&
+    typeof savedBotSidebarView === 'object' &&
+    'visibleHostIds' in savedBotSidebarView
+      ? savedBotSidebarView.visibleHostIds
+      : undefined
+  const migrateBotHostFilter = legacyBotHostIds !== undefined
+  if (migrateBotHostFilter) {
+    markNeedsSave()
+  }
   return {
     ...defaults.ui,
     worktreeCardProperties: getWorktreeCardModeProperties(
       loadedCompactWorktreeCards ? 'Compact' : 'Default'
     ),
     ...stripMainOwnedTelemetryMarkerFromUI(parsed.ui),
+    ...(migrateBotHostFilter
+      ? {
+          botSidebarView: normalizeBotSidebarView(savedBotSidebarView),
+          botsVisibleHostIds:
+            parsed.ui?.botsVisibleHostIds !== undefined
+              ? parsed.ui.botsVisibleHostIds
+              : normalizeVisibleExecutionHostIds(
+                  Array.isArray(legacyBotHostIds)
+                    ? legacyBotHostIds.filter((id): id is string => typeof id === 'string')
+                    : null
+                )
+        }
+      : {}),
+    ...(cleanedActivityMarkSeeds !== parsed.ui?.activityMarkSeeds && cleanedActivityMarkSeeds
+      ? { activityMarkSeeds: [...cleanedActivityMarkSeeds] }
+      : {}),
     // The retired Appearance setting seeds chrome only without an explicit preference.
     rightSidebarOpen,
     rightSidebarTab: normalizeRightSidebarTab(parsed.ui?.rightSidebarTab),
@@ -241,14 +278,10 @@ export function normalizeLoadedUiState(
     _workspaceStatusesReorderedDefaultRepaired: true,
     _workspaceStatusesDefaultWorkflowMigrated: true,
     _workspaceStatusesDefaultVisualsMigrated: true,
-    _sortBySmartMigrated: true,
     ...(migratedCardProps !== undefined ? { worktreeCardProperties: migratedCardProps } : {}),
     // Keep the old marker for rollback builds; the new marker gates migration.
     _inlineAgentsDefaultedForExperiment: true,
-    _inlineAgentsDefaultedForAllUsers: true,
-    _expandedWorktreeCardPropertiesDefaulted: true,
-    _jiraIssueWorktreeCardPropertyDefaulted: true,
-    _hostWorktreeCardPropertyDefaulted: true,
+    ...ONE_SHOT_MIGRATION_MARKERS.ui,
     ...(statusBarDefaultOn.needsSave
       ? { statusBarItems: statusBarDefaultOn.items, ...statusBarDefaultOn.flags }
       : {})

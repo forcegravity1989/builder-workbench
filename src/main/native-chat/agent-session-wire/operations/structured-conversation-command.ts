@@ -46,6 +46,8 @@ export type ConversationCommandParams = {
   /** Only /compact queues: the drain delivers provider messages; /clear needs host-side execution. */
   delivery?: 'queue-if-active'
   userSend?: true
+  /** /compact only: Orca compacts an idle chat on its own. */
+  idle?: true
 }
 export function runStructuredConversationCommand(
   context: StructuredAgentSessionMutationContext,
@@ -125,8 +127,10 @@ async function clearUnderSerialize(
       rerunWhenReplayMissing: () => true,
       run: async (ctx) => {
         const record = store.requireWritableRecord(sessionId)
+        const hasUnsettledWorkerDockDispatches =
+          command === 'clear' ? context.deps.hasUnsettledWorkerDockDispatches : undefined
         const blocked = await conversationCommandBlocked(
-          ctx,
+          { ...ctx, hasUnsettledWorkerDockDispatches },
           record,
           { views: context.readChildWork(sessionId), open: context.childWorkOpen(sessionId) },
           context.sessions.get(sessionId)?.child ? undefined : 'at-rest'
@@ -138,7 +142,7 @@ async function clearUnderSerialize(
         const stopped = store.requireWritableRecord(sessionId)
         const fence = stopped.lease.runtimeFence
         const rechecked = await conversationCommandBlocked(
-          { ...ctx, fence },
+          { ...ctx, fence, hasUnsettledWorkerDockDispatches },
           stopped,
           { views: context.readChildWork(sessionId), open: context.childWorkOpen(sessionId) },
           'at-rest'

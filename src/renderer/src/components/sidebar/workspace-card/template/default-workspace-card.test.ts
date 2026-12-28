@@ -71,7 +71,7 @@ describe('default workspace card', () => {
   // The auto-name error lives in the row's hover card, so its mark must sit inside that card's trigger,
   // and a row has one hover card, never two sharing one open state.
   it('puts a failed auto-name inside the one row hover card for every style', () => {
-    for (const style of ['classic', 'compact', 'new']) {
+    for (const style of ['classic', 'compact', 'new', 'v2']) {
       for (const linkCount of [0, 2]) {
         for (const hasRenameError of [false, true]) {
           const facts = {
@@ -84,6 +84,10 @@ describe('default workspace card', () => {
           }
           const drawn = flatten(compiled.render(facts, null).content)
           const where = `${style}, ${linkCount} links, error ${hasRenameError}`
+          expect(
+            drawn.filter(({ node }) => node.el === 'Title'),
+            where
+          ).toHaveLength(1)
           expect(
             drawn.filter(({ node }) => opensHoverCard(node)).length,
             where
@@ -121,5 +125,24 @@ describe('default workspace card', () => {
         ).toBe(!hideRepoBadge)
       }
     }
+  })
+
+  // The Option delete button keeps a long title clear only when the title ends its row, and a compact line
+  // never draws ports, so ports alone must not leave an empty indicator row after the title.
+  it('draws no indicator row after the title on a compact line with only ports', () => {
+    const facts = {
+      ws: { kind: 'folder', title: 'worker', name: 'worker', branch: '', identity: null },
+      options: { style: 'compact', show: allShown, detailsRow: true },
+      links: { count: 0 },
+      ports: { count: 2 },
+      place: { compactLine: true, deleteQuickAction: true },
+      host: { kind: 'local' }
+    }
+    const row = flatten(compiled.render(facts, null).content).find(
+      ({ node }) => node.props.marker === 'delete-covers-end'
+    )
+    const drawn = row?.node.children.filter(isDrawn).map((child) => child.props.el)
+    expect(drawn).toContain('Title')
+    expect(drawn).not.toContain('Row')
   })
 })

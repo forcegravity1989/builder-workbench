@@ -26,17 +26,17 @@
 
 import { readFileSync, existsSync } from 'node:fs'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
+import { discoverActivePtyId } from './terminal/input/terminal-active-pane'
 import {
-  discoverActivePtyId,
   execInTerminal,
   waitForActiveTerminalManager,
   waitForTerminalOutput,
   waitForPaneCount,
-  getTerminalContent,
   splitActiveTerminalPane
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
 import {
   waitForSessionReady,
   waitForActiveWorktree,
@@ -44,9 +44,12 @@ import {
   getActiveTabId,
   getWorktreeTabs,
   ensureTerminalVisible
-} from './helpers/store'
-import { attachRepoAndOpenTerminal, createRestartSession } from './helpers/orca-restart'
-import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/pty-session-id-format'
+} from './desktop/renderer-probes/store'
+import {
+  attachRepoAndOpenTerminal,
+  createRestartSession
+} from './desktop/electron-fixtures/orca-restart'
+import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/terminal/pty/lifecycle/pty-session-id-format'
 
 const REQUIRE_WINDOWS_TERMINAL_RESTART_E2E =
   process.env.ORCA_REQUIRE_WINDOWS_TERMINAL_RESTART_E2E === '1'
@@ -488,6 +491,7 @@ test.describe('Terminal restart persistence', () => {
           count += 1
           return originalSet(...args)
         }
+        // ast-grep-ignore: test-no-real-time-wait -- The contract counts background session writes over a fixed idle interval.
         await new Promise((resolve) => setTimeout(resolve, 10_000))
         api.session.set = originalSet
         return count

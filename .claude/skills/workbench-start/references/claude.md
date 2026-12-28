@@ -21,7 +21,7 @@ node .claude/skills/workbench-start/scripts/claude-session-feedback.mjs schema
 node .claude/skills/workbench-start/scripts/claude-session-feedback.mjs report --input 提取.json --annotations 标注.json --out 评论.md --json 指标.json
 # 已有指标评论时按 bw-workflow-feedback 标记核对作者和 ID，再 PATCH 同一评论。
 gh api --method PATCH repos/OWNER/REPO/issues/comments/评论ID -f body="$(cat 评论.md)"
-# 首次交付还没有指标评论时，使用下面的发布命令。
+# 仅在还没有指标评论且已读回主验证评论、在 PR 正文链接后，才用下面的命令首次发布。
 gh pr comment PR编号 --body-file 评论.md
 ```
 

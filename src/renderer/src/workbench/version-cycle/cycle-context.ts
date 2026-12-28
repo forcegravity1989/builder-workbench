@@ -25,4 +25,6 @@ export type VersionCycleContext = {
    * either way. Never called on screen entry.
    */
   updateCode(): Promise<TrunkUpdateResult>
+  /** Multi-repository projects update the local material copy instead of the source repositories. */
+  updateMaterials?(): Promise<void>
 }

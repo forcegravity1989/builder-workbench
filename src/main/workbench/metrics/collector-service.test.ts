@@ -160,6 +160,20 @@ it('does not reuse a result when script revision or data target changes', async 
   await service.refresh(request)
   current = { ...current, dataTarget: { ...current.dataTarget, commit: 'c'.repeat(40) } }
   expect(await service.read(request)).toMatchObject({ status: 'unknown' })
+  current = {
+    ...current,
+    collectorRevision: 'unconfigured-script',
+    run: async () => ({
+      stdout: '{"points":[],"note":"待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）"}'
+    })
+  }
+  expect(await service.refresh(request)).toMatchObject({
+    status: 'unknown',
+    reason: {
+      code: 'no-data',
+      message: '待配置运营看板认证（BW_SHARE_OPERATIONS_PASSWORD）'
+    }
+  })
 })
 
 it('does not let a late old run replace the latest evidence used after a disconnect', async () => {

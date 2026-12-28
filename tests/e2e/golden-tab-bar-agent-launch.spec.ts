@@ -1,21 +1,25 @@
 import type { Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   configureGoldenStubAgent,
   getGoldenStubAgentLaunchEnv,
   GOLDEN_STUB_AGENTS,
   GOLDEN_STUB_READY_MARKER,
   launchGoldenStubAgentFromNewTab
-} from './helpers/golden-stub-agent'
+} from './app-fixtures/golden-stub-agent'
 import {
   getFirstWslDistro,
   removeWslGoldenStubAgent,
   stageWslGoldenStubAgent,
   useWslRuntimeForActiveProject
-} from './helpers/wsl-golden-stub-agent'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { getTerminalContent } from './helpers/terminal'
-import type { BuiltInWindowsTerminalShell } from '../../src/shared/windows-terminal-shell'
+} from './remote/wsl-hosts/wsl-golden-stub-agent'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
+import type { BuiltInWindowsTerminalShell } from '../../src/shared/shell/launch/windows-terminal-shell'
 
 // Covers the Windows-only tab-bar launch path that the default-shell test misses.
 

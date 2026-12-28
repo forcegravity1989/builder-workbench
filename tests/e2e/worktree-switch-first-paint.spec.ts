@@ -3,21 +3,22 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Page, TestInfo } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { loadWorktreesUntilPathsPresent } from './helpers/worktree-registration'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { readPersistedProfileState } from './desktop/electron-fixtures/persisted-profile-state'
+import { loadWorktreesUntilPathsPresent } from './app-fixtures/worktree-registration'
 import {
   ensureTerminalVisible,
   getAllWorktreeIds,
   switchToWorktree,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
 
 /**
  * Worktree-switch first-paint budget.
@@ -235,6 +236,7 @@ async function measureSwitch(
     })
     .not.toBeNull()
   // Let the idle admission drain so the settled-resource readings are steady.
+  // ast-grep-ignore: test-no-real-time-wait -- Sample settled resource usage at a fixed offset after visible content is restored.
   await page.waitForTimeout(2_000)
 
   return page.evaluate(() => {
@@ -379,9 +381,11 @@ test.describe('Worktree switch first paint @headful', () => {
     'First-paint measurement requires a mapped window'
   )
   test('repaints an unmounted worktree within the switch budget', async ({
+    electronApp,
     orcaPage,
     testRepoPath
   }, testInfo) => {
+    // Multiple seeded worktrees and cold renderer reloads share the sample budget.
     test.setTimeout(900_000)
     await waitForSessionReady(orcaPage)
     await waitForActiveWorktree(orcaPage)
@@ -390,6 +394,7 @@ test.describe('Worktree switch first paint @headful', () => {
     const worktreeIds = await getAllWorktreeIds(orcaPage)
     expect(worktreeIds.length).toBeGreaterThanOrEqual(2)
     const [primaryId, targetId] = worktreeIds
+    const userDataDir = await electronApp.evaluate(({ app }) => app.getPath('userData'))
     const filler = await addFillerWorktrees(orcaPage, testRepoPath)
 
     const samples: SwitchSample[] = []
@@ -421,12 +426,23 @@ test.describe('Worktree switch first paint @headful', () => {
         // hot-retain working set.
         await switchToWorktree(orcaPage, primaryId)
         await ensureTerminalVisible(orcaPage)
-        await orcaPage.waitForTimeout(2_500)
+        await expect
+          .poll(() => readPersistedProfileState(userDataDir).workspaceSession, {
+            message:
+              'primary worktree and target tabs must reach the persisted session before reload'
+          })
+          .toMatchObject({
+            activeWorktreeId: primaryId,
+            tabsByWorktree: {
+              [targetId]: expect.arrayContaining(
+                targetTabIds.map((id) => expect.objectContaining({ id }))
+              )
+            }
+          })
         await orcaPage.reload()
         await waitForSessionReady(orcaPage)
-        await waitForActiveWorktree(orcaPage)
+        expect(await waitForActiveWorktree(orcaPage)).toBe(primaryId)
         await ensureTerminalVisible(orcaPage)
-        await orcaPage.waitForTimeout(2_500)
         const unmounted = await waitForUnmountedTabs(orcaPage, targetTabIds)
         expect(unmounted, 'target worktree was already mounted before the switch').toBe(true)
 

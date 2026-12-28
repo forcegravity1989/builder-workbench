@@ -26,6 +26,7 @@ export class ShareLinkError extends Error {
 
 export async function publishShare(request: {
   sourceKey: string
+  previewGrantId?: string
   content: string
   fileName: string
   title?: string

@@ -209,6 +209,17 @@ export const AutomationId = lazyZodSchema(() =>
   })
 )
 
+export const MAX_AUTOMATION_ONE_SHOT_PROMPT_CHARS = 32_000
+
+export const AutomationRunNow = lazyZodSchema(() =>
+  z.object({
+    id: requiredString('Missing automation id'),
+    expectedOwner: ExpectedOwner,
+    callerSessionId: OptionalString,
+    oneShotPrompt: z.string().max(MAX_AUTOMATION_ONE_SHOT_PROMPT_CHARS, 'One-shot prompt is too large').optional()
+  })
+)
+
 export const AutomationRunCancel = lazyZodSchema(() =>
   z.object({
     automationId: requiredString('Missing automation id'),

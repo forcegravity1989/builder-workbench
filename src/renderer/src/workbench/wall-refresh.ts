@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import { notifyWorkbenchError } from './error-feedback'
 import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -68,7 +69,7 @@ export function refreshProjectWall(): Promise<void> {
         repoRevisions: {},
         refreshing: false,
         partialRefresh,
-        updatedAt: new Date().toLocaleTimeString()
+        updatedAt: new Date().toLocaleTimeString(getIntlLocale())
       })
     })
     .catch((error: unknown) => {

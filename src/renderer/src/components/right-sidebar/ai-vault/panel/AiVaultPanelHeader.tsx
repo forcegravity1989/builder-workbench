@@ -39,7 +39,8 @@ type AiVaultPanelHeaderProps = {
   onAgentEnabledChange: (agent: AiVaultAgent, enabled: boolean) => void
   onAllAgentsEnabledChange: (enabled: boolean) => void
   onGroupChange: (group: AiVaultGroup) => void
-  onHideEmptySessionsChange: (hideEmptySessions: boolean) => void
+  /** Omitted when the list ignores the empty-session setting. */
+  onHideEmptySessionsChange?: (hideEmptySessions: boolean) => void
   onSessionLimitChange: (limit: AiVaultSessionLimit) => void
   onReset: () => void
   onRefresh: () => void
@@ -102,11 +103,13 @@ export function AiVaultPanelHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 @max-[300px]/ai-vault:gap-0.5">
-          <VaultHostScopeMenu
-            executionHostScope={executionHostScope}
-            hostOptions={hostScopeOptions}
-            onExecutionHostScopeChange={onExecutionHostScopeChange}
-          />
+          {hostScopeOptions.length > 2 && (
+            <VaultHostScopeMenu
+              executionHostScope={executionHostScope}
+              hostOptions={hostScopeOptions}
+              onExecutionHostScopeChange={onExecutionHostScopeChange}
+            />
+          )}
           <VaultViewMenu
             searching={searching}
             agents={agents}
@@ -126,6 +129,10 @@ export function AiVaultPanelHeader({
             type="button"
             variant="ghost"
             size="icon-xs"
+            title={t(
+              'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
+              'Refresh Session History'
+            )}
             aria-label={t(
               'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
               'Refresh Session History'
@@ -179,7 +186,9 @@ export function AiVaultPanelHeader({
           }}
           spellCheck={false}
         />
-        {loading ? <LoaderCircle className="size-3 animate-spin text-muted-foreground" /> : null}
+        {searching && loading ? (
+          <LoaderCircle className="size-3 animate-spin text-muted-foreground" />
+        ) : null}
         {query ? (
           <Button
             type="button"

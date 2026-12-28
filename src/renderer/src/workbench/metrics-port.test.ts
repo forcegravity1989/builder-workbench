@@ -3,6 +3,12 @@ const call = vi.hoisted(() => vi.fn())
 vi.mock('../runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: call }))
 import { nativeMetricsPort } from './metrics-port'
 import { nativeVersionHistoryPort } from './version-history-port'
+import { submitProjectCharter } from './charter-port'
+import { updateTrunkCode } from './version-cycle/trunk-update-port'
+import { collectOwnerContactOptions, filterOwnerContactOptions } from './project-owner-contacts'
+import { CharterSubmitRequestSchema } from '../../../shared/workbench/charter'
+import { MetricScopeSchema } from '../../../shared/workbench/metrics'
+import { TrunkUpdateSchema } from '../../../shared/workbench/trunk-update'
 import type { VersionHistoryCatalog } from '../../../shared/workbench/version-history'
 
 const ref = { name: 'count', definitionHash: 'definition', configurationCommit: 'a'.repeat(40) }
@@ -119,4 +125,104 @@ it('routes paired draft and catalog reads through the environment owner, preserv
     undefined
   )
   expect(catalog).toEqual(value)
+
+  // Wire scope projection: NativeWorkspaceScope extras (projectId, runtimeOwnerEnvironmentId)
+  // must never leak onto strictObject RPC payloads, while schemas still reject unknown keys.
+  const intent = {
+    name: 'shunfenger',
+    owner: '示例负责人',
+    kind: '',
+    brief: '',
+    benchmark: '',
+    opportunity: ''
+  }
+  for (const [hostId, owner, target, ownerHost] of [
+    ['local', undefined, { kind: 'local' }, 'local'],
+    ['runtime:paired', 'paired', { kind: 'environment', environmentId: 'paired' }, 'local']
+  ] as const) {
+    const scopeWithWorkspaceKeys = {
+      projectId: 'proj-1',
+      repoId: 'repo',
+      worktreeId: 'tree',
+      hostId,
+      runtimeOwnerEnvironmentId: owner
+    }
+
+    call.mockReset()
+    call.mockResolvedValue({ ok: true, value: { updated: true, pulled: 0 } })
+    await updateTrunkCode(scopeWithWorkspaceKeys, owner)
+    expect(call).toHaveBeenCalledWith(
+      target,
+      'workbench.trunk.update',
+      { scope: { repoId: 'repo', worktreeId: 'tree', hostId: ownerHost } },
+      { timeoutMs: 300_000 }
+    )
+    expect(() => TrunkUpdateSchema.parse(call.mock.calls[0][2])).not.toThrow()
+
+    call.mockReset()
+    call.mockResolvedValue({ ok: true, value: { mode: 'noop', filled: [] } })
+    await submitProjectCharter(scopeWithWorkspaceKeys, owner, intent, false, { expectedRaw: null })
+    expect(call).toHaveBeenCalledWith(
+      target,
+      'workbench.charter.submit',
+      {
+        scope: { repoId: 'repo', worktreeId: 'tree', hostId: ownerHost },
+        intent,
+        firstTime: false,
+        edit: { expectedRaw: null }
+      },
+      { timeoutMs: 300_000 }
+    )
+    expect(() => CharterSubmitRequestSchema.parse(call.mock.calls[0][2])).not.toThrow()
+  }
+
+  expect(
+    MetricScopeSchema.safeParse({ ...scope, projectId: 'proj-1', runtimeOwnerEnvironmentId: 'p' })
+      .success
+  ).toBe(false)
+  expect(MetricScopeSchema.safeParse({ ...scope, unexpected: 'bad' }).success).toBe(false)
+  expect(
+    CharterSubmitRequestSchema.safeParse({
+      scope: { ...scope, unexpected: 'bad' },
+      intent,
+      firstTime: false
+    }).success
+  ).toBe(false)
+  expect(
+    TrunkUpdateSchema.safeParse({
+      scope: { ...scope, unexpected: 'bad' }
+    }).success
+  ).toBe(false)
+
+  // Cached team directory contacts deduplication & search (sanitized placeholders, zero CLI calls).
+  const contacts = collectOwnerContactOptions([
+    {
+      hosts: [
+        { member_id: 'm001', name: '示例负责人 B', identity_source: 'welink-cli' },
+        { member_id: 'm002', name: '  示例负责人 A  ', identity_source: 'welink-cli' },
+        { member_id: 'm003', name: '', identity_source: 'welink-cli' }
+      ]
+    },
+    {
+      hosts: [
+        {
+          member_id: 'm002',
+          name: '示例负责人 A',
+          avatar: 'https://example.invalid/a.png',
+          identity_source: 'welink-cli'
+        }
+      ]
+    }
+  ])
+  expect(contacts).toEqual([
+    { name: '示例负责人 A', memberId: 'm002', avatar: 'https://example.invalid/a.png' },
+    { name: '示例负责人 B', memberId: 'm001' }
+  ])
+  expect(filterOwnerContactOptions(contacts, '负责人 B').map((item) => item.name)).toEqual([
+    '示例负责人 B'
+  ])
+  expect(filterOwnerContactOptions(contacts, 'M002').map((item) => item.name)).toEqual([
+    '示例负责人 A'
+  ])
+  expect(filterOwnerContactOptions(contacts, '自定义手动输入')).toEqual([])
 })

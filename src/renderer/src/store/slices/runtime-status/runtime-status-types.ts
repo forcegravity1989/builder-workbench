@@ -32,6 +32,8 @@ export type RuntimeStatusSlice = {
     options?: { force?: true; onVerifiedStatus?: (status: RuntimeStatus) => void }
   ) => Promise<boolean>
   hydrateRuntimeEnvironmentStatuses: () => Promise<void>
+  /** Probes listed hosts that have no status yet, once per pairing. */
+  probeUnprobedRuntimeEnvironments: () => void
 }
 
 export type RuntimeStatusStoreState = RuntimeStatusSlice &
@@ -52,6 +54,7 @@ export type RuntimeStatusStoreState = RuntimeStatusSlice &
       | 'markEnvironmentSshStateStale'
       | 'purgeStaleRuntimeHostState'
       | 'forgetAgentCliUpdateHosts'
+      | 'forgetRemoteServerUpdates'
       | 'clearHostWorkspaceStatuses'
       | 'pairedTerminalTabCloseIntentsByEnvironment'
       | 'recordPairedTerminalTabCloseIntent'

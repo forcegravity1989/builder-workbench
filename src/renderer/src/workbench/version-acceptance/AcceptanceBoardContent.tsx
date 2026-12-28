@@ -1,3 +1,5 @@
+import { ManagedArchive } from '../version-cycle/ManagedArchive'
+import { useManagedProject } from '../ManagedProjectContext'
 import { notifyWorkbenchError } from '../error-feedback'
 import { MessageSquarePlus } from 'lucide-react'
 import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
@@ -43,6 +45,7 @@ export function AcceptanceBoardContent({
   entry,
   recoveryKey
 }: AcceptanceBoardProps & { recoveryKey: string }) {
+  const managed = useManagedProject()
   const startedKey = cycleStartedViewKey({
     ...context,
     version: context.version
@@ -91,11 +94,7 @@ export function AcceptanceBoardContent({
       return
     }
     const goalIds = new Set(plan.document.goals.map((goal) => goal.goalId))
-    const issueKeys = new Set(membership.references?.map((task) => `${task.goalId}:${task.number}`))
-    pruneMissing(
-      (goalId) => goalIds.has(goalId),
-      (goalId, number) => !membership.references || issueKeys.has(`${goalId}:${number}`)
-    )
+    pruneMissing((goalId) => goalIds.has(goalId), membership.references)
   }, [plan, pruneMissing, membership.references])
 
   const act = async (operation: () => Promise<unknown>) => {
@@ -221,7 +220,11 @@ export function AcceptanceBoardContent({
         onSessionToggle={onSessionToggle}
         onRefresh={() =>
           void act(async () => {
-            notifyTrunkUpdate(await context.updateCode())
+            if (context.updateMaterials) {
+              await context.updateMaterials()
+            } else {
+              notifyTrunkUpdate(await context.updateCode())
+            }
             await board.refreshData()
             await prStatus.refresh()
           })
@@ -241,7 +244,11 @@ export function AcceptanceBoardContent({
         onConfigure={() => void entry.configure()}
         onRefresh={() =>
           void act(async () => {
-            notifyTrunkUpdate(await context.updateCode())
+            if (context.updateMaterials) {
+              await context.updateMaterials()
+            } else {
+              notifyTrunkUpdate(await context.updateCode())
+            }
             await board.refreshData()
             await prStatus.refresh()
           })
@@ -349,21 +356,32 @@ export function AcceptanceBoardContent({
             onSendAction={sendAction}
             sectionRef={spy.sectionRefs.minutes}
           />
-          <AcceptanceArchiveCard
-            archivePr={document?.workflow?.archivePr}
-            reachedArchive={document?.workflow?.stage === 'archive'}
-            status={prStatus.status}
-            loading={prStatus.loading}
-            opening={openingPr}
-            onOpenPr={openPr}
-            onSendAction={sendAction}
-            release={document?.workflow?.release}
-            releaseStatus={releaseStatus.status}
-            releaseLoading={releaseStatus.loading}
-            onOpenRelease={openRelease}
-            version={board.version}
-            sectionRef={spy.sectionRefs.archive}
-          />
+          {managed ? (
+            <ManagedArchive
+              draftRevision={board.draft?.expectedRevision}
+              readBack={board.refreshData}
+              workflow="acceptance"
+              sectionRef={spy.sectionRefs.archive}
+              document={document}
+              disabled={board.readOnly || state !== '已保存'}
+            />
+          ) : (
+            <AcceptanceArchiveCard
+              archivePr={document?.workflow?.archivePr}
+              reachedArchive={document?.workflow?.stage === 'archive'}
+              status={prStatus.status}
+              loading={prStatus.loading}
+              opening={openingPr}
+              onOpenPr={openPr}
+              onSendAction={sendAction}
+              release={document?.workflow?.release}
+              releaseStatus={releaseStatus.status}
+              releaseLoading={releaseStatus.loading}
+              onOpenRelease={openRelease}
+              version={board.version}
+              sectionRef={spy.sectionRefs.archive}
+            />
+          )}
           {document && (
             <AcceptanceLegacyRecords
               document={document}

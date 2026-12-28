@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Id, MaterialVersion } from './version-material-common'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 /**
  * G2 新版本准备（P2）：在归属宿主上为一个版本准备计划、验收两棵固定流程树。
@@ -34,11 +35,13 @@ export function versionFlowTreeName(version: string, workflow: VersionFlowWorkfl
   return workflow === 'plan' ? `plan-${version}` : `acceptance-${version}`
 }
 
-export const VersionWorkspacePrepareSchema = z.strictObject({
-  repoId: Id,
-  hostId: Id,
-  version: MaterialVersion
-})
+export const VersionWorkspacePrepareSchema = lazyZodSchema(() =>
+  z.strictObject({
+    repoId: Id,
+    hostId: Id,
+    version: MaterialVersion
+  })
+)
 export type VersionWorkspacePrepareRequest = z.infer<typeof VersionWorkspacePrepareSchema>
 
 export type VersionWorkspacePrepareStep = {

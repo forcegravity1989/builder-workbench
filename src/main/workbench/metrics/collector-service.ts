@@ -13,7 +13,7 @@ import {
   type MetricRun,
   type MetricReadRequest
 } from '../../../shared/workbench/metrics'
-import { decodeMetricOutput, MetricCollectorError } from './collector-output'
+import { decodeMetricResult, MetricCollectorError } from './collector-output'
 import { withPhaseSpan } from '../workbench-phase-observability'
 
 export type MetricCollectorContext = {
@@ -27,6 +27,13 @@ export type MetricCollectorContext = {
 export type MetricsHost = {
   catalog(scope: MetricScope): Promise<MetricCatalog>
   prepare(scope: MetricScope, ref: MetricRef): Promise<MetricCollectorContext>
+  /** Pure-read path from committed .bw/metrics/snapshots/*.json (no local script execution). */
+  readSnapshot?(
+    scope: MetricScope,
+    ref: MetricRef,
+    window: MetricWindow,
+    options?: { forceReload?: boolean }
+  ): Promise<MetricReading>
 }
 
 export function metricReadingFailureCode(reading: MetricReading): string | undefined {
@@ -80,6 +87,13 @@ export function createMetricsService(
     },
     async read(input) {
       const request = MetricReadRequestSchema.parse(input)
+      if (host.readSnapshot) {
+        try {
+          return await host.readSnapshot(request.scope, request.ref, request.window)
+        } catch (error) {
+          return failed(error, lastAttempt.get(requestKey(request)))
+        }
+      }
       try {
         const { key } = await resolve(request)
         return (
@@ -99,6 +113,18 @@ export function createMetricsService(
           mark('parse')
           const request = MetricReadRequestSchema.parse(input)
           span.setAttribute('metrics.granularity', request.window.granularity)
+          if (host.readSnapshot) {
+            mark('snapshot-read')
+            try {
+              const reading = await host.readSnapshot(request.scope, request.ref, request.window, {
+                forceReload: true
+              })
+              lastAttempt.set(requestKey(request), reading)
+              return reading
+            } catch (error) {
+              return failed(error, lastAttempt.get(requestKey(request)))
+            }
+          }
           mark('prepare')
           const lookup = requestKey(request)
           const sequence = (generation.get(lookup) ?? 0) + 1
@@ -141,7 +167,7 @@ export function createMetricsService(
               )
               run.finishedAt = clock()
               mark('decode')
-              const readings = decodeMetricOutput({
+              const { readings, note } = decodeMetricResult({
                 stdout: output.stdout,
                 definition: context.definition,
                 window: request.window,
@@ -153,7 +179,10 @@ export function createMetricsService(
                 ? { status: 'ready', readings, run }
                 : {
                     status: 'unknown',
-                    reason: { code: 'no-data', message: '来源没有返回本窗口的适用数据' },
+                    reason: {
+                      code: 'no-data',
+                      message: note ?? '来源没有返回本窗口的适用数据'
+                    },
                     previous: oldEvidence,
                     run
                   }

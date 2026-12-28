@@ -56,13 +56,17 @@ export async function execLocalPreflightCommandOrThrow(
   args: string[],
   options: {
     env?: NodeJS.ProcessEnv
+    extraEnv?: Record<string, string>
     timeoutMs?: number
     terminationBarrier?: boolean
     // For probes that call a network API (e.g. `gh`/`glab auth status`), which need the Settings proxy.
     configuredProxy?: boolean
   } = {}
 ): Promise<PreflightCommandResult> {
-  const baseEnv = options.env ?? buildLocalPreflightEnv()
+  const defaultEnv = options.env ?? buildLocalPreflightEnv()
+  const baseEnv = options.extraEnv
+    ? { ...(defaultEnv ?? process.env), ...options.extraEnv }
+    : defaultEnv
   const env = options.configuredProxy ? withConfiguredProxyEnv(baseEnv) : baseEnv
   const timeoutMs = options.timeoutMs ?? PREFLIGHT_COMMAND_TIMEOUT_MS
   // Node cannot execFile a batch shim; the shared runner handles its argv safely.
@@ -159,17 +163,22 @@ async function localProbeCandidates(
 /** Try only version probes; authentication must stay on the selected binary. */
 export async function findRunnableLocalCommand(
   command: string,
-  versionArgs = ['--version']
+  options: { versionArgs?: string[]; terminationBarrier?: boolean } = {}
 ): Promise<LocalCommandProbe> {
   const publishSelection = beginLocalCommandSelection(command)
-  const result = await probeRunnableLocalCommand(command, versionArgs)
+  const result = await probeRunnableLocalCommand(
+    command,
+    options.versionArgs ?? ['--version'],
+    options.terminationBarrier === true
+  )
   await publishSelection(result.status === 'available' ? result.binary : null)
   return result
 }
 
 async function probeRunnableLocalCommand(
   command: string,
-  versionArgs: string[]
+  versionArgs: string[],
+  terminationBarrier: boolean
 ): Promise<LocalCommandProbe> {
   const env = buildLocalPreflightEnv()
   const explicit = command.includes('/') || (process.platform === 'win32' && command.includes('\\'))
@@ -192,7 +201,7 @@ async function probeRunnableLocalCommand(
       await execLocalPreflightCommandOrThrow(binary, versionArgs, {
         env,
         timeoutMs,
-        ...(probes.length > 1 ? { terminationBarrier: true } : {})
+        ...(terminationBarrier || probes.length > 1 ? { terminationBarrier: true } : {})
       })
       return { status: 'available', binary }
     } catch (error) {
@@ -228,7 +237,7 @@ export async function isCommandAvailable(
   versionArgs = ['--version']
 ): Promise<boolean> {
   if (!wslTarget) {
-    return (await findRunnableLocalCommand(command, versionArgs)).status === 'available'
+    return (await findRunnableLocalCommand(command, { versionArgs })).status === 'available'
   }
   try {
     await execCommandInWslOrThrow(

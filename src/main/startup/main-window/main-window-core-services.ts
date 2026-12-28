@@ -1,9 +1,10 @@
 import { app, type BrowserWindow } from 'electron'
-import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
-import { fenceMainProcessCloudOnQuit } from '../cloud-startup/main-process-connector-startup'
+import { fenceMainProcessCloudOnQuit } from '../cloud-startup/cloud-lifecycle'
 import { mainProcessState as state } from '../main-process-state'
+import { isFullTrustWindowSender, mainWindow } from '../../window/app-window-registry'
+import { sendToAllFullWindows } from '../../window/app-window-routing'
 import {
   emitPluginWorktreeLifecycle,
   handleCodexHomePtySpawned,
@@ -13,7 +14,7 @@ import { prepareCodexRuntimeHomeForLaunch } from '../agent-accounts/codex-launch
 import { resolveHostAgentBaseEnvironment } from '../../runtime/agent-session/environment/structured-agent-shell-environment'
 import { isRecoveryReloadInFlight } from './main-window-lifecycle-flags'
 import { isWorkbenchProduct } from '../workbench-product'
-import { startWelinkGatewayService } from '../../bots/welink-gateway/welink-gateway-service'
+import { startWelinkGatewayService } from '../../bots/welink-gateway/welink-gateway-lifecycle'
 import { quitFromUserCommand } from './main-window-actions'
 
 let attachmentTail: Promise<void> = Promise.resolve()
@@ -39,7 +40,7 @@ async function installMainWindowCoreServices(
     recordRendererReload: (ignoreCache: boolean) => void
   }
 ): Promise<void> {
-  if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
   const store = state.store
@@ -70,6 +71,13 @@ async function installMainWindowCoreServices(
   ) {
     throw new Error('Main window services must be initialized before attaching')
   }
+  const [{ registerCoreHandlers }, gateway] = await Promise.all([
+    import('../../ipc/register-core-handlers/register-core-handlers'),
+    isWorkbenchProduct() ? import('../../bots/welink-gateway/welink-gateway-service') : null
+  ])
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
+    throw new Error('Main window closed while loading services')
+  }
   await registerCoreHandlers(
     store,
     runtime,
@@ -77,7 +85,6 @@ async function installMainWindowCoreServices(
     codexAccounts,
     claudeAccounts,
     rateLimits,
-    window.webContents.id,
     automations,
     {
       prepareForCodexLaunch: prepareCodexRuntimeHomeForLaunch,
@@ -108,9 +115,11 @@ async function installMainWindowCoreServices(
           preparePinnedLaunchHome: (home) => prepareCodexPinnedLaunchHome(home)
         })
       },
-      onBeforeRelaunch: async () => {
+      onRelaunchCommitted: () => {
         state.isQuitting = true
         fenceMainProcessCloudOnQuit()
+      },
+      onBeforeRelaunch: async () => {
         const { preserveAgentAuthBeforeRestart } =
           await import('../../providers/accounts/agent-auth-restart-preservation')
         await Promise.all([
@@ -144,12 +153,12 @@ async function installMainWindowCoreServices(
         }
       : undefined
   )
-  if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
   automations.start()
-  if (isWorkbenchProduct()) {
-    startWelinkGatewayService(runtime, app.getVersion())
+  if (gateway) {
+    startWelinkGatewayService(() => gateway.createWelinkGatewayService(runtime, app.getVersion()))
   }
   await attachMainWindowServices(
     window,
@@ -169,7 +178,7 @@ async function installMainWindowCoreServices(
       awaitLocalPtyStartup: () => state.localPtyStartupReady,
       awaitLocalPtyProviderStartup: () => state.localPtyProviderStartupReady,
       onBeforeRendererReload: ({ ignoreCache, webContentsId }) => {
-        if (window.webContents.id === webContentsId) {
+        if (isFullTrustWindowSender({ id: webContentsId, isDestroyed: () => false })) {
           deps.markExpectedRendererReload(webContentsId)
         }
         deps.recordRendererReload(ignoreCache)
@@ -188,10 +197,12 @@ async function installMainWindowCoreServices(
       onWorktreeLifecycle: emitPluginWorktreeLifecycle
     }
   )
-  if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
   // Attach durable diagnostic pulls now, defer process launch past first paint.
   initTccPromptNotice(window, { deferWatchUntilReadyToShow: true })
-  rateLimits.attach(window)
+  rateLimits.attach(window, (rateLimitState) => {
+    sendToAllFullWindows('rateLimits:update', rateLimitState)
+  })
 }

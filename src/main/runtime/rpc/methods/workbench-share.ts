@@ -21,6 +21,9 @@ export const WORKBENCH_SHARE_METHODS = [
     params: SharePublishSchema,
     handler: (params, context) => {
       requireHostDevice(context)
+      if (params.previewGrantId && context.caller?.kind !== 'desktop') {
+        throw new Error('Preview assets can only be shared from the desktop preview.')
+      }
       return nativeShareService().publish(params)
     }
   }),

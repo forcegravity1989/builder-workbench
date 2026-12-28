@@ -1,7 +1,10 @@
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { cn } from '@/lib/class-names'
 import TaskProjectSourceCombobox from '@/components/task-page/source-selection/task-project-source-combobox'
-import { getAllTaskPickerRepoIds, normalizeTaskRepoSelection } from '../../../../../../shared/work-items/task-repo-selection'
+import {
+  getAllTaskPickerRepoIds,
+  normalizeTaskRepoSelection
+} from '../../../../../../shared/work-items/task-repo-selection'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -33,6 +36,11 @@ export function WorkbenchGitHubModeControls({
     selectedGitHubRepoExternalLink,
     handleSelectGithubTaskKind
   } = model
+  function changeSelection(ids: Set<string>) {
+    model.currentPageRef.current = 0
+    model.setCurrentPage(0)
+    setRepoSelection(ids)
+  }
   const modeButtons = embedded
     ? githubModeButtons.filter((mode) => mode.id !== 'project')
     : githubModeButtons
@@ -84,7 +92,7 @@ export function WorkbenchGitHubModeControls({
           getRepoHostLabel={getTaskPickerRepoHostLabel}
           onChange={(next) => {
             const normalized = normalizeTaskRepoSelection(eligibleRepos, next)
-            setRepoSelection(normalized)
+            changeSelection(normalized)
             if (model.workbenchScope) {
               return
             }
@@ -98,7 +106,7 @@ export function WorkbenchGitHubModeControls({
           }}
           onSelectAll={() => {
             const allIds = new Set(getAllTaskPickerRepoIds(taskPickerGroups))
-            setRepoSelection(allIds)
+            changeSelection(allIds)
             if (model.workbenchScope) {
               return
             }

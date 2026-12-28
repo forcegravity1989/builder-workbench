@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 /**
  * Project-level "quick links" — a small list of web addresses a builder opens
@@ -7,16 +8,20 @@ import { z } from 'zod'
  */
 export const QUICK_LINKS_SCHEMA_VERSION = 1 as const
 
-export const QuickLinkSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  url: z.string().min(1)
-})
+export const QuickLinkSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    url: z.string().min(1)
+  })
+)
 
-export const QuickLinksDocumentSchema = z.object({
-  schemaVersion: z.literal(QUICK_LINKS_SCHEMA_VERSION),
-  links: z.array(QuickLinkSchema)
-})
+export const QuickLinksDocumentSchema = lazyZodSchema(() =>
+  z.object({
+    schemaVersion: z.literal(QUICK_LINKS_SCHEMA_VERSION),
+    links: z.array(QuickLinkSchema)
+  })
+)
 
 export type QuickLink = z.infer<typeof QuickLinkSchema>
 export type QuickLinksDocument = z.infer<typeof QuickLinksDocumentSchema>

@@ -1,57 +1,71 @@
 import { z } from 'zod'
 import { MetricReferenceSchema, type MetricReadingEvidenceSchema } from './version-material'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import type { MetricCatalogSnapshotSummary, MetricSnapshotMeta } from './metrics-snapshot'
 
-export const MetricScopeSchema = z.strictObject({
-  repoId: z.string().min(1),
-  worktreeId: z.string().min(1),
-  hostId: z.string().min(1)
-})
+export type { MetricCatalogSnapshotSummary, MetricSnapshotMeta } from './metrics-snapshot'
+
+export const MetricScopeSchema = lazyZodSchema(() =>
+  z.strictObject({
+    repoId: z.string().min(1),
+    worktreeId: z.string().min(1),
+    hostId: z.string().min(1)
+  })
+)
 export type MetricScope = z.infer<typeof MetricScopeSchema>
 export type MetricRef = z.infer<typeof MetricReferenceSchema>
 export type MetricReadingEvidence = z.infer<typeof MetricReadingEvidenceSchema>
 
-const Timezone = z
-  .string()
-  .min(1)
-  .refine((value) => {
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: value }).format()
-      return true
-    } catch {
-      return false
-    }
-  }, 'Invalid IANA timezone')
-const Day = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00Z`)
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
-  }, 'Invalid calendar date')
+const Timezone = lazyZodSchema(() =>
+  z
+    .string()
+    .min(1)
+    .refine((value) => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: value }).format()
+        return true
+      } catch {
+        return false
+      }
+    }, 'Invalid IANA timezone')
+)
+const Day = lazyZodSchema(() =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00Z`)
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+    }, 'Invalid calendar date')
+)
 
-export const MetricWindowSchema = z
-  .strictObject({
-    kind: z.literal('range'),
-    since: Day,
-    until: Day,
-    granularity: z.enum(['day', 'week']),
-    timezone: Timezone
-  })
-  .refine((value) => value.since < value.until, 'Window must be left-closed, right-open')
-  .refine(
-    (value) =>
-      value.granularity !== 'week' ||
-      [value.since, value.until].every((day) => new Date(`${day}T00:00:00Z`).getUTCDay() === 1),
-    '按周采集需使用周一到周一的完整周日期边界；任意日期范围请按日查询'
-  )
+export const MetricWindowSchema = lazyZodSchema(() =>
+  z
+    .strictObject({
+      kind: z.literal('range'),
+      since: Day,
+      until: Day,
+      granularity: z.enum(['day', 'week']),
+      timezone: Timezone
+    })
+    .refine((value) => value.since < value.until, 'Window must be left-closed, right-open')
+    .refine(
+      (value) =>
+        value.granularity !== 'week' ||
+        [value.since, value.until].every((day) => new Date(`${day}T00:00:00Z`).getUTCDay() === 1),
+      '按周采集需使用周一到周一的完整周日期边界；任意日期范围请按日查询'
+    )
+)
 export type MetricWindow = z.infer<typeof MetricWindowSchema>
 export type MetricRange = Extract<MetricWindow, { kind: 'range' }>
 
-export const MetricReadRequestSchema = z.strictObject({
-  scope: MetricScopeSchema,
-  ref: MetricReferenceSchema,
-  window: MetricWindowSchema
-})
+export const MetricReadRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    scope: MetricScopeSchema,
+    ref: MetricReferenceSchema,
+    window: MetricWindowSchema
+  })
+)
 export type MetricReadRequest = z.infer<typeof MetricReadRequestSchema>
 
 export type MetricDefinition = {
@@ -83,6 +97,8 @@ export type MetricCatalog = {
   features: MetricFeature[]
   definitions: MetricDefinition[]
   problems: MetricProblem[]
+  /** Summary of committed repo snapshots under .bw/metrics/snapshots/. */
+  snapshots?: MetricCatalogSnapshotSummary
 }
 
 export type MetricRun = {
@@ -93,13 +109,19 @@ export type MetricRun = {
   dataTarget: { repository: string; commit: string; hostId: string }
 }
 export type MetricReading =
-  | { status: 'ready'; readings: MetricReadingEvidence[]; run: MetricRun }
+  | {
+      status: 'ready'
+      readings: MetricReadingEvidence[]
+      run: MetricRun
+      snapshot?: MetricSnapshotMeta
+    }
   | {
       status: 'unknown' | 'error'
       reason: MetricProblem
       /** Historical evidence keeps its original timestamps and is never a fresh reading. */
       previous?: Extract<MetricReading, { status: 'ready' }>
       run?: MetricRun
+      snapshot?: MetricSnapshotMeta
     }
 
 /** One service for all three screens; only refresh executes a collector. */

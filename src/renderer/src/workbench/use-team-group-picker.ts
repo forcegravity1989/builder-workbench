@@ -69,7 +69,8 @@ function readCache(): TeamGroupListState | null {
  * Selection lives with the caller because the dialog submits it.
  */
 export function useTeamGroupPicker(
-  onSelectionChange: (next: TeamBindingSelection | null) => void
+  onSelectionChange: (next: TeamBindingSelection | null) => void,
+  multiple = false
 ): TeamGroupPicker {
   const [listState, setListState] = useState<TeamGroupListState>(
     () => readCache() ?? { phase: 'idle' }
@@ -134,33 +135,38 @@ export function useTeamGroupPicker(
     }
   }, [loadList])
 
-  const choose = useCallback(async (space: TeamGroupSpaceOption): Promise<void> => {
-    const requestId = ++resolveRequest.current
-    setResolving(true)
-    setResolveFailure(null)
-    // Why clear first: the submit button must not keep offering the previous
-    // group while the new one is still being resolved.
-    reportSelection.current(null)
-    let result: TeamGroupSpaceResolveResult
-    try {
-      result = await window.api.teamCollaboration.resolveGroupSpace({ spaceId: space.spaceId })
-    } catch {
-      result = { ok: false, reason: 'unreachable' }
-    }
-    if (requestId !== resolveRequest.current) {
-      return
-    }
-    setResolving(false)
-    if (result.ok) {
-      reportSelection.current({
-        spaceId: result.spaceId,
-        groupId: result.groupId,
-        name: space.name
-      })
-      return
-    }
-    setResolveFailure(result.reason)
-  }, [])
+  const choose = useCallback(
+    async (space: TeamGroupSpaceOption): Promise<void> => {
+      const requestId = ++resolveRequest.current
+      setResolving(true)
+      setResolveFailure(null)
+      // Why clear first: the submit button must not keep offering the previous
+      // group while the new one is still being resolved.
+      if (!multiple) {
+        reportSelection.current(null)
+      }
+      let result: TeamGroupSpaceResolveResult
+      try {
+        result = await window.api.teamCollaboration.resolveGroupSpace({ spaceId: space.spaceId })
+      } catch {
+        result = { ok: false, reason: 'unreachable' }
+      }
+      if (requestId !== resolveRequest.current) {
+        return
+      }
+      setResolving(false)
+      if (result.ok) {
+        reportSelection.current({
+          spaceId: result.spaceId,
+          groupId: result.groupId,
+          name: space.name
+        })
+        return
+      }
+      setResolveFailure(result.reason)
+    },
+    [multiple]
+  )
 
   const options = useMemo(
     () => (listState.phase === 'ready' ? searchTeamGroupSpaces(listState.spaces, query) : []),

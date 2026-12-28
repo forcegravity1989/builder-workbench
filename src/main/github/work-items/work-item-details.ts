@@ -15,9 +15,13 @@ import {
   getWorkItemWithRepository,
   getWorkItemWithExactRepository
 } from '../client/fetch/get-work-item'
+import { fetchPullRequestWorkItem } from '../client/fetch/work-item-fetch'
+import { classifyGhError } from '../api/gh-error-classification'
+import { extractExecError } from '../../git/command-runner/process-capture/exec-error'
 import { acquire, release } from '../execution/github-operation-slots'
 
 import { resolveGitHubRepoExecution } from '../repositories/github-api-repository'
+import { resolveGitHubWorkItemLinkRepository } from '../repositories/github-work-item-link-repository'
 import type { GitHubRepositoryIdentity as GitHubApiRepository } from '../../../shared/github/repositories/repository-identity'
 import { isValidGitHubApiRepository } from '../repositories/github-api-repository-validation'
 import {
@@ -110,6 +114,121 @@ export async function getWorkItemDetails(
         ).ownerRepo
         if (!repositoryTarget) {
           return null
+        }
+      }
+      if (type === 'pr' && repositoryTarget) {
+        const matchedRepository = await resolveGitHubWorkItemLinkRepository(
+          repoPath,
+          repositoryTarget,
+          { allowSameHost: false },
+          connectionId,
+          localGitOptions
+        )
+        if (!matchedRepository) {
+          return null
+        }
+        // Launch PR item and all detail reads in one parallel wave since (owner, repo, number) is already verified.
+        const itemRead = withWorkItemDetailsPermit(() =>
+          fetchPullRequestWorkItem(
+            repoPath,
+            matchedRepository,
+            number,
+            connectionId,
+            localGitOptions,
+            { includeChecksSummary: false }
+          )
+        ).catch((err: unknown) => {
+          const stderr = extractExecError(err).stderr || (err instanceof Error ? err.message : '')
+          console.warn(`getWorkItemDetails pr lookup failed: ${classifyGhError(stderr).type}`)
+          return null
+        })
+        const detailContext = withWorkItemDetailsPermit(() =>
+          getPRDetailContext(repoPath, number, matchedRepository, connectionId, localGitOptions)
+        )
+        const filesRead = withWorkItemDetailsPermit(() =>
+          getPRFiles(repoPath, number, matchedRepository, connectionId, localGitOptions, {
+            noCache: canonical
+          })
+        )
+        const commentsRead = getPRComments(
+          repoPath,
+          number,
+          { prRepo: matchedRepository, noCache: canonical },
+          connectionId,
+          ...localGitOptionArgs(localGitOptions)
+        )
+        const checksRead = getPRChecksForDetails(
+          repoPath,
+          number,
+          undefined,
+          matchedRepository,
+          canonical,
+          connectionId,
+          localGitOptions
+        )
+        // Prevent unhandled rejections if itemRead settles to null and we return early.
+        void detailContext.catch(() => undefined)
+        void filesRead.catch(() => undefined)
+        void commentsRead.catch(() => undefined)
+        void checksRead.catch(() => undefined)
+
+        const item = await itemRead
+        if (!item) {
+          return null
+        }
+        const metadataRead = detailContext.then(
+          ({ metadata }) =>
+            metadata ??
+            withWorkItemDetailsPermit(() =>
+              getPRMetadata(repoPath, item.number, matchedRepository, connectionId, localGitOptions)
+            )
+        )
+        const detailReads = Promise.all([detailContext, metadataRead, filesRead, commentsRead])
+        const participantsRead = detailReads.then(([{ participants }, , , comments]) =>
+          withWorkItemDetailsPermit(() =>
+            getMentionParticipants(
+              repoPath,
+              item,
+              comments,
+              participants,
+              matchedRepository,
+              connectionId,
+              localGitOptions
+            )
+          )
+        )
+        const [
+          [{ viewedStates }, metadata, files, comments],
+          { checks, summary },
+          mentionParticipants
+        ] = await Promise.all([detailReads, checksRead, participantsRead])
+        const headSha = metadata.headSha ?? item.headSha
+
+        return {
+          item: enrichItemDisplayAvatars(
+            {
+              ...item,
+              prRepo: matchedRepository,
+              checksSummary:
+                summary &&
+                item.number === number &&
+                summary.headSha === normalizePRCheckHeadSha(headSha) &&
+                summary.headSha === normalizePRCheckHeadSha(item.headSha)
+                  ? summary.value
+                  : undefined
+            },
+            mentionParticipants
+          ),
+          body: metadata.body,
+          bodyImageUrls: metadata.bodyImageUrls,
+          comments,
+          headSha: metadata.headSha,
+          baseSha: metadata.baseSha,
+          pullRequestId: viewedStates?.pullRequestId,
+          checks,
+          files: files === null ? undefined : mergePRFileViewedStates(files, viewedStates),
+          filesUnavailable: files === null,
+          participants: mentionParticipants
         }
       }
       const {
@@ -223,21 +342,26 @@ export async function getWorkItemDetails(
       const detailContext = withWorkItemDetailsPermit(() =>
         getPRDetailContext(repoPath, item.number, resolvedRepository, connectionId, localGitOptions)
       )
-      const [{ viewedStates, participants }, metadata, files, comments] = await Promise.all([
+      const metadataRead = detailContext.then(
+        ({ metadata }) =>
+          metadata ??
+          withWorkItemDetailsPermit(() =>
+            getPRMetadata(repoPath, item.number, resolvedRepository, connectionId, localGitOptions)
+          )
+      )
+      // Start checks immediately using item.headSha without waiting for detailContext/metadataRead.
+      const checksRead = getPRChecksForDetails(
+        repoPath,
+        item.number,
+        item.headSha,
+        resolvedRepository,
+        canonical,
+        connectionId,
+        localGitOptions
+      )
+      const detailReads = Promise.all([
         detailContext,
-        detailContext.then(
-          ({ metadata }) =>
-            metadata ??
-            withWorkItemDetailsPermit(() =>
-              getPRMetadata(
-                repoPath,
-                item.number,
-                resolvedRepository,
-                connectionId,
-                localGitOptions
-              )
-            )
-        ),
+        metadataRead,
         withWorkItemDetailsPermit(() =>
           getPRFiles(repoPath, item.number, resolvedRepository, connectionId, localGitOptions, {
             noCache: canonical
@@ -254,9 +378,7 @@ export async function getWorkItemDetails(
             )
           : Promise.resolve([])
       ])
-
-      const headSha = metadata.headSha ?? item.headSha
-      const [mentionParticipants, { checks, summary }] = await Promise.all([
+      const participantsRead = detailReads.then(([{ participants }, , , comments]) =>
         withWorkItemDetailsPermit(() =>
           getMentionParticipants(
             repoPath,
@@ -267,17 +389,14 @@ export async function getWorkItemDetails(
             connectionId,
             localGitOptions
           )
-        ),
-        getPRChecksForDetails(
-          repoPath,
-          item.number,
-          headSha,
-          resolvedRepository,
-          canonical,
-          connectionId,
-          localGitOptions
         )
-      ])
+      )
+      const [
+        [{ viewedStates }, metadata, files, comments],
+        { checks, summary },
+        mentionParticipants
+      ] = await Promise.all([detailReads, checksRead, participantsRead])
+      const headSha = metadata.headSha ?? item.headSha
 
       return {
         item: enrichItemDisplayAvatars(

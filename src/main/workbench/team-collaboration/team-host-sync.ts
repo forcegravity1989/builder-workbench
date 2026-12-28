@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
+import {
+  getPreferredPairingOffer,
+  getRuntimeSshAccess,
+  isRepairableWithAccessLink
+} from '../../../shared/remote-runtime/host-catalog/runtime-environments'
+import {
+  encodePairingOffer,
+  parsePairingCode
+} from '../../../shared/remote-runtime/pairing/pairing'
 import { sameHostKeyB64 } from '../../../shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 import {
   addEnvironmentFromPairingCode,
@@ -10,11 +18,18 @@ import {
 } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import type { TeamDirectoryMember, TeamHostSyncResult } from '../../../shared/team-directory'
-import { planTeamHostRefresh, type TeamSavedHost } from '../../../shared/team-host-refresh'
+import {
+  teamHostName,
+  teamHostLabelTarget,
+  planTeamHostRefresh,
+  type TeamSavedHost
+} from '../../../shared/team-host-refresh'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
 
 export type TeamHostSyncDeps = {
   userDataPath: string
+  preserveOtherHosts?: boolean
+  refreshAddresses?: boolean
   isCurrentBinding?: () => boolean
   /** Keeps a freshly saved host disconnected until the user connects it. */
   holdDisconnected: (environmentId: string) => void
@@ -114,7 +129,8 @@ export function syncTeamHosts(
 
 function savedHosts(
   environments: Awaited<ReturnType<typeof listEnvironments>>,
-  managed: readonly ManagedHost[]
+  managed: readonly ManagedHost[],
+  refreshAddresses: boolean
 ): TeamSavedHost[] {
   return environments.map((environment) => {
     const record = managed.find((host) => host.environmentId === environment.id)
@@ -124,6 +140,11 @@ function savedHosts(
     return {
       id: environment.id,
       name: environment.name,
+      canRefreshAddress:
+        refreshAddresses &&
+        isRepairableWithAccessLink(environment) &&
+        !getRuntimeSshAccess(environment) &&
+        !environment.connectionDependency,
       managed: record !== undefined,
       memberId: record?.memberId ?? null,
       endpoint: endpoint?.endpoint,
@@ -141,11 +162,33 @@ async function syncTeamHostsOnce(
 ): Promise<TeamHostSyncResult> {
   let managed = readManagedHosts(deps.userDataPath)
   const result: TeamHostSyncResult = { added: 0, updated: 0, failed: 0 }
-  const published = hosts.flatMap((host) => {
+  const fail = (
+    name: string,
+    reason: NonNullable<TeamHostSyncResult['failures']>[number]['reason']
+  ) => {
+    result.failed += 1
+    result.failures ??= []
+    result.failures.push({ name, reason })
+  }
+  const offers = hosts.flatMap((host) => {
     const pairingCode = host.orca_endpoint
     const offer = pairingCode ? parsePairingCode(pairingCode) : null
     return pairingCode && offer ? [{ host, pairingCode, offer }] : []
   })
+  // Binding order is stable. Use the first offer for each device and member, even if
+  // another group still has an older token. Keep different members for conflict checks.
+  const published = deps.preserveOtherHosts
+    ? offers.filter(
+        ({ host, offer }, index) =>
+          !offers
+            .slice(0, index)
+            .some(
+              (previous) =>
+                previous.host.member_id.toLowerCase() === host.member_id.toLowerCase() &&
+                sameHostKeyB64(previous.offer.publicKeyB64, offer.publicKeyB64)
+            )
+      )
+    : offers
   for (const { host, pairingCode, offer } of published) {
     if (deps.isCurrentBinding?.() === false) {
       break
@@ -159,6 +202,12 @@ async function syncTeamHostsOnce(
       if (deps.isCurrentBinding?.() === false) {
         break
       }
+      const uniqueOwner = !published.some(
+        (other) =>
+          other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
+          sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
+      )
+      const saved = savedHosts(listed, managed, deps.refreshAddresses === true)
       const plan = planTeamHostRefresh(
         host,
         {
@@ -167,15 +216,12 @@ async function syncTeamHostsOnce(
           publicKeyB64: offer.publicKeyB64,
           accessMode: offer.accessMode
         },
-        savedHosts(listed, managed),
-        !published.some(
-          (other) =>
-            other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
-            sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
-        )
+        saved,
+        uniqueOwner,
+        deps.preserveOtherHosts
       )
       if (plan.action === 'conflict') {
-        result.failed += 1
+        fail(name, 'conflict')
         continue
       }
       let environmentId = plan.environmentId
@@ -194,13 +240,19 @@ async function syncTeamHostsOnce(
         }
         environmentId = environment.id
         result.added += 1
-      } else if (plan.action === 'update' && environmentId) {
+      } else if ((plan.action === 'update' || plan.action === 'address') && environmentId) {
         const current = listed.find((environment) => environment.id === environmentId)
         if (!current) {
           continue
         }
         await updateEnvironmentFromPairingCode(deps.userDataPath, environmentId, {
-          pairingCode,
+          pairingCode:
+            plan.action === 'address'
+              ? encodePairingOffer({
+                  ...getPreferredPairingOffer(current),
+                  endpoint: offer.endpoint
+                })
+              : pairingCode,
           expectedPairingRevision: current.pairingRevision ?? current.createdAt,
           rejectDuplicateHostKey: true
         })
@@ -211,7 +263,23 @@ async function syncTeamHostsOnce(
           console.warn('[workbench-team-hosts] Failed to reactivate updated host transport:', error)
         }
       }
-      if (!environmentId) {
+      const target = teamHostLabelTarget(
+        host,
+        offer,
+        saved,
+        uniqueOwner,
+        environmentId,
+        plan.action
+      )
+      if (target) {
+        result.hostMembers ??= []
+        result.hostMembers.push({
+          environmentId: target,
+          memberId: host.member_id,
+          name: host.name
+        })
+      }
+      if (!environmentId || plan.action === 'address') {
         continue
       }
       if (
@@ -239,9 +307,6 @@ async function syncTeamHostsOnce(
           staleHostPreserved = true
         }
       }
-      if (staleHostPreserved) {
-        result.failed += 1
-      }
       if (removed.size > 0) {
         const next = managed.filter(({ environmentId: id }) => !removed.has(id))
         await writeManagedHosts(deps.userDataPath, next)
@@ -250,8 +315,11 @@ async function syncTeamHostsOnce(
           result.updated += 1
         }
       }
+      if (staleHostPreserved) {
+        fail(name, 'preserved')
+      }
     } catch {
-      result.failed += 1
+      fail(name, 'save')
     }
   }
   return result
@@ -263,20 +331,18 @@ async function saveHost(
   host: TeamDirectoryMember,
   pairingCode: string
 ): ReturnType<typeof addEnvironmentFromPairingCode> {
-  try {
-    return await addEnvironmentFromPairingCode(deps.userDataPath, {
-      name,
-      pairingCode,
-      reconnectOnLaunch: false
-    })
-  } catch (error) {
-    if (!isNameTaken(error)) {
-      throw error
+  for (let attempt = 0; ; attempt += 1) {
+    const candidate = teamHostName(name, host.member_id, attempt)
+    try {
+      return await addEnvironmentFromPairingCode(deps.userDataPath, {
+        name: candidate,
+        pairingCode,
+        reconnectOnLaunch: false
+      })
+    } catch (error) {
+      if (!isNameTaken(error)) {
+        throw error
+      }
     }
-    return addEnvironmentFromPairingCode(deps.userDataPath, {
-      name: `${name}（${host.member_id}）`,
-      pairingCode,
-      reconnectOnLaunch: false
-    })
   }
 }

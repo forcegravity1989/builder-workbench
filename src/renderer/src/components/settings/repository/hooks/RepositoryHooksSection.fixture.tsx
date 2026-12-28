@@ -23,7 +23,9 @@ export const sharedAndLocal = defineFixture({
     <RepositoryHooksSection
       repo={repo}
       yamlHooks={{
-        scripts: { setup: 'node config/scripts/run-internal-dev-setup.mjs\npnpm install' }
+        scripts: {
+          setup: 'node config/scripts/development/setup/run-internal-dev-setup.mjs\npnpm install'
+        }
       }}
       hasHooksFile
       hooksInspectionReady

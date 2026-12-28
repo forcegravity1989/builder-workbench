@@ -8,8 +8,10 @@ import {
   ListFilter,
   Moon,
   Server,
+  SquareArrowOutUpRight,
   SquareTerminal
 } from 'lucide-react'
+import { canHidePoppedOut } from '@/lib/workspace/ownership/window-ownership-client'
 import { useAppStore } from '@/store/index'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,11 +36,16 @@ import {
 } from './sleeping-workspaces-visibility'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { isUnassignedShortcutLabel } from '@/i18n/unassigned-label'
-import { searchRepos } from '@/lib/workspace/catalog/repo-search'
+import { indexOfRepoSearchText, toRepoSearchQuery } from '@/lib/workspace/catalog/repo-search'
 import { useWorkspaceOptionsFilterBadge } from './use-workspace-options-filter-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
+import {
+  isProjectFilterOptionSelected,
+  toggleProjectFilterOption,
+  type SidebarProjectFilterOption
+} from './sidebar-project-filter-options'
+import { useSidebarProjectFilterOptions } from './use-sidebar-project-filter-options'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set()
@@ -58,6 +65,10 @@ const SidebarFilter = React.memo(function SidebarFilter({
 }: SidebarFilterProps) {
   const t = useTranslate()
   useUiLanguageRevision()
+  const searchProjectsLabel = t(
+    'auto.components.sidebar.SidebarFilter.489d1c8c9f',
+    'Search projects...'
+  )
   const showSleepingWorkspaces = useAppStore((s) => s.showSleepingWorkspaces)
   // Expose user bindings here so the filter menu also teaches the sleeping-workspace shortcut.
   const sleepingShortcut = useShortcutLabel('sidebar.sleepingWorkspaces.toggle')
@@ -65,19 +76,21 @@ const SidebarFilter = React.memo(function SidebarFilter({
   const hideAutomationGeneratedWorkspaces = useAppStore((s) => s.hideAutomationGeneratedWorkspaces)
   const hideCliCreatedWorkspaces = useAppStore((s) => s.hideCliCreatedWorkspaces)
   const hideDetachedHeadWorkspaces = useAppStore((s) => s.hideDetachedHeadWorkspaces)
+  const hidePoppedOutWorkspaces = useAppStore((s) => s.hidePoppedOutWorkspaces)
   const alwaysShowDefaultBranchWorkspace = useAppStore((s) => s.alwaysShowDefaultBranchWorkspace)
   const filterRepoIds = useAppStore((s) => s.filterRepoIds)
-  const allRepos = useAppStore((s) => s.repos)
-  const repos = useMemo(() => withoutHiddenRepos(allRepos), [allRepos])
+  const options = useSidebarProjectFilterOptions()
   const {
     setHideDefaultBranchWorkspace,
     setHideAutomationGeneratedWorkspaces,
     setHideCliCreatedWorkspaces,
     setHideDetachedHeadWorkspaces,
+    setHidePoppedOutWorkspaces,
     setAlwaysShowDefaultBranchWorkspace,
     setFilterRepoIds,
     addRepo
   } = getAppStoreState()
+  const showHidePoppedOut = canHidePoppedOut()
 
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -94,46 +107,55 @@ const SidebarFilter = React.memo(function SidebarFilter({
     [onMenuOpenChange]
   )
 
-  const handleToggleRepo = useCallback(
-    (repoId: string) => {
-      setFilterRepoIds(
-        filterRepoIds.includes(repoId)
-          ? filterRepoIds.filter((id) => id !== repoId)
-          : [...filterRepoIds, repoId]
-      )
+  const handleToggleOption = useCallback(
+    (option: SidebarProjectFilterOption) => {
+      setFilterRepoIds(toggleProjectFilterOption(filterRepoIds, option))
     },
     [filterRepoIds, setFilterRepoIds]
   )
 
-  const canFilterRepos = repos.length > 1
-  // Ignore removed repo IDs so they cannot inflate counts or imply an active filter.
-  const selectedRepoIdSet = useMemo(() => {
-    if (filterRepoIds.length === 0) {
+  const canFilterRepos = options.length > 1
+  const filterRepoIdSet = useMemo(
+    () => (filterRepoIds.length === 0 ? EMPTY_STRING_SET : new Set(filterRepoIds)),
+    [filterRepoIds]
+  )
+  const selectedOptionKeys = useMemo(() => {
+    if (filterRepoIdSet.size === 0) {
       return EMPTY_STRING_SET
     }
     const set = new Set<string>()
-    for (const r of repos) {
-      if (filterRepoIds.includes(r.id)) {
-        set.add(r.id)
+    for (const option of options) {
+      if (isProjectFilterOptionSelected(option, filterRepoIdSet)) {
+        set.add(option.key)
       }
     }
     return set
-  }, [repos, filterRepoIds])
-  const selectedCount = selectedRepoIdSet.size
+  }, [options, filterRepoIdSet])
+  const selectedCount = selectedOptionKeys.size
   const hasRepoFilter = selectedCount > 0
   const { hasAnyFilter, activeFilterCount } = useWorkspaceOptionsFilterBadge()
 
-  const filteredRepos = useMemo(() => searchRepos(repos, query), [repos, query])
+  const filteredOptions = useMemo(() => {
+    const prepared = toRepoSearchQuery(query)
+    if (!prepared.lower) {
+      return options
+    }
+    return options.filter(
+      (option) =>
+        indexOfRepoSearchText(option.displayName, prepared) !== -1 ||
+        option.paths.some((path) => indexOfRepoSearchText(path, prepared) !== -1)
+    )
+  }, [options, query])
   const commandValue =
-    commandValueOverride && filteredRepos.some((repo) => repo.id === commandValueOverride)
+    commandValueOverride && filteredOptions.some((option) => option.key === commandValueOverride)
       ? commandValueOverride
-      : (filteredRepos[0]?.id ?? '')
-  const allSelected = canFilterRepos && selectedCount === repos.length
+      : (filteredOptions[0]?.key ?? '')
+  const allSelected = canFilterRepos && selectedCount === options.length
 
-  // Use current repos so Select All includes projects added while the popover stays open.
+  // Use current options so Select All includes projects added while the popover stays open.
   const selectAllRepos = useCallback(() => {
-    setFilterRepoIds(repos.map((r) => r.id))
-  }, [repos, setFilterRepoIds])
+    setFilterRepoIds([...new Set(options.flatMap((option) => option.repoIds))])
+  }, [options, setFilterRepoIds])
 
   const clearRepos = useCallback(() => setFilterRepoIds([]), [setFilterRepoIds])
 
@@ -143,7 +165,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="ghost"
+              variant="ghost-muted"
               size="icon-xs"
               type="button"
               aria-label={
@@ -155,19 +177,9 @@ const SidebarFilter = React.memo(function SidebarFilter({
                     )
                   : t('auto.components.sidebar.SidebarFilter.f506a1262a', 'Filter workspaces')
               }
-              className="relative text-muted-foreground"
               data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
             >
               <ListFilter className="size-3.5" strokeWidth={2.25} />
-              {hasAnyFilter && (
-                // Expose active filters so silently hidden workspaces have an at-a-glance explanation.
-                <span
-                  aria-hidden
-                  className="absolute -top-0.5 -right-0.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-primary px-0.5 text-[9px] font-medium leading-none text-primary-foreground"
-                >
-                  {activeFilterCount > 9 ? '9+' : activeFilterCount}
-                </span>
-              )}
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -235,6 +247,17 @@ const SidebarFilter = React.memo(function SidebarFilter({
           checked={hideDetachedHeadWorkspaces}
           onChange={setHideDetachedHeadWorkspaces}
         />
+        {showHidePoppedOut && (
+          <FilterToggleRow
+            icon={<SquareArrowOutUpRight className="size-3.5" />}
+            label={t(
+              'auto.components.sidebar.SidebarWorkspaceFilterSection.poppedOut',
+              'Hide popped-out workspaces'
+            )}
+            checked={hidePoppedOutWorkspaces}
+            onChange={setHidePoppedOutWorkspaces}
+          />
+        )}
 
         {canFilterRepos && (
           <>
@@ -276,10 +299,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
             >
               <CommandInput
                 autoFocus
-                placeholder={t(
-                  'auto.components.sidebar.SidebarFilter.489d1c8c9f',
-                  'Search projects...'
-                )}
+                placeholder={searchProjectsLabel}
                 value={query}
                 onValueChange={(nextQuery) => {
                   // Reset keyboard selection when typing produces a new result list.
@@ -295,23 +315,23 @@ const SidebarFilter = React.memo(function SidebarFilter({
                 <CommandEmpty className="py-4 text-[11px]">
                   {t('auto.components.sidebar.SidebarFilter.b9e8802e73', 'No projects match')}
                 </CommandEmpty>
-                {filteredRepos.map((r) => {
-                  const checked = selectedRepoIdSet.has(r.id)
+                {filteredOptions.map((option) => {
+                  const checked = selectedOptionKeys.has(option.key)
                   return (
                     <CommandItem
-                      key={r.id}
-                      value={r.id}
-                      onSelect={() => handleToggleRepo(r.id)}
+                      key={option.key}
+                      value={option.key}
+                      onSelect={() => handleToggleOption(option)}
                       className="mx-1 my-0.5 items-center gap-2 rounded-[7px] px-2 py-1 text-[12px] leading-5 font-medium data-[selected=true]:bg-black/8 dark:data-[selected=true]:bg-white/14"
                     >
                       <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
                         <RepoBadgeLabel
-                          name={r.displayName}
-                          color={r.badgeColor}
-                          repo={r}
+                          name={option.displayName}
+                          color={option.repo.badgeColor}
+                          repo={option.repo}
                           className="max-w-full"
                         />
-                        {r.connectionId && (
+                        {option.repo.connectionId && (
                           <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-muted px-1 py-0.5 text-[9px] font-medium leading-none text-muted-foreground">
                             <Server className="size-2.5" />
                             {t('auto.components.sidebar.SidebarFilter.81ded53722', 'SSH')}

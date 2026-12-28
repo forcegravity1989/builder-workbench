@@ -1,20 +1,23 @@
 // The linked-project skills a running bot chat should have, against the list its agent was given.
 
 import { botTurnFingerprint as fingerprint } from './bot-turn-memory-update'
+import type { BotSkillSelection } from './bot-skill-projects'
 
 const COPY = {
   skills:
-    '[The skills from your linked projects, as they are now; this replaces any earlier list.]',
+    '[Your linked skills as they are now, replacing any earlier list. Other agent skills are unchanged.]',
   noSkills:
-    '[You have no skills from linked projects now; any earlier list of them no longer applies.]'
+    '[You have no linked skills now. Disregard earlier lists of linked skills. Other agent skills are unchanged.]'
 }
 
 /** A bot's linked projects now (null: none ever), those its session's launch scanned, and the
  *  section a session's agent should have for the given projects. */
 export type BotTurnLinkedSkills = {
-  projects: (botId: string) => readonly string[] | null
-  launchScanned: (sessionId: string) => readonly string[] | null
-  listed: (botId: string, projects: readonly string[], sessionId: string) => Promise<string | null>
+  projects: (botId: string) => BotSkillSelection | null
+  launchScanned: (sessionId: string) => BotSkillSelection | null
+  listed: (botId: string, projects: BotSkillSelection, sessionId: string) => Promise<string | null>
+  disabledSkills?: (botId: string) => ReadonlySet<string> | undefined
+  launchDisabledSkills?: (sessionId: string) => ReadonlySet<string> | undefined
 }
 
 export const NO_BOT_TURN_LINKED_SKILLS: BotTurnLinkedSkills = {
@@ -33,8 +36,21 @@ export type BotTurnSkills = {
   skillProjects: string | null
 }
 
-export const linkedProjectsKey = (ids: readonly string[] | null): string | null =>
-  ids ? JSON.stringify([...ids].sort()) : null
+export function linkedProjectsKey(
+  selection: BotSkillSelection | null,
+  disabledSkills?: ReadonlySet<string>
+): string | null {
+  if (!selection) {
+    return null
+  }
+  const { skillProjects, localSkillIds, agent } = selection
+  return JSON.stringify([
+    [...(skillProjects ?? [])].sort(),
+    [...(localSkillIds ?? [])].sort(),
+    localSkillIds?.length ? agent : null,
+    [...(disabledSkills ?? [])].sort()
+  ])
+}
 
 /** The linked-skills replacement the agent still needs: what it was given against what it should
  *  have now. An empty list is a replacement too, so an unlinked project's skills stop applying. */
@@ -57,12 +73,12 @@ export async function relinkedSkills(
   entry: BotTurnSkills
 ): Promise<Pick<BotTurnSkills, 'skillProjects' | 'skillsNow'> | null> {
   const ids = linkedSkills.projects(entry.botId)
-  const skillProjects = linkedProjectsKey(ids)
+  const skillProjects = linkedProjectsKey(ids, linkedSkills.disabledSkills?.(entry.botId))
   if (skillProjects === entry.skillProjects) {
     return null
   }
   const skillsNow = await linkedSkills
-    .listed(entry.botId, ids ?? [], sessionId)
+    .listed(entry.botId, ids ?? {}, sessionId)
     .catch(() => undefined)
   return skillsNow === undefined ? null : { skillProjects, skillsNow }
 }

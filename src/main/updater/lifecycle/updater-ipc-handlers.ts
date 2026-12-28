@@ -5,7 +5,7 @@ import type {
   UpdateCheckOptions
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
-import { isTrustedUIRenderer } from '../../ipc/ui'
+import { isFullTrustUIRenderer, isFullTrustUIRendererMainFrame } from '../../ipc/ui'
 import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
@@ -19,6 +19,7 @@ const UPDATER_IPC_CHANNELS = [
   'updater:check',
   'updater:download',
   'updater:quitAndInstall',
+  'updater:getInstallReadiness',
   'updater:dismissNudge',
   'updater:dismissAvailableUpdate',
   'updater:snoozeRequiredUpdate',
@@ -40,8 +41,17 @@ export function registerUpdaterHandlers(): void {
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
   })
   ipcMain.handle('updater:download', async () => (await loadUpdaterService()).downloadUpdate())
-  ipcMain.handle('updater:quitAndInstall', async () =>
-    (await loadUpdaterService()).quitAndInstall()
+  ipcMain.handle('updater:quitAndInstall', async (event) => {
+    const service = await loadUpdaterService()
+    if (!isFullTrustUIRendererMainFrame(event)) {
+      throw new Error('Unauthorized updater install sender')
+    }
+    return service.quitAndInstall(event.sender)
+  })
+  ipcMain.handle('updater:getInstallReadiness', async (_event, expectedVersion?: unknown) =>
+    (await loadUpdaterService()).getInstallReadiness(
+      typeof expectedVersion === 'string' ? expectedVersion : undefined
+    )
   )
   ipcMain.handle('updater:dismissNudge', async () => (await loadUpdaterService()).dismissNudge())
   ipcMain.handle('updater:dismissAvailableUpdate', async () =>
@@ -87,7 +97,7 @@ export function registerUpdaterHandlers(): void {
 }
 
 function assertTrustedUpdaterRecoverySender(event: IpcMainInvokeEvent): void {
-  if (!isTrustedUIRenderer(event.sender)) {
+  if (!isFullTrustUIRenderer(event.sender)) {
     throw new Error('Unauthorized updater package recovery sender')
   }
 }

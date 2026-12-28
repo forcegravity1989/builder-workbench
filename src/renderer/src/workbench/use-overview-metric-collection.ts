@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo } from 'react'
 import { metricProblemText, type MetricCatalog } from '../../../shared/workbench/metrics'
 import { nativeMetricsPort } from './metrics-port'
@@ -100,7 +101,7 @@ export function useOverviewMetricCollection(args: {
           const catalog = await nativeMetricsPort(owner).list(scope)
           const readings: Partial<Record<ZoneGranularity, OverviewReadResult>> = {}
           const oldReadings = entry.read().readings
-          const order: ZoneGranularity[] = [granularity, granularity === 'day' ? 'week' : 'day']
+          const order: ZoneGranularity[] = [granularity]
           const pendingReadings = new Set(catalog.definitions.map((def) => def.ref.definitionHash))
           const northKey = catalog.definitions.find((def) => def.role === 'north_star')?.ref
             .definitionHash
@@ -140,19 +141,16 @@ export function useOverviewMetricCollection(args: {
               now,
               onReading: mode === 'initial' && grain === granularity ? reportReading : undefined
             }
-            const previous =
-              mode === 'recollect' ? oldReadings[grain] : await readAllMetricReadings(request)
-            if (mode !== 'recollect') {
-              readings[grain] = previous
-              publish()
-            }
-            readings[grain] = await refreshMetricReadings({
-              ...request,
-              previous,
-              onlyMissing: mode !== 'recollect',
-              sharedNorth: grain === order[1] ? readings[order[0]]?.north : undefined
-            })
-            publish()
+            // Pure snapshot read: never auto-trigger local python3/worktree collection on overview load.
+            readings[grain] =
+              mode === 'recollect'
+                ? await refreshMetricReadings({
+                    ...request,
+                    previous: oldReadings[grain],
+                    onlyMissing: false
+                  })
+                : await readAllMetricReadings(request)
+            publish(null)
           }
         } catch (error) {
           entry.publish({
@@ -205,8 +203,11 @@ export function useOverviewMetricCollection(args: {
           // The board keeps the last catalog; the next tick tries again.
         })
     }
-    const timer = window.setInterval(tick, 2000)
-    return () => window.clearInterval(timer)
+    const stopPolling = installWindowVisibilityInterval({
+      run: tick,
+      intervalMs: 2000
+    })
+    return stopPolling
   }, [watch, baseScope, baseWorktreeId, entry, load])
   const reading = snapshot.readings[granularity]
   const failures: MetricCollectionFailure[] = Object.entries(reading?.map ?? {}).flatMap(

@@ -1,0 +1,167 @@
+/* Team Settings WeLink slow-loading motion & feedback styles.
+   Warm restrained aesthetic aligned with Monica tokens; honors prefers-reduced-motion. */
+
+@keyframes wb-team-shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes wb-team-progress-glide {
+  0% {
+    transform: translateX(-100%) scaleX(0.32);
+  }
+  45% {
+    transform: translateX(25%) scaleX(0.55);
+  }
+  100% {
+    transform: translateX(260%) scaleX(0.28);
+  }
+}
+
+@keyframes wb-team-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes wb-team-content-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wb-team-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  background: color-mix(in srgb, var(--color-accent, var(--primary)) 12%, transparent);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.wb-team-progress-bar {
+  height: 100%;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-accent, var(--primary)) 78%, transparent) 45%,
+    var(--color-accent, var(--primary)) 65%,
+    transparent 100%
+  );
+  animation: wb-team-progress-glide 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.wb-team-shimmer {
+  background: linear-gradient(
+    105deg,
+    var(--color-neutral-200, #ebe7e1) 20%,
+    var(--color-neutral-100, #f6f3ef) 48%,
+    var(--color-neutral-200, #ebe7e1) 76%
+  );
+  background-size: 240% 100%;
+  animation: wb-team-shimmer-sweep 1.85s ease-in-out infinite;
+}
+
+.dark .wb-team-shimmer {
+  background: linear-gradient(
+    105deg,
+    var(--muted) 22%,
+    color-mix(in srgb, var(--foreground) 9%, var(--muted)) 48%,
+    var(--muted) 74%
+  );
+  background-size: 240% 100%;
+}
+
+.wb-team-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--color-accent, var(--primary));
+  animation: wb-team-dot-pulse 1.6s ease-in-out infinite;
+}
+
+.wb-team-pulse-dot[data-tone='warm'] {
+  background: var(--color-warning, #ce9042);
+}
+
+.wb-team-fade-in {
+  animation: wb-team-content-fade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wb-team-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--color-neutral-100, var(--muted)) 75%, var(--card));
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.wb-team-sync-banner[data-state='slow'] {
+  border-color: color-mix(in srgb, var(--color-warning, #ce9042) 34%, var(--border));
+  background: color-mix(in srgb, var(--color-warning-soft, var(--muted)) 45%, var(--card));
+  color: var(--color-warning-deep, var(--foreground));
+}
+
+.wb-team-sync-banner[data-state='synced'] {
+  border-color: color-mix(in srgb, var(--color-success, #579766) 35%, var(--border));
+  background: color-mix(in srgb, var(--color-success-soft, var(--muted)) 45%, var(--card));
+  color: var(--color-success-deep, var(--foreground));
+}
+
+.wb-team-sync-banner[data-state='error'] {
+  border-color: color-mix(in srgb, var(--color-danger, #c15f4d) 36%, var(--border));
+  background: color-mix(in srgb, var(--color-danger-soft, var(--muted)) 42%, var(--card));
+  color: var(--color-danger-deep, var(--destructive));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-team-progress-bar,
+  .wb-team-shimmer,
+  .wb-team-pulse-dot,
+  .wb-team-fade-in {
+    animation: none;
+  }
+
+  .wb-team-progress-bar {
+    width: 100%;
+    opacity: 0.55;
+  }
+
+  .wb-team-shimmer {
+    background: var(--color-neutral-200, #ebe7e1);
+  }
+}

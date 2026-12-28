@@ -1,11 +1,13 @@
-import { test as base, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test as base, expect } from './desktop/electron-fixtures/orca-app'
 import {
-  waitForActivePaneHookDescriptor,
-  waitForActivePanePtyId,
-  waitForActiveTerminalManager
-} from './helpers/terminal'
-import { FAKE_AGENT_WINDOWS_SHELL } from './helpers/fake-agent-command-override'
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForActivePaneHookDescriptor } from './terminal/input/terminal-active-pane'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
+import { FAKE_AGENT_WINDOWS_SHELL } from './agents/session-fixtures/fake-agent-command-override'
 import {
   cleanupCompletedWorkerFixture,
   clearCompletedWorkerLedger,
@@ -18,7 +20,7 @@ import {
   runBuiltOrcaCli,
   seedCurrentCodexTranscript,
   terminalIdentity
-} from './helpers/completed-worker-retirement-fixture'
+} from './app-fixtures/completed-worker-retirement-fixture'
 import { RuntimeClient } from '../../src/cli/runtime/client'
 import type {
   RuntimeTerminalRead,
@@ -43,6 +45,7 @@ for (const closeMode of ['terminal-close-cli', 'worker-release'] as const) {
     orcaPage,
     electronApp
   }) => {
+    // A worker must retire, then resume through the real daemon and shell.
     test.setTimeout(180_000)
     clearCompletedWorkerLedger()
     await waitForSessionReady(orcaPage)

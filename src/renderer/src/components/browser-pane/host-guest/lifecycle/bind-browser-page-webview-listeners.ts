@@ -15,6 +15,8 @@ import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser
 import { parkBrowserPageViewport } from '../viewport/browser-page-viewport'
 import { subscribeBrowserSystemResume } from '../recovery/browser-system-resume'
 import {
+  BROWSER_GUEST_DISCARDED,
+  BROWSER_GUEST_LOST_DURING_DISCARD,
   isBrowserPageRendererRecoveryPending,
   moveFocusToRendererBeforeWebviewDetach
 } from '../webview-registry'
@@ -77,8 +79,11 @@ export function bindBrowserPageWebviewListeners({
     initialBrowserUrlRef,
     validateVisibleGuestRegistrationRef,
     retryGuestRecoveryRef,
-    setFindOpen
+    setFindOpen,
+    hostInitiatedBlankNavigationRef
   } = args
+
+  const settledHttpDocumentRef = { current: false }
 
   const { guestRecovery, handleDidAttach, handleDomReady, handleGuestDestroyed } =
     createBrowserPageWebviewGuestSession({
@@ -116,7 +121,8 @@ export function bindBrowserPageWebviewListeners({
     onUpdatePageStateRef,
     onSetUrlRef,
     setAddressBarValue,
-    focusAddressBarNow
+    focusAddressBarNow,
+    settledHttpDocumentRef
   })
 
   const {
@@ -142,7 +148,17 @@ export function bindBrowserPageWebviewListeners({
     faviconUrlRef,
     setAddressBarValue,
     annotationViewportBridgeTokenRef,
-    setBrowserOverlayViewport
+    setBrowserOverlayViewport,
+    settledHttpDocumentRef,
+    hostInitiatedBlankNavigationRef,
+    guestRecoveryPendingRef,
+    isDocLocation: () =>
+      Boolean(
+        useAppStore
+          .getState()
+          .browserPagesByWorkspace[workspaceId]?.find((page) => page.id === browserTabId)
+          ?.docLocation
+      )
   })
 
   const unsubscribeSystemResumed = subscribeBrowserSystemResume(guestRecovery.validateAfterResume)
@@ -158,6 +174,13 @@ export function bindBrowserPageWebviewListeners({
   webview.addEventListener('dom-ready', handleDomReady)
   webview.addEventListener('render-process-gone', guestRecovery.recoverRenderer)
   webview.addEventListener('destroyed', handleGuestDestroyed)
+  webview.addEventListener(BROWSER_GUEST_LOST_DURING_DISCARD, guestRecovery.recoverRenderer)
+  const restoreVisibleDiscard = (): void => {
+    if (isPaintableRef.current) {
+      setGuestRecoveryGeneration((generation) => generation + 1)
+    }
+  }
+  webview.addEventListener(BROWSER_GUEST_DISCARDED, restoreVisibleDiscard)
   webview.addEventListener('focus', dismissAddressBarSuggestions)
   webview.addEventListener('did-start-navigation', handleDidStartNavigation)
   webview.addEventListener('did-redirect-navigation', handleDidRedirectNavigation)
@@ -196,7 +219,9 @@ export function bindBrowserPageWebviewListeners({
       !metadata.hasCertificateFailure &&
       !browserGuestPreservesRequestedDocument(webview, url, page.url)
     if (kind === 'navigation') {
-      handleFullDidNavigate({ url })
+      if (handleFullDidNavigate({ url })) {
+        return
+      }
     } else if (
       kind === 'in-page' ||
       (kind === 'snapshot' && loading && presentDocument && !activeLoadFailureRef.current)
@@ -267,6 +292,8 @@ export function bindBrowserPageWebviewListeners({
     webview.removeEventListener('dom-ready', handleDomReady)
     webview.removeEventListener('render-process-gone', guestRecovery.recoverRenderer)
     webview.removeEventListener('destroyed', handleGuestDestroyed)
+    webview.removeEventListener(BROWSER_GUEST_LOST_DURING_DISCARD, guestRecovery.recoverRenderer)
+    webview.removeEventListener(BROWSER_GUEST_DISCARDED, restoreVisibleDiscard)
     webview.removeEventListener('focus', dismissAddressBarSuggestions)
     webview.removeEventListener('did-start-navigation', handleDidStartNavigation)
     webview.removeEventListener('did-redirect-navigation', handleDidRedirectNavigation)

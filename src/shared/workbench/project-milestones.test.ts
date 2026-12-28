@@ -132,6 +132,15 @@ it('preserves identities through migration and free-date planning without moving
   }
   const unrelatedEdit = adjustMilestoneDelivery(parallel, 'f', 'build', 'start', 0.5)
   expect(milestoneProblems(unrelatedEdit, parallel)).toEqual([])
+  const saved = structuredClone(parallel)
+  saved.versions[0].cycleId = 'temporary'
+  expect(milestoneProblems(saved, parallel)).toEqual([])
+  expect(
+    milestoneProblems(adjustMilestoneVersion(saved, 'temporary', 'end', -1), parallel)
+  ).toEqual([])
+  expect(
+    milestoneProblems(adjustMilestoneVersion(saved, 'temporary', 'end', 1), parallel)
+  ).toContain('v1 与 v2 日期重叠，请调整相关版本')
   expect(settleMilestoneWindows(parallel, unrelatedEdit).conflict).toBeUndefined()
   const reduced = adjustMilestoneVersion(parallel, 'one', 'end', -5)
   expect(milestoneProblems(reduced, parallel)).toEqual([])

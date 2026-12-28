@@ -1,4 +1,5 @@
 import type { AutomationEditorRequest } from '@/components/automations/automation-editor-request'
+import type { ProjectPage } from '@/workbench/project-page-location'
 import type { CodeHubTaskItem } from '../../../../../shared/codehub-tasks'
 import type { WorkbenchTaskScope } from '../../../../../shared/workbench/task-scope'
 import type {
@@ -189,6 +190,7 @@ export type UISliceCore = {
   manuallyUnreadTurnsByPaneKey: Record<string, number>
   clearManuallyUnreadTurns: (paneKeys: string[]) => void
   activeView: TopLevelView
+  workbenchProjectPage: ProjectPage | null
   previousViewBeforeTasks: Exclude<UiViewHistory, 'tasks'>
   previousViewBeforeSettings: Exclude<UiViewHistory, 'settings'>
   previousViewBeforeActivity: Exclude<UiViewHistory, 'activity'>

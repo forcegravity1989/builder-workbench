@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
@@ -15,7 +16,6 @@ import { translateLocalExecutionHostLabel } from '@/runtime/hosts/display/execut
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store/index'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SessionSearchAdvancedSection } from './SessionSearchAdvancedSection'
@@ -36,6 +36,7 @@ import {
 } from '../../session-search/session-search-status'
 import { useSessionSearchStatus } from '../../session-search/use-session-search-status'
 import { useRuntimeEnvironmentCatalog } from '../runtime-environments/catalog/use-runtime-environment-catalog'
+import { appStoreActions } from '@/store/actions'
 
 export function SessionHistorySettingsPane({
   settings,
@@ -48,9 +49,9 @@ export function SessionHistorySettingsPane({
   const intlLocale = useIntlLocale()
   const policy = resolveAiVaultSearchSettings(settings)
   const isWebClient = isWebClientLocation()
-  const closeSettingsPage = useAppStore((state) => state.closeSettingsPage)
-  const showAiVaultSearch = useAppStore((state) => state.showAiVaultSearch)
-  const markFeatureTipsSeen = useAppStore((state) => state.markFeatureTipsSeen)
+  const closeSettingsPage = appStoreActions.closeSettingsPage
+  const showAiVaultSearch = appStoreActions.showAiVaultSearch
+  const markFeatureTipsSeen = appStoreActions.markFeatureTipsSeen
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0)
@@ -69,7 +70,10 @@ export function SessionHistorySettingsPane({
     }
   }, [])
 
-  const servers = isWebClient ? [] : environments
+  const { denied } = useExecutionAccess()
+  const servers = isWebClient
+    ? []
+    : environments.filter((env) => !denied.has(toRuntimeExecutionHostId(env.id)))
   const localEntry: SessionSearchComputerEntry = {
     id: LOCAL_EXECUTION_HOST_ID,
     name: translateLocalExecutionHostLabel(getLocalExecutionHostLabel()),

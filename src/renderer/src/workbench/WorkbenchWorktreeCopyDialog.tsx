@@ -1,3 +1,5 @@
+import { HostCombobox } from '@/components/host-picker/HostCombobox'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
@@ -120,7 +122,7 @@ function WorkbenchWorktreeCopyDialog({
   const sourceHost = getRepoExecutionHostId(source.repo)
   const environments = useAppStore((state) => state.runtimeEnvironments)
   const repos = useAppStore((state) => state.repos)
-  const worktrees = useAppStore((state) => state.worktreesByRepo)
+  const worktrees = useAppStore(selectWorktreesByRepo)
   const [host, setHost] = useState<ExecutionHostId>(LOCAL_EXECUTION_HOST_ID)
   const [project, setProject] = useState('')
   const [session, setSession] = useState('')
@@ -263,11 +265,14 @@ function WorkbenchWorktreeCopyDialog({
             <div className="grid grid-cols-2 gap-2">
               <label className="grid min-w-0 gap-1.5 text-[13px]">
                 目标主机
-                <select
+                <HostCombobox
+                  ariaLabel="目标主机"
                   className={selectClass}
+                  disabled={lockTarget}
+                  options={hosts.map((entry) => ({ id: entry.id, label: entry.name }))}
                   value={targetHost?.id ?? ''}
-                  onChange={(event) => {
-                    const next = hosts.find((entry) => entry.id === event.target.value)
+                  onChange={(id) => {
+                    const next = hosts.find((entry) => entry.id === id)
                     if (!next) {
                       return
                     }
@@ -277,13 +282,7 @@ function WorkbenchWorktreeCopyDialog({
                     setBotKey('')
                     setBotExpanded(false)
                   }}
-                >
-                  {hosts.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.name}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
               <label className="grid min-w-0 gap-1.5 text-[13px]">
                 目标项目

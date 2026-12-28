@@ -35,6 +35,11 @@ describe('team-read RPC policy', () => {
       // Sending input or messages to a terminal, an agent or a model
       'terminal.send',
       'agentSession.send',
+      'agentSession.queuedMessagesSendAll',
+      'agentSession.resumeUsageLimitContinue',
+      'agentSession.mcpAppCallTool',
+      'agentSession.mcpAppSetModelContext',
+      'agentSession.setTargetSelection',
       'orchestration.send',
       'orchestration.workerTerminalUserInput',
       'pairing.delegatedMobileDevice.sync',
@@ -49,6 +54,26 @@ describe('team-read RPC policy', () => {
       'files.browseServerDir',
       'browser.upload',
       'skills.previewInstall',
+      'accounts.antigravityRename',
+      'accounts.antigravityReorder',
+      'accounts.deepseekClearApiKey',
+      'accounts.deepseekSaveApiKey',
+      'accounts.removeData',
+      'accounts.selectData',
+      'accounts.useClaudeResetGrant',
+      'agentCliUpdate.autoRun',
+      'agentCliUpdate.consentSet',
+      'pairedServerAsks.setServerAccess',
+      'agentSession.signInEnv',
+      'browser.profileCookieRefreshSource',
+      'browser.profileImportSitesFromBrowser',
+      'browser.profileListSourceSites',
+      'browser.profileRefreshCookies',
+      'project.checkSecretsReadiness',
+      'project.deleteSecretBinding',
+      'project.listSecretBindings',
+      'project.readInlineIcons',
+      'project.setSecretBinding',
       // Writing back under the host owner's accounts
       'github.mergePR',
       'gitlab.updateMR',
@@ -56,6 +81,13 @@ describe('team-read RPC policy', () => {
       // Changing project files, Git and worktrees
       'files.write',
       'git.commit',
+      'git.taskFolderCommitMember',
+      'git.taskFolderPushMember',
+      'repo.cloneCancellable',
+      'workspaceCleanup.applyRules',
+      'workspaceCleanup.deleteOldOrcaChats',
+      'workspaceCleanup.oldOrcaChats',
+      'workspaceCleanup.runNow',
       'worktree.create',
       'repo.add',
       // Driving the host's desktop and devices
@@ -70,7 +102,14 @@ describe('team-read RPC policy', () => {
 
   it('allows everything else a member can click, including sessions, terminals and settings', () => {
     for (const method of [
+      'accounts.deepseekCredentialsStatus',
+      'accounts.listData',
+      'agentCliUpdate.consentGet',
+      'pairedServerAsks.servers',
+      'repo.list',
       'worktree.list',
+      'git.taskFolderStatus',
+      'git.taskFolderMemberDiff',
       'bots.list',
       'bots.chats',
       'bots.items.owner.list',
@@ -79,13 +118,9 @@ describe('team-read RPC policy', () => {
       'terminal.read',
       'terminal.multiplex',
       'terminal.updateViewport',
-      'terminal.create',
       'terminal.close',
-      'terminal.createAgentSession',
       'session.tabs.activate',
-      'session.tabs.createTerminal',
       'session.tabs.close',
-      'agentSession.create',
       'agentSession.history',
       'workbench.materials.save',
       'workbench.milestones.save',
@@ -140,29 +175,61 @@ describe('team-read RPC policy', () => {
     }
   })
 
-  it('lets a member start a session but not hand it a prompt', () => {
+  it('blocks host execution and machine-wide history independently of the payload', () => {
     for (const method of [
+      'terminal.create',
+      'terminal.split',
       'terminal.createAgentSession',
       'terminal.ensureAgentSession',
-      'agentSession.create'
+      'session.tabs.createTerminal',
+      'agentSession.create',
+      'terminal.recoverPane',
+      'worktree.archive',
+      'worktree.restore',
+      'layout.reopenHeldPanes',
+      'layout.startWslHeldPanes',
+      'agentSession.queuedMessageUpdate',
+      'agentSession.queuedMessageEditHold',
+      'agentSession.queuedMessageDelete',
+      'agentSession.queuedMessageMove',
+      'agentSession.ensure',
+      'agent.launch',
+      'agent.send',
+      'orchestration.taskCreate',
+      'orchestration.workerStart',
+      'automation.create',
+      'automation.runNow',
+      'automation.update',
+      'skills.install',
+      'accounts.hostSignInStart',
+      'aiVault.listSessions',
+      'aiVault.searchSessions',
+      'files.saveBegin',
+      'files.saveChunk',
+      'files.saveCommit',
+      'files.saveAbort',
+      'files.uploadBegin',
+      'files.uploadCommit',
+      'files.replaceWithUpload',
+      'repo.checkCloneTarget',
+      'repo.defaultCreateParent',
+      'repo.cloneCancel',
+      'repo.addRemote',
+      'files.writeIfUnchanged'
     ]) {
-      expect(teamReadParamsDenialReason('team-read', method, { prompt: '请改代码' })).toContain(
-        '提示词'
-      )
-      expect(teamReadParamsDenialReason('team-read', method, { prompt: '   ' })).toBeNull()
-      expect(teamReadParamsDenialReason('team-read', method, {})).toBeNull()
-      expect(teamReadParamsDenialReason('full', method, { prompt: '请改代码' })).toBeNull()
+      expect(teamReadDenialReason('team-read', method), method).not.toBeNull()
+      expect(teamReadDenialReason('full', method)).toBeNull()
+      expect(teamReadDenialReason(undefined, method)).toBeNull()
     }
-    for (const method of ['terminal.create', 'terminal.split']) {
-      for (const params of [{ command: 'echo changed' }, { env: { BASH_ENV: '/tmp/start.sh' } }]) {
-        expect(teamReadParamsDenialReason('team-read', method, params)).not.toBeNull()
-        expect(teamReadParamsDenialReason('full', method, params)).toBeNull()
-      }
-      expect(teamReadParamsDenialReason('team-read', method, {})).toBeNull()
+    for (const method of [
+      'automation.list',
+      'automation.runs',
+      'files.search',
+      'files.searchPaths',
+      'agentSession.history'
+    ]) {
+      expect(teamReadDenialReason('team-read', method)).toBeNull()
     }
-    expect(
-      teamReadParamsDenialReason('team-read', 'terminal.create', { shell: '/tmp/custom-shell' })
-    ).not.toBeNull()
   })
 
   it('keeps terminal output and window size flowing but drops a member keystrokes', () => {
@@ -226,7 +293,6 @@ describe('team-read RPC policy', () => {
       'terminal.send',
       'browser.eval',
       'settings.update',
-      'terminal.createAgentSession',
       'session.tabs.close',
       'workbench.review.receive',
       'workbench.prototypeReview.annotations.add',

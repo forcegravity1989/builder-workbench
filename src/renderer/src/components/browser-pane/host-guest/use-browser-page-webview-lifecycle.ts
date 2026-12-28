@@ -25,6 +25,7 @@ import type {
   BrowserPageUrlSetter,
   BrowserTabPageState
 } from '../describe-page/browser-page-types'
+import { appStoreActions } from '@/store/actions'
 
 export function useBrowserPageWebviewLifecycle({
   browserTabId,
@@ -62,7 +63,8 @@ export function useBrowserPageWebviewLifecycle({
   activeLoadFailureRef,
   retryGuestRecoveryRef,
   onUpdatePageStateRef,
-  onSetUrlRef
+  onSetUrlRef,
+  hostInitiatedBlankNavigationRef
 }: {
   browserTabId: string
   browserTabUrl: string
@@ -101,6 +103,7 @@ export function useBrowserPageWebviewLifecycle({
   retryGuestRecoveryRef: MutableRefObject<() => void>
   onUpdatePageStateRef: MutableRefObject<(tabId: string, updates: BrowserTabPageState) => void>
   onSetUrlRef: MutableRefObject<BrowserPageUrlSetter>
+  hostInitiatedBlankNavigationRef: MutableRefObject<boolean>
 }): { documentGeneration: number } {
   const [documentGeneration, setDocumentGeneration] = useState(0)
   const [guestRecoveryGeneration, setGuestRecoveryGeneration] = useState(0)
@@ -112,9 +115,9 @@ export function useBrowserPageWebviewLifecycle({
   const initialBrowserUrlRef = useRef(browserTabUrl)
   // Why: CDP viewport emulation doesn't survive renderer process swaps, so reapply the preset from this ref on every dom-ready.
   const viewportPresetIdRef = useRef(viewportPresetId)
-  const addBrowserHistoryEntry = useAppStore((s) => s.addBrowserHistoryEntry)
+  const addBrowserHistoryEntry = appStoreActions.addBrowserHistoryEntry
   const addBrowserHistoryEntryRef = useRef(addBrowserHistoryEntry)
-  const createBrowserTab = useAppStore((s) => s.createBrowserTab)
+  const createBrowserTab = appStoreActions.createBrowserTab
   const isPaintableRef = useRef(isPaintable)
   const {
     tokenRef: annotationViewportBridgeTokenRef,
@@ -209,7 +212,8 @@ export function useBrowserPageWebviewLifecycle({
       initialBrowserUrlRef,
       validateVisibleGuestRegistrationRef,
       retryGuestRecoveryRef,
-      setFindOpen
+      setFindOpen,
+      hostInitiatedBlankNavigationRef
     })
     // Exclude URL changes to avoid cancelling navigation; callbacks read refs. Include partition changes because Electron requires a new guest.
     // eslint-disable-next-line react-hooks/exhaustive-deps

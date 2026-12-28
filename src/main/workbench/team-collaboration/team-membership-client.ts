@@ -3,24 +3,37 @@
 // the part that used to be re-queried on every single directory read. Keeping it
 // here puts each cache next to the command that fills it.
 //
-// Commands used: `im query-group-member`, `contact detail`, `auth status`.
+// Commands used: `im query-group-member`, `contact detail`, `search person`, `auth status`.
 import {
-  parseFirstJsonObject,
+  runWelinkCli,
   runWelinkCliWithRetry,
   type WelinkRoute
 } from '../reporting/welink-onebox-client'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
+import { parseRecentConversationGroupNames } from '../../../shared/team-name'
+import {
+  _resetTeamMemberProfilesForTests,
+  parseWelinkContacts,
+  parseWelinkJsonPayload,
+  resolveMemberName,
+  withMemberProfiles
+} from './team-member-profiles'
+import { readLocalWelinkCredentials } from './welink-credentials-reader'
+
+export { resolveMemberName, withMemberProfiles }
 
 export async function queryGroupMembers(
   route: WelinkRoute,
-  groupId: string
+  groupId: string,
+  options?: { signal?: AbortSignal }
 ): Promise<TeamDirectoryMember[]> {
   const { stdout } = await runWelinkCliWithRetry(
     route,
     ['im', 'query-group-member', '--group-id', groupId],
-    30_000
+    30_000,
+    { signal: options?.signal, retry: false }
   )
-  const parsed = parseJsonPayload(stdout)
+  const parsed = parseWelinkJsonPayload(stdout)
   if (!parsed) {
     throw new Error('query-group-member returned no JSON payload')
   }
@@ -63,49 +76,11 @@ export async function queryGroupMembers(
   })
 }
 
-const CONTACT_DETAIL_BATCH = 30
-
-type MemberProfile = { name?: string; avatar?: string }
-
-function parseContactUsers(stdout: string): Record<string, unknown>[] {
-  const parsed = parseJsonPayload(stdout)
-  const users = parsed && typeof parsed === 'object' ? (parsed as { users?: unknown }).users : null
-  return Array.isArray(users)
-    ? users.filter((user): user is Record<string, unknown> =>
-        Boolean(user && typeof user === 'object')
-      )
-    : []
-}
-
-function parseContactProfiles(stdout: string, accounts: string[]): Map<string, MemberProfile> {
-  const profiles = new Map<string, MemberProfile>()
-  const users = parseContactUsers(stdout)
-  for (const account of accounts) {
-    const key = account.toLowerCase()
-    const matches = users.filter((user) =>
-      [user.personAccount, user.w3Account].some(
-        (alias) => typeof alias === 'string' && alias.toLowerCase() === key
-      )
-    )
-    if (matches.length !== 1) {
-      continue
-    }
-    const [value] = matches
-    const avatar = (value.avatar as { custom?: unknown } | undefined)?.custom
-    profiles.set(key, {
-      ...(typeof value.chineseName === 'string' && value.chineseName
-        ? { name: value.chineseName }
-        : {}),
-      ...(typeof avatar === 'string' && avatar ? { avatar: toDirectAvatarUrl(avatar) } : {})
-    })
-  }
-  return profiles
-}
-
 export async function resolveCurrentTeamMemberId(
   route: WelinkRoute,
   members: readonly TeamDirectoryMember[],
-  memberId: string | null
+  memberId: string | null,
+  options?: { signal?: AbortSignal }
 ): Promise<string | null> {
   if (!memberId) {
     return null
@@ -119,8 +94,10 @@ export async function resolveCurrentTeamMemberId(
   try {
     // The roster can expose the W3 account while auth status reports the WeLink account.
     // Confirm that the contact record belongs to this signed-in account before using its alias.
-    const { stdout } = await runWelinkCliWithRetry(route, ['contact', 'detail', memberId], 30_000)
-    const contacts = parseContactUsers(stdout).filter(
+    const { stdout } = await runWelinkCliWithRetry(route, ['contact', 'detail', memberId], 30_000, {
+      signal: options?.signal
+    })
+    const contacts = parseWelinkContacts(stdout).users.filter(
       (user) =>
         typeof user.personAccount === 'string' && user.personAccount.toLowerCase() === account
     )
@@ -138,47 +115,6 @@ export async function resolveCurrentTeamMemberId(
   return memberId
 }
 
-// The wecontact avatar URL only redirects to the w3 face service, and the renderer's image loader
-// does not follow that redirect, so point at the final service directly.
-function toDirectAvatarUrl(url: string): string {
-  const match = /\/avatar\/(\d+)\/(\d+)/.exec(url)
-  return match
-    ? `http://w3.huawei.com/w3lab/rest/yellowpage/face/${match[1]}/${match[2]}?from=WE&method=getStream`
-    : url
-}
-
-const PROFILE_CACHE_TTL_MS = 10 * 60_000
-const profileCache = new Map<string, { profile: MemberProfile; expiresAt: number }>()
-
-export async function withMemberProfiles(
-  route: WelinkRoute,
-  members: TeamDirectoryMember[]
-): Promise<TeamDirectoryMember[]> {
-  const now = Date.now()
-  const missing = members
-    .map((member) => member.member_id)
-    .filter((account) => (profileCache.get(account.toLowerCase())?.expiresAt ?? 0) <= now)
-  for (let index = 0; index < missing.length; index += CONTACT_DETAIL_BATCH) {
-    const accounts = missing.slice(index, index + CONTACT_DETAIL_BATCH)
-    try {
-      const { stdout } = await runWelinkCliWithRetry(
-        route,
-        ['contact', 'detail', ...accounts],
-        30_000
-      )
-      for (const [account, profile] of parseContactProfiles(stdout, accounts)) {
-        profileCache.set(account, { profile, expiresAt: now + PROFILE_CACHE_TTL_MS })
-      }
-    } catch {
-      // Names and avatars are display-only; membership must still load without them.
-    }
-  }
-  return members.map((member) => {
-    const cached = profileCache.get(member.member_id.toLowerCase())
-    return cached && cached.expiresAt > now ? { ...member, ...cached.profile } : member
-  })
-}
-
 /** The signed-in WeLink user's account, display name and avatar; null when welink-cli is unusable. */
 export async function resolveCurrentWelinkProfile(
   route: WelinkRoute
@@ -194,27 +130,6 @@ export async function resolveCurrentWelinkProfile(
     memberId,
     name: member?.name ?? memberId,
     ...(member?.avatar ? { avatar: member.avatar } : {})
-  }
-}
-
-function parseJsonPayload(stdout: string): unknown {
-  try {
-    return JSON.parse(stdout) as unknown
-  } catch {
-    const object = parseFirstJsonObject(stdout)
-    if (object) {
-      return object
-    }
-    const start = stdout.indexOf('[')
-    const end = stdout.lastIndexOf(']')
-    if (start !== -1 && end > start) {
-      try {
-        return JSON.parse(stdout.slice(start, end + 1)) as unknown
-      } catch {
-        return null
-      }
-    }
-    return null
   }
 }
 
@@ -254,9 +169,24 @@ export async function queryCurrentMemberId(route: WelinkRoute): Promise<string |
     return authStatusCache.memberId
   }
   const epochAtStart = authStatusEpoch
+  if (!route.wslDistro) {
+    const localCreds = await readLocalWelinkCredentials()
+    if (localCreds?.memberId) {
+      if (epochAtStart === authStatusEpoch) {
+        authStatusCache = {
+          memberId: localCreds.memberId,
+          expiresAt: Date.now() + AUTH_STATUS_TTL_MS,
+          wslDistro: route.wslDistro
+        }
+      }
+      return localCreds.memberId
+    }
+  }
   try {
-    const { stdout, stderr } = await runWelinkCliWithRetry(route, ['auth', 'status'], 30_000)
-    const parsed = findCurrentMemberId(parseJsonPayload(stdout))
+    // Fallback `auth status` reads local credentials without touching the WeLink gateway,
+    // so run it unpaced to avoid consuming a gateway rate-limit slot.
+    const { stdout, stderr } = await runWelinkCli(route, ['auth', 'status'], 15_000)
+    const parsed = findCurrentMemberId(parseWelinkJsonPayload(stdout))
     let memberId = parsed
     if (!memberId) {
       const output = `${stdout}\n${stderr}`
@@ -282,4 +212,61 @@ export async function queryCurrentMemberId(route: WelinkRoute): Promise<string |
 export function invalidateCurrentMemberCache(): void {
   authStatusEpoch += 1
   authStatusCache = null
+}
+
+export function _resetTeamMembershipClientForTests(): void {
+  invalidateCurrentMemberCache()
+  _resetTeamMemberProfilesForTests()
+  recentGroupNamesCache = null
+  recentGroupNamesInFlight = null
+}
+
+const RECENT_GROUP_NAMES_TTL_MS = 5 * 60_000
+const RECENT_CONVERSATION_QUERY_COUNT = '50'
+let recentGroupNamesCache: {
+  names: Map<string, string>
+  expiresAt: number
+  wslDistro?: string
+} | null = null
+let recentGroupNamesInFlight: {
+  wslDistro?: string
+  promise: Promise<Map<string, string>>
+} | null = null
+
+export async function queryRecentGroupNames(route: WelinkRoute): Promise<Map<string, string>> {
+  const now = Date.now()
+  if (
+    recentGroupNamesCache &&
+    recentGroupNamesCache.wslDistro === route.wslDistro &&
+    recentGroupNamesCache.expiresAt > now
+  ) {
+    return recentGroupNamesCache.names
+  }
+  if (recentGroupNamesInFlight && recentGroupNamesInFlight.wslDistro === route.wslDistro) {
+    return recentGroupNamesInFlight.promise
+  }
+  const promise = runWelinkCliWithRetry(
+    route,
+    ['im', 'query-recent-conversation', '--count', RECENT_CONVERSATION_QUERY_COUNT],
+    30_000
+  )
+    .then(({ stdout }) => {
+      const names = parseRecentConversationGroupNames(stdout)
+      if (names.size > 0) {
+        recentGroupNamesCache = {
+          names,
+          expiresAt: Date.now() + RECENT_GROUP_NAMES_TTL_MS,
+          wslDistro: route.wslDistro
+        }
+      }
+      return names
+    })
+    .catch(() => new Map<string, string>())
+    .finally(() => {
+      if (recentGroupNamesInFlight?.promise === promise) {
+        recentGroupNamesInFlight = null
+      }
+    })
+  recentGroupNamesInFlight = { wslDistro: route.wslDistro, promise }
+  return promise
 }

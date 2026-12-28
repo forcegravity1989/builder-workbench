@@ -15,8 +15,11 @@ import time
 import tomllib
 from urllib.parse import urlsplit
 
+from request_activity import Activity
+from proxy_retry import ActiveRetries, ProxyRetry
 from request_diagnostics import RequestDiagnostics
 from optimizer_sharing import sharing_control
+from sharing_resume import restore_choices
 from optimizer_windows import run_at_login, uninstall_requested
 from packet_inspector.analyzer import MAX_BODY
 from packet_inspector.provider_defaults import native_upstream, provider_auth
@@ -59,10 +62,15 @@ class MonicaServer(InspectorServer):
         self.last_uninstall_check = 0
         self.control_key = key
         self.used_nonces = {}
-        self.request_diagnostics = RequestDiagnostics()
+        self.retries = ActiveRetries()
         self.control_lock = threading.Lock()
         super().__init__(address, directory, config, periodic_update_checks=False)
+        self.request_diagnostics = RequestDiagnostics(directory)
+        self.request_diagnostics.pause(not self.connection_profile()["active"])
         self.RequestHandlerClass = MonicaHandler
+        self.sharing_errors = set()
+        if not uninstall_requested():
+            restore_choices(self)
 
     def service_actions(self):
         # Upstream service_actions marks ConnectionResume ready and would run a
@@ -71,10 +79,11 @@ class MonicaServer(InspectorServer):
         if now - self.last_uninstall_check < 15 or self.upgrade_draining:
             return
         self.last_uninstall_check = now
+        self.request_diagnostics.expire()
         if uninstall_requested():
             with self.control_lock:
                 try:
-                    self.apply({"enabled": False})
+                    self.apply({"enabled": False}, uninstall=True)
                     run_at_login(self.data_dir, None, False)
                 except (OSError, ValueError, RuntimeError):
                     return  # A shared config may be in use; retry restoration before retiring.
@@ -149,7 +158,7 @@ class MonicaServer(InspectorServer):
             self.link.restore()
             raise
 
-    def apply(self, patch):
+    def apply(self, patch, *, uninstall=False):
         previous = self.snapshot()
         target = {**previous, **patch}
         if (set(target) != set(DEFAULTS) or type(target["enabled"]) is not bool
@@ -177,6 +186,7 @@ class MonicaServer(InspectorServer):
                 with change:
                     self.save_settings({
                         **self.settings, "auto_detect_providers": on,
+                        **({} if on or uninstall else {"monica_sharing": {}}),
                         "budget_bytes": target["budgetBytes"],
                         "packet_size_protection_enabled": on,
                         "auto_zstd_level_enabled": on, "auto_image_zstd_level_enabled": on,
@@ -192,21 +202,38 @@ class MonicaServer(InspectorServer):
                     self.link.restore()
                 self.save_settings(old_settings)
                 raise
+        self.request_diagnostics.pause(not on)
         if not on:
-            self.request_diagnostics.snapshot(False)
+            self.sharing_errors.clear()
+        elif newly_connected:
+            restore_choices(self)
         return self.snapshot()
 
 
 class MonicaHandler(Handler):
+    def _json(self, status, payload, headers=None):
+        # Local errors are terminal. A client may close immediately after reading
+        # Content-Length, while the relay is still finalizing its network trace.
+        activity = getattr(self, "activity", None)
+        if activity is not None:
+            activity.stop_watching()
+        return super()._json(status, payload, headers)
+
     def _relay_request(self, prefix, scope):
+        self.proxy_retry = ProxyRetry(self.connection, self.headers, self.server.retries)
         self.diagnostic_entry = None
         self.diagnostic_fields = {}
         try:
-            super()._relay_request(prefix, scope)
+            with Activity(self.proxy_retry) as self.activity:
+                super()._relay_request(prefix, scope)
         finally:
-            self.server.request_diagnostics.finish(self.diagnostic_entry, self.diagnostic_fields)
+            try:
+                self.activity.finish(self.diagnostic_fields)
+                self.server.request_diagnostics.finish(self.diagnostic_entry, self.diagnostic_fields)
+            except Exception:
+                pass  # Optional telemetry must never interfere with delivery.
 
-    def begin_monica_diagnostics(self, body, writes_responses, response_path, image_worker, prefix):
+    def begin_monica_diagnostics(self, body, writes_responses, response_path, image_worker, prefix, budget):
         if not writes_responses:
             return
         kind = "image" if image_worker else "compact" if response_path.endswith("/compact") else "generation"
@@ -215,6 +242,9 @@ class MonicaHandler(Handler):
                 body, dict(self.headers.items()), self.path[len(prefix + "/p/"):].split("/", 1)[0], kind)
         except Exception:
             self.diagnostic_entry = None
+
+        self.activity.entry = self.diagnostic_entry
+        self.activity.start(self.diagnostic_entry is not None, len(body), budget)
 
     def update_monica_diagnostics(self, fields):
         if self.diagnostic_entry is not None:
@@ -246,6 +276,8 @@ class MonicaHandler(Handler):
                     except OSError:
                         pass  # The 508 was already sent; the peer can stop uploading.
             return
+        if self.server.sharing_errors:
+            return self._json(503, {"error": "sharing_restore_failed"})
         prefix = urlsplit(self.server.endpoint).path
         path = urlsplit(self.path).path
         sharing_prefix = urlsplit(self.server.sharing.client_endpoint).path
@@ -293,12 +325,18 @@ class MonicaHandler(Handler):
                     if cli and Path(cli).is_absolute() and Path(cli).is_file():
                         os.environ["CODEX_CLI_PATH"] = cli
                     result = self.server.apply(item["patch"])
+                elif item["op"] == "retries":
+                    result = self.server.retries.snapshot(
+                        include_coverage=item.get("includeCoverage") is True,
+                        include_history_size=item.get("includeHistorySize") is True)
                 elif item["op"] == "diagnostics":
                     enabled = item.get("enabled")
                     if enabled is not None and (type(enabled) is not bool or
                                                 enabled and not self.server.snapshot()["enabled"]):
                         raise ValueError("invalid diagnostics setting")
-                    result = self.server.request_diagnostics.snapshot(enabled)
+                    result = self.server.request_diagnostics.snapshot(
+                        enabled, include_difference=item.get("includeDifference") is True,
+                        retention=item.get("retention") is True, clear=item.get("clear") is True)
                 elif item["op"] == "get":
                     result = self.server.snapshot()
                 elif item["op"] == "sharing":

@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { createHostedReviewCreation } from './hosted-review-creation'
 import type { StateCreator } from 'zustand'
 import { getWorktreeGitHubPRUrl } from '../../../../../shared/worktree/github-linked-item-url'
@@ -114,7 +115,7 @@ export const createHostedReviewSlice: StateCreator<AppState, [], [], HostedRevie
       return null
     }
     if (repo && options?.linkedGitHubPR && !options.linkedGitHubPRUrl) {
-      const candidates = (get().worktreesByRepo[repo.id] ?? []).filter(
+      const candidates = (selectWorktreesByRepo(get())[repo.id] ?? []).filter(
         (tree) =>
           tree.branch.replace(/^refs\/heads\//, '') === branch.replace(/^refs\/heads\//, '') &&
           tree.linkedPR === options?.linkedGitHubPR &&

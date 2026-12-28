@@ -1,4 +1,8 @@
-import { MessageCircleQuestionMark, PencilLine } from 'lucide-react'
+import {
+  annotationIntents,
+  pickBrowserOverlaySide
+} from '../../../../../../services/bw-share/src/annotation-controls.mjs'
+import { Wrench, CircleCheck, MessageCircleQuestionMark, PencilLine } from 'lucide-react'
 import type {
   BrowserAnnotationPayload,
   BrowserAnnotationPriority,
@@ -23,22 +27,39 @@ export type BrowserOverlayAnchor = {
   side: BrowserOverlaySide
 }
 
-export const BROWSER_ANNOTATION_INTENT_OPTIONS = [
-  {
-    value: 'change',
+const intentDetails = {
+  fix: {
+    icon: Wrench,
+    get label() {
+      return translate('auto.components.browser.pane.BrowserPane.annotationFix', 'Fix')
+    }
+  },
+  change: {
+    icon: PencilLine,
     get label() {
       return translate('auto.components.browser.pane.BrowserPane.143204e423', 'Change')
-    },
-    icon: PencilLine
+    }
   },
-  {
-    value: 'question',
+  question: {
+    icon: MessageCircleQuestionMark,
     get label() {
       return translate('auto.components.browser.pane.BrowserPane.b5ba6085de', 'Question')
-    },
-    icon: MessageCircleQuestionMark
+    }
+  },
+  approve: {
+    icon: CircleCheck,
+    get label() {
+      return translate('auto.components.browser.pane.BrowserPane.annotationApprove', 'Approve')
+    }
   }
-] as const
+}
+export const BROWSER_ANNOTATION_INTENT_OPTIONS = annotationIntents.map((value) => ({
+  value,
+  icon: intentDetails[value].icon,
+  get label() {
+    return intentDetails[value].label
+  }
+}))
 
 // Why: priority stays in the persisted annotation shape for backwards compat, though the UI no longer exposes urgency choices.
 export const DEFAULT_BROWSER_ANNOTATION_PRIORITY: BrowserAnnotationPriority = 'important'
@@ -57,10 +78,6 @@ export const EMPTY_BROWSER_ANNOTATIONS: BrowserPageAnnotation[] = []
 
 // Use fixed CSS width to avoid feedback from side-dependent squeezing; fallback height lasts only until the card measures itself.
 const PENDING_ANNOTATION_CARD_HEIGHT = 240
-const PENDING_ANNOTATION_CARD_WIDTH = 352
-// PopoverContent's sideOffset (10) plus its collisionPadding (12).
-const PENDING_ANNOTATION_CARD_MARGIN = 22
-
 export function createBrowserAnnotationId(): string {
   return `browser-annotation-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
@@ -73,27 +90,6 @@ export function createBrowserAnnotationPayload(
     // Why: annotations are persisted; screenshot data is a transient copy payload that can be megabytes per selection.
     screenshot: null
   }
-}
-
-// Preference order: a later side is only reached when every earlier one is too tight.
-const BROWSER_OVERLAY_SIDES = ['bottom', 'top', 'right', 'left'] as const
-
-/** Try all sides: Radix shifts a card back over its target if the chosen free band cannot hold it. */
-function pickBrowserOverlaySide(
-  space: Record<BrowserOverlaySide, number>,
-  cardHeight: number
-): BrowserOverlaySide {
-  const vertical = cardHeight + PENDING_ANNOTATION_CARD_MARGIN
-  const horizontal = PENDING_ANNOTATION_CARD_WIDTH + PENDING_ANNOTATION_CARD_MARGIN
-  const room: Record<BrowserOverlaySide, number> = {
-    bottom: space.bottom / vertical,
-    top: space.top / vertical,
-    right: space.right / horizontal,
-    left: space.left / horizontal
-  }
-  const fitting = BROWSER_OVERLAY_SIDES.find((side) => room[side] >= 1)
-  // When nothing fits, choose the deeper vertical band and let Radix keep the card on screen rather than disabling collisions.
-  return fitting ?? (room.bottom >= room.top ? 'bottom' : 'top')
 }
 
 /** Maps guest CSS pixels into the container; the drawn surface differs from the guest viewport under page zoom or a scaled stream. */

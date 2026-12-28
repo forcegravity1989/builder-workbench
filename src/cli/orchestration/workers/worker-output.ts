@@ -1,6 +1,8 @@
 import type { RuntimeTerminalRead } from '../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { OrchestrationWorkerReadResult } from '../../../shared/orchestration/workers/orchestration-worker-output'
 import { formatWorkerTranscriptMessage } from '../../../shared/native-chat/transcript/worker-transcript-text'
+import { stripAnsiEscapeSequences } from '../../../shared/terminal/protocol/escape/ansi-escape-sequences'
+import { toSafeDisplayLine } from '../../../shared/text/display-text-safety'
 
 export type LegacyWorkerReadResult = {
   dispatchId: string
@@ -21,6 +23,19 @@ export type WorkerStartReceipt = {
   nextCommands?: string[]
   /** `--item`: the item the worker was linked to. */
   linkedItem?: LinkedItem
+  /** Bot `WORKER.md` rules automatically inherited into the worker spec. */
+  inheritedRules?: InheritedWorkerRulesReceipt
+}
+
+export type InheritedWorkerRulesReceipt = {
+  source: string
+  bytes: number
+  truncated?: true
+}
+
+export function formatInheritedRules(rules: InheritedWorkerRulesReceipt): string {
+  const suffix = rules.truncated ? ', truncated' : ''
+  return `inheritedRules=${rules.source} (${rules.bytes} B${suffix})`
 }
 
 type LinkedItem = { number: number; title: string; chatTitle: string | null }
@@ -35,6 +50,9 @@ export function formatWorkerStart(value: WorkerStartReceipt): string {
   const lines = [`Worker ${value.dispatchId} [${value.state}] for ${value.taskId}`]
   if (value.linkedItem) {
     lines.push(formatLinkedItem(value.linkedItem))
+  }
+  if (value.inheritedRules) {
+    lines.push(`Inherited rules: ${formatInheritedRules(value.inheritedRules)}`)
   }
   if (value.run) {
     lines.push(
@@ -51,8 +69,10 @@ export function formatWorkerStart(value: WorkerStartReceipt): string {
   }
   if (value.lastError) {
     lines.push(`${value.failedStage ?? 'start'}: ${value.lastError}`)
-  } else if (value.warning) {
-    lines.push(`Warning: ${value.warning}`)
+  }
+  const warning = value.warning ? toSafeDisplayLine(stripAnsiEscapeSequences(value.warning)) : ''
+  if (warning) {
+    lines.push(`Warning: ${warning}`)
   }
   if (value.state !== 'ready' && (value.state === 'outcome_unknown' || value.effects?.length)) {
     lines.push(`Effects: ${JSON.stringify(value.effects ?? [])}`)
@@ -96,7 +116,9 @@ export function formatWorkerRead(
   const output =
     value.source === 'terminal'
       ? value.terminal.tail.join('\n')
-      : value.transcript.messages.map(formatWorkerTranscriptMessage).join('\n\n')
+      : value.transcript.messages
+          .flatMap((message) => formatWorkerTranscriptMessage(message) ?? [])
+          .join('\n\n')
   if (output) {
     return `${details}\n\n${output}`
   }

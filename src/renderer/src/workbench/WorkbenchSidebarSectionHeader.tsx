@@ -14,25 +14,57 @@ export function WorkbenchSidebarSectionHeader({
   children,
   action,
   collapsed = false,
-  onToggle
+  onToggle,
+  revealControlsOnWorkspaceHover = false,
+  keepControlsVisible = false
 }: {
   icon: ComponentType<{ className?: string }>
   children: ReactNode
   action?: ReactNode
   collapsed?: boolean
   onToggle?: () => void
+  revealControlsOnWorkspaceHover?: boolean
+  keepControlsVisible?: boolean
 }) {
   const interactive = typeof onToggle === 'function'
+  const controlsHiddenUntilReveal = revealControlsOnWorkspaceHover && !keepControlsVisible
+  const chevronRevealClass = controlsHiddenUntilReveal
+    ? cn(
+        'can-hover:opacity-0 can-hover:transition-opacity can-hover:duration-150 motion-reduce:transition-none',
+        'can-hover:group-hover/version-section:opacity-100',
+        'can-hover:[[data-sidebar-content-shell]:hover_&]:opacity-100',
+        'can-hover:group-focus-within/section-header:opacity-100'
+      )
+    : undefined
+  const actionsRevealClass = controlsHiddenUntilReveal
+    ? cn(
+        chevronRevealClass,
+        'can-hover:pointer-events-none',
+        'can-hover:group-hover/version-section:pointer-events-auto',
+        'can-hover:[[data-sidebar-content-shell]:hover_&]:pointer-events-auto',
+        'can-hover:group-focus-within/section-header:pointer-events-auto'
+      )
+    : undefined
   return (
     <div
       className={cn(
-        'flex h-7 items-center gap-1.5 pl-[10px] pr-2 text-[13px] font-semibold leading-none text-foreground',
+        'group/section-header flex h-7 items-center gap-1.5 pl-[10px] pr-2 text-[13px] font-semibold leading-none text-foreground',
         interactive && 'cursor-pointer select-none'
       )}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-expanded={interactive ? !collapsed : undefined}
-      onClick={interactive ? onToggle : undefined}
+      onClick={
+        interactive
+          ? (event) => {
+              onToggle()
+              // A clicked header must not keep focus once the pointer leaves.
+              if (event.detail > 0) {
+                event.currentTarget.blur()
+              }
+            }
+          : undefined
+      }
       onKeyDown={
         interactive
           ? (event) => {
@@ -54,13 +86,16 @@ export function WorkbenchSidebarSectionHeader({
         <Icon className="size-3" />
       </span>
       <span className="min-w-0 shrink-0 truncate">{children}</span>
-      <span className="flex shrink-0 items-center text-muted-foreground/60" aria-hidden>
+      <span
+        className={cn('flex shrink-0 items-center text-muted-foreground/60', chevronRevealClass)}
+        aria-hidden
+      >
         <SidebarSectionFoldChevron collapsed={collapsed} />
       </span>
       <span className="min-w-0 flex-1" />
       {action ? (
         <span
-          className="flex shrink-0 items-center gap-1"
+          className={cn('flex shrink-0 items-center gap-1', actionsRevealClass)}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
         >

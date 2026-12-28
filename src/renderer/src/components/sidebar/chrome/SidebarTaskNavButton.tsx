@@ -27,7 +27,9 @@ import { localPreflightContextKey } from '../../../runtime/hosts/preflight/local
 import { getTaskEligibleRepos } from '../../../../../shared/work-items/task-repo-selection'
 import { getTaskPageRepoSourceContext } from '@/lib/work-items/task-repo-source-context'
 import { GLOBAL_TASKS_ENTRY_TITLE } from '@/workbench/version-labels'
+import { WorkbenchNavigationButton } from '@/workbench/WorkbenchNavigationButton'
 import { workbenchSidebarProjectRepo } from '@/workbench/project-source-resolution'
+import { appStoreActions } from '@/store/actions'
 
 function HideTaskSidebarMenu({ onHide }: { onHide: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -65,16 +67,18 @@ function TaskProviderShortcut({
 export function SidebarTaskNavButton({
   variant,
   active,
-  onBeforeNavigate
+  onBeforeNavigate,
+  tooltipSide
 }: {
   variant?: 'workbench-rail'
   active?: boolean
   onBeforeNavigate?: () => void
+  tooltipSide?: 'top' | 'right'
 } = {}): React.JSX.Element | null {
   const workbenchRail = variant === 'workbench-rail'
   const t = useTranslate()
-  const openTaskPage = useAppStore((s) => s.openTaskPage)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const openTaskPage = appStoreActions.openTaskPage
+  const updateSettings = appStoreActions.updateSettings
   const activeView = useAppStore((s) => s.activeView)
   const repos = useAppStore((s) => s.repos)
   const repoMap = useRepoMap()
@@ -84,14 +88,14 @@ export function SidebarTaskNavButton({
   const preflightStatus = useAppStore((s) => s.preflightStatus)
   const preflightStatusChecked = useAppStore((s) => s.preflightStatusChecked)
   const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
-  const refreshPreflightStatus = useAppStore((s) => s.refreshPreflightStatus)
+  const refreshPreflightStatus = appStoreActions.refreshPreflightStatus
   const expectedPreflightContextKey = useAppStore((s) =>
     localPreflightContextKey(getLocalPreflightContext(s))
   )
   const linearStatus = useAppStore((s) => s.linearStatus)
   const linearStatusChecked = useAppStore((s) => s.linearStatusChecked)
-  const checkLinearConnection = useAppStore((s) => s.checkLinearConnection)
-  const prefetchWorkItems = useAppStore((s) => s.prefetchWorkItems)
+  const checkLinearConnection = appStoreActions.checkLinearConnection
+  const prefetchWorkItems = appStoreActions.prefetchWorkItems
   const activeRepoId = useAppStore((s) => s.activeRepoId)
   const workbenchRepo = useAppStore((s) => (workbenchRail ? workbenchSidebarProjectRepo(s) : null))
   const defaultTaskViewPreset = useAppStore((s) => s.settings?.defaultTaskViewPreset ?? 'all')
@@ -186,11 +190,11 @@ export function SidebarTaskNavButton({
   if (workbenchRail) {
     const repoId = workbenchRepo?.id
     return (
-      <button
-        type="button"
-        aria-label={t('worktreeJumpPalette.tasksHeader', 'Tasks')}
-        title={GLOBAL_TASKS_ENTRY_TITLE}
-        aria-current={tasksActive ? 'page' : undefined}
+      <WorkbenchNavigationButton
+        label={t('worktreeJumpPalette.tasksHeader', 'Tasks')}
+        tooltip={GLOBAL_TASKS_ENTRY_TITLE}
+        active={tasksActive}
+        tooltipSide={tooltipSide}
         data-contextual-tour-target="sidebar-tasks"
         onPointerEnter={handlePrefetch}
         onFocus={handlePrefetch}
@@ -202,21 +206,9 @@ export function SidebarTaskNavButton({
               : undefined
           )
         }}
-        className={cn(
-          'relative grid size-10 place-items-center rounded-lg transition-colors',
-          tasksActive
-            ? 'bg-worktree-sidebar-accent text-worktree-sidebar-foreground'
-            : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-accent'
-        )}
       >
-        {tasksActive ? (
-          <span
-            aria-hidden
-            className="absolute top-2.5 -left-3 bottom-2.5 w-0.5 rounded-full bg-worktree-sidebar-foreground"
-          />
-        ) : null}
-        <List className="size-4.5" strokeWidth={tasksActive ? 2.25 : 1.75} />
-      </button>
+        <List aria-hidden />
+      </WorkbenchNavigationButton>
     )
   }
 

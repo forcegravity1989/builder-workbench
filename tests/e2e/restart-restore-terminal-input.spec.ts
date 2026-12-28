@@ -24,28 +24,35 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
+import { discoverActivePtyId } from './terminal/input/terminal-active-pane'
 import {
-  discoverActivePtyId,
   execInTerminal,
-  getTerminalContent,
   waitForActiveTerminalManager,
   waitForPaneCount,
   waitForTerminalOutput
-} from './helpers/terminal'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { attachRepoAndOpenTerminal, createRestartSession } from './helpers/orca-restart'
+} from './terminal/layout/terminal-pane-operations'
+import { getTerminalContent } from './terminal/layout/terminal-pane-identity'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import {
+  attachRepoAndOpenTerminal,
+  createRestartSession
+} from './desktop/electron-fixtures/orca-restart'
 import {
   buildFrozenPaneReport,
   getStorePtyIds,
   probeDirectWrite,
   probeKeyboardType,
   probeOwnershipRebuildRevival
-} from './helpers/terminal-input-probes'
-import { waitForRestoredTerminalInputReady } from './helpers/restored-terminal-input-readiness'
-import { PROTOCOL_VERSION } from '../../src/main/daemon/types'
-import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/pty-session-id-format'
+} from './app-fixtures/terminal-input-probes'
+import { waitForRestoredTerminalInputReady } from './terminal/readiness/restored-terminal-input-readiness'
+import { PROTOCOL_VERSION } from '../../src/main/daemon/protocol/daemon-protocol-version'
+import { PTY_SESSION_ID_SEPARATOR } from '../../src/shared/terminal/pty/lifecycle/pty-session-id-format'
 
 const REQUIRE_WINDOWS_TERMINAL_RESTART_E2E =
   process.env.ORCA_REQUIRE_WINDOWS_TERMINAL_RESTART_E2E === '1'
@@ -182,6 +189,7 @@ test.describe.configure({ mode: 'serial' })
 
 test('restored pane accepts typing after a clean restart with a live daemon session', async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
 {}, testInfo) => {
+  // Two real Electron launches and terminal handoff share one budget.
   test.setTimeout(300_000)
   const repoPath = seededRepoPathOrSkip()
   const session = createRestartSession(testInfo)
@@ -217,6 +225,7 @@ test('restored pane accepts typing after a clean restart with a live daemon sess
 test('restored pane recovers input after the daemon un-wedges', async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
 {}, testInfo) => {
   test.skip(process.platform === 'win32', 'SIGSTOP/SIGCONT are POSIX-only')
+  // The test pauses and resumes the daemon between two real Electron launches.
   test.setTimeout(300_000)
   const repoPath = seededRepoPathOrSkip()
   const session = createRestartSession(testInfo)
@@ -284,6 +293,7 @@ test('restored pane recovers input after the daemon un-wedges', async (// oxlint
 
 test('cold-restored pane accepts typing after the daemon died between launches', async (// oxlint-disable-next-line no-empty-pattern -- Playwright's second fixture arg is testInfo; the first must be an object destructure to opt out of the default fixture set.
 {}, testInfo) => {
+  // A new daemon and restored terminal must start after the original daemon has died.
   test.setTimeout(300_000)
   const repoPath = seededRepoPathOrSkip()
   const session = createRestartSession(testInfo)

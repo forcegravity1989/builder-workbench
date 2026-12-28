@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useEffect, useState } from 'react'
 import { Copy, Link, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -34,8 +35,8 @@ export function QuickLinksStatusSegment({
 }: QuickLinksStatusSegmentProps): React.JSX.Element {
   const repo = useActiveRepo()
   const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
-  const createBrowserTab = useAppStore((s) => s.createBrowserTab)
-  const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
+  const createBrowserTab = appStoreActions.createBrowserTab
+  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
   const [open, setOpen] = useState(false)
   const [links, setLinks] = useState<QuickLink[]>([])

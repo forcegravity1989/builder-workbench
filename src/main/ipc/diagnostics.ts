@@ -1,6 +1,6 @@
 // Main owns redacted payloads and upload endpoints; validate renderer requests and enforce consent here (telemetry-error-tracking.md).
 
-import { app, dialog, ipcMain, shell } from 'electron'
+import { app, dialog, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { arch as osArch, platform as osPlatform, release as osRelease, tmpdir } from 'node:os'
@@ -18,6 +18,7 @@ import {
   deleteWelinkDiagnosticsBundle,
   submitWelinkDiagnosticsBundle
 } from '../workbench/reporting/report-submission'
+import { openPathWithSystemDefault } from '../system-default-open-path'
 
 export type DiagnosticsBundlePreview = Omit<CollectedBundle, 'payload'>
 type UploadBundleIpcResult = { ticketId: string } | { canceled: true }
@@ -31,6 +32,9 @@ type PendingBundle = {
   readonly previewFilePath: string
   ttlTimer: ReturnType<typeof setTimeout>
   previewOpened: boolean
+  previewOpenAttempt: number
+  previewOpenAcknowledgedAttempt: number
+  previewOpenAwaitingRetry: boolean
 }
 
 const pendingBundles = new Map<string, PendingBundle>()
@@ -59,7 +63,10 @@ function rememberBundle(bundle: CollectedBundle): void {
     previewFilePath,
     // Expire retained payloads even if no further renderer call arrives.
     ttlTimer: schedulePendingBundleExpiry(bundle.bundleSubmissionId),
-    previewOpened: false
+    previewOpened: false,
+    previewOpenAttempt: 0,
+    previewOpenAcknowledgedAttempt: 0,
+    previewOpenAwaitingRetry: false
   })
   prunePendingBundles()
 }
@@ -104,7 +111,7 @@ function getPendingBundleForUpload(bundleSubmissionId: unknown): {
   return { bundle: pending.bundle, payload: pending.bundle.payload }
 }
 
-function getPendingPreviewFilePath(bundleSubmissionId: unknown): string {
+function getPendingPreviewBundle(bundleSubmissionId: unknown): PendingBundle {
   if (
     typeof bundleSubmissionId !== 'string' ||
     !/^[A-Za-z0-9_-]{16,64}$/.test(bundleSubmissionId)
@@ -116,7 +123,7 @@ function getPendingPreviewFilePath(bundleSubmissionId: unknown): string {
   if (!pending) {
     throw diagnosticsBundleFailure('expiredBeforeOpening')
   }
-  return pending.previewFilePath
+  return pending
 }
 
 function discardPendingBundle(bundleSubmissionId: unknown): void {
@@ -259,14 +266,36 @@ export function registerDiagnosticsHandlers(ipc: IpcHandleRegistrar = ipcMain): 
   )
 
   ipc.handle('diagnostics:openBundlePreview', async (_event, bundleSubmissionId: unknown) => {
-    const previewFilePath = getPendingPreviewFilePath(bundleSubmissionId)
-    const errorMessage = await shell.openPath(previewFilePath)
+    const pending = getPendingPreviewBundle(bundleSubmissionId)
+    if (pending.previewOpenAwaitingRetry) {
+      pending.previewOpenAwaitingRetry = false
+      pending.previewOpenAcknowledgedAttempt = pending.previewOpenAttempt
+      return
+    }
+    const attempt = ++pending.previewOpenAttempt
+    let replyPending = true
+    const pendingReference = new WeakRef(pending)
+    const pendingId = pending.bundle.bundleSubmissionId
+    const markOpened = (): void => {
+      // A detached opener must not retain or credit a discarded preview.
+      const current = pendingReference.deref()
+      if (current && pendingBundles.get(pendingId) === current) {
+        current.previewOpened = true
+        if (replyPending) {
+          current.previewOpenAcknowledgedAttempt = Math.max(
+            current.previewOpenAcknowledgedAttempt,
+            attempt
+          )
+          current.previewOpenAwaitingRetry = false
+        } else if (attempt > current.previewOpenAcknowledgedAttempt) {
+          current.previewOpenAwaitingRetry = true
+        }
+      }
+    }
+    const errorMessage = await openPathWithSystemDefault(pending.previewFilePath, markOpened)
+    replyPending = false
     if (errorMessage) {
       throw diagnosticsBundleFailure('previewOpenFailed')
-    }
-    const pending = pendingBundles.get(bundleSubmissionId as string)
-    if (pending) {
-      pending.previewOpened = true
     }
   })
 

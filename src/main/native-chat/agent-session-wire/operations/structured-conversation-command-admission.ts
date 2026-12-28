@@ -15,6 +15,9 @@ import {
   type AgentSessionWireRefusal
 } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionRefusalReason } from '../../../../shared/agent-session/failures/agent-session-refusal-details'
+import { storageCapacityErrorCode } from '../../../../shared/errors/storage-capacity-error'
+import type { StructuredAgentRegistry } from '../providers/structured-agent-registry'
+import type { StructuredAgentSessionMutationContext } from './structured-agent-session-mutation-context'
 
 /** Provider open-work evidence decides admission; stored views only word the refusal. */
 export type ConversationCommandChildWork = {
@@ -36,6 +39,7 @@ export type ConversationCommandAdmissionContext = {
   journal: AgentSessionJournal
   readWork?: JournalWorkReader
   adapter: Pick<StructuredAgentSessionAdapter, 'backgroundTaskStops'>
+  hasUnsettledWorkerDockDispatches?: (sessionId: string) => boolean
 }
 
 function blocked(
@@ -47,6 +51,29 @@ function blocked(
 
 export function conversationCommandInFlight(): AgentSessionWireRefusal {
   return blocked('conversationCommandInFlight', 'Wait for the conversation operation to finish.')
+}
+
+/** The composer's /compact admission, for any write that runs a compaction now. With no live
+ *  child, dead-generation turns don't hold it. */
+export function compactionAdmissionBlocked(
+  context: Pick<
+    StructuredAgentSessionMutationContext,
+    'readChildWork' | 'childWorkOpen' | 'sessions'
+  >,
+  ctx: ConversationCommandAdmissionContext & {
+    agents: Pick<StructuredAgentRegistry, 'capabilities'>
+  },
+  record: AgentSessionRecord
+): Promise<AgentSessionWireRefusal | null> {
+  return conversationCommandBlocked(
+    ctx,
+    record,
+    compactionChildWork(ctx.agents.capabilities(record.provider), () => ({
+      views: context.readChildWork(ctx.sessionId),
+      open: context.childWorkOpen(ctx.sessionId)
+    })),
+    context.sessions.get(ctx.sessionId)?.child ? undefined : 'at-rest'
+  )
 }
 
 /** Cite only visible child work and available Stop controls.
@@ -73,8 +100,24 @@ export async function conversationCommandBlocked(
       'Resolve the pending question or approval before using this command.'
     )
   }
-  // Closed generations’ leftover child work must not block admission.
-  if (work.liveFence !== null && childWork?.open) {
+  if (ctx.hasUnsettledWorkerDockDispatches) {
+    let hasUnsettledDock = false
+    try {
+      hasUnsettledDock = ctx.hasUnsettledWorkerDockDispatches(ctx.sessionId)
+    } catch (error) {
+      const reason = storageCapacityErrorCode(error) ? 'journalStorageFull' : 'journalUnavailable'
+      return refuse(
+        'agent_session_journal_unreadable',
+        { reason },
+        "Orca couldn't read this chat's worker task state right now. Try again."
+      )
+    }
+    if (hasUnsettledDock) {
+      return blocked('workerTaskOpen', 'This chat still has an open worker task.')
+    }
+  }
+  // Closed generations’ or at-rest/proven-failed leftover child work must not block admission.
+  if (work.liveFence !== null && childWork?.open && hasActiveBlockingChildWork(childWork.views)) {
     return blocked(
       'backgroundTasksRunning',
       stripOffersStop(childWork.views ?? [], ctx.adapter.backgroundTaskStops?.(ctx.sessionId))
@@ -94,6 +137,19 @@ export async function conversationCommandBlocked(
     )
   }
   return null
+}
+
+function hasActiveBlockingChildWork(views: readonly AgentChildWorkView[] | undefined): boolean {
+  if (!views || views.length === 0) {
+    return true
+  }
+  return views.some(
+    (view) =>
+      view.membership !== 'settled' &&
+      view.state !== 'done' &&
+      view.state !== 'idle' &&
+      view.state !== 'blocked'
+  )
 }
 
 /** Ask for Stop only when the strip exposes a usable targeted or untargeted control. */

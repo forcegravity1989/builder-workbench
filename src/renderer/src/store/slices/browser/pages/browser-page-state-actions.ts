@@ -8,6 +8,10 @@ import {
   revokeBrowserPageLoadingOwner
 } from '@/lib/browser/browser-page-loading-ownership'
 import '../../../../../../shared/orca-profiles/constants'
+import {
+  discardW3InitialNavigation,
+  isBlankBrowserUrl
+} from '../profiles/browser-w3-initial-navigation'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import {
   browserWorkspaceMirrorFieldsEqual,
@@ -127,8 +131,9 @@ export function createBrowserPageStateActions(
           }
         }
         if (updates.faviconUrl !== undefined && updates.faviconUrl !== page.faviconUrl) {
+          const normalizedPageUrl = normalizeBrowserHistoryUrl(page.url)
           const historyIndex = s.browserUrlHistory.findIndex(
-            (entry) => entry.normalizedUrl === normalizeBrowserHistoryUrl(page.url)
+            (entry) => entry.normalizedUrl === normalizedPageUrl
           )
           const historyEntry = s.browserUrlHistory[historyIndex]
           if (historyEntry && historyEntry.faviconUrl !== updates.faviconUrl) {
@@ -202,7 +207,8 @@ export function createBrowserPageStateActions(
     setBrowserPageUrl: (pageId, url, options) => {
       discardKagiPrivateInitialNavigation(pageId)
       const nextUrl = normalizeUrl(url)
-      if (nextUrl !== 'about:blank' && nextUrl !== ORCA_BROWSER_BLANK_URL) {
+      if (!isBlankBrowserUrl(nextUrl)) {
+        discardW3InitialNavigation(pageId)
         const currentPage = findPage(get().browserPagesByWorkspace, pageId)
         if (currentPage) {
           get().recordFeatureInteraction?.('browser')

@@ -15,6 +15,7 @@ import {
 } from '@/lib/notifications/notification-card-stack-height'
 import { useNotificationCardLayoutVarReader } from '@/lib/notifications/notification-card-layout-vars'
 import { useToasterModalLayer } from './toaster-modal-layer'
+import { useTranslate } from '@/i18n/use-translate'
 
 // Why: a short outcome reads best with its action beside it; the toaster's default wraps actions below.
 export const INLINE_ACTION_CLASS_NAMES = {
@@ -22,10 +23,11 @@ export const INLINE_ACTION_CLASS_NAMES = {
   actionButton: '!m-0 !self-center'
 }
 
-// Why: a two-way choice ends at the right edge, the way the Windows terminal weight notice keeps Okay
-// at the end; the global footer rule otherwise starts actions under the copy.
+// Why: a two-way choice ends at the right edge on every row it wraps to, the way the Windows terminal
+// weight notice keeps Okay at the end; ml-0 drops the icon indent main.css gives the first button.
 export const TRAILING_ACTIONS_CLASS_NAMES = {
-  cancelButton: '!ml-auto'
+  toast: '!justify-end',
+  cancelButton: '!ml-0'
 }
 
 // Why: scope to real modals; Radix menus/selects also set body pointer-events:none.
@@ -52,6 +54,12 @@ const TOASTER_OFFSET = {
   right: '1rem'
 }
 
+// Why top-center when raised over a modal: dialog primary actions (e.g. "保存到群空间") sit at
+// bottom-right, and close buttons sit at top-right; top-center keeps every modal control clickable.
+const MODAL_RAISED_TOASTER_OFFSET = {
+  top: '1rem'
+}
+
 const TOASTER_STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--normal-bg': 'var(--notice-surface)',
   '--normal-text': 'var(--popover-foreground)',
@@ -60,7 +68,8 @@ const TOASTER_STYLE: React.CSSProperties & Record<`--${string}`, string> = {
   '--width': 'min(26rem, calc(100vw - 2rem))'
 }
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
+  const t = useTranslate()
   const theme = useAppStore((s) => s.settings?.theme) || 'system'
   const wrapperRef = useRef<HTMLDivElement>(null)
   useNotificationCardLayoutVarReader(wrapperRef)
@@ -97,10 +106,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
     >
       <Sonner
         theme={theme as ToasterProps['theme']}
-        position="bottom-right"
+        position={raised ? 'top-center' : 'bottom-right'}
         // Clear the status bar, then any notification cards in this corner, at both breakpoints.
-        offset={TOASTER_OFFSET}
-        mobileOffset={TOASTER_OFFSET}
+        // While raised over an open modal, move to top-center so bottom-right dialog actions stay unobstructed.
+        offset={raised ? MODAL_RAISED_TOASTER_OFFSET : TOASTER_OFFSET}
+        mobileOffset={raised ? MODAL_RAISED_TOASTER_OFFSET : TOASTER_OFFSET}
         className="toaster group"
         icons={{
           success: <CircleCheckIcon className="size-4" />,
@@ -110,7 +120,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
           loading: <Loader2Icon className="size-4 animate-spin" />
         }}
         style={TOASTER_STYLE}
+        containerAriaLabel={t('auto.components.ui.sonner.notifications', 'Notifications')}
         {...props}
+        toastOptions={{
+          closeButtonAriaLabel: t('auto.components.ui.sonner.closeToast', 'Close toast'),
+          ...toastOptions
+        }}
       />
     </div>
   )

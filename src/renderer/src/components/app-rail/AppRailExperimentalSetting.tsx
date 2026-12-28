@@ -2,6 +2,7 @@ import type { GlobalSettings } from '../../../../shared/settings/global-settings
 import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { SearchableSetting } from '../settings/section-layout/SearchableSetting'
 import { getExperimentalSearchEntry } from '../settings/advanced/experimental-search'
 
@@ -30,10 +31,15 @@ export function AppRailExperimentalSetting({
         <div className="min-w-0 shrink space-y-0.5">
           <Label>{title}</Label>
           <p className="text-xs text-muted-foreground">
-            {t(
-              'auto.components.settings.ExperimentalPane.appRail.copy',
-              'Adds an icon bar to the left of the workspace list. Workspaces, Settings, and Help move onto it, and it stays visible when the list is collapsed.'
-            )}
+            {isWorkbenchShell()
+              ? t(
+                  'auto.components.settings.ExperimentalPane.appRail.workbenchCopy',
+                  'Show Monica navigation on the left edge. When off, find it at the bottom of the workspace list.'
+                )
+              : t(
+                  'auto.components.settings.ExperimentalPane.appRail.copy',
+                  'Adds an icon bar to the left of the workspace list. Workspaces, Settings, and Help move onto it, and it stays visible when the list is collapsed.'
+                )}
           </p>
         </div>
         <Switch

@@ -2,6 +2,26 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { supportsWorkbenchProjectHierarchyPreference } from '@/workbench/sidebar-preferences'
+
+const getProjectHierarchyEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate(
+    'auto.components.settings.appearance.search.projectHierarchy.title',
+    'Project hierarchy style'
+  ),
+  description: translate(
+    'auto.components.settings.appearance.search.projectHierarchy.description',
+    'When grouped by project, Emphasized uses larger project and group titles, smaller workspace titles, and deeper indentation for workspaces and sessions'
+  ),
+  keywords: translateSearchKeyword(
+    'auto.components.settings.appearance.search.5bff6a2ef0',
+    'sidebar'
+  )
+}))
+
+export function getWorkbenchProjectHierarchyEntry(): SettingsSearchEntry | undefined {
+  return supportsWorkbenchProjectHierarchyPreference() ? getProjectHierarchyEntry() : undefined
+}
 
 export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate(

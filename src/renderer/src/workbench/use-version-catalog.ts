@@ -1,3 +1,7 @@
+import {
+  selectDetectedWorktreesByRepo,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -15,6 +19,7 @@ import {
 } from './version-cycle/native-workspace'
 import {
   collectVersionCatalogWorkspaces,
+  deriveVersionCatalogState,
   mergeVersionCatalog
 } from '../../../shared/workbench/version-catalog'
 import {
@@ -55,8 +60,8 @@ export function useVersionCatalogForRepo(
   registrationOnly = false
 ): VersionCatalogState {
   const repos = useAppStore((s) => s.repos)
-  const visible = useAppStore((s) => s.worktreesByRepo)
-  const detected = useAppStore((s) => s.detectedWorktreesByRepo)
+  const visible = useAppStore(selectWorktreesByRepo)
+  const detected = useAppStore(selectDetectedWorktreesByRepo)
   const [nonce, setNonce] = useState(0)
   const reload = useCallback(() => setNonce((value) => value + 1), [])
   const sources = useMemo(
@@ -214,7 +219,7 @@ export function useVersionCatalogForRepo(
           : entry.planEnteredAt,
         planStartedAt: registeredEntry?.planStartedAt ?? entry.planStartedAt,
         workspaces: bindings,
-        state: bindings.length > 0 ? 'working' : 'retired'
+        state: deriveVersionCatalogState({ material: entry.material, workspaces: bindings })
       })
     }
     for (const entry of registered) {
@@ -261,9 +266,6 @@ export function useVersionCatalogForRepo(
       planTrees,
       catalog,
       loading,
-      sources.length,
-      discovery.loading,
-      discovery.error,
       error,
       historyReady,
       materialError,

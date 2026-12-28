@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { ErrorDetails } from './error-feedback'
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { useAppStore } from '@/store'
@@ -84,8 +85,8 @@ export function PlanSendMenu({
   onSent?(): void
   children: ReactElement
 }) {
-  const open = useAppStore((state) => state.openAgentSendPopoverTargetMode)
-  const close = useAppStore((state) => state.closeAgentSendPopoverTargetMode)
+  const open = appStoreActions.openAgentSendPopoverTargetMode
+  const close = appStoreActions.closeAgentSendPopoverTargetMode
   // Why: several trigger buttons share the same label (every goal card's
   //「拆解 Issue」); a label-only target-mode id would let one menu's unmount
   // close another menu's sidebar target mode, and the store de-dupes opens by

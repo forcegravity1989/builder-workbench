@@ -1,3 +1,4 @@
+import { onRuntimeAccessChange } from '../workbench/runtime-access-changes'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const handleMock = vi.hoisted(() => vi.fn())
@@ -60,6 +61,10 @@ describe('shared host access', () => {
       getRuntimeAccessAudit: () => ({ record })
     }
     registerMobileHandlers(rpcServer as never)
+    const changed = vi.fn()
+    const other = vi.fn()
+    const stop = onRuntimeAccessChange('runtime-1', changed)
+    const stopOther = onRuntimeAccessChange('runtime-2', other)
     const setMode = handlers.get('mobile:setRuntimeAccessMode')!
 
     expect(setMode(null, { deviceId: 'runtime-1', accessMode: 'full' })).toEqual({
@@ -83,5 +88,77 @@ describe('shared host access', () => {
       accessMode: 'team-read'
     })
     expect(record).not.toHaveBeenCalled()
+    setMode(null, { deviceId: 'runtime-1', accessMode: 'team-read' })
+    expect(changed).toHaveBeenCalledTimes(2)
+    stop()
+    connected = true
+    setMode(null, { deviceId: 'runtime-1', accessMode: 'full' })
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(other).not.toHaveBeenCalled()
+    stopOther()
+  })
+
+  it('lists team members and root links while excluding relayed devices', () => {
+    const teamBinding = { teamGroupId: 'team-1', memberId: 'member-1' }
+    const rows = [
+      { deviceId: 'team-link', name: 'Team Link', teamBinding },
+      {
+        deviceId: 'member',
+        name: 'Read Member',
+        parentDeviceId: 'team-link',
+        teamBinding,
+        accessMode: 'team-read'
+      },
+      {
+        deviceId: 'full-member',
+        name: 'Full Member',
+        parentDeviceId: 'team-link',
+        teamBinding: { ...teamBinding, memberId: 'member-2' },
+        accessMode: 'full'
+      },
+      { deviceId: 'desktop', name: 'Desktop Link' },
+      {
+        deviceId: 'browser',
+        name: 'Relayed Browser',
+        parentDeviceId: 'desktop',
+        delegatedBrowser: true,
+        phoneKey: 'browser-key'
+      },
+      {
+        deviceId: 'phone',
+        scope: 'mobile',
+        name: 'Relayed Phone',
+        parentDeviceId: 'desktop',
+        phoneKey: 'phone-key'
+      }
+    ].map((row) => ({ scope: 'runtime', pairedAt: 1, lastSeenAt: 1, ...row }))
+    const server = {
+      getDeviceRegistry: () => ({ listDevices: () => rows }),
+      getMobileSocketWiring: () => ({ isDeviceConnected: (id: string) => id === 'full-member' })
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the list handler runs and it reads just the registry and socket wiring above.
+    registerMobileHandlers(server as never)
+    const listGrants = handlers.get('mobile:listRuntimeAccessGrants')!
+    const result = listGrants()
+    expect(result).not.toHaveProperty('grants.0.parentDeviceId')
+    expect(result).not.toHaveProperty('grants.3.parentDeviceId')
+    expect(result).toMatchObject({
+      grants: [
+        { deviceId: 'team-link' },
+        {
+          deviceId: 'member',
+          parentDeviceId: 'team-link',
+          accessMode: 'team-read',
+          connected: false
+        },
+        {
+          deviceId: 'full-member',
+          parentDeviceId: 'team-link',
+          accessMode: 'full',
+          connected: true
+        },
+        { deviceId: 'desktop' }
+      ]
+    })
   })
 })

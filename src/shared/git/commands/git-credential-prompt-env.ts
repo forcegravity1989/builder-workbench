@@ -1,4 +1,5 @@
 import { addWslEnvKeys } from '../../shell/wsl/wsl-env'
+import { overlayWindowsEnvironment } from '../../shell/launch/environment-overlay'
 
 const GIT_CONFIG_WSLENV_KEY_RE = /^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+)$/
 const GIT_CONFIG_INDEXED_KEY_RE = /^GIT_CONFIG_(?:KEY|VALUE)_(\d+)$/
@@ -6,9 +7,13 @@ const GIT_CONFIG_INDEXED_KEY_RE = /^GIT_CONFIG_(?:KEY|VALUE)_(\d+)$/
 /** Merge an indexed-config protocol as one atomic environment value. */
 export function mergeGitConfigEnvProtocol(
   baseEnv: NodeJS.ProcessEnv,
-  overrideEnv: NodeJS.ProcessEnv | undefined
+  overrideEnv: NodeJS.ProcessEnv | undefined,
+  platform?: NodeJS.Platform
 ): NodeJS.ProcessEnv {
-  const next = { ...baseEnv, ...overrideEnv }
+  const next =
+    platform === 'win32'
+      ? overlayWindowsEnvironment(baseEnv, overrideEnv)
+      : { ...baseEnv, ...overrideEnv }
   if (!overrideEnv || !Object.keys(overrideEnv).some((key) => GIT_CONFIG_WSLENV_KEY_RE.test(key))) {
     return next
   }

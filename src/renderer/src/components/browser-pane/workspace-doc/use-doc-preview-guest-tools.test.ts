@@ -8,6 +8,17 @@ import { act, createElement, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const fixtures = vi.hoisted(() => ({
+  grabAnnotations: {
+    cancelPendingBrowserCapture: vi.fn(),
+    selectedPayloads: [],
+    pendingAnnotationPayload: null,
+    grabIntent: null,
+    startGrabIntent: vi.fn()
+  },
+  markup: { isActive: false, cancel: vi.fn() }
+}))
+
 const calls = vi.hoisted(() => ({
   annotationSend: [] as { browserTabId: string; reviewDocumentPath: string }[],
   grabAnnotations: [] as { browserTabId: string; toolTargetId: string }[],
@@ -28,12 +39,12 @@ vi.mock('@/components/browser-pane/annotate/grab/use-browser-page-grab-annotatio
       browserTabId: args.browserTabId,
       toolTargetId: args.toolTargetId
     })
-    return { pendingAnnotationPayload: null, grabIntent: null, startGrabIntent: () => undefined }
+    return fixtures.grabAnnotations
   }
 }))
 
 vi.mock('@/components/browser-pane/annotate/capture/use-browser-page-markup-capture', () => ({
-  useBrowserPageMarkupCapture: () => ({ isActive: false })
+  useBrowserPageMarkupCapture: () => fixtures.markup
 }))
 
 vi.mock('@/components/browser-pane/annotate/grab/useGrabMode', () => ({
@@ -49,7 +60,13 @@ vi.mock('@/components/browser-pane/annotate/viewport/guest-annotation-viewport-b
   }
 }))
 
-vi.mock('@/lib/keyboard/useShortcutLabel', () => ({ useShortcutLabel: () => 'G' }))
+vi.mock('@/lib/keyboard/useShortcutLabel', () => ({
+  useOptionalShortcutLabel: () => 'G'
+}))
+
+vi.mock('@/components/browser-pane/annotate/use-browser-grab-shortcuts', () => ({
+  useBrowserGrabShortcuts: vi.fn()
+}))
 
 import { useDocPreviewGuestTools } from './use-doc-preview-guest-tools'
 
@@ -69,6 +86,8 @@ function Harness({ grantId }: { grantId: string | null }): null {
     containerRef: containerRef as never,
     toolsReady: true,
     isActive: true,
+    browserWorkspaceId: 'browser-workspace',
+    chromeShortcutScope: 'focused',
     documentGeneration: 0
   })
   return null
@@ -84,6 +103,7 @@ function render(grantId: string | null): void {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   calls.annotationSend.length = 0
   calls.grabAnnotations.length = 0
   calls.grabMode.length = 0
@@ -96,6 +116,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  vi.unstubAllGlobals()
 })
 
 describe('useDocPreviewGuestTools ids', () => {

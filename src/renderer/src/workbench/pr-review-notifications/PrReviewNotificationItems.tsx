@@ -19,6 +19,8 @@ import {
   ReviewStateBadge,
   ReviewChecksBadge
 } from '@/components/sidebar/workspace-card/metadata/WorktreeCardMetadataStatusBadges'
+import { resolveReviewItemInlineStatus } from '../../../../shared/pr-review-jump-motion'
+import { useReviewJumpState } from './jump-store'
 import type { ReviewIncomingNote, ReviewOutgoingNote } from './model'
 import { deriveOutgoingStatus } from './model'
 
@@ -71,6 +73,49 @@ function RoundBadge({ round }: { round: number }): React.JSX.Element | null {
   )
 }
 
+function ReviewCardJumpStatus({
+  itemKey,
+  onRetry
+}: {
+  itemKey: string
+  onRetry: () => void
+}): React.JSX.Element | null {
+  const jump = useReviewJumpState()
+  const status = resolveReviewItemInlineStatus(jump, itemKey)
+  if (!status.label) {
+    return null
+  }
+  return (
+    <div
+      className="wb-review-card-status"
+      data-tone={status.tone}
+      data-review-card-status={status.phase ?? undefined}
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        {status.active ? (
+          <span className="wb-review-pulse-dot" data-tone={status.tone} aria-hidden="true" />
+        ) : status.phase === 'failed' ? (
+          <AlertCircle className="size-3 shrink-0" />
+        ) : null}
+        <span className="truncate font-medium">{status.label}</span>
+      </span>
+      {status.phase === 'failed' ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onRetry()
+          }}
+          className="inline-flex shrink-0 items-center gap-1 rounded border border-current/25 px-1.5 py-0.5 text-[10px] font-medium hover:bg-foreground/5"
+        >
+          <RotateCw className="size-2.5" />
+          重试
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 export function OutgoingReviewItem({
   note,
   onOpen,
@@ -85,6 +130,8 @@ export function OutgoingReviewItem({
   onError: (message: string) => void
 }): React.JSX.Element {
   const status = deriveOutgoingStatus(note)
+  const jump = useReviewJumpState()
+  const jumpStatus = resolveReviewItemInlineStatus(jump, note.id)
   const [busy, setBusy] = useState(false)
 
   async function reRequest(): Promise<void> {
@@ -99,20 +146,39 @@ export function OutgoingReviewItem({
   }
 
   return (
-    <div className="flex flex-col gap-1.5 border-b border-border/50 pb-2.5 last:border-b-0 last:pb-0">
+    <div
+      className="wb-review-card flex flex-col gap-1.5 border-b border-border/50 last:border-b-0"
+      data-jumping={jumpStatus.active ? 'true' : undefined}
+      data-jump-failed={jumpStatus.phase === 'failed' ? 'true' : undefined}
+      data-tone={jumpStatus.tone}
+      data-review-item-id={note.id}
+    >
+      {jumpStatus.active ? (
+        <div className="wb-review-progress-track" data-tone={jumpStatus.tone} aria-hidden="true">
+          <div className="wb-review-progress-bar" />
+        </div>
+      ) : null}
       <div className="flex min-h-6 items-center justify-between gap-2">
         <button
           type="button"
-          className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground hover:text-foreground"
+          disabled={jumpStatus.active}
+          className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-wait disabled:opacity-80"
           onClick={onOpen}
-          title="打开评审详情"
+          title={jumpStatus.active ? '正在打开评审详情…' : '打开评审详情'}
         >
           <GitPullRequest className="size-3 shrink-0" />
           {isCodeHubHost(note.repo.host) ? 'MR' : 'PR'} #{note.prNumber}
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
-          <MetadataActionIcon label="打开评审详情" onClick={onOpen}>
-            <ExternalLink className="size-3" />
+          <MetadataActionIcon
+            label={jumpStatus.active ? '正在打开评审详情…' : '打开评审详情'}
+            onClick={jumpStatus.active ? () => {} : onOpen}
+          >
+            {jumpStatus.active ? (
+              <Loader2 className="size-3 animate-spin text-primary" />
+            ) : (
+              <ExternalLink className="size-3" />
+            )}
           </MetadataActionIcon>
           <MetadataActionIcon label="删除这条评审通知" onClick={onDelete}>
             <Trash2 className="size-3" />
@@ -121,11 +187,13 @@ export function OutgoingReviewItem({
       </div>
       <button
         type="button"
-        className="text-left text-[13px] font-semibold leading-snug break-words text-foreground hover:text-primary"
+        disabled={jumpStatus.active}
+        className="text-left text-[13px] font-semibold leading-snug break-words text-foreground transition-colors hover:text-primary disabled:cursor-wait disabled:opacity-80"
         onClick={onOpen}
       >
         请求评审 {isCodeHubHost(note.repo.host) ? 'MR' : 'PR'} #{note.prNumber} · 第 {note.round} 轮
       </button>
+      <ReviewCardJumpStatus itemKey={note.id} onRetry={onOpen} />
       <div className="flex flex-wrap gap-1">
         <ReviewStateBadge
           label={isCodeHubHost(note.repo.host) ? 'MR' : 'PR'}
@@ -199,23 +267,44 @@ export function IncomingReviewItem({
   onOpen: () => void
   onDismiss: () => void
 }): React.JSX.Element {
+  const jump = useReviewJumpState()
+  const jumpStatus = resolveReviewItemInlineStatus(jump, note.id)
   const readbackError = missingProject ? '暂时无法访问该项目' : note.readbackError
   const state = note.readback?.prState ?? (note.readback?.merged ? 'merged' : null)
   return (
-    <div className="flex flex-col gap-1.5 border-b border-border/50 pb-2.5 last:border-b-0 last:pb-0">
+    <div
+      className="wb-review-card flex flex-col gap-1.5 border-b border-border/50 last:border-b-0"
+      data-jumping={jumpStatus.active ? 'true' : undefined}
+      data-jump-failed={jumpStatus.phase === 'failed' ? 'true' : undefined}
+      data-tone={jumpStatus.tone}
+      data-review-item-id={note.id}
+    >
+      {jumpStatus.active ? (
+        <div className="wb-review-progress-track" data-tone={jumpStatus.tone} aria-hidden="true">
+          <div className="wb-review-progress-bar" />
+        </div>
+      ) : null}
       <div className="flex min-h-6 items-center justify-between gap-2">
         <button
           type="button"
-          className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground hover:text-foreground"
+          disabled={jumpStatus.active}
+          className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-wait disabled:opacity-80"
           onClick={onOpen}
-          title="打开评审详情"
+          title={jumpStatus.active ? '正在打开评审详情…' : '打开评审详情'}
         >
           <GitPullRequest className="size-3 shrink-0" />
           {isCodeHubHost(note.repo.host) ? 'MR' : 'PR'} #{note.prNumber}
         </button>
         <div className="flex shrink-0 items-center gap-0.5">
-          <MetadataActionIcon label="打开评审详情" onClick={onOpen}>
-            <ExternalLink className="size-3" />
+          <MetadataActionIcon
+            label={jumpStatus.active ? '正在打开评审详情…' : '打开评审详情'}
+            onClick={jumpStatus.active ? () => {} : onOpen}
+          >
+            {jumpStatus.active ? (
+              <Loader2 className="size-3 animate-spin text-primary" />
+            ) : (
+              <ExternalLink className="size-3" />
+            )}
           </MetadataActionIcon>
           <MetadataActionIcon label="删除这条评审通知" onClick={onDismiss}>
             <Trash2 className="size-3" />
@@ -224,11 +313,12 @@ export function IncomingReviewItem({
       </div>
       <button
         type="button"
-        className="group flex w-full flex-col gap-1.5 text-left"
+        disabled={jumpStatus.active}
+        className="group flex w-full flex-col gap-1.5 text-left disabled:cursor-wait"
         onClick={onOpen}
-        title="打开评审详情"
+        title={jumpStatus.active ? '正在打开评审详情…' : '打开评审详情'}
       >
-        <span className="text-[13px] font-semibold leading-snug break-words text-foreground group-hover:text-primary">
+        <span className="text-[13px] font-semibold leading-snug break-words text-foreground transition-colors group-hover:text-primary">
           {note.title}
         </span>
         <span className="flex flex-wrap gap-1">
@@ -252,6 +342,7 @@ export function IncomingReviewItem({
           <span>{formatTime(note.receivedAt)}</span>
         </span>
       </button>
+      <ReviewCardJumpStatus itemKey={note.id} onRetry={onOpen} />
       {readbackError ? (
         <div className="text-[11px] text-destructive">
           <ErrorDetails summary="无法读取评审结果 · 查看详情" detail={readbackError} />

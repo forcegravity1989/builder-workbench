@@ -5,20 +5,25 @@ import { pathSegments } from './session-file-discovery'
 import { resolveAbsoluteDirOverride } from '../../../shared/file-access/absolute-dir-override'
 import type { AiVaultAgent } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import type { AiVaultFileDeletableAgent } from '../../../shared/ai-vault/contracts/ai-vault-session-deletion'
-import { resolveGrokSessionsDir } from '../../../shared/agent-hook-listener/providers/grok/grok-session-paths'
-import { uniqueCodexSessionsDirs } from '../scanners/codex/session-scanner-codex-paths'
+import { GROK_AGENT_SOURCE } from '../scanners/grok/session-scanner-grok-sources'
+import {
+  codexHomeForSessionsDir,
+  uniqueCodexSessionsDirs
+} from '../scanners/codex/session-scanner-codex-paths'
+import { codexSessionRootRank } from '../scanners/codex/codex-session-root-dedup'
 import { clineMessagesPathForMetadata } from '../../../shared/ai-vault/session-display/ai-vault-session-log-resource'
 import { isClineSessionMetadataPath } from '../scanners/cline/session-scanner-cline-parser'
 import { cursorChatMetaPath } from '../scanners/cursor/session-scanner-cursor-chat-meta'
+import { DEFAULT_CURSOR_PROJECTS_DIR } from '../scanners/cursor/session-scanner-cursor-desktop-projects'
 import { defaultDevinCliDirectory } from '../scanners/devin/session-scanner-devin-sources'
 import { devinSessionsDbDependencyPath } from '../scanners/devin/session-scanner-devin-db'
 import { droidSettingsPathForTranscript } from '../scanners/droid/session-scanner-droid-settings'
 import { resolveKimiSessionsDir } from '../scanners/kimi/session-scanner-kimi-paths'
-import { DSH_AGENT_SOURCE } from '../scanners/dsh/session-scanner-dsh-source'
 import { resolveMuseSessionsDir } from '../../../shared/agent-hook-listener/providers/muse/muse-session-log'
 import { KIRO_AGENT_SOURCE } from '../scanners/kiro/session-scanner-kiro-sources'
 
 import { OPENCLAW_AGENT_SOURCE } from '../scanners/openclaw/openclaw-session-layout'
+import { DSH_AGENT_SOURCE } from '../scanners/dsh/session-scanner-dsh-source'
 import { isOmpConversationDirectory } from '../scanners/omp/session-scanner-omp-subagent-transcripts'
 import {
   AGENT_SESSION_HOME_SEGMENTS,
@@ -31,7 +36,7 @@ import {
 } from './session-scanner-roots'
 import { isClaudeProjectBucketDirectory } from '../scanners/claude/claude-project-dir-encoding'
 import { SUBAGENT_DIR_NAME } from '../scanners/claude/session-scanner-subagent-transcripts'
-import type { AiVaultScanOptions } from '../session-scanner-types'
+import type { AiVaultScanOptions, FileWithMtime } from '../session-scanner-types'
 import { ANTIGRAVITY_SESSION_SOURCE } from '../scanners/antigravity/session-scanner-antigravity-sources'
 import {
   normalizeAgentSessionsDir,
@@ -39,11 +44,11 @@ import {
 } from './agent-session-directories'
 
 export const DEFAULT_CODEX_HOME_DIR = join(homedir(), '.codex')
+const GEMINI_SESSIONS_DIR = join(homedir(), '.gemini', 'tmp')
 const COPILOT_SESSIONS_DIR = join(
   resolveAbsoluteDirOverride(process.env.COPILOT_HOME, join(homedir(), '.copilot')),
   'session-state'
 )
-const CURSOR_PROJECTS_DIR = join(homedir(), '.cursor', 'projects')
 const CODEBUDDY_PROJECTS_DIR = join(homedir(), '.codebuddy', 'projects')
 const CODEAGENT_PROJECTS_DIR = codeagentProjectsDir()
 const ROVO_SESSIONS_DIR = join(homedir(), '.rovodev', 'sessions')
@@ -65,6 +70,7 @@ export type AiVaultAgentSource = {
   rootDirs: (options: AiVaultScanOptions, wslHomeDirs: readonly string[]) => string[]
   extensions: readonly string[]
   filePredicate?: (filePath: string) => boolean
+  selectFiles?: (files: readonly FileWithMtime[]) => FileWithMtime[]
   // Sidecar stats affect freshness and recency; async resolution supports non-derived paths.
   contentDependencyPath?: (filePath: string) => string | undefined | Promise<string | undefined>
   // Return false to skip a directory; depth 0 is a child of the root.
@@ -127,17 +133,34 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     directoryPredicate: isClaudeProjectBucketDirectory
   },
   codex: {
-    rootDirs: (options, wslHomeDirs) =>
-      uniqueCodexSessionsDirs([
+    rootDirs: (options, wslHomeDirs) => {
+      const defaultHome = options.defaultCodexHomeDir ?? DEFAULT_CODEX_HOME_DIR
+      const rank = (dir: string) => codexSessionRootRank(codexHomeForSessionsDir(dir, defaultHome))
+      // Linked roots keep their first spelling, so it must be the home listing prefers.
+      return uniqueCodexSessionsDirs([
         options.codexSessionsDir ?? codexHomeSessionsDir(),
         ...wslHomeSessionDirs('codex', wslHomeDirs),
         ...(options.additionalCodexSessionsDirs ?? [])
-      ]),
+      ]).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0))
+    },
     // Codex archives rollouts idle 7+ days as .jsonl.zst (#40312); only rollout-named archives.
     extensions: ['.jsonl', '.zst'],
     filePredicate: (filePath) =>
       !filePath.toLowerCase().endsWith('.zst') ||
-      /^rollout-.+\.jsonl\.zst$/.test(basename(filePath))
+      /^rollout-.+\.jsonl\.zst$/.test(basename(filePath)),
+    // Managed account homes link their sessions folder to the shared one.
+    dedupeRealRootDirs: true
+  },
+  gemini: {
+    rootDirs: (options, wslHomeDirs) =>
+      sessionRootDirs(options.geminiSessionsDir ?? GEMINI_SESSIONS_DIR, wslHomeDirs, [
+        '.gemini',
+        'tmp'
+      ]),
+    extensions: ['.json', '.jsonl'],
+    // Sessions live in each project's chats folder; its logs and checkpoints are not sessions.
+    directoryPredicate: (name, depth) => depth === 0 || (depth === 1 && name === 'chats'),
+    filePredicate: (filePath) => /[\\/]chats[\\/][^\\/]+$/.test(filePath)
   },
   copilot: {
     rootDirs: (options, wslHomeDirs) =>
@@ -149,7 +172,7 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
   },
   cursor: {
     rootDirs: (options, wslHomeDirs) =>
-      sessionRootDirs(options.cursorProjectsDir ?? CURSOR_PROJECTS_DIR, wslHomeDirs, [
+      sessionRootDirs(options.cursorProjectsDir ?? DEFAULT_CURSOR_PROJECTS_DIR, wslHomeDirs, [
         '.cursor',
         'projects'
       ]),
@@ -157,14 +180,7 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     filePredicate: (filePath) => pathSegments(filePath).includes('agent-transcripts'),
     contentDependencyPath: cursorChatMetaPath
   },
-  grok: {
-    rootDirs: (options, wslHomeDirs) => [
-      options.grokSessionsDir ?? resolveGrokSessionsDir(),
-      ...wslHomeSessionDirs('grok', wslHomeDirs)
-    ],
-    extensions: ['.json'],
-    filePredicate: (filePath) => basename(filePath) === 'summary.json'
-  },
+  grok: GROK_AGENT_SOURCE,
   devin: {
     rootDirs: (options, wslHomeDirs) => [
       ...(options.devinTranscriptsDir

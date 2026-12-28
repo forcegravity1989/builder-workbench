@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Loader2, Share2 } from 'lucide-react'
-import type { ArtifactWriteRequest } from '../../../../shared/artifacts/artifacts'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -14,8 +13,13 @@ import { ArtifactPublishedLinkPanel } from './ArtifactPublishedLinkPanel'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { getPublishedArtifactLink } from './artifact-published-link-client'
 import { copyArtifactLink } from './artifact-link-actions'
-import { publishArtifactFromSurface } from './artifact-publish-flow'
+import {
+  publishArtifactFromSurface,
+  type ArtifactRequestSource,
+  type PreparedArtifactRequest
+} from './artifact-publish-flow'
 import { OrcaSignInButton, OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
+import { appStoreActions } from '@/store/actions'
 
 type PublishedLinkLookup = {
   key: string
@@ -35,7 +39,7 @@ export function ArtifactPublishButton({
   onOpenChange
 }: {
   sourceKey: string
-  createRequest: () => Promise<ArtifactWriteRequest>
+  createRequest: ArtifactRequestSource
   className?: string
   /** For a toolbar whose other buttons use a different style. */
   variant?: React.ComponentProps<typeof Button>['variant']
@@ -54,6 +58,15 @@ export function ArtifactPublishButton({
   const open = controlledOpen ?? ownOpen
   const setOpen = onOpenChange ?? setOwnOpen
   const [publishing, setPublishing] = useState(false)
+  // A read whose notice the sharer has to see before it goes out.
+  const [heldFor, setHeldFor] = useState<{
+    sourceKey: string
+    prepared: PreparedArtifactRequest
+  } | null>(null)
+  // Only for the source it was read from: a surface that moved on to another file drops it.
+  const held = heldFor?.sourceKey === sourceKey && open ? heldFor.prepared : null
+  const setHeld = (prepared: PreparedArtifactRequest | null): void =>
+    setHeldFor(prepared ? { sourceKey, prepared } : null)
   const [lookupRevision, setLookupRevision] = useState(0)
   const [linkLookup, setLinkLookup] = useState<PublishedLinkLookup | null>(null)
   const [copiedLink, setCopiedLink] = useState<{ key: string | null; url: string } | null>(null)
@@ -61,8 +74,8 @@ export function ArtifactPublishButton({
   const popoverContentRef = useRef<HTMLDivElement>(null)
   const dismissedByExternalFocusRef = useRef(false)
   const authStatus = useAppStore((state) => state.orcaProfileAuthStatus)
-  const openSettingsPage = useAppStore((state) => state.openSettingsPage)
-  const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
+  const openSettingsPage = appStoreActions.openSettingsPage
+  const openSettingsTarget = appStoreActions.openSettingsTarget
   const settings = useAppStore((state) => state.settings)
   const workbench = isWorkbenchShell()
   const webOnly = workbench && isWebClientLocation()
@@ -159,21 +172,24 @@ export function ArtifactPublishButton({
     }
   }
 
-  const publish = async (action: 'generate' | 'update'): Promise<void> => {
+  const publish = async (): Promise<void> => {
     if (blocked || !signedIn || !sharingEnabled || webOnly) {
       return
     }
     setPublishing(true)
     try {
-      const result = await publishArtifactFromSurface(createRequest)
-      if (!result) {
-        return
-      }
-      if (lookupKey) {
-        setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
-      }
-      if (workbench && action === 'update') {
-        await copyLink(result.shareUrl, true)
+      const confirmed = held
+      setHeld(null)
+      const result = confirmed
+        ? await publishArtifactFromSurface(async () => confirmed.request)
+        : await publishArtifactFromSurface(createRequest, setHeld)
+      if (result) {
+        if (lookupKey) {
+          setLinkLookup({ key: lookupKey, status: 'loaded', shareUrl: result.shareUrl })
+        }
+        if (workbench) {
+          await copyLink(result.shareUrl, true)
+        }
       }
     } finally {
       setPublishing(false)
@@ -188,7 +204,15 @@ export function ArtifactPublishButton({
 
   const label = t('auto.components.artifacts.ArtifactPublishButton.a4a49da6af', 'Share as artifact')
   return (
-    <Popover open={open} onOpenChange={(nextOpen) => !busy && setOpen(nextOpen)}>
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!busy) {
+          setHeld(null)
+          setOpen(nextOpen)
+        }
+      }}
+    >
       {anchorRef ? (
         <PopoverAnchor
           // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: DOM refs are transiently null before mount, though Radix's virtualRef type omits that lifecycle state.
@@ -360,6 +384,16 @@ export function ArtifactPublishButton({
                   {t('auto.components.artifacts.ArtifactPublishButton.tryAgain', 'Try again')}
                 </Button>
               </div>
+            ) : held ? (
+              <div className="space-y-2">
+                <p className="text-xs leading-5 text-muted-foreground">{held.notice}</p>
+                <Button type="button" onClick={() => void publish()} disabled={busy}>
+                  {t(
+                    'auto.components.artifacts.ArtifactPublishButton.confirmShare',
+                    'Continue sharing'
+                  )}
+                </Button>
+              </div>
             ) : publishedLink ? (
               <ArtifactPublishedLinkPanel
                 key={publishedLink}
@@ -368,7 +402,7 @@ export function ArtifactPublishButton({
                 sharingEnabled={sharingEnabled}
                 copied={copiedLink?.key === lookupKey && copiedLink?.url === publishedLink}
                 onCopy={() => void copyLink(publishedLink, false)}
-                onUpdate={() => void publish('update')}
+                onUpdate={() => void publish()}
               />
             ) : (
               <Button
@@ -376,7 +410,7 @@ export function ArtifactPublishButton({
                 size="sm"
                 className="w-full"
                 disabled={!signedIn || !sharingEnabled || busy}
-                onClick={() => void publish('generate')}
+                onClick={() => void publish()}
               >
                 {publishing ? <Loader2 className="animate-spin" /> : <Share2 />}
                 {publishing

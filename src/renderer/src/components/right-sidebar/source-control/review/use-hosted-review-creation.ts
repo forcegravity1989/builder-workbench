@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import {
+  hostedReviewBaseMatchesHead,
   normalizeHostedReviewHeadRef,
   normalizeHostedReviewBaseRef as stripBaseRef
 } from '../../../../../../shared/source-control/hosted-review/hosted-review-refs'
@@ -51,6 +52,7 @@ export function useSourceControlHostedReviewCreation({
   prGenerating,
   prTitle,
   pullRequestFieldsInitialized,
+  remoteStatus,
   worktreePath
 }: Pick<
   SourceControlCreateReviewComposer,
@@ -77,6 +79,7 @@ export function useSourceControlHostedReviewCreation({
   operationStore: SourceControlWorktreeOperationState['operationStore']
   prImageUploadPendingRef?: React.RefObject<boolean>
   prGenerating: boolean
+  remoteStatus?: SourceControlWorktreeContext['remoteStatus']
   worktreePath: string | null
 }) {
   const createPullRequest = useCallback(
@@ -94,7 +97,11 @@ export function useSourceControlHostedReviewCreation({
 
       if (!hostedReviewCreation.canCreate) {
         // Blocked clicks show inline prerequisite guidance.
-        const message = resolveBlockedCreateReviewNoticeMessage(hostedReviewCreation)
+        const message = resolveBlockedCreateReviewNoticeMessage(
+          hostedReviewCreation,
+          undefined,
+          remoteStatus
+        )
         if (message) {
           setCreatePrIntentNotice(operationStore, {
             tone: 'destructive',
@@ -109,7 +116,8 @@ export function useSourceControlHostedReviewCreation({
         repo: activeRepo
       })
       const fields = generated ?? { base: prBase, title: prTitle, body: prBody, draft: prDraft }
-      const base = stripBaseRef(fields.base).trim()
+      const base = fields.base.trim()
+      const baseBranch = stripBaseRef(base)
       const title = fields.title.trim()
 
       if (!title) {
@@ -125,9 +133,8 @@ export function useSourceControlHostedReviewCreation({
       }
 
       if (
-        !base ||
-        (!hostedReviewCreation.crossRepository &&
-          stripBaseRef(base).toLowerCase() === stripBaseRef(branchName).toLowerCase())
+        !baseBranch ||
+        (!hostedReviewCreation.crossRepository && hostedReviewBaseMatchesHead(base, branchName))
       ) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',
@@ -238,7 +245,7 @@ export function useSourceControlHostedReviewCreation({
 
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',
-          message: localizedCreateFailure(result, hostedReviewCreateProvider)
+          message: localizedCreateFailure(result, hostedReviewCreateProvider, remoteStatus)
         })
       } catch (error) {
         setCreatePrIntentNotice(operationStore, {
@@ -266,6 +273,7 @@ export function useSourceControlHostedReviewCreation({
       prGenerating,
       prTitle,
       operationStore,
+      remoteStatus,
       worktreePath
     ]
   )

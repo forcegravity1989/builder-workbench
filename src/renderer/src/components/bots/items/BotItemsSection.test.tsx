@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -133,4 +133,32 @@ it('lists a group of six rows whole rather than behind "Show 1 more"', () => {
   cleanup()
   render(<InProgress count={7} />, { wrapper: TooltipProvider })
   expect(screen.getByRole('button', { name: 'Show 2 more' })).toBeTruthy()
+})
+
+it('exits skeleton and shows timeout alert with clickable Retry when initial read times out', () => {
+  const retry = vi.fn()
+  function TimedOutSection(): React.JSX.Element {
+    const list = useBotItemsShownList(BOT, null, BOT_ITEM_NO_FILTER, NOW, '')
+    return (
+      <BotItemsSection
+        bot={BOT}
+        list={list}
+        seenEventId={null}
+        filter={BOT_ITEM_NO_FILTER}
+        onFilter={() => {}}
+        now={NOW}
+        focusUid={null}
+        onOpen={() => {}}
+        botRead={{ state: 'failed', timedOut: true, retry }}
+        asks={NO_ASKS}
+        offline={false}
+        focusFallback={{ current: null }}
+      />
+    )
+  }
+  render(<TimedOutSection />, { wrapper: TooltipProvider })
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('alert').textContent).toContain('Loading items timed out.')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(retry).toHaveBeenCalledTimes(1)
 })

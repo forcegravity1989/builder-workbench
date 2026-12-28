@@ -1,4 +1,5 @@
 import type { PtyControllerInventory } from '../../terminal/lifecycle/runtime-pty-controller-contract'
+import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
 import {
   type ExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -9,6 +10,8 @@ import { OrcaRuntimeWithCollectMobileVisibleGraphChangedWorktrees } from './sess
 // Bounds how stale a reused census may be: a terminal the controller holds but the runtime was never told about
 // shows up within this long, while a burst of reads still shares one census.
 const LOCAL_TERMINAL_CENSUS_REUSE_MS = 1_000
+// Bounds a single local terminal census so a stuck PTY controller cannot poison pendingLocalTerminalCensus forever.
+const LOCAL_TERMINAL_CENSUS_TIMEOUT_MS = 2_000
 
 export abstract class RuntimeSessionTabsInventoryPublication extends OrcaRuntimeWithCollectMobileVisibleGraphChangedWorktrees {
   /** A workspace's chat tabs, from the tab state alone: no PTY inventory, which only terminal tabs need.
@@ -68,7 +71,11 @@ export abstract class RuntimeSessionTabsInventoryPublication extends OrcaRuntime
     ) {
       return Promise.resolve(census.receipt)
     }
-    this.pendingLocalTerminalCensus ??= this.takeLocalTerminalCensus().finally(() => {
+    this.pendingLocalTerminalCensus ??= withTimeout(
+      this.takeLocalTerminalCensus(),
+      LOCAL_TERMINAL_CENSUS_TIMEOUT_MS,
+      null
+    ).finally(() => {
       this.pendingLocalTerminalCensus = null
     })
     return this.pendingLocalTerminalCensus

@@ -4,7 +4,7 @@ import { isWorkbenchProduct } from '../startup/workbench-product'
 import type { ElectronAutoUpdater } from './electron-updater-loader'
 import { WORKBENCH_RELEASE_REPO } from '../../shared/updater/release-channel'
 import { startRecoverableUpdateFeed } from './recoverable-update-feed'
-import { getGenericUpdateFeedOptions } from './updater-generic-feed-options'
+import { getGenericUpdateFeedOptions, type GenericUpdateFeedConfigOptions } from './updater-generic-feed-options'
 
 let activeFeed: {
   upstream: string
@@ -15,7 +15,8 @@ let quitCleanupRegistered = false
 export async function setRecoverableReleaseFeed(
   updater: ElectronAutoUpdater,
   upstream: string,
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
+  options?: GenericUpdateFeedConfigOptions
 ): Promise<boolean> {
   if (!isCurrent()) {
     return false
@@ -25,7 +26,7 @@ export async function setRecoverableReleaseFeed(
     !isWorkbenchProduct() ||
     !upstream.startsWith(`https://github.com/${WORKBENCH_RELEASE_REPO}/releases/`)
   ) {
-    updater.setFeedURL(getGenericUpdateFeedOptions(upstream))
+    updater.setFeedURL(getGenericUpdateFeedOptions(upstream, options))
     return true
   }
   if (!quitCleanupRegistered) {
@@ -38,7 +39,7 @@ export async function setRecoverableReleaseFeed(
     void activeFeed?.promise.then((feed) => feed.close()).catch(() => {})
     const promise = startRecoverableUpdateFeed({
       upstream,
-      manifestName: `${getGenericUpdateFeedOptions(upstream).channel ?? 'latest'}.yml`,
+      manifestName: `${getGenericUpdateFeedOptions(upstream, options).channel ?? 'latest'}.yml`,
       cacheDir: join(app.getPath('userData'), 'update-downloads'),
       fetch: (url, init) => net.fetch(url, init)
     })
@@ -55,6 +56,6 @@ export async function setRecoverableReleaseFeed(
     return false
   }
   updater.disableDifferentialDownload = true
-  updater.setFeedURL(getGenericUpdateFeedOptions(feed.url))
+  updater.setFeedURL(getGenericUpdateFeedOptions(feed.url, options))
   return true
 }

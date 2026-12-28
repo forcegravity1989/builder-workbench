@@ -15,8 +15,8 @@ vi.mock('electron', () => ({
 // Why: dashboard popouts share the same preload, so they can reach window.api.w3Account.
 // These modules are only used by the (unreached) trusted path; mock the ones with
 // import-time side effects so the guard can be exercised in isolation.
-vi.mock('../window/dashboard-popout-window', () => ({
-  isDashboardPopoutRenderer: vi.fn(() => false)
+vi.mock('../window/app-window-registry', () => ({
+  mainWindowWebContents: vi.fn(() => ({ id: 999 }))
 }))
 vi.mock('../orca-profiles/profile-index-store', () => ({
   ensureActiveOrcaProfile: vi.fn()
@@ -29,15 +29,11 @@ vi.mock('../browser/cookies/session-restore/browser-session-cookie-clear', () =>
 }))
 
 import { registerW3AccountHandlers } from './w3-account-ipc'
-import { setTrustedBrowserRendererWebContentsId } from './browser/browser-renderer-trust'
 
 describe('w3 account IPC sender trust', () => {
   beforeEach(() => {
     handleMock.mockReset()
     removeHandlerMock.mockReset()
-    // Only webContents id 999 is the trusted main window; every other sender (e.g.
-    // a dashboard popout) must be rejected.
-    setTrustedBrowserRendererWebContentsId(999)
   })
 
   function handlerFor(

@@ -1,5 +1,9 @@
+import { registerDesktopReceipts } from '../settings/desktop-cli-receipts'
+import { registerAgentCliAutoUpdate } from '../settings/agent-cli-auto-update'
 import { app } from 'electron'
 import { registerAppHandlers } from '../app'
+import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
+import { registerWslDistroUnregisteredHandler } from '../wsl/wsl-distro-unregistered-handler'
 import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
 import { registerNonWindowsWslIpcStubs } from '../wsl/non-windows-wsl-ipc-stubs'
 import { installProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
@@ -22,11 +26,14 @@ import { registerRuntimeHostHandlers } from './runtime-host-handler-registration
 import { registerCliInstallHandlers } from '../bw-cli-install'
 import { isWorkbenchProduct } from '../../startup/workbench-product'
 import { registerCodeHubHandlers } from '../codehub'
+import { registerTeamProjectHandler } from '../../workbench/team-collaboration/project-service'
 import { registerTeamCollaborationHandlers } from '../team-collaboration'
 import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
-import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
+import { registerLocalSkillHandlers } from '../../workbench/local-skill-ipc'
 import { registerQuickLinksIpcHandlers } from '../../workbench/quick-links-ipc'
+import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { hydrateRuntimeEnvironmentManualDisconnects } from '../runtime-environments/connectivity/runtime-environment-manual-disconnect'
+import { registerAntigravityRequestOptimizerHandlers } from '../antigravity-request-optimizer-ipc'
 import { registerCodexRequestOptimizerHandlers } from '../codex-request-optimizer-ipc'
 import { registerW3AccountHandlers } from '../w3-account-ipc'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
@@ -34,9 +41,9 @@ import { registerLazyEphemeralVmHandlers } from '../ephemeral-vm/lazy-ephemeral-
 import { registerLazyAiVaultHandlers } from '../ai-vault/lazy-ai-vault-handlers'
 import { folderWorkspacePathsFromList } from '../../ai-vault/discovery/ai-vault-session-sources-registry'
 import { registerLazyNativeChatHandlers } from '../lazy-native-chat-handlers'
+import { registerLazyNativeChatFrameCaptureHandler } from '../../window/capture/lazy-native-chat-frame-capture'
 import { registerNotificationHandlers } from '../notifications/notifications'
 import { setAgentBrowserBridgeRef, registerBrowserHandlers } from '../browser/browser'
-import { setTrustedBrowserRendererWebContentsId } from '../browser/browser-renderer-trust'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
 import { installFloatingWorkspaceKeybindingSync } from '../../keybindings/floating-workspace-keybinding-sync'
@@ -49,7 +56,7 @@ import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
 import { registerTelemetryHandlers } from '../telemetry'
 import { registerPluginHandlers } from '../plugins/plugins'
-import { registerUIHandlers, setTrustedUIRendererWebContentsId } from '../ui'
+import { registerUIHandlers } from '../ui'
 import { registerLazyEmulatorHandlers } from '../emulator/lazy-emulator-handlers'
 import { registerLazySpeechHandlers } from '../lazy-speech-handlers'
 import { registerOrcaProfileHandlers } from '../profiles/orca-profiles'
@@ -59,8 +66,6 @@ import { getPtyIdForPaneKey } from '../pty/pane/key-state'
 import { registerLazyClaudeAccountHandlers } from '../accounts/lazy-claude-accounts-handlers'
 import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
 import { registerLazyClipboardHandlers } from '../../window/clipboard/lazy-clipboard-ipc-handlers'
-import { setTrustedClipboardRendererWebContentsId } from '../../window/clipboard/clipboard-ipc-sender-trust'
-import { isDashboardPopoutRenderer } from '../../window/dashboard-popout-window'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
 import type { CodexAccountService } from '../../codex-accounts/service'
 import type { ClaudeAccountService } from '../../claude-accounts/service'
@@ -88,7 +93,6 @@ export async function registerCoreHandlers(
   codexAccounts: CodexAccountService,
   claudeAccounts: ClaudeAccountService,
   rateLimits: RateLimitService,
-  mainWindowWebContentsId: number | null = null,
   automations?: AutomationService,
   commitMessageAgentEnv?: CommitMessageAgentEnvironmentResolvers,
   agentAwakeService?: AgentAwakeService,
@@ -98,10 +102,6 @@ export async function registerCoreHandlers(
   pluginService?: PluginService,
   marketplaceServices?: PluginMarketplaceHandlerServicesSource
 ): Promise<void> {
-  // macOS activation can replace the window without ending the app; refresh trusted IDs but register IPC once.
-  setTrustedBrowserRendererWebContentsId(mainWindowWebContentsId)
-  setTrustedClipboardRendererWebContentsId(mainWindowWebContentsId)
-  setTrustedUIRendererWebContentsId(mainWindowWebContentsId)
   setAgentBrowserBridgeRef(runtime.getAgentBrowserBridge())
   const { rendererCheckpoint } = lifecycleOptions
   if (!rendererCheckpoint) {
@@ -111,10 +111,24 @@ export async function registerCoreHandlers(
     registerAppHandlers(store, {
       rendererCheckpoint,
       onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
+      onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted,
       onQuit: lifecycleOptions.onQuit,
-      // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
-      onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
+      // Restart/profile switching closes these through will-quit; this callback covers relaunch exit.
+      onBeforeRelaunchExit: async () => {
+        // Settle both first: a failed dismissal close must not cut the cookie save short.
+        const [dismissals] = await Promise.allSettled([
+          closeNotificationDismissalsBeforeRelaunch(runtime),
+          import('../../browser/cookies/session-restore/browser-session-cookie-save-now').then(
+            ({ flushBrowserSessionCookiesBeforeExit }) => flushBrowserSessionCookiesBeforeExit()
+          )
+        ])
+        if (dismissals.status === 'rejected') {
+          throw dismissals.reason
+        }
+      }
     })
+    registerBunAotRuntimeHandlers(store)
+    registerWslDistroUnregisteredHandler()
     registerLazyRareIpcHandlers(store)
     registerLazySetupIpcHandlers(store, codexAccounts, keybindings)
     if (isWorkbenchProduct()) {
@@ -133,6 +147,8 @@ export async function registerCoreHandlers(
     registerTeamCollaborationHandlers(store)
     if (isWorkbenchProduct()) {
       registerWelinkProjectBotHandlers(runtime)
+      registerLocalSkillHandlers(store, runtime)
+      registerTeamProjectHandler(store, runtime)
     }
     registerMilestoneRecoveryHandlers()
     registerLazySecondaryIpcHandlers(store, stats, runtime, keybindings)
@@ -144,6 +160,8 @@ export async function registerCoreHandlers(
     registerStatsHandlers(stats)
     registerNotificationHandlers(store, runtime)
     registerSettingsHandlers(store, agentAwakeService)
+    registerAgentCliAutoUpdate(runtime)
+    registerDesktopReceipts(runtime)
     registerLazySkillsHandlers(store, runtime)
     registerLazySkillDeleteIpcHandlers(store, runtime)
     if (automations) {
@@ -167,29 +185,42 @@ export async function registerCoreHandlers(
       registerPluginHandlers(store, pluginService, marketplaceServices)
     }
     registerTelemetryHandlers(store)
-    if (!lifecycleOptions.orcaAccount) {
+    const orcaAccount = lifecycleOptions.orcaAccount
+    if (!orcaAccount) {
       throw new Error('Orca account service must be initialized before core handlers')
     }
-    registerOrcaProfileHandlers(store, lifecycleOptions.orcaAccount, {
-      onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch
+    registerOrcaProfileHandlers(store, orcaAccount, {
+      onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
+      onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted
     })
     if (isWorkbenchProduct()) {
       registerQuickLinksIpcHandlers()
-      registerW3AccountHandlers()
+      const { registerAgentModelConnectionHandlers } =
+        await import('../../workbench/agent-model-connection/agent-model-connection-ipc')
+      const signOutTogether = registerAgentModelConnectionHandlers(store, rateLimits)
+      registerW3AccountHandlers(signOutTogether)
+      registerAntigravityRequestOptimizerHandlers(store)
       if (process.platform === 'win32') {
         registerCodexRequestOptimizerHandlers()
       }
     }
     registerBrowserHandlers(store)
     registerSessionHandlers(store, runtime)
-    registerUIHandlers(store, { isDashboardPopoutRenderer })
+    registerUIHandlers(store)
     registerLazyEmulatorHandlers((id) => runtime.getEmulatorBridge()?.getIosVideoStreamUrl(id))
     registerLazyWorkspacePortHandlers(store)
-    registerFilesystemHandlers(store, commitMessageAgentEnv)
+    registerFilesystemHandlers(store, commitMessageAgentEnv, (path) =>
+      runtime.beforeEditorSave(path)
+    )
     registerFilesystemWatcherHandlers()
     registerRuntimeHandlers(runtime)
     await hydrateRuntimeEnvironmentManualDisconnects(getRuntimeEnvironmentRegistryRoot())
-    const hostsReady = registerRuntimeHostHandlers(store, lifecycleOptions.hostInitialization)
+    const hostsReady = registerRuntimeHostHandlers(
+      store,
+      () => runtime.getConnectorCloud()?.knownAccount() ?? null,
+      lifecycleOptions.hostInitialization,
+      (environmentId) => Boolean(runtime.remoteServerLayouts?.isPureClientOrFrozen(environmentId))
+    )
     if (process.platform === 'win32' || canCreateWslHostService()) {
       const [{ registerWslMoveWiring }, { registerWslDriveProjectHandlers }] = await Promise.all([
         import('../wsl/wsl-move-driver-wiring'),
@@ -217,6 +248,7 @@ export async function registerCoreHandlers(
       prepareSessionResume: lifecycleOptions.prepareAiVaultSessionResume
     })
     registerLazyNativeChatHandlers()
+    registerLazyNativeChatFrameCaptureHandler()
     registerLazyClipboardHandlers((path) => resolveDesktopAuthorizedPath(path, store), {
       localChatAttachmentStore: async () => {
         const [

@@ -1,4 +1,5 @@
 import { hostname, userInfo } from 'node:os'
+import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 import { getRemoteRuntimeCallerIdentity } from '../../../../shared/remote-runtime-caller-identity'
 import { PullRequest } from '../../../../shared/rpc-contract/github/github-pull-request-params'
 import { defineWorkbenchMethod } from '../../../workbench/workbench-rpc-observability'
@@ -6,6 +7,8 @@ import {
   ReviewDismissSchema,
   ReviewRequestSchema
 } from '../../../../shared/workbench/pr-review-request'
+import { SubmitReviewVerdictSchema } from '../../../../shared/workbench/cycle-pr-review'
+import { submitGitHubPrReviewVerdict } from '../../../workbench/review-verdict'
 import {
   dismissReviewRequest,
   readReviewInbox,
@@ -63,5 +66,21 @@ export const WORKBENCH_REVIEW_NOTIFICATION_METHODS = [
     handler: async ({ repo, prNumber, seenReceivedAt }) => ({
       dismissed: await dismissReviewRequest(repo, prNumber, seenReceivedAt)
     })
+  }),
+  defineWorkbenchMethod({
+    name: 'workbench.review.submitVerdict',
+    permission: 'workspace',
+    params: SubmitReviewVerdictSchema,
+    handler: async (params, { runtime }) => {
+      const repoRecord = await runtime.showRepo(params.repo)
+      return submitGitHubPrReviewVerdict({
+        repoPath: repoRecord.path,
+        prNumber: params.prNumber,
+        event: params.event,
+        body: params.body,
+        connectionId: getRepoRoutingConnectionId(repoRecord),
+        ownerRepoOverride: params.prRepo ?? null
+      })
+    }
   })
 ]

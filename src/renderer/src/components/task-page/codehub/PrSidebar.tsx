@@ -8,6 +8,10 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
+import {
+  refreshAllIncomingReviews,
+  refreshAllOutgoingReviews
+} from '@/workbench/pr-review-notifications/store'
 import { formatCodeHubMergeError, stripCodeHubIpcNoise } from './codehub-mr-merge-error'
 import type { CodeHubDetailState } from './use-codehub-detail'
 
@@ -95,6 +99,10 @@ export function CodeHubPrSidebar({ state }: { state: CodeHubDetailState }): Reac
                     repoId: item.repoId,
                     iid: item.iid
                   })
+                  void Promise.all([
+                    refreshAllIncomingReviews({ force: true }),
+                    refreshAllOutgoingReviews({ force: true })
+                  ])
                   toast.success(
                     translate('auto.components.TaskPage.codehubMerged', 'Merge requested')
                   )
@@ -123,6 +131,10 @@ export function CodeHubPrSidebar({ state }: { state: CodeHubDetailState }): Reac
                   repoId: item.repoId,
                   iid: item.iid
                 })
+                void Promise.all([
+                  refreshAllIncomingReviews({ force: true }),
+                  refreshAllOutgoingReviews({ force: true })
+                ])
                 toast.success(
                   translate('auto.components.TaskPage.codehubMrClosed', 'Merge request closed')
                 )

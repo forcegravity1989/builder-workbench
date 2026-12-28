@@ -1,8 +1,10 @@
+import { useAppStore } from '@/store/index'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { CompleteGitRepoAdd } from '../completion/use-complete-git-repo-add'
 import type { AddRepoDialogEntryRequest } from '../dialog/add-repo-dialog-types'
 import { useMemo } from 'react'
-import { useAppStore } from '@/store/index'
 import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
+import { appStoreActions } from '@/store/actions'
 
 /** Nest Add Project in a host surface rather than replacing the store modal. */
 export type AddRepoDialogHostedController = {
@@ -10,6 +12,8 @@ export type AddRepoDialogHostedController = {
   onOpenChange: (open: boolean) => void
   /** Direct step or pre-picked folder request initiated from AddProjectMenu. */
   entryRequest?: AddRepoDialogEntryRequest | null
+  /** Contextual default host (e.g. the parent dialog's Runs-on host); wins over the focused host. */
+  defaultHostId?: ExecutionHostId | null
   /** Select the added Git project instead of navigating to its default checkout. */
   onProjectAdded: (repoId: string) => void | Promise<void>
   onProjectGroupImported?: (groupId: string) => boolean | Promise<boolean>
@@ -28,7 +32,7 @@ export function useAddRepoHostedController(hosted: AddRepoDialogHostedController
   finishProjectAdd: CompleteGitRepoAdd | undefined
   projectWallModal: Record<string, unknown> | undefined
 } {
-  const storeCloseModal = useAppStore((s) => s.closeModal)
+  const storeCloseModal = appStoreActions.closeModal
   const projectWallModal = useAppStore((s) =>
     !hosted && s.activeModal === 'add-repo' && s.modalData.stayOnProjectWall === true
       ? s.modalData

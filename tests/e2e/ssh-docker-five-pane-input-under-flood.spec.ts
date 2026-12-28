@@ -1,23 +1,28 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test } from './helpers/orca-app'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
 import {
   cleanupDockerSshRelayTarget,
   DOCKER_SSH_RELAY_REMOTE_REPO_PATH,
   startDockerSshRelayTarget
-} from './helpers/docker-ssh-relay-target'
-import { connectDockerSshRelayTarget } from './helpers/docker-ssh-relay-connection'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+} from './app-fixtures/docker-ssh-relay-target'
+import { connectDockerSshRelayTarget } from './app-fixtures/docker-ssh-relay-connection'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
-  focusActiveTerminalInput,
   focusLastTerminalPane,
-  getTerminalContent,
   splitActiveTerminalPane,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager
-} from './helpers/terminal'
-import { readPaneIdentitySnapshot } from './helpers/terminal-pane-identity'
-import { quotePosixShell } from '../../src/shared/wsl-login-shell-command'
+} from './terminal/layout/terminal-pane-operations'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
+import {
+  getTerminalContent,
+  readPaneIdentitySnapshot
+} from './terminal/layout/terminal-pane-identity'
+import { quotePosixShell } from '../../src/shared/shell/wsl/wsl-login-shell-command'
 
 function floodWithInputAcknowledgements(marker: string): string {
   const script = [
@@ -39,6 +44,7 @@ test.describe('five SSH panes under simultaneous output', () => {
     orcaPage,
     registerPostElectronShutdownCleanup
   }, testInfo) => {
+    // Start Docker SSH and open five flooding panes before testing their acknowledgments.
     test.setTimeout(420_000)
     const target = startDockerSshRelayTarget(testInfo)
     registerPostElectronShutdownCleanup(async () => cleanupDockerSshRelayTarget(target))

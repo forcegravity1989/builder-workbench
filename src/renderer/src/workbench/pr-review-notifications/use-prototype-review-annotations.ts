@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { runtimeEnvironmentIdOrLocalUnlessTwin as getRuntimeEnvironmentIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
@@ -173,11 +174,14 @@ export function usePrototypeReviewAnnotations({
         stopped = true
       }
     }
-    const timer = window.setInterval(() => void pull(), 5000)
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => void pull(),
+      intervalMs: 5000
+    })
     window.addEventListener('focus', pull)
     return () => {
       stopped = true
-      window.clearInterval(timer)
+      stopPolling()
       window.removeEventListener('focus', pull)
     }
   }, [browserTabId, documentKey, ownsDocument, reviewIsLive])

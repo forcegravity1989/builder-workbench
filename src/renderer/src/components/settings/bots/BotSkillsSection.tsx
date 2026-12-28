@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react'
+import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { Folder, Info, LoaderCircle, Plus, Server, Trash2 } from 'lucide-react'
+import { canPickBotLocalSkills } from '@/workbench/local-skills/can-pick-bot-local-skills'
+import { BotLocalSkills } from '@/workbench/local-skills/LocalSkillPicker'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -322,17 +325,19 @@ function LinkProjectRow(props: {
   )
 }
 
-/** Settings › Bots › this bot › Skills: its own skills, then projects whose skills it loads when a chat starts. */
+/** Settings › Bots › this bot › Skills: its own skills, local selections and linked projects. */
 export function BotSkillsSection({
   bot,
-  onChange
+  onChange,
+  onLocalSkillsChange
 }: {
   bot: Bot
   onChange: (skillProjects: string[]) => void
+  onLocalSkillsChange?: (localSkillIds: string[]) => Promise<Bot | null>
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const repos = useAppStore((state) => state.repos)
+  const repos = useUserManagedRepos()
   const linked = bot.skillProjects ?? []
   const views = useBotSkillProjects(bot, linked)
   const own = useBotOwnSkills(bot)
@@ -346,6 +351,7 @@ export function BotSkillsSection({
         title={t('settings.bots.skills.title', 'Skills')}
         description={namesLine(
           botSkillSourceNames(
+            bot,
             own,
             linked.flatMap((id) => repos.find((repo) => repo.id === id)?.displayName ?? [])
           ),
@@ -373,6 +379,16 @@ export function BotSkillsSection({
           </p>
         ) : null}
         {own === null ? null : <OwnSkillsRow bot={bot} own={own} />}
+        {onLocalSkillsChange && canPickBotLocalSkills(bot.hostId) ? (
+          <BotLocalSkills
+            key={bot.id + bot.agent}
+            bot={bot}
+            projectNames={linked.flatMap(
+              (id) => views?.get(id)?.skills.map((skill) => skill.name) ?? []
+            )}
+            onLocalSkillsChange={onLocalSkillsChange}
+          />
+        ) : null}
         {linked.map((repoId) => (
           <ProjectRow
             key={repoId}

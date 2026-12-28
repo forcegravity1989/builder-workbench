@@ -6,6 +6,7 @@ import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspa
 import { githubWorkItemWorkspaceComposerData } from './task-page-github-workspace-composer'
 import { useAppStore } from '@/store'
 import {
+  taskMemberWorkspaceTarget,
   matchScopedTaskWorkspaces,
   notifyScopedWorkspaceUnavailable,
   resolveScopedComposerAdditions
@@ -38,6 +39,15 @@ export function useTaskPageWorkspaceActions<Model extends TaskPageWorkspaceActio
               item: { ...item, provider: 'github' }
             })
           : {}
+      const target = taskMemberWorkspaceTarget(
+        repo,
+        scopedAdditions.workbenchCreation,
+        item.number,
+        'github'
+      )
+      if (!target) {
+        return
+      }
       openModal('new-workspace-composer', {
         ...githubWorkItemWorkspaceComposerData(item, sourceContext),
         ...(workbenchScope && sourceContext
@@ -49,7 +59,8 @@ export function useTaskPageWorkspaceActions<Model extends TaskPageWorkspaceActio
               }
             }
           : {}),
-        ...scopedAdditions
+        ...scopedAdditions,
+        ...target
       })
     },
     [openModal, repos, repoMap, workbenchScope]

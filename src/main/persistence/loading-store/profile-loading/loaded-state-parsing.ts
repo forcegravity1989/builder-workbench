@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/telemetry-settings-types'
 import { homedir } from 'node:os'
 import { normalizeProxyUrl } from '../../../../shared/network/network-proxy'
@@ -12,9 +11,12 @@ import { pruneWorkspaceSessionBrowserHistory } from '../../../../shared/workspac
 import { clearMissingProjectGroupMemberships } from '../../../../shared/project/groups/project-groups'
 import { migrateWorkspaceSessionTerminalScrollbackSnapshots } from '../../../pty/scrollback/terminal-scrollback-snapshots'
 import {
-  isWorkbenchProduct,
-  WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
-} from '../../../startup/workbench-product'
+  defaultWorkspaceDirOutsideInstall,
+  packagedWindowsInstallDir,
+  relocateWorkspaceSettingsOutOfInstall
+} from '../../../runtime/repositories/install-dir-project-location'
+import { isWorkbenchProduct } from '../../../startup/workbench-product'
+import { syncBrowserLinkPlacementSettings } from '../../../../shared/browser/navigation/browser-link-opening-settings'
 import { logStartupMilestone } from '../../../startup/diagnostics/startup-diagnostics'
 import {
   PROTECTED_SECRET_SLOT,
@@ -128,7 +130,7 @@ export class LoadedStateParsingOperations {
         rawSavedProfile = parsed
         parsed = this.cohorts.migrateCohortSeeds(parsed, true)
         // Freeze audience before defaults or migrations alter the saved Chat UI state.
-        chatUiLaunchTipAudience = this.cohorts.captureChatUiLaunchTipAudience(parsed)
+        chatUiLaunchTipAudience = this.cohorts.captureChatUiLaunchTipAudience(rawSavedProfile)
         this.runtime.originalExperimentalNativeChat =
           parsed.settings && Object.hasOwn(parsed.settings, 'experimentalNativeChat')
             ? { experimentalNativeChat: parsed.settings.experimentalNativeChat }
@@ -218,9 +220,15 @@ export class LoadedStateParsingOperations {
 
     if (result === null) {
       result = this.cohorts.migrateCohortSeeds(getDefaultPersistedState(homedir()), false)
+      if (isWorkbenchProduct()) {
+        Object.assign(result.settings, syncBrowserLinkPlacementSettings('tab'))
+        this.runtime.loadNeedsSave = true
+      }
       // The authority has already resolved any existing profile or retained recovery evidence.
-      if (process.platform === 'win32' && isWorkbenchProduct() && existsSync('D:\\')) {
-        result.settings.workspaceDir = WORKBENCH_DEFAULT_WINDOWS_WORKSPACE_DIR
+      if (process.platform === 'win32' && isWorkbenchProduct()) {
+        result.settings.workspaceDir = defaultWorkspaceDirOutsideInstall(
+          packagedWindowsInstallDir()
+        )
         this.runtime.loadNeedsSave = true
       }
       // A first run has no profile file, so the load-time migration never sees it; without this the
@@ -238,6 +246,10 @@ export class LoadedStateParsingOperations {
           this.runtime.loadNeedsSave = true
         }
       }
+    }
+
+    if (relocateWorkspaceSettingsOutOfInstall(result.settings, packagedWindowsInstallDir())) {
+      this.runtime.loadNeedsSave = true
     }
 
     const workspaceSession = pruneWorkspaceSessionBrowserHistory(
@@ -293,7 +305,7 @@ export class LoadedStateParsingOperations {
       ...this.cohorts.carryChatUiChoices(
         this.cohorts.seedDeleteOrcaChatsWithWorkspace(
           this.cohorts.keepMobileButtonForExistingProfiles(
-            this.cohorts.keepAppRailOffForExistingProfiles(
+            this.cohorts.seedAppRailAndActivityCenterForExistingProfiles(
               this.cohorts.seedWorktreeCardStyle(
                 this.cohorts.keepResumeOnRestartOffForExistingProfiles(
                   this.cohorts.migrateTelemetry(

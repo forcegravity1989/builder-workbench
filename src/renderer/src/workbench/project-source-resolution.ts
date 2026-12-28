@@ -1,3 +1,4 @@
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { buildExecutionHostRegistry } from '../../../shared/execution-host/execution-host-registry'
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
@@ -9,7 +10,7 @@ import {
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { projectVersionKey } from './project-remote-key'
 import { readBots, readBotsEnabled } from '@/lib/bot-catalog'
 import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
@@ -45,7 +46,7 @@ export function workbenchSidebarProjectRepo(state: SidebarProjectState): Repo | 
       continue
     }
     const owner = resolveIndexedWorktreeOwner(
-      state.worktreesByRepo,
+      selectWorktreesByRepo(state),
       normalizeWorkspaceSessionKeyToWorkspaceId(entry)
     )
     if (owner.kind === 'resolved') {
@@ -75,9 +76,9 @@ export function resolveProjectSource(
   repo: Repo,
   localOnly = false
 ): Repo | null {
-  const identity = versionRepoIdentity(repo)
+  const identity = projectVersionKey(repo)
   const eligibleRepos = identity
-    ? state.repos.filter((row) => versionRepoIdentity(row) === identity)
+    ? state.repos.filter((row) => projectVersionKey(row) === identity)
     : [repo]
   const local = eligibleRepos.find((row) => getRepoExecutionHostId(row) === LOCAL_EXECUTION_HOST_ID)
   if (local || localOnly) {

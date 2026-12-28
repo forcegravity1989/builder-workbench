@@ -1,9 +1,11 @@
+import { stripAnsiEscapeSequences } from '../../../shared/terminal/protocol/escape/ansi-escape-sequences'
+import { toSafeDisplayLine } from '../../../shared/text/display-text-safety'
 import {
   formatAgentFieldsText,
   renderOrchestrationArgv,
   type OrchestrationAgentView
 } from '../agent-view'
-import { formatLinkedItem, type WorkerStartReceipt } from './worker-output'
+import { formatInheritedRules, formatLinkedItem, type WorkerStartReceipt } from './worker-output'
 
 type LaunchChoice = {
   agent?: string | null
@@ -71,6 +73,7 @@ type WorkerStartFields = {
   nextCommands?: string[]
   keptOpen?: true
   linkedItem?: WorkerStartReceipt['linkedItem']
+  inheritedRules?: WorkerStartReceipt['inheritedRules']
   questionNotLinked?: string
   reminder?: string
   terminals?: string
@@ -102,13 +105,16 @@ export const WORKER_START_VIEW: OrchestrationAgentView<WorkerStartAgentReceipt, 
         workspace: findEffectId(value.effects, 'worktree'),
         failedStage: value.failedStage,
         lastError: unobserved ? undefined : value.lastError,
-        warning: value.lastError ? undefined : value.warning,
+        warning: value.warning
+          ? toSafeDisplayLine(stripAnsiEscapeSequences(value.warning)) || undefined
+          : undefined,
         // Its terminal is the live worker, and abandon or a screen read would invite a retry.
         residualResources:
           value.state !== 'ready' && !unobserved && residual.length ? residual : undefined,
         nextCommands: value.state === 'ready' || unobserved ? undefined : value.nextCommands,
         keptOpen: value.keptOpen,
         linkedItem: value.linkedItem,
+        inheritedRules: value.inheritedRules,
         readyBy: value.readyBy,
         blockedReason: value.blockedReason,
         screen: value.screen,
@@ -125,10 +131,17 @@ export const WORKER_START_VIEW: OrchestrationAgentView<WorkerStartAgentReceipt, 
             : value.next
       }
     },
-    text: ({ linkedItem, ...fields }) =>
-      linkedItem
-        ? `${formatLinkedItem(linkedItem)}\n${formatAgentFieldsText(fields)}`
-        : formatAgentFieldsText(fields),
+    text: ({ linkedItem, inheritedRules, ...fields }) => {
+      const lines: string[] = []
+      if (linkedItem) {
+        lines.push(formatLinkedItem(linkedItem))
+      }
+      if (inheritedRules) {
+        lines.push(formatInheritedRules(inheritedRules))
+      }
+      lines.push(formatAgentFieldsText(fields))
+      return lines.join('\n')
+    },
     failure: (value) =>
       value.state === 'ready'
         ? undefined

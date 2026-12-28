@@ -1,3 +1,4 @@
+import type { RuntimeWorktreeListResult } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { createHash } from 'node:crypto'
 import { mapWithConcurrency } from '../../shared/concurrency/map-with-concurrency'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
@@ -13,15 +14,40 @@ import {
   MilestoneMaterialSchema,
   emptyMilestones,
   compareMilestoneWindows,
+  type ScheduledVersion,
   upgradeMilestoneMaterial,
   type MilestoneSnapshot
 } from '../../shared/workbench/project-milestones'
+
+export async function readMilestoneWorktrees(
+  runtime: {
+    listManagedWorktrees(
+      repo: string,
+      limit: number
+    ): Promise<Pick<RuntimeWorktreeListResult, 'worktrees'> & Partial<RuntimeWorktreeListResult>>
+  },
+  repoId: string
+) {
+  const result = await runtime.listManagedWorktrees(`id:${repoId}`, 10_000)
+  if (result.truncated || (result.totalCount ?? 0) > result.worktrees.length) {
+    throw new Error('项目工作树未完整读取，请重试。')
+  }
+  return {
+    trees: result.worktrees,
+    started: new Set(
+      result.worktrees.flatMap((t) =>
+        t.workbenchVersionBinding ? [t.workbenchVersionBinding.version] : []
+      )
+    )
+  }
+}
 
 export async function readMilestoneSnapshot(
   repoPath: string,
   head: string,
   options: { wslDistro?: string },
-  started: Set<string>
+  started: Set<string>,
+  source?: { files: Record<string, string>; working?: ScheduledVersion[] }
 ) {
   const execOptions = { ...options, cwd: repoPath }
   const [refList, tree] = await Promise.all([
@@ -34,10 +60,12 @@ export async function readMilestoneSnapshot(
       ],
       execOptions
     ),
-    gitExecFileAsync(
-      ['ls-tree', '-r', '-z', '--name-only', head, '--', '.bw/planning', MILESTONES_PATH],
-      execOptions
-    )
+    source
+      ? null
+      : gitExecFileAsync(
+          ['ls-tree', '-r', '-z', '--name-only', head, '--', '.bw/planning', MILESTONES_PATH],
+          execOptions
+        )
   ])
   const refs = new Map(
     refList.stdout
@@ -46,8 +74,7 @@ export async function readMilestoneSnapshot(
       .filter(Boolean)
       .map((line) => line.trim().split(' ') as [string, string])
   )
-  const files = tree.stdout
-    .split('\0')
+  const files = (tree ? tree.stdout.split('\0') : Object.keys(source!.files))
     .filter((p) => p === MILESTONES_PATH || /^\.bw\/planning\/[^/]+\/data\.json$/.test(p))
     .sort()
   const contents = new Map<string, string>()
@@ -91,14 +118,17 @@ export async function readMilestoneSnapshot(
     return false
   }
   const blobs = await mapWithConcurrency(files, 4, async (path) => {
+    if (source) {
+      return { path, content: source.files[path] }
+    }
     const blob = await readGitBlobAtOidPath(repoPath, head, path, options)
-    return { path, blob }
-  })
-  for (const { path, blob } of blobs) {
     if (blob.failed || blob.isBinary || !blob.exists) {
       throw new Error(`未读到规划材料：${path}`)
     }
-    const raw = blob.content.replace(/\r\n/g, '\n')
+    return { path, content: blob.content }
+  })
+  for (const { path, content } of blobs) {
+    const raw = content.replace(/\r\n/g, '\n')
     contents.set(path, raw)
     hash.update(JSON.stringify([path, raw]))
     if (path === MILESTONES_PATH) {
@@ -119,7 +149,7 @@ export async function readMilestoneSnapshot(
         throw new Error('版本目录、身份不一致或重复')
       }
       plans.set(plan.cycleId, plan)
-      const prepared = await preparedVersion(version, plan.cycleId)
+      const prepared = !!source || (await preparedVersion(version, plan.cycleId))
       snapshot.versions.push({
         version,
         cycleId: plan.cycleId,
@@ -141,7 +171,7 @@ export async function readMilestoneSnapshot(
       )
     }
   }
-  const registeredVersions = snapshot.versions
+  const registeredVersions = [...snapshot.versions]
   snapshot.registeredVersions = registeredVersions
   if (snapshot.material.versionPlans) {
     snapshot.versions = []
@@ -171,6 +201,15 @@ export async function readMilestoneSnapshot(
           `${planned.version}：${error instanceof Error ? error.message : String(error)}`
         )
       }
+    }
+  }
+  // Local plans can start from a milestone draft before its first publication.
+  for (const row of source?.working ?? []) {
+    if (
+      !registeredVersions.some((v) => v.cycleId === row.cycleId) &&
+      (await preparedVersion(row.version, row.cycleId))
+    ) {
+      registeredVersions.push({ ...row, started: true })
     }
   }
   snapshot.revision = hash.digest('hex')

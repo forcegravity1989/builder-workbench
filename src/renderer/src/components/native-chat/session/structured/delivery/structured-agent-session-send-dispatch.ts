@@ -7,6 +7,7 @@ import {
 } from './structured-agent-session-pending-sends'
 import {
   beginSend,
+  finish,
   handBack,
   handBackRefused,
   retainUnconfirmed,
@@ -42,6 +43,8 @@ async function attempt(entry: StructuredAgentSessionPendingSend): Promise<void> 
       outcome.parts,
       outcome.showCallerOwnedNotice ? { showCallerOwnedNotice: true } : undefined
     )
+  } else if (outcome.kind === 'held') {
+    finish(current, 'recorded', undefined, 'dispatched')
   } else if (outcome.evidence.kind === 'recorded') {
     settleRecorded(current, outcome.submission, 'reply', outcome.cursor)
   } else if (outcome.evidence.kind === 'not-recorded') {

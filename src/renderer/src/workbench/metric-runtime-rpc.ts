@@ -55,8 +55,9 @@ export function metricRuntimeRoute(
   const target = route.runtimeEnvironmentId
     ? { kind: 'environment' as const, environmentId: route.runtimeEnvironmentId }
     : { kind: 'local' as const }
-  const ownerScope = {
-    ...scope,
+  const ownerScope: MetricScope = {
+    repoId: scope.repoId,
+    worktreeId: scope.worktreeId,
     hostId: parseExecutionHostId(hostId)?.kind === 'runtime' ? 'local' : hostId
   }
   return { target, ownerScope }

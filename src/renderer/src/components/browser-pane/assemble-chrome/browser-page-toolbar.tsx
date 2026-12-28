@@ -1,5 +1,6 @@
 import { PrototypeReviewInviteButton } from '@/workbench/pr-review-notifications/PrototypeReviewInviteButton'
 import { issueBrowserGuestNavigation } from '../host-guest/metadata/browser-guest-metadata-cache'
+import { withSharedVisualImages } from '@/components/native-chat/media/visuals/native-chat-visual-share'
 import { useLocalBrowserPageSiteDisplaySource } from './toolbar/browser-page-site-display-source'
 import { applyBrowserViewportPreset } from './viewport/browser-viewport-preset-apply'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
@@ -72,6 +73,7 @@ export function BrowserPageToolbar({
   addressBarValue,
   setAddressBarValue,
   submitAddressBar,
+  navigateFromAddressBar,
   navigateToUrl,
   addressBarInputRef,
   dismissAddressBarSuggestionsRef,
@@ -112,6 +114,7 @@ export function BrowserPageToolbar({
   addressBarValue: string
   setAddressBarValue: Dispatch<SetStateAction<string>>
   submitAddressBar: () => void
+  navigateFromAddressBar: (url: string) => void
   navigateToUrl: (url: string) => void
   addressBarInputRef: RefObject<HTMLInputElement | null>
   dismissAddressBarSuggestionsRef: RefObject<(() => void) | null>
@@ -154,7 +157,6 @@ export function BrowserPageToolbar({
   return (
     <BrowserChromeToolbar
       preferPageAnnotation
-      closeTabOwner={{ worktreeId, browserPageId }}
       showTourAnchors={!workbenchShell || extensionDiscoveryTarget}
       helpControl={
         workbenchShell && extensionDiscoveryTarget ? (
@@ -192,6 +194,7 @@ export function BrowserPageToolbar({
           value={addressBarValue}
           onChange={setAddressBarValue}
           onSubmit={submitAddressBar}
+          onNavigateSuggestion={navigateFromAddressBar}
           onNavigate={navigateToUrl}
           onOpenWorkspaceDoc={(docLocation) =>
             convertBrowserPageToWorkspaceDoc(browserPageId, docLocation)
@@ -216,7 +219,15 @@ export function BrowserPageToolbar({
                   sourceKey={shareableArtifactFile.filePath}
                   size="icon-xs"
                   variant="muted-field-icon"
-                  createRequest={() => readBrowserHtmlArtifactRequest(currentBrowserUrl)}
+                  createRequest={async () =>
+                    withSharedVisualImages(
+                      await readBrowserHtmlArtifactRequest(currentBrowserUrl),
+                      {
+                        target: { kind: 'local' },
+                        path: shareableArtifactFile.filePath
+                      }
+                    )
+                  }
                 />
               ) : null}
             </>
@@ -225,6 +236,8 @@ export function BrowserPageToolbar({
           loadFailed={loadFailed}
         />
       }
+      reloadLabel={reloadButtonLabel}
+      reloadShowsStop={reloadButtonLabelKind === 'stop'}
       reloadControl={
         <BrowserReloadControl
           menuOpen={reloadMenuOpen}

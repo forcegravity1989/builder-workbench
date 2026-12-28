@@ -1,0 +1,395 @@
+﻿#frame {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font:
+    13px/1.55 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--foreground);
+  background: var(--background);
+  --m: var(--muted-foreground);
+  --l: var(--border);
+}
+.line,
+.item,
+.titleline,
+.search,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.push {
+  margin-left: auto;
+}
+.review {
+  background: var(--muted);
+  font-size: 12px;
+  border-bottom: 1px solid var(--l);
+  padding: 8px 18px;
+  color: var(--m);
+}
+.review strong,
+.review a {
+  color: var(--foreground);
+}
+.review a {
+  text-decoration: underline;
+}
+.review > .line + .line {
+  margin-top: 6px;
+}
+.review button {
+  font-size: 12px;
+  padding: 0 7px;
+}
+.review input {
+  vertical-align: middle;
+  accent-color: var(--primary);
+}
+.shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.shell aside {
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--worktree-sidebar, var(--muted));
+  padding: 10px 0;
+  gap: 4px;
+  border-right: 1px solid var(--l);
+}
+aside > * {
+  height: 40px;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--m);
+}
+aside span:first-child {
+  border-bottom: 1px solid var(--l);
+  margin-bottom: 6px;
+}
+aside svg {
+  width: 18px;
+  stroke-width: 1.75;
+}
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+select,
+.search,
+.lookup {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--l);
+  border-radius: 7px;
+  font-size: 12px;
+  height: 29px;
+  padding: 0 8px;
+  max-width: 100%;
+}
+.search input {
+  width: 126px;
+}
+.search svg,
+.line svg:not(aside svg) {
+  width: 15px;
+  height: 15px;
+}
+.search:focus-within {
+  outline: 1px solid var(--primary);
+}
+.search input {
+  outline: 0;
+}
+.intro {
+  padding-block: 20px 12px;
+}
+.intro strong {
+  font-size: 14px;
+}
+.intro small {
+  margin-top: 4px;
+}
+small,
+.hint,
+.fold {
+  display: block;
+  color: var(--m);
+  font-size: 12px;
+  line-height: 20px;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  background: var(--background);
+  z-index: 2;
+  border-bottom: 1px solid var(--l);
+  padding-block: 8px;
+  font-size: 12px;
+  gap: 12px;
+}
+.item {
+  gap: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--l) 50%, transparent);
+}
+.item:hover,
+.fold:hover,
+aside button:hover {
+  background: var(--accent);
+}
+.grower {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.grower small,
+.titleline {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.titleline {
+  font-size: 14px;
+  font-weight: 500;
+  gap: 8px;
+  line-height: 20px;
+}
+.meta {
+  font-size: 11px;
+}
+.fold {
+  display: flex;
+  width: 100%;
+  padding-block: 14px;
+}
+.empty {
+  text-align: center;
+  padding: 36px;
+}
+.panel {
+  flex: 1;
+  background: var(--background);
+}
+.crumb {
+  height: 44px;
+  border-bottom: 1px solid var(--l);
+  padding: 0 15px;
+}
+.pad {
+  margin: auto;
+  max-width: 728px;
+  padding: 24px;
+}
+.pad h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.card {
+  border-radius: 12px;
+  border: 1px solid var(--l);
+}
+.card > div {
+  padding: 14px 18px;
+}
+.card > div + div,
+.res {
+  border-top: 1px solid var(--l);
+}
+.res {
+  padding: 11px 0;
+}
+.pad p {
+  color: var(--m);
+}
+dialog[open] {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--l);
+  width: min(480px, 94vw);
+  max-height: 88vh;
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 16px 60px #0002;
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #0005;
+}
+dialog section {
+  overflow: auto;
+  min-height: 0;
+}
+dialog .hd {
+  justify-content: space-between;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+footer {
+  justify-content: flex-end;
+  padding-top: 18px;
+}
+p {
+  margin: 12px 0;
+}
+.new {
+  background: linear-gradient(#cb926526, transparent 84px), var(--background) !important;
+}
+.avatar {
+  background: #ebc8a6;
+  color: #604021;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.avatar svg:first-child {
+  width: 34px;
+  height: 34px;
+}
+.avatar svg + svg {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 50%;
+  background: white;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+}
+.name {
+  font-size: 18px;
+  font-weight: 600;
+  padding: 6px;
+  width: 70%;
+}
+textarea {
+  font-size: 14px;
+  line-height: 20px;
+  width: 100%;
+  resize: none;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 16px 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pair > * > * {
+  display: flex;
+  width: 100%;
+  margin-top: 6px;
+}
+.lookup {
+  width: 100%;
+  height: 34px;
+}
+@media (max-width: 950px) {
+  .hint,
+  .meta {
+    display: none;
+  }
+  .search input {
+    width: 74px;
+  }
+}
+@media (max-width: 710px) {
+  .review > .line {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .review {
+    padding: 6px;
+  }
+  .review .push {
+    margin-left: 0;
+  }
+  .shell aside {
+    width: 42px;
+  }
+  .search input {
+    width: 52px;
+  }
+  .bar,
+  .bar .line {
+    gap: 5px;
+  }
+  .bar select {
+    width: 76px;
+  }
+  .bar > span {
+    white-space: nowrap;
+  }
+  .shell select {
+    max-width: 100px;
+  }
+  .review > .line:first-child span:first-of-type {
+    display: none;
+  }
+}
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 22px;
+  min-height: 32px;
+}
+.legend b {
+  color: var(--foreground);
+}
+.added,
+.added b,
+.star button {
+  color: light-dark(#1455a1, #89bcff);
+}
+.delta,
+.star {
+  outline: 1px dashed #4988d9;
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+.delta {
+  padding: 6px 10px;
+}
+.star {
+  width: 32px;
+}
+.review {
+  border-bottom: 3px double var(--l);
+}
+.transfer[open] {
+  width: min(550px, 95vw);
+}
+.transfer .bar {
+  position: static;
+}
+.panel {
+  overflow: auto;
+}
+.dark {
+  color-scheme: dark;
+}
+@media (max-width: 710px) {
+  .delta {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .legend {
+    gap: 4px 12px;
+  }
+}

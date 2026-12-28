@@ -1,3 +1,4 @@
+import { useManagedProject } from '../ManagedProjectContext'
 import { ArrowDownToLine, GitBranch, MessageSquare, MessageSquarePlus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BoardActionButton } from '../board-ui'
@@ -41,6 +42,7 @@ export function PlanningHeader({
   annotateEntry?: ReactNode
   helpEntry?: ReactNode
 }) {
+  const managed = useManagedProject()
   return (
     <header className="vp-header">
       <div>
@@ -72,9 +74,11 @@ export function PlanningHeader({
           </BoardActionButton>
           {annotateEntry}
           <BoardActionButton disabled={disabled} onClick={onRefresh}>
-            <ArrowDownToLine size={13} aria-hidden="true" /> 更新代码
+            <ArrowDownToLine size={13} aria-hidden="true" /> {managed ? '更新资料' : '更新代码'}
           </BoardActionButton>
-          <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          {!managed && (
+            <AutomationConfigureButton className="g3-action-button" onConfigure={onConfigure} />
+          )}
         </div>
         {helpEntry}
       </div>
@@ -123,6 +127,7 @@ export function PlanningJourneyNav({
   active: PlanningSectionId
   onNavigate(id: PlanningSectionId): void
 }) {
+  const managed = useManagedProject()
   return (
     <nav className="g3-journey" aria-label="计划旅程">
       {PLANNING_SECTIONS.map(([id, title, detail], index) => (
@@ -141,8 +146,8 @@ export function PlanningJourneyNav({
         >
           <span className="g3-stage-number">{index + 1}</span>
           <span className="g3-stage-copy">
-            <strong>{title}</strong>
-            <small>{detail}</small>
+            <strong>{managed && id === 'archive' ? '提交' : title}</strong>
+            <small>{managed && id === 'archive' ? '核对并提交到通用区' : detail}</small>
           </span>
         </button>
       ))}

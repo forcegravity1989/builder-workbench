@@ -6,6 +6,16 @@ import type {
   PlanningMaterial,
   PlanningProgressSource
 } from '../../../shared/workbench/version-material'
+import type { CyclePrTarget } from '../../../shared/workbench/cycle-pr-review'
+import type { ReviewRepoIdentity } from '../../../shared/workbench/pr-review-request'
+import type { Repo } from '../../../shared/repository/repo-types'
+import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
+import type {
+  GitHubWorkItem,
+  GitHubWorkItemDetails
+} from '../../../shared/github/work-items/work-item-types'
+import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../shared/github/repositories/repository-identity'
+import type { CodeHubTaskDetail, CodeHubTaskItem } from '../../../shared/codehub-tasks'
 
 // View memory only: successful native launches survive screen switches, never a
 // renderer restart. No material or session state is inferred from this record.
@@ -100,8 +110,33 @@ export type FixedAcceptanceBrowse = {
   plan: PlanningMaterial
 }
 
+/** Active PR/MR visual review session mounted inside the plan or acceptance screen. */
+export type CyclePrReviewSession =
+  | {
+      provider: 'github'
+      target: CyclePrTarget
+      repo: Repo
+      identity: ReviewRepoIdentity
+      prNumber: number
+      workItem: GitHubWorkItem
+      sourceContext: TaskSourceContext
+      prRepo: GitHubOwnerRepo
+      initialDetails?: GitHubWorkItemDetails | null
+    }
+  | {
+      provider: 'codehub'
+      target: CyclePrTarget
+      repo: Repo
+      identity: ReviewRepoIdentity
+      prNumber: number
+      taskItem: CodeHubTaskItem
+      sourceContext: TaskSourceContext
+      initialDetail?: CodeHubTaskDetail | null
+    }
+
 let current: CycleView = 'plan'
 let fixedAcceptanceBrowse: FixedAcceptanceBrowse | null = null
+let cyclePrReview: CyclePrReviewSession | null = null
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
@@ -116,17 +151,19 @@ export function getCycleView(): CycleView {
 }
 
 export function setCycleView(view: CycleView): void {
-  if (current === view && fixedAcceptanceBrowse === null) {
+  if (current === view && fixedAcceptanceBrowse === null && cyclePrReview === null) {
     return
   }
   current = view
   fixedAcceptanceBrowse = null
+  cyclePrReview = null
   listeners.forEach((listener) => listener())
 }
 
 export function openFixedAcceptanceBrowse(view: FixedAcceptanceBrowse): void {
   current = 'acceptance'
   fixedAcceptanceBrowse = view
+  cyclePrReview = null
   listeners.forEach((listener) => listener())
 }
 
@@ -142,6 +179,33 @@ export function useFixedAcceptanceBrowse(): FixedAcceptanceBrowse | null {
   return useSyncExternalStore(
     subscribe,
     () => fixedAcceptanceBrowse,
+    () => null
+  )
+}
+
+export function openCyclePrReview(session: CyclePrReviewSession): void {
+  current = session.target.workflow
+  fixedAcceptanceBrowse = null
+  cyclePrReview = session
+  listeners.forEach((listener) => listener())
+}
+
+export function clearCyclePrReview(): void {
+  if (cyclePrReview === null) {
+    return
+  }
+  cyclePrReview = null
+  listeners.forEach((listener) => listener())
+}
+
+export function getCyclePrReview(): CyclePrReviewSession | null {
+  return cyclePrReview
+}
+
+export function useCyclePrReview(): CyclePrReviewSession | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => cyclePrReview,
     () => null
   )
 }

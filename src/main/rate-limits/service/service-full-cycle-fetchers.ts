@@ -5,6 +5,7 @@ import type {
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
+import type { ClaudeUpstreamQuotaResolver } from '../providers/claude/claude-upstream-quota'
 import type { GrokAuthReadResult } from '../providers/grok/grok-auth'
 import type { CursorAuthReadResult } from '../providers/cursor/cursor-auth'
 import type { OpenCodeGoApiKeyResolution } from '../providers/opencode-go/opencode-go-api-key-source'
@@ -65,22 +66,6 @@ export function hashZcodePlanConfig(result: ZcodePlanResolvedConfig): string {
     : (result.error ?? '')
 }
 
-/** Fill an undiagnosed empty OpenCode Go reading with its decryption error while keeping cookie errors. */
-export function applyOpenCodeGoApiKeyErrorFallback(
-  result: PromiseSettledResult<ProviderRateLimits>,
-  opencodeSkipped: boolean,
-  apiKeyError: string | null
-): void {
-  if (
-    !opencodeSkipped &&
-    apiKeyError &&
-    result.status === 'fulfilled' &&
-    result.value.status === 'unavailable'
-  ) {
-    result.value = { ...result.value, error: apiKeyError, status: 'error' }
-  }
-}
-
 function makeMiniMaxCredentialError(message: string): ProviderRateLimits {
   return {
     provider: 'minimax',
@@ -118,6 +103,7 @@ export type StartFullCycleProviderFetchesArgs = {
   claudeAuthPreparation: ClaudeRuntimeAuthPreparation | undefined
   allowClaudePtyFallback: boolean
   allowClaudeUsagePanelSupplement: boolean
+  claudeUpstreamQuotaResolver?: ClaudeUpstreamQuotaResolver
   codexDisabled: boolean
   codexFetchGated: boolean
   codexHomePath: string | null
@@ -128,11 +114,14 @@ export type StartFullCycleProviderFetchesArgs = {
   openCodeGoCookie: string
   openCodeGoWorkspaceIdOverride: string
   onOpenCodeGoApiKeyResolved: (resolution: OpenCodeGoApiKeyResolution) => void
-  fetchKimi: () => Promise<ProviderRateLimits>
+  kimiDisabled: boolean
+  fetchKimi: (signal: AbortSignal) => Promise<ProviderRateLimits>
   miniMaxDisabled: boolean
   miniMaxConfigResult: MiniMaxResolvedConfig
   grokDisabled: boolean
   grokAuthReadResult: GrokAuthReadResult | null
+  geminiDisabled: boolean
+  geminiCliOAuthEnabled: boolean
   cursorDisabled: boolean
   onCursorAuthRead: (auth: CursorAuthReadResult) => ProviderRateLimits | null
   zcodeSkipped: boolean
@@ -151,6 +140,7 @@ export type StartedFullCycleProviderFetches = {
     ]
   >
   grokResultPromise: Promise<SettledProviderResult>
+  geminiResultPromise: Promise<SettledProviderResult>
   cursorResultPromise: Promise<SettledProviderResult>
   zcodeResultPromise: Promise<SettledProviderResult>
 }
@@ -166,8 +156,10 @@ export function startFullCycleProviderFetches(
   const cursorSignal = boundSignal('cursor')
   const zcodeSignal = boundSignal('zcode')
   const grokSignal = boundSignal('grok')
+  const geminiSignal = boundSignal('gemini')
   const codexSignal = boundSignal('codex')
   const opencodeSignal = boundSignal('opencode-go')
+  const kimiSignal = boundSignal('kimi')
   const miniMaxSignal = boundSignal('minimax')
 
   // Async Keychain/worker DB reads must not delay other providers.
@@ -178,13 +170,11 @@ export function startFullCycleProviderFetches(
           import('../providers/cursor/cursor-auth'),
           import('../providers/cursor/cursor-fetcher')
         ]).then(async ([{ readCursorAuthSession }, { fetchCursorRateLimits }]) => {
-          if (cursorSignal.aborted) {
-            return providerDisabledUsageSnapshot('cursor')
-          }
-          const authReadResult = await readCursorAuthSession({
-            retryLinuxKeyringError: args.force === true
-          })
-          if (cursorSignal.aborted) {
+          const retryLinuxKeyringError = args.force === true
+          const authReadResult = cursorSignal.aborted
+            ? null
+            : await readCursorAuthSession({ retryLinuxKeyringError })
+          if (!authReadResult || cursorSignal.aborted) {
             return providerDisabledUsageSnapshot('cursor')
           }
           return (
@@ -222,6 +212,16 @@ export function startFullCycleProviderFetches(
         )
   )
 
+  const geminiResultPromise = settleSiblingProviderFetch(
+    args.geminiDisabled
+      ? Promise.resolve(providerDisabledUsageSnapshot('gemini'))
+      : import('../providers/gemini/gemini-usage-fetcher').then(({ fetchGeminiRateLimits }) =>
+          geminiSignal.aborted
+            ? providerDisabledUsageSnapshot('gemini')
+            : fetchGeminiRateLimits(args.geminiCliOAuthEnabled, geminiSignal)
+        )
+  )
+
   const resultsPromise = Promise.allSettled([
     args.claudeFetchGated
       ? Promise.resolve(
@@ -239,6 +239,7 @@ export function startFullCycleProviderFetches(
                   allowPtyFallback: args.allowClaudePtyFallback,
                   allowUsagePanelSupplement: args.allowClaudeUsagePanelSupplement,
                   networkProxySettings: args.networkProxySettings,
+                  upstreamQuotaResolver: args.claudeUpstreamQuotaResolver,
                   signal: args.claudeFetchSignal
                 })
         ),
@@ -276,7 +277,9 @@ export function startFullCycleProviderFetches(
                   signal: opencodeSignal
                 })
         ),
-    args.fetchKimi(),
+    args.kimiDisabled
+      ? Promise.resolve(providerDisabledUsageSnapshot('kimi'))
+      : args.fetchKimi(kimiSignal),
     args.miniMaxDisabled
       ? Promise.resolve(providerDisabledUsageSnapshot('minimax'))
       : args.miniMaxConfigResult.error
@@ -298,6 +301,7 @@ export function startFullCycleProviderFetches(
   return {
     resultsPromise,
     grokResultPromise,
+    geminiResultPromise,
     cursorResultPromise,
     zcodeResultPromise
   }

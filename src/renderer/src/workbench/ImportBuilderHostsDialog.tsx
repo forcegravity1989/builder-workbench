@@ -1,8 +1,8 @@
+import { appStoreActions } from '@/store/actions'
 import { ErrorDetails, notifyWorkbenchError } from './error-feedback'
 import { remoteServerPairingFailureMessage } from '@/lib/remote-pairing/remote-server-pairing-error-copy'
 import React, { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store'
 import { translateRemotePairingFailureDescription } from '@/lib/remote-pairing/remote-pairing-copy'
 import {
   BUILDER_HOSTS_TEMPLATE_FILENAME,
@@ -34,8 +34,8 @@ export function ImportBuilderHostsDialog({
   /** 导入收尾后刷新整面墙(仓库目录 + 工作树 + 名片判据)。 */
   onImported: () => Promise<void>
 }): React.JSX.Element | null {
-  const setRuntimeEnvironments = useAppStore((s) => s.setRuntimeEnvironments)
-  const readRuntimeHostStatusSnapshots = useAppStore((s) => s.readRuntimeHostStatusSnapshots)
+  const setRuntimeEnvironments = appStoreActions.setRuntimeEnvironments
+  const readRuntimeHostStatusSnapshots = appStoreActions.readRuntimeHostStatusSnapshots
   const [fileName, setFileName] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [entries, setEntries] = useState<ParsedBuilderHost[] | null>(null)

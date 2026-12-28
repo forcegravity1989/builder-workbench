@@ -1,16 +1,19 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
-export const ProjectReviewDirectionRequestSchema = z.strictObject({
-  repoId: z.string().min(1),
-  hostId: z.literal('local'),
-  selection: z
-    .strictObject({
-      target: z.string().min(1),
-      publish: z.string().min(1)
-    })
-    .nullable()
-    .optional()
-})
+export const ProjectReviewDirectionRequestSchema = lazyZodSchema(() =>
+  z.strictObject({
+    repoId: z.string().min(1),
+    hostId: z.literal('local'),
+    selection: z
+      .strictObject({
+        target: z.string().min(1),
+        publish: z.string().min(1)
+      })
+      .nullable()
+      .optional()
+  })
+)
 
 export type ProjectReviewDirectionRequest = z.infer<typeof ProjectReviewDirectionRequestSchema>
 

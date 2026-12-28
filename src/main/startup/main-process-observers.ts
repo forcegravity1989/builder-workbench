@@ -21,11 +21,22 @@ import {
   startDesktopPresenceReporter
 } from '../notifications/desktop-presence-reporter'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
-import { initTelemetry, track } from '../telemetry/client'
+import { initTelemetry, isTelemetryEnabled, track } from '../telemetry/client'
+import { trackRustNativeDaemonLaunch } from '../telemetry/rust-native-daemon-telemetry'
+import {
+  getLastRustPtyHostLaunchStatus,
+  setRustPtyHostLaunchObserver,
+  type RustPtyHostLaunchStatus
+} from '../pty/rust-pty-host/pty-backend'
 import { getCurrentW3DisplayName } from '../ipc/w3-account-ipc'
 import { installWorkbenchTelemetryTransport } from '../workbench/reporting/telemetry-bootstrap'
 import { isWorkbenchProduct } from './workbench-product'
 import { setCodexTrustGrantTelemetry } from '../codex/trust/grants/codex-trust-grant-telemetry'
+import {
+  dedupeCodexSharedServerProblemTelemetry,
+  setCodexServerLaunchTelemetry,
+  setCodexSharedServerProblemTelemetry
+} from '../codex/app-server/codex-server-launch-telemetry'
 import { initObservability } from '../observability/index'
 import { recordDurableCrashBreadcrumb } from '../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import { reportPreviousHangDetection } from '../hang-watchdog/previous-hang-detection'
@@ -76,6 +87,15 @@ export function initializeMainProcessObservers(store: Store): void {
       }
     }
   })
+  if (process.platform === 'linux') {
+    // Chromium 156 lazily sends ext_idle_notifier_v1.get_idle_notification(5000) without calling
+    // connection_->Flush(); warming up before window creation lets first-window Wayland traffic flush it.
+    try {
+      powerMonitor.getSystemIdleTime()
+    } catch {
+      // Best-effort warmup must never fail startup.
+    }
+  }
   state.agentAwakeService = new AgentAwakeService()
   state.agentAwakeService.setBlockedByTeam(isKeepAwakeBlockedByTeam())
   state.agentAwakeService.setMode(
@@ -121,6 +141,35 @@ export function initializeMainProcessObservers(store: Store): void {
   }
   initTelemetry(store, (start) =>
     runAfterFirstWindowShown(start, TELEMETRY_CLIENT_START_FALLBACK_MS)
+  )
+  // Inject tracking because plain-Node daemon/CLI imports of pty-backend cannot load Electron telemetry.
+  const reportMainRustPtyHostLaunch = (status: RustPtyHostLaunchStatus): void => {
+    trackRustNativeDaemonLaunch({
+      daemon: 'terminal_host',
+      outcome: status.outcome,
+      reason: status.reason,
+      ...(status.detail ? { detail: status.detail } : {})
+    })
+  }
+  setRustPtyHostLaunchObserver(reportMainRustPtyHostLaunch)
+  const existingRustPtyHostLaunch = getLastRustPtyHostLaunchStatus()
+  if (existingRustPtyHostLaunch) {
+    reportMainRustPtyHostLaunch(existingRustPtyHostLaunch)
+  }
+  const codexModesTracked = new Set<string>()
+  setCodexServerLaunchTelemetry((mode, reason) => {
+    const key = reason ? `${mode}:${reason}` : mode
+    if (
+      !codexModesTracked.has(key) &&
+      track('codex_server_launched', reason ? { mode, reason } : { mode })
+    ) {
+      codexModesTracked.add(key)
+    }
+  })
+  setCodexSharedServerProblemTelemetry(
+    dedupeCodexSharedServerProblemTelemetry(isTelemetryEnabled, (props) =>
+      track('codex_shared_server_problem', props)
+    )
   )
   const profileStateStartup = state.profileStateStartup
   if (profileStateStartup) {
@@ -200,10 +249,14 @@ export function startUsageBackend(usageWorktrees: UsageWorktreeHistory): {
   claudeUsage: AutomationUsageClient
   codexUsage: AutomationUsageClient
 } {
-  const backend = new BackendSupervisor(usageWorktrees)
+  // Main owns the core here, serve mode included: never a runtime child, whatever the env switch says.
+  const backend = new BackendSupervisor(usageWorktrees, { role: 'usage' })
   state.backend = backend
   // Paired clients get a renderer's usage privileges, never the automation-only methods.
-  provideHostUsageAnalytics((call) => backend.callControl(BACKEND_PUBLIC_USAGE_METHOD, call))
+  provideHostUsageAnalytics(
+    (call) => backend.callControl(BACKEND_PUBLIC_USAGE_METHOD, call),
+    () => app.getPath('userData')
+  )
   return {
     claudeUsage: backend.automationClient('claudeUsage'),
     codexUsage: backend.automationClient('codexUsage')

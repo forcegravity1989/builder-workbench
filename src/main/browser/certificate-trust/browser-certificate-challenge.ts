@@ -1,5 +1,7 @@
 import type { BrowserCertificateFailure } from '../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserCertificateSummary } from '../../../shared/browser/certificate-trust/browser-trusted-certificate-types'
 import { SUPPORTED_CERTIFICATE_ERROR_CODE } from './browser-certificate-identity'
+import type { BrowserTrustedCertificateStore } from './browser-trusted-certificate-store'
 
 export const CERTIFICATE_CHALLENGE_TTL_MS = 5 * 60_000
 export const MAX_PENDING_CERTIFICATE_CHALLENGES = 32
@@ -23,6 +25,7 @@ export type BrowserCertificateTrustControllerDependencies = {
   ) => void
   now?: () => number
   createChallengeId?: () => string
+  trustedStore?: BrowserTrustedCertificateStore
 }
 
 export type PendingCertificateChallenge = {
@@ -32,9 +35,12 @@ export type PendingCertificateChallenge = {
   navigationSequence: number
   navigationUrl: string
   origin: string
+  hostname: string
   displayHost: string
   secureEndpoint: string
   leafCertificateSha256: string
+  certificatePem: string
+  certificate?: BrowserCertificateSummary
   errorCode: number | null
   error: string
   observedAt: number
@@ -72,6 +78,7 @@ export function toBrowserCertificateFailure(
     origin: challenge.origin,
     displayHost: challenge.displayHost,
     canProceed: challenge.errorCode === SUPPORTED_CERTIFICATE_ERROR_CODE,
-    observedAt: challenge.observedAt
+    observedAt: challenge.observedAt,
+    ...(challenge.certificate ? { certificate: challenge.certificate } : {})
   }
 }

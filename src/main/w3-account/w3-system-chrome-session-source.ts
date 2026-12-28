@@ -105,21 +105,37 @@ export function findSystemChromePath(
   return candidates.find((candidate) => fileExists(candidate)) ?? null
 }
 
-type CdpClient = {
+export type W3CdpClient = {
   send: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>
+  on: (method: string, listener: (params: Record<string, unknown>) => void) => () => void
   close: () => void
 }
 
-function cdpClientFrom(socket: W3CdpSocket): CdpClient {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function cdpClientFrom(socket: W3CdpSocket): W3CdpClient {
   let nextId = 0
   const pending = new Map<number, (message: Record<string, unknown>) => void>()
+  const listeners = new Map<string, Set<(params: Record<string, unknown>) => void>>()
   socket.onmessage = (event) => {
     try {
-      const message = JSON.parse(String(event.data)) as Record<string, unknown>
+      const parsed: unknown = JSON.parse(String(event.data))
+      if (!isRecord(parsed)) {
+        return
+      }
+      const message = parsed
       const id = typeof message.id === 'number' ? message.id : null
       if (id !== null && pending.has(id)) {
         pending.get(id)?.(message)
         pending.delete(id)
+        return
+      }
+      if (typeof message.method === 'string' && isRecord(message.params)) {
+        for (const listener of listeners.get(message.method) ?? []) {
+          listener(message.params)
+        }
       }
     } catch {
       // A malformed frame must not kill the whole session harvest.
@@ -143,6 +159,17 @@ function cdpClientFrom(socket: W3CdpSocket): CdpClient {
         })
         socket.send(JSON.stringify({ id, method, params }))
       }),
+    on: (method, listener) => {
+      const current = listeners.get(method) ?? new Set()
+      current.add(listener)
+      listeners.set(method, current)
+      return () => {
+        current.delete(listener)
+        if (current.size === 0) {
+          listeners.delete(method)
+        }
+      }
+    },
     close: () => {
       socket.close()
     }
@@ -204,6 +231,102 @@ async function findPageTargetWebSocketUrl(deps: W3ChromeSourceDeps, port: number
   throw new Error('debug-port-timeout')
 }
 
+export type SystemChromeCdpFailure =
+  | 'chrome-not-found'
+  | 'launch-failed'
+  | 'debug-port-timeout'
+  | 'aborted'
+  | 'cdp-failed'
+  | 'session-failed'
+
+export type SystemChromeCdpResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; reason: SystemChromeCdpFailure }
+
+/**
+ * Run a bounded CDP workflow in an isolated temporary Chrome profile. This is
+ * shared by the W3 cookie bridge and the Axodendron login backfill so neither can
+ * attach to the user's running Chrome or leave the temporary profile behind.
+ */
+export async function runWithSystemChromeCdp<T>(
+  deps: W3ChromeSourceDeps,
+  profilePrefix: string,
+  run: (client: W3CdpClient) => Promise<T>
+): Promise<SystemChromeCdpResult<T>> {
+  const platform = deps.platform ?? process.platform
+  const env = deps.env ?? process.env
+  const chromePath = findSystemChromePath(platform, env, deps.fileExists)
+  if (!chromePath) {
+    return { ok: false, reason: 'chrome-not-found' }
+  }
+  let userDataDir: string | null = null
+  let process_: W3ChromeProcess | null = null
+  let socket: W3CdpSocket | null = null
+  try {
+    userDataDir = await deps.mkdtemp(profilePrefix)
+    process_ = deps.spawnChrome(chromePath, [
+      '--headless=new',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${userDataDir}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--window-position=-32000,-32000',
+      'about:blank'
+    ])
+    const port = await waitForDebugPort(deps, userDataDir, process_)
+    const targetUrl = await findPageTargetWebSocketUrl(deps, port)
+    socket = await Promise.race([
+      deps.connectWebSocket(targetUrl, deps.signal),
+      deps.sleep(W3_SOURCE_CDP_TIMEOUT_MS, deps.signal).then(() => {
+        throw new Error('debug-port-timeout')
+      })
+    ])
+    const client = cdpClientFrom(socket)
+    try {
+      return { ok: true, value: await run(client) }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        return { ok: false, reason: 'aborted' }
+      }
+      return { ok: false, reason: 'session-failed' }
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      return { ok: false, reason: 'aborted' }
+    }
+    if (error instanceof Error && error.message === 'debug-port-timeout') {
+      return { ok: false, reason: 'debug-port-timeout' }
+    }
+    if (error instanceof Error && error.message === 'launch-failed') {
+      return { ok: false, reason: 'launch-failed' }
+    }
+    return { ok: false, reason: 'cdp-failed' }
+  } finally {
+    try {
+      socket?.close()
+    } catch {
+      // Already gone.
+    }
+    try {
+      process_?.kill()
+    } catch {
+      // Already gone.
+    }
+    if (userDataDir) {
+      try {
+        await deps.sleep(1500)
+      } catch {
+        // Cleanup should still attempt removal if the grace delay is interrupted.
+      }
+      try {
+        await deps.removeDir(userDataDir)
+      } catch {
+        // Best-effort; a leftover can only sit under the OS temp directory.
+      }
+    }
+  }
+}
+
 /**
  * Navigate to the W3 home and wait until the redirect chain settles. SPES
  * passwordless login bounces through login.huawei.com and back; landing on
@@ -211,7 +334,7 @@ async function findPageTargetWebSocketUrl(deps: W3ChromeSourceDeps, port: number
  */
 async function navigateUntilSettled(
   deps: W3ChromeSourceDeps,
-  client: CdpClient
+  client: W3CdpClient
 ): Promise<{ ok: boolean; finalUrl: string }> {
   await client.send('Page.enable')
   await client.send('Network.enable')
@@ -257,7 +380,7 @@ async function navigateUntilSettled(
   return { ok: Boolean(finalUrl) && !settledOnLoginPage, finalUrl }
 }
 
-async function readHuaweiCookies(client: CdpClient): Promise<W3BridgeCookie[]> {
+async function readHuaweiCookies(client: W3CdpClient): Promise<W3BridgeCookie[]> {
   const result = (await client.send('Network.getAllCookies')) as { cookies?: unknown[] }
   const cookies: W3BridgeCookie[] = []
   for (const raw of result.cookies ?? []) {
@@ -294,80 +417,30 @@ async function readHuaweiCookies(client: CdpClient): Promise<W3BridgeCookie[]> {
 export async function collectW3SessionCookiesFromSystemChrome(
   deps: W3ChromeSourceDeps
 ): Promise<W3SessionSourceResult> {
-  const platform = deps.platform ?? process.platform
-  const env = deps.env ?? process.env
-  const chromePath = findSystemChromePath(platform, env, deps.fileExists)
-  if (!chromePath) {
-    return { ok: false, reason: 'chrome-not-found' }
-  }
-  let userDataDir: string | null = null
-  let process_: W3ChromeProcess | null = null
-  let socket: W3CdpSocket | null = null
-  try {
-    userDataDir = await deps.mkdtemp('w3-session-bridge-')
-    process_ = deps.spawnChrome(chromePath, [
-      '--headless=new',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${userDataDir}`,
-      '--no-first-run',
-      '--no-default-browser-check',
-      // Why off-screen: headless is the real guarantee, but if a future
-      // Chrome build ever ignored --headless=new, the window must still not
-      // appear on the user's desktop — zero user perception is the contract.
-      '--window-position=-32000,-32000',
-      'about:blank'
-    ])
-    const port = await waitForDebugPort(deps, userDataDir, process_)
-    const targetUrl = await findPageTargetWebSocketUrl(deps, port)
-    // Why a raced timeout: a CONNECTING socket that never opens would hang
-    // the whole harvest (Chrome never killed, temp dir never removed).
-    socket = await Promise.race([
-      deps.connectWebSocket(targetUrl, deps.signal),
-      deps.sleep(W3_SOURCE_CDP_TIMEOUT_MS, deps.signal).then(() => {
-        throw new Error('debug-port-timeout')
-      })
-    ])
-    const client = cdpClientFrom(socket)
+  const result = await runWithSystemChromeCdp(deps, 'w3-session-bridge-', async (client) => {
     const navigation = await navigateUntilSettled(deps, client)
     if (!navigation.ok) {
-      return { ok: false, reason: 'sso-failed' }
+      return { kind: 'sso-failed' as const }
     }
     throwIfAborted(deps.signal)
-    const cookies = await readHuaweiCookies(client)
-    return { ok: true, cookies }
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      return { ok: false, reason: 'aborted' }
+    return { kind: 'cookies' as const, cookies: await readHuaweiCookies(client) }
+  })
+  if (!result.ok) {
+    if (result.reason === 'chrome-not-found') {
+      return { ok: false, reason: 'chrome-not-found' }
     }
-    if (error instanceof Error && error.message === 'debug-port-timeout') {
-      return { ok: false, reason: 'debug-port-timeout' }
-    }
-    if (error instanceof Error && error.message === 'launch-failed') {
+    if (result.reason === 'launch-failed') {
       return { ok: false, reason: 'launch-failed' }
     }
+    if (result.reason === 'debug-port-timeout') {
+      return { ok: false, reason: 'debug-port-timeout' }
+    }
+    if (result.reason === 'aborted') {
+      return { ok: false, reason: 'aborted' }
+    }
     return { ok: false, reason: 'cookie-read-failed' }
-  } finally {
-    // Why socket before process: closing the CDP socket first avoids a burst
-    // of socket errors when the browser dies underneath it.
-    try {
-      socket?.close()
-    } catch {
-      // Already gone.
-    }
-    try {
-      process_?.kill()
-    } catch {
-      // Already gone.
-    }
-    if (userDataDir) {
-      // Why a grace sleep: Chrome's child processes need a moment to release
-      // the profile directory locks on Windows before it can be removed.
-      await deps.sleep(1500)
-      try {
-        await deps.removeDir(userDataDir)
-      } catch {
-        // Best-effort; the OS temp dir is the only place a leftover can sit.
-      }
-    }
   }
+  return result.value.kind === 'sso-failed'
+    ? { ok: false, reason: 'sso-failed' }
+    : { ok: true, cookies: result.value.cookies }
 }

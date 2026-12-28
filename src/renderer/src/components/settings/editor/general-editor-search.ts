@@ -7,6 +7,9 @@ import { getVisibleEditorTypographySearchDescriptors } from './editor-typography
 import { getFormatOnSaveSearchEntry } from './EditorFormatOnSaveSetting'
 import { getInsertFinalNewlineSearchEntry } from './EditorInsertFinalNewlineSetting'
 import { getEndOfLineSearchEntry } from './EditorEndOfLineSetting'
+import { getEditorKeybindingsSearchEntry } from './EditorKeybindingsSetting'
+import { getJsonSchemasSearchEntry } from './EditorJsonSchemasSetting'
+import { getDiffEncodingSearchEntries } from './DiffFileEncodingSettings'
 
 export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.formatOnSave, getFormatOnSaveSearchEntry()),
@@ -36,11 +39,19 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
-      ...translateSearchKeyword('auto.components.settings.general.search.editorFontKw', 'font'),
+      ...translateSearchKeyword('auto.components.settings.general.search.editorFontKw', 'font', {
+        aliases: ['cjk']
+      }),
+      ...translateSearchKeyword(
+        'auto.components.settings.appearance.search.8b36fb3f64',
+        'typography'
+      ),
+      ...translateSearchKeyword('settings.editor.search.family', 'family'),
       ...translateSearchKeyword('auto.components.settings.general.search.3ca5ab78a5', 'code')
     ]
   }),
   ...getVisibleEditorTypographySearchDescriptors(),
+  generalSetting(GENERAL_SETTING_ANCHORS.editorKeybindings, getEditorKeybindingsSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.editorWrap, {
     title: translate('auto.components.settings.general.search.e2947b3723', 'Editor word wrap'),
     description: translate(
@@ -49,7 +60,11 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
-      ...translateSearchKeyword('auto.components.settings.general.search.3ca5ab78a5', 'code')
+      ...translateSearchKeyword('auto.components.settings.general.search.3ca5ab78a5', 'code'),
+      ...translateSearchKeyword('settings.general.search.keywords.word_wrap', 'word wrap'),
+      ...translateSearchKeyword('settings.general.search.keywords.wrap', 'wrap'),
+      ...translateSearchKeyword('settings.editor.search.horizontalScroll', 'horizontal scroll'),
+      ...translateSearchKeyword('settings.general.search.keywords.long_lines', 'long lines')
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.collapseUnchanged, {
@@ -74,6 +89,11 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.foldKw', 'fold')
     ]
   }),
+  generalSetting(GENERAL_SETTING_ANCHORS.diffFileEncoding, getDiffEncodingSearchEntries().selected),
+  generalSetting(
+    GENERAL_SETTING_ANCHORS.diffGuessFileEncoding,
+    getDiffEncodingSearchEntries().guess
+  ),
   generalSetting(GENERAL_SETTING_ANCHORS.diffView, {
     title: translate('auto.components.settings.general.search.aa1c06eb2c', 'Default diff view'),
     description: translate(
@@ -124,6 +144,7 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.a0014961ae', 'scroll')
     ]
   }),
+  generalSetting(GENERAL_SETTING_ANCHORS.jsonSchemas, getJsonSchemasSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.inlineBlame, {
     title: translate('settings.general.inlineBlameTitle', 'Inline git blame'),
     description: translate(
@@ -145,12 +166,15 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.d05f629d2c', 'markdown'),
+      ...translateSearchKeyword('auto.components.settings.browser.search.5448f4097b', 'default'),
       ...translateSearchKeyword('auto.components.settings.general.search.2b463f0bf9', 'view'),
       ...translateSearchKeyword(
         'auto.components.settings.general.search.markdownSourceKw',
         'source'
       ),
-      ...translateSearchKeyword('auto.components.settings.general.search.markdownRichKw', 'rich')
+      ...translateSearchKeyword('auto.components.settings.general.search.markdownRichKw', 'rich'),
+      ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
+      ...translateSearchKeyword('auto.components.editor.IpynbViewer.3e4cbf15ea', 'Raw')
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.spellcheck, {
@@ -231,9 +255,81 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('settings.general.search.keywords.markdown', 'markdown'),
       ...translateSearchKeyword('settings.general.search.keywords.long_lines', 'long lines')
     ]
+  }),
+  generalSetting(GENERAL_SETTING_ANCHORS.presentationPreview, {
+    title: translate(
+      'auto.components.settings.presentation.enableTitle',
+      'Enable native PPT preview'
+    ),
+    description: translate(
+      'auto.components.settings.presentation.enableDesc',
+      'Open .pptx files in the native presentation viewer instead of the binary placeholder.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('auto.components.settings.presentation.kwPpt', 'ppt', {
+        aliases: ['pptx', 'slides', 'powerpoint']
+      }),
+      ...translateSearchKeyword(
+        'auto.components.settings.presentation.kwPresentation',
+        'presentation'
+      )
+    ]
+  }),
+  generalSetting(GENERAL_SETTING_ANCHORS.presentationRenderMode, {
+    title: translate(
+      'auto.components.settings.presentation.renderModeTitle',
+      'Default render mode'
+    ),
+    description: translate(
+      'auto.components.settings.presentation.renderModeDesc',
+      'Fast preview renders locally; Office HD silently upgrades on Windows when PowerPoint or WPS is available.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('auto.components.settings.presentation.kwPpt', 'ppt', {
+        aliases: ['pptx', 'office', 'hd']
+      })
+    ]
+  }),
+  generalSetting(GENERAL_SETTING_ANCHORS.presentationHotspots, {
+    title: translate(
+      'auto.components.settings.presentation.hotspotsTitle',
+      'Show shape hotspots by default'
+    ),
+    description: translate(
+      'auto.components.settings.presentation.hotspotsDesc',
+      'Enable element selection and annotation overlays when opening a presentation.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('auto.components.settings.presentation.kwPpt', 'ppt', {
+        aliases: ['pptx', 'hotspot', 'annotation']
+      })
+    ]
+  }),
+  generalSetting(GENERAL_SETTING_ANCHORS.presentationCache, {
+    title: translate('auto.components.settings.presentation.cacheTitle', 'Local HD preview cache'),
+    description: translate(
+      'auto.components.settings.presentation.cacheDesc',
+      'Remove cached PDF frames generated by local Office conversion.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('auto.components.settings.presentation.kwPpt', 'ppt', {
+        aliases: ['pptx', 'cache']
+      })
+    ]
   })
 ])
 
 export const getGeneralEditorSearchEntries = createLocalizedCatalog(() =>
   getGeneralEditorSearchDescriptors().map(({ entry }) => entry)
 )
+
+const getGeneralEditorSearchKeywordsByAnchor = createLocalizedCatalog(
+  () =>
+    new Map(
+      getGeneralEditorSearchDescriptors().map(({ sectionId, entry }) => [sectionId, entry.keywords])
+    )
+)
+
+export function getGeneralEditorSettingKeywords(sectionId: string): string[] | undefined {
+  return getGeneralEditorSearchKeywordsByAnchor().get(sectionId)
+}

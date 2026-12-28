@@ -64,7 +64,7 @@ jobs:
               'resources/**',
               'electron.vite.config.ts',
               'tsconfig.json',
-              'vite.web.config.ts',
+              'config/vite.web.config.ts',
               '.npmrc',
               'package.json',
               'pnpm-lock.yaml',

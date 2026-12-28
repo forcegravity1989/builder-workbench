@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { toast } from 'sonner'
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -12,7 +15,10 @@ import {
   resolveAddRepoRuntimeTarget,
   worktreeRefreshOptions
 } from '../host-selection/add-repo-runtime-owner'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
 import {
   useCloneFolderOverride,
   type CloneFolderOverride
@@ -50,7 +56,7 @@ export function useAddRepoCloneFlow({
   cloneDestination: string
   cloneError: string | null
   cloneFolder: CloneFolderOverride | null
-  cloneProgress: { phase: string; percent: number } | null
+  cloneProgress: RepoCloneProgress | null
   isCloning: boolean
   changeCloneUrl: (url: string) => void
   changeCloneDestination: (destination: string) => void
@@ -64,15 +70,23 @@ export function useAddRepoCloneFlow({
   const [cloneUrlEdit, setCloneUrlEdit] = useState<{ entryId?: number; url: string } | null>(null)
   const cloneUrl =
     cloneUrlEdit && cloneUrlEdit.entryId === entryId ? cloneUrlEdit.url : (cloneEntry?.url ?? '')
-  const [cloneDestination, setCloneDestination] = useState('')
+  const workbench = isWorkbenchShell()
+  const destinationScope = workbench
+    ? JSON.stringify([entryId, hostId, activeRuntimeEnvironmentId])
+    : ''
+  const [previousScope, setPreviousScope] = useState(destinationScope)
+  // null is untouched. An empty string is a deliberate edit, even before the IPC reply.
+  const [destination, setCloneDestination] = useState<string | null>(null)
+  if (previousScope !== destinationScope) {
+    setPreviousScope(destinationScope)
+    setCloneDestination(null)
+  }
+  const cloneDestination = destination ?? ''
   const [isCloning, setIsCloning] = useState(false)
   const [cloneError, setCloneError] = useState<string | null>(null)
   const { cloneFolder, cloneArgs, setCloneFolderName, resetCloneFolder, checkCloneFolderTaken } =
     useCloneFolderOverride(cloneUrl, cloneDestination)
-  const [cloneProgress, setCloneProgress] = useState<{
-    phase: string
-    percent: number
-  } | null>(null)
+  const [cloneProgress, setCloneProgress] = useState<RepoCloneProgress | null>(null)
   const hostToken = activeRuntimeEnvironmentId?.trim() ?? ''
   const hostTokenRef = useRef(hostToken)
   hostTokenRef.current = hostToken
@@ -81,20 +95,15 @@ export function useAddRepoCloneFlow({
   // Allow late settings hydration to fill the default once per clone-step entry.
   const [cloneStepAutoFilled, setCloneStepAutoFilled] = useState(false)
 
-  useEffect(() => {
-    if (!isCloning) {
-      return
-    }
-    return window.api.repos.onCloneProgress(setCloneProgress)
-  }, [isCloning])
-
-  const cloneDestinationAutoFill = getCloneDestinationAutoFill({
-    step,
-    cloneDestination,
-    activeRuntimeEnvironmentId,
-    workspaceDir,
-    cloneStepAutoFilled
-  })
+  const cloneDestinationAutoFill =
+    !workbench &&
+    getCloneDestinationAutoFill({
+      step,
+      cloneDestination,
+      activeRuntimeEnvironmentId,
+      workspaceDir,
+      cloneStepAutoFilled
+    })
   if (step !== 'clone') {
     if (cloneStepAutoFilled) {
       setCloneStepAutoFilled(false)
@@ -105,10 +114,36 @@ export function useAddRepoCloneFlow({
     setCloneDestination(cloneDestinationAutoFill.destination)
   }
 
+  const needsLocalParent =
+    workbench &&
+    step === 'clone' &&
+    hostId === LOCAL_EXECUTION_HOST_ID &&
+    !hostToken &&
+    destination === null
+  useEffect(() => {
+    if (!needsLocalParent) {
+      return
+    }
+    let cancelled = false
+    void window.api.repos
+      .getDefaultCreateProjectParent()
+      .then((parent) => {
+        if (!cancelled && parent) {
+          setCloneDestination((current) => current ?? parent)
+        }
+      })
+      .catch(() => {
+        // A missing suggestion must not block manual entry.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [destinationScope, needsLocalParent])
+
   const resetCloneFlow = useCallback((): void => {
     cloneGenRef.current++
     setCloneUrlEdit(null)
-    setCloneDestination('')
+    setCloneDestination(null)
     setIsCloning(false)
     setCloneError(null)
     resetCloneFolder()
@@ -171,16 +206,32 @@ export function useAddRepoCloneFlow({
       if (await checkCloneFolderTaken(target, isCurrent)) {
         return
       }
-      const repo =
-        target.kind === 'environment'
-          ? // Cloning is the user's act: it may wake an idle-stopped WSL host (#46567).
-            (
-              await callRuntimeRpc<{ repo: Repo }>(target, 'repo.clone', cloneArgs, {
-                timeoutMs: 10 * 60_000,
-                wake: true
-              })
-            ).repo
-          : await window.api.repos.clone(cloneArgs)
+      let repo: Repo
+      if (target.kind === 'environment') {
+        // Cloning is the user's act: it may wake an idle-stopped WSL host (#46567).
+        repo = (
+          await callRuntimeRpc<{ repo: Repo }>(target, 'repo.clone', cloneArgs, {
+            timeoutMs: 10 * 60_000,
+            wake: true
+          })
+        ).repo
+      } else {
+        const progressId = createNonSecureContextUuid()
+        const unsubscribe = window.api.repos.onCloneProgress((progress) => {
+          if (isCurrent() && progress.progressId === progressId) {
+            setCloneProgress(progress)
+          }
+        })
+        try {
+          repo = await window.api.repos.clone({ ...cloneArgs, progressId })
+          // Reusing an existing checkout skips Git and goes straight to workspace preparation.
+          if (isCurrent()) {
+            setCloneProgress({ progressId, phase: 'importing', percent: null })
+          }
+        } finally {
+          unsubscribe()
+        }
+      }
       if (!isCurrent()) {
         return
       }

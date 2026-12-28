@@ -1,3 +1,4 @@
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AcceptanceMaterialSchema,
@@ -169,27 +170,31 @@ export function useAcceptanceBoard({
   useEffect(() => {
     gone.current = false
     goneMisses.current = 0
-    const timer = setInterval(() => {
-      if (!context.syncing && !gone.current) {
-        void controller.refresh()
-          .then(() => {
-            goneMisses.current = 0
-          })
-          .catch((reason) => {
-            if (isWorkspaceGoneError(reason)) {
-              goneMisses.current += 1
-              if (goneMisses.current >= 2) {
-                gone.current = true
-                setError(workspaceGoneMessage())
-              }
-            } else {
+    const stopPolling = installWindowVisibilityInterval({
+      run: () => {
+        if (!context.syncing && !gone.current) {
+          void controller
+            .refresh()
+            .then(() => {
               goneMisses.current = 0
-              setError(String(reason))
-            }
-          })
-      }
-    }, 5000)
-    return () => clearInterval(timer)
+            })
+            .catch((reason) => {
+              if (isWorkspaceGoneError(reason)) {
+                goneMisses.current += 1
+                if (goneMisses.current >= 2) {
+                  gone.current = true
+                  setError(workspaceGoneMessage())
+                }
+              } else {
+                goneMisses.current = 0
+                setError(String(reason))
+              }
+            })
+        }
+      },
+      intervalMs: 5000
+    })
+    return stopPolling
   }, [controller, context.syncing])
   useEffect(() => {
     if (scroll.current) {

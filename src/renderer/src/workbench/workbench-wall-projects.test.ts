@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeGitRemoteUrl } from '../../../shared/git/remotes/git-remote-identity'
+import { versionCatalogSources } from './version-catalog-source'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
   buildWallProjects,
   isWallRowVisible,
+  pairedProjectId,
+  unregisteredRepoAction,
   wallProjectVisibility,
   wallProjectVersionRows
 } from './workbench-wall-projects'
@@ -103,6 +107,42 @@ describe('buildWallProjects', () => {
     expect(projects[0].slots).toHaveLength(1)
     expect(projects[0].slots[0].localRepoId).toBe('a')
     expect(projects[0].primaryRepoId).toBe('a')
+
+    const copy = (id: string, address: string) =>
+      repo({
+        id,
+        path: `/${id}`,
+        displayName: 'app',
+        executionHostId: `runtime:${id}`,
+        projectVisibility: 'team',
+        gitRemoteIdentity: {
+          canonicalKey: normalizeGitRemoteUrl(`https://${address}.git`) ?? address,
+          remoteName: 'origin',
+          remoteUrl: `https://${address}.git`
+        }
+      })
+    const regional = copy('a', 'codehub-dg-g.huawei.com/org/app')
+    const globalCopy = copy('b', 'codehub-g.huawei.com/org/app')
+    const cards = buildWallProjects(
+      [
+        regional,
+        globalCopy,
+        copy('c', 'codehub-g.huawei.com/other/app'),
+        copy('d', 'codehub-dg-g.huawei.com.example.org/org/app'),
+        copy('e', 'codehub-other.huawei.com/org/app')
+      ],
+      []
+    )
+    expect(cards).toHaveLength(4)
+    const merged = cards.find((card) => card.repoIds.includes('a'))
+    if (!merged) {
+      throw new Error('Missing regional project')
+    }
+    expect(versionCatalogSources(merged.rows, 'b')).toEqual([regional, globalCopy])
+    expect(merged.slots).toHaveLength(1)
+    expect(merged.hostIds).toEqual(['runtime:a', 'runtime:b'])
+    expect(wallProjectVersionRows(merged)).toEqual([regional, globalCopy])
+    expect(merged.slots[0].remoteUrl).toBe('https://codehub-dg-g.huawei.com/org/app.git')
   })
 
   it('drops rows whose runtime host is no longer paired', () => {
@@ -152,6 +192,19 @@ describe('buildWallProjects', () => {
     const [project] = buildWallProjects([own, privateCopy, sharedCopy].filter(isWallRowVisible), [])
     expect(project.hostIds).toEqual(['local', 'runtime:e2'])
     expect(wallProjectVisibility(project)).toBe('personal')
+    const workbenchProjectId = '4aad31dd-8a09-420d-892e-aa292b15aa30'
+    expect(pairedProjectId({ ...privateCopy, kind: 'folder', workbenchProjectId })).toBeNull()
+    expect(pairedProjectId({ ...sharedCopy, kind: 'folder', workbenchProjectId })).toBe(
+      workbenchProjectId
+    )
+    expect(pairedProjectId({ ...sharedCopy, kind: 'git', workbenchProjectId })).toBeNull()
+    expect(unregisteredRepoAction('codehub-dg-g.huawei.com/team/Web')).toMatchObject({
+      href: 'https://codehub-g.huawei.com/team/Web',
+      remoteUrl: 'https://codehub-dg-g.huawei.com/team/Web.git',
+      hostIds: []
+    })
+    expect(unregisteredRepoAction('github.com/../app').remoteUrl).toBeNull()
+    expect(unregisteredRepoAction('github.com/acme/app', true).hostIds).toEqual(['local'])
     expect(isWallRowVisible(repo({ ...own, connectionId: 'ssh1' }))).toBe(true)
     expect(buildWallProjects([privateCopy].filter(isWallRowVisible), [])).toEqual([])
   })

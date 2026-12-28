@@ -67,6 +67,7 @@ export type ArtifactListPage = {
 
 export type ArtifactWriteRequest = {
   sourceKey: string
+  previewGrantId?: string
   content: string
   contentType: 'text/html' | 'text/markdown'
   fileName: string

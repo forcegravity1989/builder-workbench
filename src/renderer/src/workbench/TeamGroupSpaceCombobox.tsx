@@ -17,11 +17,15 @@ import type {
 import { teamGroupSpaceDetail } from './team-group-search'
 import { openW3AccountSettings } from './open-w3-account-settings'
 import type { TeamBindingSelection, TeamGroupListState } from './use-team-group-picker'
+import { useWelinkWaitPhase } from './use-welink-wait-phase'
+import './team-settings-loading.css'
 
 type TeamGroupSpaceComboboxProps = {
   listState: TeamGroupListState
   options: readonly TeamGroupSpaceOption[]
-  selection: TeamBindingSelection | null
+  excludedSpaceIds: string[]
+  selections: TeamBindingSelection[]
+  multiple?: boolean
   query: string
   resolving: boolean
   resolveFailure: TeamGroupSpaceResolveFailure | null
@@ -29,6 +33,7 @@ type TeamGroupSpaceComboboxProps = {
   onQueryChange: (query: string) => void
   onChoose: (space: TeamGroupSpaceOption) => void
   onRetry: () => void
+  onNavigateAway?: () => void
 }
 
 type FailureCopy = { message: string; needsW3Account: boolean }
@@ -40,12 +45,18 @@ function failureCopy(reason: TeamGroupSpaceResolveFailure, resolvingGroup: boole
   const readFailure = resolvingGroup ? '无法获取所选群的信息' : '读不到群列表'
   switch (reason) {
     case 'w3-unconfigured':
-      return { message: `还没配置 W3 账户，${readFailure}。`, needsW3Account: true }
+      return {
+        message: `客户端尚未配置 W3 账户，${readFailure}（仅影响群列表拉取，与本机 welink-cli 独立）。`,
+        needsW3Account: true
+      }
     case 'w3-not-signed-in':
-      return { message: `W3 账户未登录，${readFailure}。`, needsW3Account: true }
+      return {
+        message: `客户端 W3 账户未登录，${readFailure}（仅影响群列表拉取，与本机 welink-cli 独立）。`,
+        needsW3Account: true
+      }
     case 'onebox-unauthorized':
       return {
-        message: `W3 免密登录没有通过 OneBox 校验，${readFailure}。`,
+        message: `客户端 W3 免密登录未通过 OneBox 校验，${readFailure}。`,
         needsW3Account: true
       }
     case 'rate-limit':
@@ -68,10 +79,12 @@ function failureCopy(reason: TeamGroupSpaceResolveFailure, resolvingGroup: boole
 
 function FailureBlock({
   reason,
-  resolvingGroup
+  resolvingGroup,
+  onNavigateAway
 }: {
   reason: TeamGroupSpaceResolveFailure
   resolvingGroup: boolean
+  onNavigateAway?: () => void
 }): React.JSX.Element {
   const copy = failureCopy(reason, resolvingGroup)
   return (
@@ -83,7 +96,10 @@ function FailureBlock({
           variant="outline"
           size="sm"
           className="h-7 text-xs"
-          onClick={openW3AccountSettings}
+          onClick={() => {
+            onNavigateAway?.()
+            openW3AccountSettings()
+          }}
         >
           打开 W3 账户设置
         </Button>
@@ -92,20 +108,48 @@ function FailureBlock({
   )
 }
 
+const GROUP_LIST_SKELETON_ROWS = [
+  { titleWidth: 'w-44', subWidth: 'w-24' },
+  { titleWidth: 'w-56', subWidth: 'w-20' },
+  { titleWidth: 'w-36', subWidth: 'w-28' },
+  { titleWidth: 'w-48', subWidth: 'w-20' }
+] as const
+
 function ListBody({
   listState,
   options,
-  selection,
+  excludedSpaceIds,
+  selections,
   onChoose
 }: Pick<
   TeamGroupSpaceComboboxProps,
-  'listState' | 'options' | 'selection' | 'onChoose'
+  'listState' | 'options' | 'excludedSpaceIds' | 'selections' | 'onChoose'
 >): React.JSX.Element | null {
-  if (listState.phase === 'idle' || listState.phase === 'loading') {
+  const isLoading = listState.phase === 'idle' || listState.phase === 'loading'
+  const waitState = useWelinkWaitPhase(isLoading, 'group-list')
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
-        <LoaderCircle className="size-3.5 animate-spin" aria-label="正在读取群列表" />
-        正在读取 W3 账户可见的群…
+      <div className="space-y-2 p-2.5" aria-busy="true">
+        <div
+          className="flex items-center gap-2 px-1 text-xs text-muted-foreground"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            className="wb-team-pulse-dot"
+            data-tone={waitState?.tone ?? 'neutral'}
+            aria-hidden="true"
+          />
+          <span className="truncate">{waitState?.message ?? '正在从 WeLink 拉取可见群列表…'}</span>
+        </div>
+        <div className="space-y-1.5" aria-hidden="true">
+          {GROUP_LIST_SKELETON_ROWS.map((row, index) => (
+            <div key={index} className="space-y-1 rounded px-2 py-1.5">
+              <div className={`wb-team-shimmer h-3 rounded ${row.titleWidth}`} />
+              <div className={`wb-team-shimmer h-2.5 rounded ${row.subWidth}`} />
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
@@ -117,12 +161,20 @@ function ListBody({
       <CommandList>
         <CommandEmpty>没有匹配的群。</CommandEmpty>
         {options.map((space) => {
-          const isSelected = selection?.spaceId === space.spaceId
+          const isSelected = selections.some((selection) => selection.spaceId === space.spaceId)
+          const alreadyAdded = excludedSpaceIds.includes(space.spaceId)
           const detail = teamGroupSpaceDetail(space)
+          const indistinguishable = listState.spaces.some(
+            (other) =>
+              other.spaceId !== space.spaceId &&
+              other.name === space.name &&
+              teamGroupSpaceDetail(other) === detail
+          )
           return (
             <CommandItem
               key={space.spaceId}
               value={space.spaceId}
+              disabled={alreadyAdded}
               onSelect={() => onChoose(space)}
               className="items-center gap-2 px-3 py-1.5 text-xs"
             >
@@ -134,7 +186,13 @@ function ListBody({
                     {detail}
                   </span>
                 ) : null}
+                {indistinguishable ? (
+                  <span className="mt-0.5 block break-all text-[10px] text-muted-foreground">
+                    群空间 ID {space.spaceId}
+                  </span>
+                ) : null}
               </span>
+              {alreadyAdded && <span className="text-muted-foreground">已添加</span>}
             </CommandItem>
           )
         })}
@@ -156,16 +214,20 @@ function ListBody({
 export function TeamGroupSpaceCombobox({
   listState,
   options,
-  selection,
+  excludedSpaceIds,
+  selections,
+  multiple,
   query,
   resolving,
   resolveFailure,
   disabled,
   onQueryChange,
   onChoose,
-  onRetry
+  onRetry,
+  onNavigateAway
 }: TeamGroupSpaceComboboxProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
+  const resolveWaitState = useWelinkWaitPhase(resolving, 'group-resolve')
   const listFailure = listState.phase === 'failed' ? listState.reason : null
   const failure = listFailure ?? resolveFailure
 
@@ -184,11 +246,15 @@ export function TeamGroupSpaceCombobox({
     (space: TeamGroupSpaceOption) => {
       // Close on choose like the approved prototype: the read-only ID line
       // underneath is what the user reads next, and the panel would cover it.
-      setOpen(false)
-      onQueryChange('')
-      onChoose(space)
+      if (!disabled && !resolving) {
+        if (!multiple) {
+          setOpen(false)
+          onQueryChange('')
+        }
+        onChoose(space)
+      }
     },
-    [onChoose, onQueryChange]
+    [disabled, multiple, onChoose, onQueryChange, resolving]
   )
 
   return (
@@ -199,17 +265,21 @@ export function TeamGroupSpaceCombobox({
             type="button"
             variant="outline"
             role="combobox"
-            aria-label={selection ? `WeLink 群名称：${selection.name}` : 'WeLink 群名称'}
+            aria-label="WeLink 群名称"
             disabled={disabled}
             className="h-9 w-full justify-between gap-2 px-3 text-sm font-normal"
           >
             {resolving ? (
               <span className="inline-flex min-w-0 items-center gap-2 text-muted-foreground">
                 <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
-                <span className="truncate">正在获取群 ID…</span>
+                <span className="truncate">
+                  {resolveWaitState?.message ?? '正在从 WeLink 获取群空间信息…'}
+                </span>
               </span>
-            ) : selection ? (
-              <span className="min-w-0 truncate">{selection.name}</span>
+            ) : selections.length ? (
+              <span className="min-w-0 truncate">
+                {multiple ? `已选择 ${selections.length} 个群` : selections[0].name}
+              </span>
             ) : (
               <span className="text-muted-foreground">选择 WeLink 群</span>
             )}
@@ -235,13 +305,20 @@ export function TeamGroupSpaceCombobox({
             <ListBody
               listState={listState}
               options={options}
-              selection={selection}
+              excludedSpaceIds={excludedSpaceIds}
+              selections={selections}
               onChoose={handleChoose}
             />
           </Command>
         </PopoverContent>
       </Popover>
-      {failure && <FailureBlock reason={failure} resolvingGroup={listFailure === null} />}
+      {failure && (
+        <FailureBlock
+          reason={failure}
+          resolvingGroup={listFailure === null}
+          onNavigateAway={onNavigateAway}
+        />
+      )}
     </>
   )
 }

@@ -27,9 +27,15 @@ export class CodexStructuredSessionTeardown {
 
   close = async (sessionId: string, observeClose?: AgentSessionCloseObserver): Promise<boolean> => {
     this.deps.acquisitions.endings.retire(sessionId)
+    const session = this.deps.sessions.get(sessionId)
+    const interruptedTurnId =
+      session?.activeTurnIds?.size === 0 &&
+      !session.dispatchPending &&
+      !session.backgroundTasks.state?.tasks?.length
+        ? session.lastInterruptedTurnId
+        : undefined
     const connection =
-      this.deps.sessions.get(sessionId)?.connection ??
-      this.deps.acquisitions.get(sessionId)?.window.connection
+      session?.connection ?? this.deps.acquisitions.get(sessionId)?.window.connection
     try {
       const closed = this.settled(
         sessionId,
@@ -60,37 +66,70 @@ export class CodexStructuredSessionTeardown {
       }
       return closed
     } finally {
-      const result = connection?.closeResult
+      const activeConnection =
+        connection ??
+        this.deps.sessions.get(sessionId)?.connection ??
+        this.deps.acquisitions.get(sessionId)?.window.connection
+      const result = activeConnection?.closeResult
+      const outcomeLost = activeConnection?.relay?.outcomeLost?.() === true
+      // Direct Windows children can exit voluntarily without a verifiable process tree.
+      const interruptedDirectTurn =
+        process.platform === 'win32' &&
+        interruptedTurnId &&
+        !activeConnection?.relay &&
+        !outcomeLost &&
+        result?.root === 'exited' &&
+        result.tree === 'unverifiable' &&
+        !result.killDelivered
       observeClose?.(
-        result ? { root: result.root, workload: result.tree ?? 'unverifiable' } : undefined
+        result || outcomeLost
+          ? {
+              ...(result ? { root: result.root, workload: result.tree ?? 'unverifiable' } : {}),
+              ...(outcomeLost ? { outcomeLost: true as const } : {}),
+              ...(interruptedDirectTurn ? { interruptedTurnId } : {})
+            }
+          : undefined
       )
     }
   }
 
-  forceClose = async (sessionId: string): Promise<boolean> => {
+  forceClose = async (
+    sessionId: string,
+    observeClose?: AgentSessionCloseObserver
+  ): Promise<boolean> => {
     const connection =
       this.deps.sessions.get(sessionId)?.connection ??
       this.deps.acquisitions.get(sessionId)?.window.connection
-    const closed = await closeCodexSession(
-      sessionId,
-      this.deps.sessions,
-      this.deps.acquisitions,
-      this.deps.onEvent,
-      this.deps.logger,
-      false
-    )
-    this.settled(sessionId, closed)
-    if (
-      closed &&
-      connection?.closeResult?.killDelivered &&
-      connection.closeResult.root !== 'exited'
-    ) {
-      throw new AgentSessionAcquisitionRootExitObservedError(
-        new Error('codex writer killed'),
-        'kill-delivered'
+    try {
+      const closed = await closeCodexSession(
+        sessionId,
+        this.deps.sessions,
+        this.deps.acquisitions,
+        this.deps.onEvent,
+        this.deps.logger,
+        false
       )
+      this.settled(sessionId, closed)
+      if (
+        closed &&
+        connection?.closeResult?.killDelivered &&
+        connection.closeResult.root !== 'exited'
+      ) {
+        throw new AgentSessionAcquisitionRootExitObservedError(
+          new Error('codex writer killed'),
+          'kill-delivered'
+        )
+      }
+      return closed
+    } finally {
+      const activeConnection =
+        connection ??
+        this.deps.sessions.get(sessionId)?.connection ??
+        this.deps.acquisitions.get(sessionId)?.window.connection
+      if (activeConnection?.relay?.outcomeLost?.() === true) {
+        observeClose?.({ outcomeLost: true })
+      }
     }
-    return closed
   }
 
   /** Ownership checks prevent stale callers from killing replacement children. */

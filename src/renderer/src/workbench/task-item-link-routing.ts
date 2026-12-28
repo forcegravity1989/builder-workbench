@@ -33,6 +33,13 @@ export async function openWorkbenchTaskItemLink(
   }
   const request = ++navigationRequest
   let originActive = true
+  const progress =
+    disposition === 'details' && link.kind === 'pr' ? toast.loading('正在打开任务…') : undefined
+  const dismissProgress = () => {
+    if (progress !== undefined) {
+      toast.dismiss(progress)
+    }
+  }
   // 离开后即使返回原视图，也不允许尚未完成的旧点读抢回导航。
   const unsubscribe = useAppStore.subscribe((state, previous) => {
     if (
@@ -48,6 +55,7 @@ export async function openWorkbenchTaskItemLink(
         previous.worktreeNavHistory[previous.worktreeNavHistoryIndex]
     ) {
       originActive = false
+      dismissProgress()
     }
   })
   const isCurrent = () => request === navigationRequest && originActive
@@ -65,5 +73,6 @@ export async function openWorkbenchTaskItemLink(
     }
   } finally {
     unsubscribe()
+    dismissProgress()
   }
 }

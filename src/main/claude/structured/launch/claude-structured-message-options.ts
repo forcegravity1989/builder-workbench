@@ -54,10 +54,13 @@ export async function applyClaudeMessageOptions(
   const model = options.model
   // Claude owns the model after a refusal fallback until a pick, which is sent even if unchanged.
   const fallback = session.modelFallback
+  const observedModel = claudeExecutionObservations(session).model
   if (
     model &&
     (fallback?.picked ||
-      (session.appliedInputOptions.get('model') !== model && model !== fallback?.replaced))
+      (session.appliedInputOptions.get('model') !== model &&
+        observedModel !== model &&
+        model !== fallback?.replaced))
   ) {
     await waitForPromiseWithSignal(
       setClaudeStructuredOption(session, { key: 'model', value: model }, timeoutMs),
@@ -268,13 +271,12 @@ export async function dispatchClaudeMessage(
         // The turn can end during the wait; then this is a plain send with its own choices.
         steers = session.translator?.openTurnHasInputWork === true
       }
-      // Input joining a running turn, and Orca mail notices, run on the choices Claude already has;
+      // Input joining a running turn runs on the choices Claude already has;
       // new choices apply at the next new turn.
       const messageOptions =
         session.translator?.openTurnHasInputWork ||
         session.translator?.commandTurnId ||
-        claudeStartedUnechoedSend(session) ||
-        input.body.from?.orchestration?.message === 'mail-notice'
+        claudeStartedUnechoedSend(session)
           ? undefined
           : input.executionOptions
       // Claude's refusal mode is no choice of the chat's, so any input moves it to the fallback.

@@ -1,10 +1,10 @@
-import { openSidebarWorkspaceComposer } from './helpers/sidebar-project-dialog'
+import { openSidebarWorkspaceComposer } from './workspaces/sidebar/sidebar-project-dialog'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
-import { expect, test } from './helpers/orca-app'
-import { ensureDockerSshRelayImage } from './helpers/docker-ssh-relay-image'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { ensureDockerSshRelayImage } from './app-fixtures/docker-ssh-relay-image'
 import {
   cleanupDockerSshRelayTarget,
   execDockerSshRelayTargetCommand,
@@ -12,8 +12,8 @@ import {
   startDockerSshRelayTarget,
   DOCKER_SSH_RELAY_REMOTE_REPO_PATH,
   type DockerSshRelayTarget
-} from './helpers/docker-ssh-relay-target'
-import { ensureTerminalVisible, waitForSessionReady } from './helpers/store'
+} from './app-fixtures/docker-ssh-relay-target'
+import { ensureTerminalVisible, waitForSessionReady } from './desktop/renderer-probes/store'
 
 test.use({ seedTestRepo: false })
 

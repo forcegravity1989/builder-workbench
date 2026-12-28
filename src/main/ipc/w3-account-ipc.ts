@@ -1,10 +1,5 @@
 import { getObservedActiveProfileId } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import {
   W3_ACCOUNT_STATUS_CHANGED_CHANNEL,
   type W3AccountStatus,
@@ -16,25 +11,23 @@ import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
 import { getOrcaProfileDirectory } from '../orca-profiles/profile-storage-paths'
 import { clearBrowserCookieJar } from '../browser/cookies/session-restore/browser-session-cookie-clear'
 import { browserSessionRegistry } from '../browser/sessions/profiles/browser-session-registry'
-import { isDashboardPopoutRenderer } from '../window/dashboard-popout-window'
-import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
+import { mainWindowWebContents } from '../window/app-window-registry'
 import { getW3AccountConfig, type W3AccountConfig } from '../w3-account/w3-account-config'
 import {
   ensureW3SessionProfile,
   readAutoBridgeSuppressed,
   writeAutoBridgeSuppressed
 } from '../w3-account/w3-account-session-store'
-import type { W3LoginWindowHandle } from '../w3-account/w3-account-deps'
+import type { W3AccountServiceDeps, W3LoginWindowHandle } from '../w3-account/w3-account-deps'
 import type { W3FetchInit, W3FetchResponse } from '../w3-account/w3-account-identity'
 import { W3AccountService } from '../w3-account/w3-account-service'
+import { trackLinkedW3CookieWrites } from '../w3-account/w3-linked-cookie-attempt'
+import { syncW3SessionFromSystemBrowser } from '../w3-account/w3-session-bridge'
+import { collectW3SessionCookiesFromSystemChrome } from '../w3-account/w3-system-chrome-session-source'
 import {
-  syncW3SessionFromSystemBrowser,
-  type W3SessionBridgeResult
-} from '../w3-account/w3-session-bridge'
-import {
-  collectW3SessionCookiesFromSystemChrome,
-  type W3CdpSocket
-} from '../w3-account/w3-system-chrome-session-source'
+  createSystemChromeSourceDeps,
+  stopSystemChromeProcesses
+} from '../w3-account/system-chrome-runtime'
 
 // Why: the status carries identity (name/employee no). Only the main app window
 // may receive it — never dashboard popouts or the W3 login window itself.
@@ -45,8 +38,7 @@ function broadcast(status: W3AccountStatus): void {
     }
     const contents = window.webContents
     if (
-      !isTrustedBrowserRenderer(contents) ||
-      isDashboardPopoutRenderer(contents) ||
+      contents !== mainWindowWebContents() ||
       isW3LoginWindow(contents) ||
       isW3WebWindow(contents)
     ) {
@@ -67,7 +59,6 @@ let loginWindow: BrowserWindow | null = null
 const webWindows = new Set<BrowserWindow>()
 // The live harvest Chrome, so will-quit can kill it synchronously — the
 // collect() cleanup runs on the microtask queue and may never get a turn.
-let liveHarvestChrome: { kill(): void } | null = null
 
 function isW3LoginWindow(contents: Electron.WebContents): boolean {
   return (
@@ -190,102 +181,21 @@ function closeAllW3WebWindows(): void {
 }
 
 /** Real binding of the session bridge: controlled system Chrome → W3 partition. */
-function syncSessionFromSystemChrome(
+async function syncSessionFromSystemChrome(
   partition: string,
-  signal: AbortSignal
-): Promise<W3SessionBridgeResult> {
+  signal: AbortSignal,
+  trackAttempt?: boolean
+): ReturnType<W3AccountServiceDeps['syncSession']> {
   const sess = session.fromPartition(partition)
-  return syncW3SessionFromSystemBrowser({
+  const attempt = trackAttempt ? trackLinkedW3CookieWrites(sess) : undefined
+  const result = await syncW3SessionFromSystemBrowser({
     collect: (collectSignal) =>
-      collectW3SessionCookiesFromSystemChrome({
-        spawnChrome: (chromePath, args) => {
-          // Why windowsHide + an error listener: a failed spawn (bad override
-          // path, Chrome uninstalled mid-session) emits 'error' asynchronously —
-          // without a listener Node rethrows it as an uncaughtException and
-          // takes down the main process. The harvest reports launch-failed.
-          const child = spawn(chromePath, args, { stdio: 'ignore', windowsHide: true })
-          let spawnError = false
-          child.on('error', () => {
-            spawnError = true
-          })
-          const handle = {
-            kill: () => {
-              try {
-                child.kill()
-              } catch {
-                // Already gone.
-              }
-            },
-            hasSpawnError: () => spawnError
-          }
-          liveHarvestChrome = handle
-          return handle
-        },
-        fileExists: (path) => existsSync(path),
-        mkdtemp: (prefix) => mkdtemp(join(tmpdir(), prefix)),
-        readFileText: (path) => readFile(path, 'utf-8'),
-        removeDir: (path) => rm(path, { recursive: true, force: true }),
-        fetchJson: async (url) => {
-          const timeout = AbortSignal.timeout(5000)
-          const requestSignal = collectSignal ? AbortSignal.any([collectSignal, timeout]) : timeout
-          const response = await fetch(url, { signal: requestSignal })
-          return response.json()
-        },
-        connectWebSocket: (url, connectSignal) => {
-          const ws = new WebSocket(url)
-          const wrapper: W3CdpSocket = {
-            send: (data) => ws.send(data),
-            close: () => ws.close(),
-            onmessage: null,
-            onclose: null,
-            onerror: null
-          }
-          ws.onmessage = (event) => wrapper.onmessage?.(event)
-          ws.onclose = () => wrapper.onclose?.()
-          ws.onerror = () => wrapper.onerror?.()
-          // Why await open: a CONNECTING socket throws on send, which the
-          // harvest would misreport as cookie-read-failed.
-          return new Promise<W3CdpSocket>((resolve, reject) => {
-            ws.onopen = () => resolve(wrapper)
-            ws.onerror = () => reject(new Error('cdp-connect-failed'))
-            // Why wire abort: a socket stuck in CONNECTING would otherwise
-            // hang the harvest forever — closing it settles this promise and
-            // lets the caller's raced timeout / cancel path win.
-            connectSignal?.addEventListener(
-              'abort',
-              () => {
-                try {
-                  ws.close()
-                } catch {
-                  // Already closed.
-                }
-                reject(new DOMException('aborted', 'AbortError'))
-              },
-              { once: true }
-            )
-          })
-        },
-        sleep: (ms, sleepSignal) =>
-          new Promise<void>((resolve, reject) => {
-            const onAbort = (): void => {
-              clearTimeout(timer)
-              reject(new DOMException('aborted', 'AbortError'))
-            }
-            const timer = setTimeout(() => {
-              sleepSignal?.removeEventListener('abort', onAbort)
-              resolve()
-            }, ms)
-            sleepSignal?.addEventListener('abort', onAbort, { once: true })
-          }),
-        now: () => Date.now(),
-        signal: collectSignal
-      }),
-    setCookie: async (details) => {
-      await sess.cookies.set(details)
-    },
+      collectW3SessionCookiesFromSystemChrome(createSystemChromeSourceDeps(collectSignal)),
+    setCookie: attempt?.write ?? ((details) => sess.cookies.set(details)),
     now: () => Date.now(),
     signal
   })
+  return attempt ? { ...result, rollback: attempt.rollback } : result
 }
 
 export function getCurrentW3DisplayName(): string | undefined {
@@ -305,7 +215,7 @@ function getService(): W3AccountService {
           registry: browserSessionRegistry
         })
       },
-      syncSession: (partition, signal) => syncSessionFromSystemChrome(partition, signal),
+      syncSession: syncSessionFromSystemChrome,
       isAutoBridgeSuppressed: (profileId) => {
         try {
           return readAutoBridgeSuppressed(getOrcaProfileDirectory(profileId), profileId)
@@ -345,8 +255,7 @@ function getService(): W3AccountService {
         // Why a synchronous kill here: dispose() only aborts, and the
         // collect() finally-block cleanup may never run before the process
         // exits — that would leave a headless Chrome behind.
-        liveHarvestChrome?.kill()
-        liveHarvestChrome = null
+        stopSystemChromeProcesses()
         service?.dispose()
         service = null
       })
@@ -374,7 +283,19 @@ export async function resolveSignedInW3Partition(): Promise<
   return { partition: status.sessionPartition }
 }
 
-export function registerW3AccountHandlers(): void {
+export function prepareW3AccountLink(signal: AbortSignal): Promise<W3AccountStatus> {
+  return getService().confirmForAccountLink(signal)
+}
+
+export function readW3StatusForAccountLink(): Promise<W3AccountStatus> {
+  return getService().getStatus('settings')
+}
+
+export function registerW3AccountHandlers(
+  signOutTogether: (signOutW3: () => Promise<W3AccountStatus>) => Promise<W3AccountStatus> = (
+    signOutW3
+  ) => signOutW3()
+): void {
   ipcMain.removeHandler('w3Account:status')
   ipcMain.removeHandler('w3Account:start')
   ipcMain.removeHandler('w3Account:sync')
@@ -389,20 +310,20 @@ export function registerW3AccountHandlers(): void {
   // popout could read the identity or drive login/sign-out/openWeb. Only the
   // trusted main app window may cross this boundary; everyone else gets a safe,
   // identity-free default and no side effects.
-  ipcMain.handle('w3Account:status', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+  ipcMain.handle('w3Account:status', async (event, scope: unknown): Promise<W3AccountStatus> => {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
-    return getService().getStatus(true)
+    return getService().getStatus(scope === 'settings' ? 'settings' : true)
   })
   ipcMain.handle('w3Account:start', async (event): Promise<W3StartLoginResult> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { status: { state: 'signed-out' } }
     }
     return getService().startLogin()
   })
   ipcMain.handle('w3Account:sync', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
     // Why no broadcast here: syncFromSystemBrowser broadcasts sync-pending and
@@ -415,14 +336,14 @@ export function registerW3AccountHandlers(): void {
   ipcMain.handle(
     'w3Account:autoBridge',
     async (event, shouldBridge: unknown): Promise<W3AccountStatus | null> => {
-      if (!isTrustedBrowserRenderer(event.sender)) {
+      if (event.sender !== mainWindowWebContents()) {
         return { state: 'signed-out' }
       }
       return getService().autoBridgeOnStartup(shouldBridge === true)
     }
   )
   ipcMain.handle('w3Account:cancel', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
     const status = await getService().cancelLogin()
@@ -430,17 +351,19 @@ export function registerW3AccountHandlers(): void {
     return status
   })
   ipcMain.handle('w3Account:signOut', async (event): Promise<W3AccountStatus> => {
-    if (!isTrustedBrowserRenderer(event.sender)) {
+    if (event.sender !== mainWindowWebContents()) {
       return { state: 'signed-out' }
     }
-    const status = await getService().signOut()
+    const status = await signOutTogether(() => getService().signOut()).catch(
+      (): W3AccountStatus => ({ state: 'failed', reason: 'sign-out-failed' })
+    )
     broadcast(status)
     return status
   })
   ipcMain.handle(
     'w3Account:openWeb',
     async (event, request?: W3OpenWebRequest): Promise<W3OpenWebResult> => {
-      if (!isTrustedBrowserRenderer(event.sender)) {
+      if (event.sender !== mainWindowWebContents()) {
         return { ok: false, reason: 'not-signed-in' }
       }
       const target = await getService().resolveOpenWebTarget(request?.url)

@@ -5,6 +5,7 @@ import type {
   VersionTaskReference
 } from '../../../../shared/workbench/version-material'
 import { annotationAttributes, type AnnotationMatch } from '../annotations/types'
+import { useManagedProject } from '../ManagedProjectContext'
 import { BoardIconButton } from '../board-ui'
 import type { CycleTaskRead, CycleTaskSnapshot } from '../version-cycle/ports'
 import { issueKey, issueReadState } from './acceptance-issue-annotations'
@@ -73,6 +74,7 @@ export function AcceptanceGoalTasks({
   numbersFor(match: AnnotationMatch): number[]
   onOpenAnnotationPanel(): void
 }) {
+  const project = useManagedProject()
   if (!relatedTasks.length) {
     return (
       <div className="acc-tasks">
@@ -90,12 +92,14 @@ export function AcceptanceGoalTasks({
     <div className="acc-tasks">
       {orderedTasks.map((reference) => {
         const key = `${reference.provider}:${reference.repository}:${reference.number}`
-        const label = `${goalNumber} · #${reference.number}`
+        const repository = project ? reference.repository : undefined
+        const label = `${goalNumber} · ${repository ? `${repository} ` : ''}#${reference.number}`
         const markers = (
           <AcceptanceAnnotationBadge
             numbers={numbersFor({
               kinds: ['issue'],
               goalId: goal.goalId,
+              repository,
               issueNumber: reference.number
             })}
             label={label}
@@ -105,6 +109,7 @@ export function AcceptanceGoalTasks({
         const attributes = annotationAttributes({
           kind: 'issue',
           goalId: goal.goalId,
+          repository,
           issueNumber: reference.number,
           label
         })
@@ -118,6 +123,11 @@ export function AcceptanceGoalTasks({
             <div className="acc-task" key={key} {...attributes}>
               <span className="acc-task-static">
                 <span className="acc-id">#{reference.number}</span>
+                {repository && (
+                  <span className="truncate" title={repository}>
+                    {repository}
+                  </span>
+                )}
               </span>
               {read?.kind === 'unavailable' ? (
                 <ErrorDetails className="acc-task-state" summary="状态未知" detail={read.error} />
@@ -146,6 +156,14 @@ export function AcceptanceGoalTasks({
           <div className="acc-task" key={key} {...attributes}>
             <button type="button" className="acc-task-link" onClick={() => void onTask(task)}>
               <span className="acc-id">#{task.iid}</span>
+              {repository && (
+                <span
+                  className="max-w-[42%] shrink-0 truncate text-muted-foreground"
+                  title={repository}
+                >
+                  {repository}
+                </span>
+              )}
               {task.title.replace(/^【.*?】/, '') || '标题未读到'}
             </button>
             <span

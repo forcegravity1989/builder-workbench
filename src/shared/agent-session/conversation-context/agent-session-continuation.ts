@@ -1,6 +1,9 @@
+import { conversationNameSeed } from '../../source-control/ai/generation/conversation-name-generation'
 import { splitOpenCodeSqliteCandidate } from '../lifecycle/provider-handles/opencode-sqlite-session-path'
 import { IS_WORKBENCH_BUILD } from '../../updater/release-channel'
 import { buildBoundedSessionTranscript } from './agent-session-fork-context'
+import { normalizeAgentSessionConversationName } from '../conversation-naming/agent-session-conversation-name'
+import { defaultAgentChatLabel } from '../conversation-naming/agent-session-chat-label'
 import type { LaunchSource } from '../../telemetry/schemas/telemetry-property-schemas'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
@@ -27,8 +30,30 @@ export type AgentSessionContinuationRequest = {
   initialCwd?: string | null
   launchSource: LaunchSource
   avoidSourceAgent?: boolean
+  /** Live session being handed off, so a bot Home Chat can adopt the continuation as its new Home. */
+  replacedSessionId?: string
 }
 
+const CONTINUE_OPENING = promptCopy(
+  'Continue work from the prior Orca session using the context below.',
+  '请根据以下上下文继续之前在 Monica 会话中的工作。'
+)
+const NEXT_MESSAGE_OPENING = promptCopy(
+  'The saved chat history below provides context for the new user message that follows it.',
+  '以下已保存的聊天记录为随后这条新用户消息提供上下文。'
+)
+const READ_ONLY_LINE = promptCopy(
+  'The prior provider session is read-only context; do not resume or modify it.',
+  '原智能体会话仅供只读参考，请勿恢复或修改该会话。'
+)
+const AGENT_LABEL = promptCopy('Original agent: ', '来源智能体： ')
+const TITLE_LABEL = promptCopy('Session: ', '会话： ')
+const openingNameSeeds = new Set([
+  'Orca',
+  ...[CONTINUE_OPENING, NEXT_MESSAGE_OPENING].map((opening) =>
+    conversationNameSeed([opening, READ_ONLY_LINE].join('\n'))
+  )
+])
 function promptCopy(english: string, chinese: string): string {
   return IS_WORKBENCH_BUILD ? chinese : english
 }
@@ -83,12 +108,8 @@ export function buildAgentSessionContinuationPrompt(
   }
 
   const sourceLines = [
-    source.sourceAgent
-      ? `${promptCopy('Original agent:', '来源智能体：')} ${source.sourceAgent}`
-      : null,
-    source.sourceTitle?.trim()
-      ? `${promptCopy('Session:', '会话：')} ${source.sourceTitle.trim()}`
-      : null,
+    source.sourceAgent ? `${AGENT_LABEL}${source.sourceAgent}` : null,
+    source.sourceTitle?.trim() ? `${TITLE_LABEL}${source.sourceTitle.trim()}` : null,
     source.sourceLabel
       ? `${promptCopy('Orca pane:', 'Monica 面板：')} ${source.sourceLabel}`
       : null,
@@ -106,19 +127,8 @@ export function buildAgentSessionContinuationPrompt(
   ].filter((line): line is string => Boolean(line))
 
   return [
-    withNextMessage
-      ? promptCopy(
-          'The saved chat history below provides context for the new user message that follows it.',
-          '以下已保存的聊天记录为随后这条新用户消息提供上下文。'
-        )
-      : promptCopy(
-          'Continue work from the prior Orca session using the context below.',
-          '请根据以下上下文继续之前在 Monica 会话中的工作。'
-        ),
-    promptCopy(
-      'The prior provider session is read-only context; do not resume or modify it.',
-      '原智能体会话仅供只读参考，请勿恢复或修改该会话。'
-    ),
+    withNextMessage ? NEXT_MESSAGE_OPENING : CONTINUE_OPENING,
+    READ_ONLY_LINE,
     '',
     ...sourceLines,
     ...(sourceLines.length > 0 ? [''] : []),
@@ -155,6 +165,28 @@ export function buildAgentSessionContinuationPrompt(
           '请简要说明上一会话停在哪一步。如果还有未完成的工作，请继续。如果看起来先前任务已经完成，请说明并等待我的下一条指令。只有会话上下文和工作区都无法提供继续所需的信息时，才向我提问。'
         )
   ].join('\n')
+}
+
+/** The source title recorded in a buildAgentSessionContinuationPrompt prompt; null otherwise. */
+export function readAgentSessionContinuationSourceTitle(prompt: string): string | null {
+  const lines = prompt.split(/\r?\n/, 5)
+  if (
+    (lines[0] !== CONTINUE_OPENING && lines[0] !== NEXT_MESSAGE_OPENING) ||
+    lines[1] !== READ_ONLY_LINE ||
+    lines[2] !== ''
+  ) {
+    return null
+  }
+  const agent = lines[3]?.startsWith(AGENT_LABEL) ? lines[3].slice(AGENT_LABEL.length) : null
+  const line = agent === null ? lines[3] : lines[4]
+  const title = line?.startsWith(TITLE_LABEL)
+    ? normalizeAgentSessionConversationName(line.slice(TITLE_LABEL.length))
+    : null
+  // A source chat handed off before it was named carries the opening line's seed as its title; that
+  // is no name, so a later hand-off must seed from its own prompt rather than repeat the boilerplate.
+  return title && title !== defaultAgentChatLabel(agent) && !openingNameSeeds.has(title)
+    ? title
+    : null
 }
 
 function buildContextSection(args: {

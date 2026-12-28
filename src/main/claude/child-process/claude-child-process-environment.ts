@@ -3,6 +3,7 @@ import {
   applyClaudeEnvPatch
 } from '../../claude-accounts/runtime-auth/environment'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import { deleteEnvironmentVariables } from '../../../shared/shell/launch/environment-overlay'
 import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
   NATIVE_CHAT_SCRATCH_DIR_ENV
@@ -76,8 +77,6 @@ export function buildClaudeChildProcessEnv(
   }
   stripInheritedAgentSessionEnv(env, { platform })
   const configured = { ...env, ...configuredEnv }
-  for (const key of options.envToDelete ?? []) {
-    delete configured[key]
-  }
+  deleteEnvironmentVariables(configured, options.envToDelete ?? [], platform)
   return configured
 }

@@ -1,5 +1,5 @@
 import { stripCredentialsFromMessage } from './git-remote-error'
-import { isUnresolvedSshHostAlias } from './git-remote-host-alias'
+import { isUnresolvedSshHostAlias, normalizeBitbucketRemoteHost } from './git-remote-host-alias'
 
 export type GitRemoteIdentity = {
   canonicalKey: string
@@ -58,10 +58,11 @@ function normalizeRemotePath(path: string): string {
 }
 
 function normalizeRemoteHost(host: string): string {
-  return host.trim().toLowerCase()
+  // Why: ssh.bitbucket.org serves bitbucket.org repos, so an SSH clone and an HTTPS clone are one project.
+  return normalizeBitbucketRemoteHost(host)
 }
 
-function isLocalFilesystemRemote(remoteUrl: string): boolean {
+export function isLocalFilesystemRemote(remoteUrl: string): boolean {
   return /^[A-Za-z]:[\\/]/.test(remoteUrl)
 }
 

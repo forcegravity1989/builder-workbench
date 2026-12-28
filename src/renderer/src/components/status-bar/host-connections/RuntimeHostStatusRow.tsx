@@ -66,7 +66,7 @@ function runtimeStatusTone(state: RuntimeHostConnectionState): string {
     state === 'workspace-window-closed' ||
     state === 'runtime-unavailable'
   ) {
-    return 'text-yellow-500'
+    return 'text-status-warning-text'
   }
   return 'text-muted-foreground'
 }
@@ -146,6 +146,7 @@ function runtimeFailureExplanation(
 }
 
 export function RuntimeHostStatusRow({
+  compact,
   label,
   state,
   detail,
@@ -155,6 +156,7 @@ export function RuntimeHostStatusRow({
   onDisconnect,
   onRecover
 }: {
+  compact?: boolean
   label: string
   state: RuntimeHostConnectionState
   detail?: string
@@ -240,8 +242,14 @@ export function RuntimeHostStatusRow({
       <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dotColor}`} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[12px] font-medium">{label}</div>
-        <div className="flex min-w-0 items-center gap-1.5 text-[10px] text-muted-foreground">
-          <span>
+        <div
+          className={
+            compact && !blocked && (state === 'connected' || state === 'disconnected')
+              ? 'sr-only'
+              : 'flex min-w-0 items-center gap-1.5 text-[10px] text-muted-foreground'
+          }
+        >
+          <span className="shrink-0">
             {t('auto.components.status.bar.SshStatusSegment.remote_server', 'Remote Server')}
           </span>
           <span aria-hidden="true">·</span>

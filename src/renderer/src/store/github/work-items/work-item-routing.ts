@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import { getGitHubRepoLookupIndex } from '../repositories/github-repo-lookup-index'
 import { githubTaskBinding } from '@/lib/work-items/github/github-task-observation'
 import type { AppState } from '../../types'
@@ -25,7 +26,8 @@ import {
   ipcOrRuntimeTargetForHostId
 } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { workItemsCacheKey } from '../cache/cache-identity'
+import { workItemsCacheKey, workItemsInflightRequestKey } from '../cache/cache-identity'
+import type { Attempt } from '../sources/source-preference-ownership'
 import { findRepoForGitHubOwner, getRuntimeRepoTarget } from '../repositories/repository-routing'
 
 export type GitHubWorkItemRequestContext = {
@@ -91,13 +93,19 @@ function settingsForGitHubTaskSource(
 
 /** A source names its host even when two registered copies share an id and path. */
 export function findGitHubWorkItemRepo(
-  state: Partial<Pick<AppState, 'repos'>>,
+  state: Partial<Pick<AppState, 'repos' | 'projects' | 'projectHostSetups'>>,
   repoId: string,
   repoPath: string,
   source?: TaskSourceContext | null
 ): Repo | undefined {
   if (source?.localTaskAccount) {
-    const rows = state.repos?.filter((repo) => repo.id === repoId && repo.path === repoPath)
+    // BW can read a folder member with the local task account even before Orca registers it.
+    const { repos, projects, projectHostSetups } = state
+    const rows =
+      repos &&
+      taskSourceRepos({ repos, projects, projectHostSetups }).filter(
+        (repo) => repo.id === repoId && repo.path === repoPath
+      )
     return rows?.length === 1 ? rows[0] : undefined
   }
   return source?.provider === 'github'
@@ -236,6 +244,18 @@ export function getGitHubWorkItemRequestContext(
         }
       : { kind: 'local' }
   }
+}
+
+/** fetchWorkItems' dedupe key, also awaited by count discovery. A retired owner's request delivers nothing, so it is
+ * keyed by the owner lifetime it was captured under and a later caller never joins it. */
+export function getWorkItemsInflightKey(
+  state: AppState,
+  cacheKey: string,
+  target: GitHubWorkItemRequestTarget,
+  attempt: Pick<Attempt, 'binding' | 'context'>
+): string {
+  const binding = attempt.binding ? state.githubTaskCache.bindingIdentity(attempt.binding) : ''
+  return `${workItemsInflightRequestKey(cacheKey, target)}::${binding}::${attempt.context ?? ''}`
 }
 
 export function listGitHubWorkItemsForRepo(

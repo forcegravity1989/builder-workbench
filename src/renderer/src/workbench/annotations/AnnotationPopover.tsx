@@ -1,3 +1,4 @@
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { MessageSquarePlus, Plus, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useState, type CSSProperties } from 'react'
@@ -86,7 +87,11 @@ export function AnnotationPopoverForm({
         autoFocus={autoFocus}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          if (
+            !isImeOwnedKeyboardEvent(event) &&
+            event.key === 'Enter' &&
+            (event.ctrlKey || event.metaKey)
+          ) {
             save()
           }
         }}

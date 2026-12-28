@@ -1,0 +1,123 @@
+import { sharedProjectId } from '../../../shared/workbench/team-project'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { stripCredentialsFromMessage } from '../../../shared/git/remotes/git-remote-error'
+import type { Repo } from '../../../shared/repository/repo-types'
+import type { TeamDirectory } from '../../../shared/team-directory'
+
+type Project = TeamDirectory['projects'][number]
+
+function hasSource(project: Project, memberId: string, repoId: string): boolean {
+  return project.source?.member_id === memberId && project.source.local_repo_id === repoId
+}
+
+export function availableTeamProjects(
+  directory: TeamDirectory,
+  memberId: string,
+  repos: readonly Repo[]
+): Repo[] {
+  return repos.filter(
+    (repo) =>
+      getRepoExecutionHostId(repo) === 'local' &&
+      Boolean(repo.gitRemoteIdentity?.canonicalKey) &&
+      (repo.projectVisibility !== 'team' ||
+        !directory.projects.some(
+          (project) =>
+            hasSource(project, memberId, repo.id) &&
+            project.repo_id === repo.gitRemoteIdentity?.canonicalKey
+        ))
+  )
+}
+
+export async function writeTeamProjectRegistrations(
+  directory: TeamDirectory,
+  memberId: string,
+  repos: readonly Repo[],
+  prepareShared?: (latest: TeamDirectory) => Promise<Project[]>,
+  remove?: Project
+) {
+  const target = {
+    groupId: directory.team_group_id,
+    spaceId: directory.team_space_id,
+    preview: true,
+    refresh: true
+  }
+  const single = repos.flatMap((repo) => {
+    const identity = repo.gitRemoteIdentity
+    return identity
+      ? [
+          {
+            repo_id: identity.canonicalKey,
+            name: repo.displayName,
+            repository: stripCredentialsFromMessage(identity.remoteUrl),
+            source: { member_id: memberId, local_repo_id: repo.id }
+          }
+        ]
+      : []
+  })
+  const same = (entry: Project, project: Project) =>
+    entry.repo_id === project.repo_id &&
+    entry.source?.member_id === project.source?.member_id &&
+    entry.source?.local_repo_id === project.source?.local_repo_id
+  // Prepare against the same remote revision used for the write, not the cached dialog draft.
+  const latest = await window.api.teamCollaboration.readDirectory(target)
+  if (latest.currentMemberId !== memberId) {
+    throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
+  }
+  const current = latest.directory.projects
+  for (const project of single) {
+    const matches = (row: Project) =>
+      hasSource(row, memberId, project.source.local_repo_id) && !sharedProjectId(row.repo_id)
+    const previous = directory.projects.filter(matches)
+    const fresh = current.filter(matches)
+    if (
+      !fresh.some((row) => same(row, project)) &&
+      (previous.length !== fresh.length ||
+        previous.some((row) => !fresh.some((other) => same(row, other))))
+    ) {
+      throw new Error('登记来源已变化，请刷新团队目录后重试。')
+    }
+  }
+  const projects = [...single, ...((await prepareShared?.(latest.directory)) ?? [])]
+  const missing: Project[] = []
+  const requiredProjects = new Set<Project>()
+  for (const project of projects) {
+    const existing = current.find((row) =>
+      sharedProjectId(project.repo_id) ? row.repo_id === project.repo_id : same(row, project)
+    )
+    if (existing) {
+      requiredProjects.add(existing)
+    } else {
+      missing.push(project)
+    }
+  }
+  if (
+    remove &&
+    (!sharedProjectId(remove.repo_id) ||
+      remove.source?.member_id !== memberId ||
+      current.some((row) => row.repo_id === remove.repo_id && !same(row, remove)))
+  ) {
+    throw new Error('登记来源已变化，请刷新团队目录后重试。')
+  }
+  if (!missing.length && !current.some((row) => row.repo_id === remove?.repo_id)) {
+    return latest
+  }
+  const retained = current.filter(
+    (entry) =>
+      entry.repo_id !== remove?.repo_id &&
+      !missing.some(
+        (project) =>
+          !sharedProjectId(project.repo_id) &&
+          !sharedProjectId(entry.repo_id) &&
+          project.source &&
+          hasSource(entry, memberId, project.source.local_repo_id)
+      )
+  )
+  const written = await window.api.teamCollaboration.writeDirectory(
+    { ...latest.directory, projects: [...retained, ...missing] },
+    latest.fileId,
+    latest.directory,
+    memberId,
+    [...requiredProjects]
+  )
+  return { ...written, currentMemberId: latest.currentMemberId }
+}

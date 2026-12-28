@@ -1,3 +1,4 @@
+import { RuntimeHostDescriptorSchema } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { DeviceEntry, DeviceOrcaAccount } from './device-entry'
@@ -7,6 +8,7 @@ import { isExchangeDeviceToken } from '../../../../../shared/remote-runtime/pair
 import { RUNTIME_DEVICE_GRANTS, type RuntimeDeviceGrant } from '../../callers/rpc-method-permission'
 import { isRecord } from '../../../../../shared/agent-status/child-work/agent-status-child-work-value-guards'
 import { NETWORK_SOURCE_CLASSES } from '../../transports/websocket/source-admission/network-source-class'
+import { isPairingTokenHash } from './device-token-hash'
 
 const GRANTABLE: ReadonlySet<string> = new Set(RUNTIME_DEVICE_GRANTS)
 
@@ -90,6 +92,12 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
       typeof device.pairingEndpoint === 'string' && device.pairingEndpoint.length <= 4096
         ? device.pairingEndpoint
         : undefined,
+    pairingHostDescriptor: RuntimeHostDescriptorSchema.safeParse(device.pairingHostDescriptor).data,
+    sealedWorkbenchPairingToken:
+      typeof device.sealedWorkbenchPairingToken === 'string' &&
+      device.sealedWorkbenchPairingToken.length <= 4096
+        ? device.sealedWorkbenchPairingToken
+        : undefined,
     teamBinding:
       isRecord(device.teamBinding) &&
       typeof device.teamBinding.teamGroupId === 'string' &&
@@ -100,6 +108,7 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
         : undefined,
     // Why: a non-string bearer can never match, so the row stays listed but inert.
     token: typeof device.token === 'string' ? device.token : undefined,
+    tokenHash: isPairingTokenHash(device.tokenHash) ? device.tokenHash : undefined,
     pairedAt: device.pairedAt,
     lastSeenAt: device.lastSeenAt,
     lastSourceClass: NETWORK_SOURCE_CLASSES.find((value) => value === device.lastSourceClass),
@@ -110,10 +119,15 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     mobilePairingConnectionMode:
       device.mobilePairingConnectionMode === 'local-only' ? 'local-only' : 'automatic',
     // Older grants reached the network; preserve all-interface binding on reconnect.
-    pairingReach: device.pairingReach === 'this-computer' ? 'this-computer' : 'network',
+    pairingReach:
+      device.pairingReach === 'this-computer' || device.pairingReach === 'relay'
+        ? device.pairingReach
+        : 'network',
     // Bad push metadata must not fail registry load and strand all devices.
     pushRegistration: parseMobilePushRegistration(device.pushRegistration),
+    hasRegisteredOwnPush: device.hasRegisteredOwnPush === true ? true : undefined,
     parentDeviceId: typeof device.parentDeviceId === 'string' ? device.parentDeviceId : undefined,
+    delegatedBrowser: device.delegatedBrowser === true ? true : undefined,
     orcaAccount: validOrcaAccount(device.orcaAccount),
     phoneKey: typeof device.phoneKey === 'string' ? device.phoneKey : undefined,
     credentialRevision:
@@ -129,7 +143,11 @@ export function normalizeLoadedDeviceRow(device: unknown): DeviceEntry | null {
     // Unreadable expiry fails open to today's never-expiring offer.
     offerExpiresAt: isTimestamp(device.offerExpiresAt) ? device.offerExpiresAt : undefined,
     ticket: device.ticket === true ? true : undefined,
+    bearerRetired: device.bearerRetired === true ? true : undefined,
     exchangeToken: isExchangeDeviceToken(device.exchangeToken) ? device.exchangeToken : undefined,
+    exchangeTokenHash: isPairingTokenHash(device.exchangeTokenHash)
+      ? device.exchangeTokenHash
+      : undefined,
     ticketFirstSeenAt: isTimestamp(device.ticketFirstSeenAt) ? device.ticketFirstSeenAt : undefined,
     servesSessionBrowsers: device.servesSessionBrowsers === true ? true : undefined,
     createdByDeviceId:

@@ -1,13 +1,9 @@
+import type { BrowserPageAudioMuteArgs } from './browser-tab-audio-api'
 import { browserGuestDiscardApi } from './browser-bridge-guest-discard'
 import type { BrowserGuestMetadata } from '../../../shared/browser/guest-lifecycle/browser-guest-metadata'
 import type { BrowserDevToolsDockBounds } from '../../../shared/browser/devtools/browser-devtools-dock'
 import { ipcRenderer } from 'electron'
 import type { BrowserViewportOverride } from '../../../shared/browser/workspaces/browser-workspace-types'
-import type {
-  BrowserPageSiteDisplay,
-  BrowserSiteColorScheme
-} from '../../../shared/browser/site-settings/browser-site-display'
-import type { BrowserPageZoomDirection } from '../../../shared/browser/site-settings/browser-page-zoom'
 import type {
   BrowserWebAuthnAccountRequest,
   BrowserWebAuthnAccountResponse
@@ -126,19 +122,9 @@ export const browserGuestRegistrationAndDownloadsApi = {
   setViewportOverride: (args: {
     browserPageId: string
     override: BrowserViewportOverride | null
+    reapplyOnLoad?: boolean
   }): Promise<boolean> => ipcRenderer.invoke('browser:setViewportOverride', args),
-  getPageSiteDisplay: (args: { browserPageId: string }): Promise<BrowserPageSiteDisplay | null> =>
-    ipcRenderer.invoke('browser:getPageSiteDisplay', args),
-  zoomPage: (args: {
-    browserPageId: string
-    direction: BrowserPageZoomDirection
-  }): Promise<BrowserPageSiteDisplay | null> => ipcRenderer.invoke('browser:zoomPage', args),
-  setPageSiteColorScheme: (args: {
-    browserPageId: string
-    colorScheme: BrowserSiteColorScheme | null
-  }): Promise<BrowserPageSiteDisplay | null> =>
-    ipcRenderer.invoke('browser:setPageSiteColorScheme', args),
-  setPageAudioMuted: (args: { browserPageId: string; muted: boolean }): Promise<boolean> =>
+  setPageAudioMuted: (args: BrowserPageAudioMuteArgs): Promise<boolean> =>
     ipcRenderer.invoke('browser:setPageAudioMuted', args),
   reportViewportScrollState: (args: {
     browserPageId: string
@@ -194,6 +180,13 @@ export const browserGuestRegistrationAndDownloadsApi = {
     return () => ipcRenderer.removeListener('browser:audio-muted-changed', listener)
   },
   proceedCertificate: (args) => ipcRenderer.invoke('browser:proceedCertificate', args),
+  trustCertificatePermanently: (args) =>
+    ipcRenderer.invoke('browser:trustCertificatePermanently', args),
+  trustedCertificatesList: () => ipcRenderer.invoke('browser:trustedCertificates:list'),
+  trustedCertificatesImport: (args) =>
+    ipcRenderer.invoke('browser:trustedCertificates:import', args),
+  trustedCertificatesRevoke: (args) =>
+    ipcRenderer.invoke('browser:trustedCertificates:revoke', args),
   onPermissionDenied: (
     callback: (event: { browserPageId: string; permission: string; origin: string }) => void
   ): (() => void) => {

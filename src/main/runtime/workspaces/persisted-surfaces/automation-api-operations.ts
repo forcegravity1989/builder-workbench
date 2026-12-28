@@ -7,6 +7,7 @@ import type {
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import type {
   AutomationRun,
+  AutomationRunStarter,
   ReadonlyAutomationRun
 } from '../../../../shared/automations/history/automation-run'
 import type {
@@ -108,14 +109,17 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
   createAutomation(
     input: RuntimeAutomationCreateInput,
     destination?: AutomationDestination,
-    beforeWrite?: () => void
+    beforeWrite?: () => void,
+    pendingOfferBotId?: string
   ): Promise<Automation> {
     return this.automation.withExternalProbePriority(() =>
-      this.automation.create(input, destination, beforeWrite).then((automation) => {
-        const selector = this.automationChangeSelector(automation.id)
-        this.publishAutomationDefinitionChange(selector, selector)
-        return automation
-      })
+      this.automation
+        .create(input, destination, beforeWrite, pendingOfferBotId)
+        .then((automation) => {
+          const selector = this.automationChangeSelector(automation.id)
+          this.publishAutomationDefinitionChange(selector, selector)
+          return automation
+        })
     )
   }
 
@@ -179,10 +183,11 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
   runAutomationNow(
     id: string,
     expectedOwner?: AutomationOwnerPrecondition,
+    startedBy?: AutomationRunStarter,
     oneShotPrompt?: string
   ): Promise<AutomationRun> {
     return this.automation.withExternalProbePriority(() =>
-      this.automation.runNow(id, expectedOwner, oneShotPrompt)
+      this.automation.runNow(id, expectedOwner, startedBy, oneShotPrompt)
     )
   }
 

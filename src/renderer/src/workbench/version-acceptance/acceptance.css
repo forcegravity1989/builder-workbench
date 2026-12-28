@@ -573,8 +573,14 @@ html[data-skin='ds'].dark .acc-annotate-entry.acc-mode-on .acc-annotate-count {
   padding: 6px 0 20px;
 }
 .acc-acceptance {
-  max-width: 860px;
   padding-bottom: 24px;
+}
+.acc-acceptance + .acc-acceptance {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.acc-acceptance .g3-lines {
+  max-width: 860px;
 }
 .acc-acceptance h3 {
   font-size: 12px;

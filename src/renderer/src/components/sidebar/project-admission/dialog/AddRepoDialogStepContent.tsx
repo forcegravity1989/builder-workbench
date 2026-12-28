@@ -1,4 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import type { RepoCloneProgress } from '../../../../../../shared/git/clone/clone-target-check'
 import { CloneStep } from './AddRepoCloneStep'
 import { RemoteStep } from './AddRepoRemoteStep'
 import { useServerSshProjects } from '../host-selection/use-server-ssh-projects'
@@ -34,7 +35,7 @@ type AddRepoDialogStepContentProps = {
   cloneDestination: string
   cloneError: string | null
   cloneFolder: CloneFolderOverride | null
-  cloneProgress: { phase: string; percent: number } | null
+  cloneProgress: RepoCloneProgress | null
   isCloning: boolean
   sshTargets: (SshTarget & { state?: SshConnectionState })[]
   selectedTargetId: string | null
@@ -43,6 +44,7 @@ type AddRepoDialogStepContentProps = {
   remoteError: string | null
   isAddingRemote: boolean
   nestedScan: NestedRepoScanResult | null
+  nestedIsSsh?: boolean
   nestedSelectedPaths: Set<string>
   nestedGroupName: string
   createName: string
@@ -78,7 +80,7 @@ type AddRepoDialogStepContentProps = {
   onClone: () => void
   onNestedGroupNameChange: (name: string) => void
   onNestedSelectedPathsChange: Dispatch<SetStateAction<Set<string>>>
-  onImportNestedRepos: (mode: 'group' | 'separate') => void
+  onImportNestedRepos: (mode: 'project' | 'group' | 'separate') => void
   onOpenNestedRootFolder: () => void
   onCreateNameChange: (name: string) => void
   onCreateParentChange: (parent: string) => void
@@ -113,6 +115,7 @@ export function AddRepoDialogStepContent({
   remoteError,
   isAddingRemote,
   nestedScan,
+  nestedIsSsh,
   nestedSelectedPaths,
   nestedGroupName,
   createName,
@@ -251,6 +254,7 @@ export function AddRepoDialogStepContent({
         selectedPaths={nestedSelectedPaths}
         isAdding={isAdding}
         scanInProgress={nestedScanInProgress}
+        isSsh={nestedIsSsh}
         onGroupNameChange={onNestedGroupNameChange}
         onSelectedPathsChange={onNestedSelectedPathsChange}
         onImport={onImportNestedRepos}

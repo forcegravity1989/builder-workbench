@@ -19,6 +19,10 @@ function codehubSubcommandFromArgs(args: readonly string[]): string {
       break
     }
     words.push(arg)
+    // search issue <keyword> passes free text as a positional argument.
+    if (words[0] === 'search' && words.length === 2) {
+      break
+    }
   }
   return words.join(' ') || '<none>'
 }

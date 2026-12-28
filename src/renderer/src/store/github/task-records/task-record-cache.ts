@@ -1,3 +1,4 @@
+import { taskSourceRepos } from '@/workbench/project-task-sources'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { GitHubAssignableUser } from '../../../../../shared/github/pull-requests/pull-request-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -235,11 +236,13 @@ export function createGitHubTaskRecordCache(store: StoreApi<AppState>) {
   store.subscribe((state, previous) => {
     if (
       state.repos !== previous.repos ||
+      state.projects !== previous.projects ||
+      state.projectHostSetups !== previous.projectHostSetups ||
       state.runtimeEnvironments !== previous.runtimeEnvironments ||
       state.sshConnectionStates !== previous.sshConnectionStates ||
       state.sshStateByEnvironment !== previous.sshStateByEnvironment
     ) {
-      cache.syncBindings(state.repos ?? [])
+      cache.syncBindings(state.repos ? taskSourceRepos(state) : [])
     }
   })
   return cache

@@ -1,18 +1,21 @@
-import { connectSshTestTarget } from './helpers/ssh-test-target-connection'
+import { connectSshTestTarget } from './app-fixtures/ssh-test-target-connection'
 import os from 'node:os'
-import { createSeededTestRepo } from './helpers/seeded-test-repo'
+import { createSeededTestRepo } from './app-fixtures/seeded-test-repo'
 import { cleanupTestRepository } from './global-teardown'
 
 import type { Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import {
-  UUID_RE,
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { UUID_RE, waitForActivePanePtyId } from './terminal/input/terminal'
+import {
   execInTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
 
 type LocalhostSshTarget = {
   label: string
@@ -156,6 +159,7 @@ test.describe('Localhost SSH', () => {
     orcaPage,
     registerPostElectronShutdownCleanup
   }) => {
+    // The suite provisions a remote checkout and verifies asynchronous SSH hooks.
     test.slow()
     // The relay persists workspace sessions by path across fresh client profiles.
     const testRepoPath = createSeededTestRepo({ publishPath: false })
@@ -271,7 +275,7 @@ test.describe('Localhost SSH', () => {
           orcaPage.evaluate(
             ({ paneKey, prompt, targetId, worktreeId }) => {
               const state = window.__store?.getState()
-              const entries = Object.values(state?.agentStatusByPaneKey ?? {})
+              const entries = [...(state?.agentStatusByPaneKey?.values() ?? [])]
               return entries.some(
                 (entry) =>
                   entry.paneKey === paneKey &&
@@ -302,12 +306,13 @@ test.describe('Localhost SSH', () => {
     )
     await focusTerminal(orcaPage)
     await orcaPage.keyboard.press('Control+C')
+    // ast-grep-ignore: test-no-real-time-wait -- Observe whether Ctrl+C is incorrectly treated as a remote interruption after the keypress.
     await orcaPage.waitForTimeout(750)
     expect(
       await orcaPage.evaluate(
         ({ paneKey, prompt, targetId, worktreeId }) => {
           const state = window.__store?.getState()
-          const entry = state?.agentStatusByPaneKey[paneKey]
+          const entry = state?.agentStatusByPaneKey.get(paneKey)
           const events =
             (
               window as unknown as {
@@ -354,7 +359,7 @@ test.describe('Localhost SSH', () => {
         () =>
           orcaPage.evaluate(
             ({ paneKey }) => {
-              const entry = window.__store?.getState().agentStatusByPaneKey[paneKey]
+              const entry = window.__store?.getState().agentStatusByPaneKey.get(paneKey)
               return {
                 state: entry?.state,
                 interrupted: entry?.interrupted,
@@ -376,11 +381,12 @@ test.describe('Localhost SSH', () => {
     )
     await focusTerminal(orcaPage)
     await orcaPage.keyboard.press('Escape')
+    // ast-grep-ignore: test-no-real-time-wait -- Observe whether Escape is incorrectly treated as a remote interruption after the keypress.
     await orcaPage.waitForTimeout(750)
     expect(
       await orcaPage.evaluate(
         ({ paneKey }) => {
-          const entry = window.__store?.getState().agentStatusByPaneKey[paneKey]
+          const entry = window.__store?.getState().agentStatusByPaneKey.get(paneKey)
           return {
             state: entry?.state,
             interrupted: entry?.interrupted,

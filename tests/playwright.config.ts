@@ -2,6 +2,7 @@
 import '../config/scripts/test-runtime/environment/inherited-git-env-setup'
 import { defineConfig } from '@stablyai/playwright-test'
 import { WORKBENCH_PR_ALLOWLIST } from './e2e/workbench-allowlist'
+import { isAgentEnv } from './playwright-is-agent'
 
 /**
  * Playwright config for the Workbench PR E2E allowlist.
@@ -35,7 +36,8 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: 'list',
+  // Agents read piped output, where 'line' still prints every test; 'dot' keeps full failure details.
+  reporter: isAgentEnv() ? 'dot' : 'list',
   use: {
     // Why: this suite intentionally runs with retries disabled so first-failure
     // traces are the only reliable debugging artifact we can collect in CI.

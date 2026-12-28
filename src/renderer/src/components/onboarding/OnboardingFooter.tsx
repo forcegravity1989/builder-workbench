@@ -2,6 +2,7 @@ import { ChevronLeft, CornerDownLeft, Loader2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 
 type OnboardingFooterProps = {
+  exitLabel?: string
   shouldShowSetUpLater: boolean
   busyLabel: string | null
   onSetUpLater: () => void
@@ -15,6 +16,7 @@ type OnboardingFooterProps = {
 }
 
 export function OnboardingFooter({
+  exitLabel,
   shouldShowSetUpLater,
   busyLabel,
   onSetUpLater,
@@ -35,7 +37,7 @@ export function OnboardingFooter({
           disabled={Boolean(busyLabel)}
           onClick={onSetUpLater}
         >
-          {t('auto.components.onboarding.OnboardingFooter.111d3f8d92', 'Set up later')}
+          {exitLabel ?? t('auto.components.onboarding.OnboardingFooter.111d3f8d92', 'Set up later')}
         </button>
       ) : (
         <span />

@@ -1,5 +1,7 @@
 """Monica's control adapter for the pinned LAN sharing implementation."""
 
+from sharing_resume import remember
+
 
 def sharing_control(server, action):
     quota, egress = server.sharing, server.egress
@@ -51,6 +53,11 @@ def sharing_control(server, action):
         exit_state = state["egress"]
         active = {"quota": state["client"].get("active_id"), "exit": exit_state["selection"]["active_id"]}
         hosting = {"quota": state["host"]["active"], "exit": exit_state["host"]["active"]}
+        if operation != "read":
+            remember(server, action, active, state["credentials"])
+        for kind in server.sharing_errors:
+            saved = server.settings.get("monica_sharing")
+            active[kind] = saved.get(kind) if isinstance(saved, dict) else None
         rows = []
         for row in state["credentials"]:
             if row.get("internal"):
@@ -62,7 +69,7 @@ def sharing_control(server, action):
                 available = None
             else:
                 available = row.get("online") if incoming else bool(row["enabled"] and hosting[row["kind"]])
-                if usage.get("expired") or usage.get("exhausted"):
+                if (incoming and row["kind"] in server.sharing_errors) or usage.get("expired") or usage.get("exhausted"):
                     available = False
             rows.append({
                 "id": row["id"], "kind": row["kind"], "direction": row["direction"], "label": row["label"],

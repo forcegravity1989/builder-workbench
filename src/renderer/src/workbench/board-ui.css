@@ -71,17 +71,42 @@
   overflow-wrap: anywhere;
   color: var(--foreground);
 }
-/* Renders stored multi-line text one line per paragraph. */
+/* Renders stored multi-line text with structured paragraphs and lists. */
 .g3-lines {
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--foreground);
 }
 .g3-lines p {
   margin: 0 0 8px;
   overflow-wrap: anywhere;
 }
-.g3-lines p:last-child {
+.g3-lines p:last-child,
+.g3-lines ul:last-child,
+.g3-lines ol:last-child {
   margin-bottom: 0;
+}
+.g3-lines-list,
+.g3-lines-ol {
+  margin: 4px 0 10px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.g3-lines-list {
+  list-style: disc;
+}
+.g3-lines-ol {
+  list-style: decimal;
+}
+.g3-lines-list li,
+.g3-lines-ol li {
+  overflow-wrap: anywhere;
+}
+.g3-lines-list li::marker,
+.g3-lines-ol li::marker {
+  color: var(--muted-foreground);
 }
 .is-spinning {
   animation: bw-spin 0.9s linear infinite;

@@ -24,7 +24,11 @@ export type W3AccountServiceDeps = {
   clearDedicatedStorage: (partition: string) => Promise<void>
   openLoginWindow: (config: W3AccountConfig, sessionProfileId: string) => W3LoginWindowHandle
   /** Harvest a passwordless SSO session from the controlled system Chrome and transplant it. */
-  syncSession: (partition: string, signal: AbortSignal) => Promise<W3SessionBridgeResult>
+  syncSession: (
+    partition: string,
+    signal: AbortSignal,
+    trackAttempt?: boolean
+  ) => Promise<W3SessionBridgeResult & { rollback?: () => Promise<void> }>
   broadcast: (status: W3AccountStatus) => void
   /** Whether this Orca profile's user explicitly signed out (suppresses auto bridges). */
   isAutoBridgeSuppressed: (orcaProfileId: string) => boolean

@@ -1,3 +1,5 @@
+import { ManagedArchive } from '../version-cycle/ManagedArchive'
+import { useManagedProject } from '../ManagedProjectContext'
 import { ErrorDetails, notifyWorkbenchError } from '../error-feedback'
 import {
   useCallback,
@@ -10,6 +12,8 @@ import {
 } from 'react'
 import { CircleHelp } from 'lucide-react'
 import type { PlanningMaterial } from '../../../../shared/workbench/version-material'
+import type { PlanningMaterialDiff } from '../../../../shared/workbench/cycle-material-diff'
+import { PlanningPrReviewBoard } from './PlanningPrReviewBoard'
 import type { CycleTaskSnapshot } from '../version-cycle/ports'
 import type { VersionCycleContext } from '../version-cycle/cycle-context'
 import type { CycleEntry } from '../version-cycle/cycle-workspace-context'
@@ -48,8 +52,17 @@ type PlanningBoardProps = {
   context: VersionCycleContext
   prepareMetrics(): Promise<void>
   entry: CycleEntry
+  reviewData?: { diff: PlanningMaterialDiff; changedOnly: boolean }
 }
 export function PlanningBoard(props: PlanningBoardProps) {
+  if (props.reviewData) {
+    return (
+      <PlanningPrReviewBoard
+        diff={props.reviewData.diff}
+        changedOnly={props.reviewData.changedOnly}
+      />
+    )
+  }
   const { scope, worktreeId } = props.context
   const identity = JSON.stringify([
     scope && cycleScopeKey(scope),
@@ -59,6 +72,7 @@ export function PlanningBoard(props: PlanningBoardProps) {
   return <PlanningBoardContent key={identity} {...props} />
 }
 function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardProps) {
+  const managed = useManagedProject()
   const { scope, session, worktreeId, materialPort, taskPort } = context
   const scopeKey = scope ? cycleScopeKey(scope) : ''
   const canSave = useCallback(() => !context.syncing, [context.syncing])
@@ -97,11 +111,7 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
       return
     }
     const goalIds = new Set(plan.goals.map((goal) => goal.goalId))
-    const issueKeys = new Set(membership.references?.map((task) => `${task.goalId}:${task.number}`))
-    pruneMissing(
-      (goalId) => goalIds.has(goalId),
-      (goalId, number) => !membership.references || issueKeys.has(`${goalId}:${number}`)
-    )
+    pruneMissing((goalId) => goalIds.has(goalId), membership.references)
   }, [plan, pruneMissing, membership.references])
   const notice = view.key === selectionKey ? view.notice : ''
   const updateView = useCallback(
@@ -293,7 +303,11 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
         onConfigure={() => void entry.configure()}
         onRefresh={() =>
           void act(async () => {
-            notifyTrunkUpdate(await context.updateCode())
+            if (context.updateMaterials) {
+              await context.updateMaterials()
+            } else {
+              notifyTrunkUpdate(await context.updateCode())
+            }
             await material.refresh()
             await prStatus.refresh()
           })
@@ -393,15 +407,26 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
               onSendAction={wrapSend}
               sectionRef={sectionRefs.minutes}
             />
-            <PlanningArchiveCard
-              archivePr={plan?.workflow?.archivePr}
-              reachedArchive={plan?.workflow?.stage === 'archive'}
-              status={prStatus.status}
-              loading={prStatus.loading}
-              opening={openingPr}
-              onOpenPr={openPr}
-              sectionRef={sectionRefs.archive}
-            />
+            {managed ? (
+              <ManagedArchive
+                draftRevision={material.draft?.expectedRevision}
+                readBack={material.refresh}
+                workflow="plan"
+                sectionRef={sectionRefs.archive}
+                document={plan}
+                disabled={Boolean(context.syncing) || state !== '已保存'}
+              />
+            ) : (
+              <PlanningArchiveCard
+                archivePr={plan?.workflow?.archivePr}
+                reachedArchive={plan?.workflow?.stage === 'archive'}
+                status={prStatus.status}
+                loading={prStatus.loading}
+                opening={openingPr}
+                onOpenPr={openPr}
+                sectionRef={sectionRefs.archive}
+              />
+            )}
           </div>
           <PlanningAnnotationOverlays
             annotations={annotations}

@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { createHash } from 'node:crypto'
 import { parse } from 'smol-toml'
 import { z } from 'zod'
@@ -8,30 +9,36 @@ import type {
 } from '../../../shared/workbench/metrics'
 import { SourceCommit } from '../../../shared/workbench/version-material'
 
-const Definition = z.object({
-  name: z.string().trim().min(1),
-  def: z.string().trim().min(1),
-  target: z.string().default(''),
-  unit: z.string().default(''),
-  feature: z.string().trim().default(''),
-  leads: z.string().trim().optional(),
-  collect: z.object({
-    kind: z.string(),
-    run: z.array(z.string().refine((value) => !value.includes('\0'))).optional(),
-    retro: z.boolean().default(false)
+const Definition = lazyZodSchema(() =>
+  z.object({
+    name: z.string().trim().min(1),
+    def: z.string().trim().min(1),
+    target: z.string().default(''),
+    unit: z.string().default(''),
+    feature: z.string().trim().default(''),
+    leads: z.string().trim().optional(),
+    collect: z.object({
+      kind: z.string(),
+      run: z.array(z.string().refine((value) => !value.includes('\0'))).optional(),
+      retro: z.boolean().default(false)
+    })
   })
-})
-const Feature = z.object({
-  name: z.string().trim().min(1),
-  value: z.string().trim().default('')
-})
-const File = z.object({
-  schema_version: z.literal(2),
-  feature: z.array(z.unknown()).default([]),
-  north_star: z.unknown().optional(),
-  lagging: z.array(z.unknown()).default([]),
-  leading: z.array(z.unknown()).default([])
-})
+)
+const Feature = lazyZodSchema(() =>
+  z.object({
+    name: z.string().trim().min(1),
+    value: z.string().trim().default('')
+  })
+)
+const File = lazyZodSchema(() =>
+  z.object({
+    schema_version: z.literal(2),
+    feature: z.array(z.unknown()).default([]),
+    north_star: z.unknown().optional(),
+    lagging: z.array(z.unknown()).default([]),
+    leading: z.array(z.unknown()).default([])
+  })
+)
 
 /** Feature declarations order the tabs and carry the value text; they never imply a metric. */
 function decodeFeatures(entries: unknown[], problems: MetricProblem[]): MetricFeature[] {

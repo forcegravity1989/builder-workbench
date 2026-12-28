@@ -38,7 +38,7 @@ import {
   writeCopyChunk,
   writeCopyReceipt
 } from '../../../workbench/worktree-copy-transfer'
-import { defineMethod, type RpcContext } from '../core'
+import { defineMethod, notShared, type RpcContext } from '../core'
 
 async function sourceForCopy(worktreeId: string, context: RpcContext) {
   const target = await context.runtime.resolveRuntimeFileTarget(worktreeId)
@@ -58,7 +58,7 @@ async function sourceForCopy(worktreeId: string, context: RpcContext) {
 export const WORKBENCH_WORKTREE_COPY_METHODS = [
   defineMethod({
     name: 'workbench.worktreeCopy.sessions',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopySource,
     handler: async ({ worktree: selector }, context) => {
       const { worktree } = await sourceForCopy(selector, context)
@@ -74,7 +74,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.export',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopyExport,
     handler: async ({ worktree: selector, session, full, sessionOnly }, context) => {
       const { worktree, repository } = await sourceForCopy(selector, context)
@@ -126,7 +126,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.read',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopyRead,
     handler: async ({ id, offset, worktree }, context) => {
       await sourceForCopy(worktree, context)
@@ -140,7 +140,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.release',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopyRelease,
     handler: async ({ id, kind }, context) => {
       const lease = getCopyLease(context, id, kind)
@@ -150,7 +150,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.beginImport',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopyBeginImport,
     handler: async ({ length }, context) => {
       const { id, lease } = await createCopyLease(context, 'import', length)
@@ -161,7 +161,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.write',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopyWrite,
     handler: async ({ id, offset, data }, context) => {
       const lease = getCopyLease(context, id, 'import')
@@ -172,7 +172,7 @@ export const WORKBENCH_WORKTREE_COPY_METHODS = [
   }),
   defineMethod({
     name: 'workbench.worktreeCopy.finish',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: WorktreeCopyFinish,
     handler: async ({ id, repo: selector, baseBranch }, context) => {
       const previous = await readCopyReceipt(context, id)

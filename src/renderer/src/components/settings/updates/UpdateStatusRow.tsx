@@ -32,6 +32,7 @@ type UpdateStatusRowProps = {
   model: UpdateStatusRowModel
   status: UpdateStatus
   appVersion: string | null
+  upstreamVersion?: string | null
   iconUrl: string
   onDownload: () => void
   onRestart: () => void
@@ -50,6 +51,8 @@ function lineCopy(line: UpdateStatusLine, t: Translate, intlLocale: string): Lin
       return { full: t('settings.about.status.checking', 'Checking…') }
     case 'up-to-date':
       return { full: t('settings.about.status.upToDate', 'Up to date') }
+    case 'release-not-ready':
+      return { full: t('updates.releaseNotReady.title', 'No update yet') }
     case 'held':
       return {
         full: t('settings.about.status.heldUntil', '{{version}} on hold until {{date}}', {
@@ -129,6 +132,7 @@ export function UpdateStatusRow({
   model,
   status,
   appVersion,
+  upstreamVersion,
   iconUrl,
   onDownload,
   onRestart
@@ -179,6 +183,13 @@ export function UpdateStatusRow({
             wideStatus && '@max-xs/about-status:col-end-4'
           )}
         >
+          {upstreamVersion ? (
+            <div className="text-xs text-muted-foreground">
+              {t('settings.general.about.version', 'Orca {{version}}', {
+                version: upstreamVersion
+              })}
+            </div>
+          ) : null}
           {/* The live region stays mounted, empty when idle, so state changes are announced. */}
           <div className="flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground">
             <span

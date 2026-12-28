@@ -1,5 +1,6 @@
 import type { CreateWorktreeArgs } from '../../../../shared/worktree/create-types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
+import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
 
 type DisplayNameKind = CreateWorktreeArgs['displayNameKind']
 
@@ -8,13 +9,12 @@ export function sanitizeWorktreeDisplayName(input: string): string | undefined {
     const code = char.charCodeAt(0)
     return code <= 0x1f || (code >= 0x7f && code <= 0x9f) ? ' ' : char
   }).join('')
-  const sanitized = withoutControls
+  const collapsed = withoutControls
     // External titles can contain bidi overrides that visually reorder sidebar text.
     .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 120)
-    .trim()
+  const sanitized = sliceAtCodeUnitLimit(collapsed, 120).trim()
 
   return sanitized || undefined
 }
@@ -62,12 +62,21 @@ export function resolveWorktreeCreateDisplayNameMeta(
   requestedDisplayName: string | undefined,
   branchName: string,
   kind: DisplayNameKind,
-  fallback: { requestedName: string; sanitizedName: string }
+  fallback: { originalName?: string; requestedName: string; sanitizedName: string }
 ): Partial<Pick<WorktreeMeta, 'displayName' | 'displayNameIsPinned'>> {
   if (requestedDisplayName !== undefined) {
     // Generated labels equal to their branch stay automatic; user labels remain fixed even when equal.
     if (kind !== 'user' && requestedDisplayName === branchName) {
       return {}
+    }
+    // A branch prefix or collision suffix must not turn a generated branch seed into a fixed label.
+    if (
+      kind === 'generated' &&
+      (requestedDisplayName === fallback.originalName ||
+        requestedDisplayName === fallback.requestedName ||
+        requestedDisplayName === fallback.sanitizedName)
+    ) {
+      return { displayNameIsPinned: false }
     }
     return { displayName: requestedDisplayName, displayNameIsPinned: true }
   }

@@ -94,6 +94,12 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
     fake.calls.push({ op, path, addonPath, ...rest } as FakeWindowsSecurityCall)
     return path
   }
+  // An atomic rename preserves the staged file's DACL, even when its path changes.
+  const createdDacls = new Map<string, string>()
+  const fileId = (path: string) => {
+    const stat = lstatSync(path, { bigint: true })
+    return [stat.dev, stat.ino, stat.birthtimeNs].join(':')
+  }
   const fake: FakeWindowsSecurity = {
     calls: [],
     dacls: new Map(),
@@ -107,6 +113,24 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
     writeGenericCredential: (target, _user, bytes) => {
       credentials.set(target, Buffer.from(bytes))
     },
+    compareAndWriteGenericCredential: (target, _user, bytes, expected) => {
+      if (bytes.byteLength > 2560 || (expected !== null && expected.byteLength > 2560)) {
+        throw new Error('CredWriteW failed with Win32 error 87')
+      }
+      const current = credentials.get(target) ?? null
+      if (expected === null) {
+        if (current !== null) {
+          return false
+        }
+      } else {
+        const expectedBuf = Buffer.from(expected.buffer, expected.byteOffset, expected.byteLength)
+        if (current === null || !current.equals(expectedBuf)) {
+          return false
+        }
+      }
+      credentials.set(target, Buffer.from(bytes))
+      return true
+    },
     readFileWithDacl: (addonPath, maxBytes) => {
       if (!existsSync(addonPath)) {
         return null
@@ -117,7 +141,11 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
       }
       return {
         data: readFileSync(addonPath),
-        dacl: daclFromSddl(fake.dacls.get(plainPath(addonPath)) ?? INHERITED_SDDL)
+        dacl: daclFromSddl(
+          fake.dacls.get(plainPath(addonPath)) ??
+            createdDacls.get(fileId(addonPath)) ??
+            INHERITED_SDDL
+        )
       }
     },
     clearStdHandleInheritance: () => [],
@@ -126,6 +154,8 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
     },
     isolatedSpawnBreaksAwayFromJob: () => true,
     tcpClientOwnerAsync: async () => null,
+    dpapiUnprotectData: (blob) => blob,
+    dpapiProtectData: (data) => data,
     hasNativeExport: () => true,
     getDaclAces: (addonPath) => {
       const path = record('get', addonPath)
@@ -162,6 +192,7 @@ export function createFakeWindowsSecurity(): FakeWindowsSecurity {
         throw win32Error('CreateFileW')
       }
       writeFileSync(addonPath, data, { flag: 'wx' })
+      createdDacls.set(fileId(addonPath), sddl)
       fake.dacls.set(path, sddl)
     },
     grantAccess: (addonPath, sid, mask, options) => {

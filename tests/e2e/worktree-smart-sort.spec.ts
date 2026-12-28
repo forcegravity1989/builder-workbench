@@ -1,8 +1,8 @@
-import { test, expect } from './helpers/orca-app'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
 import type { Page } from '@stablyai/playwright-test'
 import type { TerminalPaneLayoutNode } from '../../src/shared/workspace-layout/terminal-tab-types'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { worktreeRow } from './worktree-row-locators'
+import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 
 type SmartSortScenario = {
   blockedId: string
@@ -201,8 +201,8 @@ async function getSmartSortScenarioReadiness(
     return {
       blockedHasLivePty: (state.ptyIdsByTabId[scenario.blockedTabId]?.length ?? 0) > 0,
       doneHasLivePty: (state.ptyIdsByTabId[scenario.doneTabId]?.length ?? 0) > 0,
-      blockedState: state.agentStatusByPaneKey[scenario.blockedPaneKey]?.state ?? null,
-      doneState: state.agentStatusByPaneKey[scenario.donePaneKey]?.state ?? null,
+      blockedState: state.agentStatusByPaneKey.get(scenario.blockedPaneKey)?.state ?? null,
+      doneState: state.agentStatusByPaneKey.get(scenario.donePaneKey)?.state ?? null,
       fallbackOrder: scenarioWorktrees
         .sort((a, b) => b.sortOrder - a.sortOrder || a.displayName.localeCompare(b.displayName))
         .map((worktree) => worktree.id)

@@ -1,7 +1,7 @@
-import { openSidebarWorkspaceComposer } from './helpers/sidebar-project-dialog'
+import { openSidebarWorkspaceComposer } from './workspaces/sidebar/sidebar-project-dialog'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test, expect } from './desktop/electron-fixtures/orca-app'
+import { waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import type { LinearIssue } from '../../src/shared/linear/issue-types'
 
 const LINEAR_URL =

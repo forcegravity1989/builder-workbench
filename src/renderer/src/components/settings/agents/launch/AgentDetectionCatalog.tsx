@@ -93,7 +93,7 @@ export function AgentDetectionCatalog({
         }
         id={AGENTS_INSTALLED_SECTION_ID}
         tabIndex={-1}
-        className="space-y-8 scroll-mt-8 outline-none"
+        className="space-y-10 scroll-mt-8 outline-none"
       >
         <SettingsGroup
           bodyRef={installedBody}

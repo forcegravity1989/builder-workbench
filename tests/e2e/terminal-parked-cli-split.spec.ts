@@ -10,19 +10,17 @@ import type {
   RuntimeTerminalSplit,
   RuntimeTerminalSummary
 } from '../../src/shared/terminal/runtime/runtime-terminal-contracts'
-import { expect, test } from './helpers/orca-app'
-import {
-  readPaneIdentitySnapshot,
-  waitForActiveTerminalManager,
-  waitForPaneIdentitySnapshot
-} from './helpers/terminal'
-import { parkHiddenTabBehindDecoy, waitForTabParked } from './helpers/terminal-hidden-parking'
+import { expect, test } from './desktop/electron-fixtures/orca-app'
+import { waitForPaneIdentitySnapshot } from './terminal/input/terminal'
+import { readPaneIdentitySnapshot } from './terminal/layout/terminal-pane-identity'
+import { waitForActiveTerminalManager } from './terminal/layout/terminal-pane-operations'
+import { parkHiddenTabBehindDecoy, waitForTabParked } from './app-fixtures/terminal-hidden-parking'
 import {
   ensureTerminalVisible,
   getActiveTabId,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
+} from './desktop/renderer-probes/store'
 
 const execFileAsync = promisify(execFile)
 const PARKING_DELAY_MS = 500
@@ -200,6 +198,7 @@ test('CLI splits an exact cold-parked tab without stealing the active tab or foc
   electronApp,
   orcaPage
 }, testInfo) => {
+  // The parked terminal must hydrate and expose its new CLI-created split.
   test.setTimeout(180_000)
   const pageErrors: string[] = []
   orcaPage.on('pageerror', (error) => pageErrors.push(String(error)))

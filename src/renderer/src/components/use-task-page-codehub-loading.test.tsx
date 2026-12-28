@@ -25,7 +25,7 @@ vi.mock('@/workbench/native-task-port', () => ({
 }))
 import { useTaskPageCodeHubLoading } from './use-task-page-codehub-loading'
 
-it('fetches one bounded list and keeps issue search on the client', async () => {
+it('searches each project once and preserves results alongside a sanitized failure', async () => {
   const setItems = vi.fn()
   listTasks.mockImplementation(async ({ limit }: { limit: number }) => ({
     remote: { host: 'codehub.example.com', project: 'team/project' },
@@ -59,9 +59,34 @@ it('fetches one bounded list and keeps issue search on the client', async () => 
   } as unknown as Parameters<typeof useTaskPageCodeHubLoading>[0]
   appState.repos = model.selectedRepos
   const { result, rerender } = renderHook(() => useTaskPageCodeHubLoading(model))
-  await waitFor(() => expect(setItems).toHaveBeenCalled())
-  expect(listTasks.mock.lastCall?.[0]).toMatchObject({ limit: 250, search: undefined })
+  await waitFor(() => expect(setItems.mock.lastCall?.[0]).toHaveLength(35))
+  expect(listTasks.mock.lastCall?.[0]).toMatchObject({ limit: 250, search: 'Issue 35' })
+  expect(listTasks).toHaveBeenCalledTimes(1)
+  const original = model.selectedRepos
+  model.selectedRepos = [
+    { ...original[0], id: 'r2', displayName: 'private', path: '/private' },
+    ...original
+  ]
+  listTasks.mockRejectedValueOnce(
+    new Error(
+      'Command failed: codehub-cli search issue private-query\n403 Forbidden: missing read_api'
+    )
+  )
+  rerender()
+  await waitFor(() =>
+    expect(model.setCodehubError).toHaveBeenLastCalledWith(
+      expect.stringContaining('403 Forbidden: missing read_api')
+    )
+  )
+  expect(model.setCodehubError).toHaveBeenLastCalledWith(
+    expect.stringMatching(/^private — CodeHub/)
+  )
+  expect(model.setCodehubError).toHaveBeenLastCalledWith(
+    expect.not.stringContaining('private-query')
+  )
+  expect(listTasks).toHaveBeenCalledTimes(3)
   expect(setItems.mock.lastCall?.[0]).toHaveLength(35)
+  model.selectedRepos = original
   listTasks.mockResolvedValue({
     remote: { host: 'codehub.example.com', project: 'team/project' },
     items: [],

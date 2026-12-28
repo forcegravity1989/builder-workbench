@@ -5,12 +5,17 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
-import { ArtifactPublishPreparationError } from '@/components/artifacts/artifact-publish-flow'
+import {
+  ArtifactPublishPreparationError,
+  type PreparedArtifactRequest
+} from '@/components/artifacts/artifact-publish-flow'
+import { withSharedVisualImages } from './native-chat-visual-share'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { fileArtifactSourceKey } from '@/lib/files/artifacts/file-artifact-source-key'
 import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
+import { openWorkspaceFilePreviewEntry } from '@/workbench/browser/open-entry-placement'
 import { basename } from '@/lib/path'
 import {
   getRuntimeTargetHostId,
@@ -20,7 +25,10 @@ import { NATIVE_CHAT_VISUAL_RESERVED_HEIGHT, NativeChatVisualFrame } from './Nat
 import { observeTranscriptVisibility } from '../images/native-chat-image-visibility'
 import { NativeChatForwardedGestureContext } from '../../viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatPaneVisible } from '../../pane/ownership/native-chat-pane-lifetime'
-import { peekCachedNativeChatVisual, readNativeChatVisual } from './native-chat-visual-read-client'
+import {
+  peekCachedNativeChatVisual,
+  readNativeChatVisualFile
+} from './native-chat-visual-read-client'
 import { useNativeChatVisualDocument } from './use-native-chat-visual-document'
 import type { ArtifactWriteRequest } from '../../../../../../shared/artifacts/artifacts'
 import type { NativeChatVisualOwner } from './native-chat-visual-owner'
@@ -37,12 +45,19 @@ export function NativeChatVisualUnavailable(): React.JSX.Element {
 /** Opens the visual like any HTML file of the chat's workspace: rendered, its source a click away. */
 function openNativeChatVisualFile(owner: NativeChatVisualOwner, path: string): void {
   const isCurrentRequest = beginLinkOpenRequest()
-  const linkIntent = captureLinkOpenIntent(useAppStore.getState(), owner.worktreeId, owner.tabId)
-  const plan = openFileInBrowserTab({
-    filePath: path,
-    worktreeId: owner.worktreeId,
-    ...(owner.tabId ? { linkContext: { linkIntent, isCurrentRequest } } : {})
-  })
+  const plan = owner.tabId
+    ? openFileInBrowserTab({
+        filePath: path,
+        worktreeId: owner.worktreeId,
+        linkContext: {
+          linkIntent: captureLinkOpenIntent(useAppStore.getState(), owner.worktreeId, owner.tabId),
+          isCurrentRequest
+        }
+      })
+    : openWorkspaceFilePreviewEntry({
+        filePath: path,
+        worktreeId: owner.worktreeId
+      })
   if (plan.status === 'unsupported') {
     toast.error(plan.message)
   }
@@ -59,22 +74,23 @@ function nativeChatVisualShareKey(owner: NativeChatVisualOwner, path: string): s
   )
 }
 
-/** Publishes the file as saved now, never the copy on screen; a failed read publishes nothing. */
+/** Publishes the file as saved now with its images filled in, never the copy on screen; a failed read publishes nothing. */
 async function readNativeChatVisualShareRequest(
   owner: NativeChatVisualOwner,
   file: string
-): Promise<ArtifactWriteRequest> {
+): Promise<ArtifactWriteRequest | PreparedArtifactRequest> {
   const { target, sessionId } = owner
-  const outcome = await readNativeChatVisual({ target, sessionId, file }, { fresh: true })
+  const outcome = await readNativeChatVisualFile({ target, sessionId, file })
   if (!outcome.ok) {
     throw new ArtifactPublishPreparationError('visual-unreadable')
   }
-  return {
+  const request: ArtifactWriteRequest = {
     sourceKey: nativeChatVisualShareKey(owner, outcome.document.path),
     content: outcome.document.html,
     contentType: 'text/html',
     fileName: basename(outcome.document.path)
   }
+  return withSharedVisualImages(request, { target, path: outcome.document.path, sessionId })
 }
 
 /** Mount near the viewport, then keep the frame mounted so interactive state survives scrolling away. */

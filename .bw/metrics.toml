@@ -1,91 +1,68 @@
 schema_version = 2
 
-# 北极星可缺席(BW 自身尚未定义清楚北极星,不硬立)。
-# 记分牌场景与指标对齐总览保真稿。[[feature]] 顺序即页签顺序;
-# 聚焦不写在这里,由所选版本计划的目标值推出。
-# 「任务交付周期」已接 GitHub 历史来源(issue 创建 → 最早关联 PR 创建);
-# 其余七个指标的历史来源尚未接入,脚本退出 2,读数保持未知,不写示意数字。
-# 原先的纳入项目数、周一屏、计划制定时长、每周闭环 issue 数不再上记分牌;
-# 采集脚本仍留在 .bw/scripts,不在本目录注册。
+# 记分牌三大关键特性与引领/滞后指标（周维度趋势）。
+# [[feature]] 顺序即页签顺序；聚焦由所选版本计划的目标值推出。
+# 采集脚本统一使用 Windows/跨平台兼容的 `python` 解释器，不硬编码 `python3`。
 
 [[feature]]
-name = "需求对齐"
-value = "版本开始时，把 Top3 承诺写成 Leader 不翻聊天记录也能评审的样子，确认后落成真实任务。"
+name = "Monica PR 交付效率"
+value = "缩短 PR 从提交到首次反馈与合入的周期，保持稳定高通过率的持续交付。"
 
 [[feature]]
-name = "项目上下文"
-value = "项目身份、口径、承诺、交付事实只写一次。模型拿它干活，Leader 拿它核对。"
+name = "多人协作优化"
+value = "让团队在共享主机、工件分享与评审通知上顺畅协作，提升协作特性的真实采用与会话转化。"
 
 [[feature]]
-name = "任务执行"
-value = "每件事一棵独立工作树、一个会话，可以并行推进。AI 跑完能跑的部分，人只审结果。"
-
-[[feature]]
-name = "需求验收"
-value = "版本结束时，逐个目标下结论，未达的写清下一步。证据在干活时备齐，不另写周报。"
+name = "关键项目版本运作"
+value = "让每个版本从制定目标、关联交付到验收归档全流程留痕、按节奏闭环。"
 
 [[lagging]]
-name = "需求对齐会议耗时"
-feature = "需求对齐"
-def = "越短越好。需求对齐会议从开始到 Leader 确认 Top3 承诺的实际时长，时间目标小于 15 分钟。"
-target = "<15"
-unit = "分钟"
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "需求对齐会议耗时"], retro = true }
+name = "PR 合入周期（P50）"
+feature = "Monica PR 交付效率"
+def = "越短越好。仅统计版本计划与验收本身的 PR（bw/<版本>/plan|acceptance、bw/week-plan|acceptance 或纯 .bw/planning/ 归档 PR），按自然周聚合从 created_at 到 merged_at 的中位耗时（小时），副指标展示周合入计划/验收 PR 数。"
+target = "≤ 24h"
+unit = "h"
+collect = { kind = "script", run = ["python", ".bw/scripts/pr-delivery-metrics.py", "--metric", "merge-cycle"], retro = true }
 
 [[leading]]
-name = "准备耗时"
-feature = "需求对齐"
-leads = "需求对齐会议耗时"
-def = "越短越好。从 Builder 开始准备，到 Leader 确认 Top3，Builder 实际投入的小时数。"
-target = ""
+name = "PR 首检/首评耗时（P50）"
+feature = "Monica PR 交付效率"
+leads = "PR 合入周期（P50）"
+def = "越短越好。按自然周聚合 PR 从创建到首次 CI 通过或首次 Review 的中位耗时（小时），副指标展示 PR 一次过检率（%）。"
+target = "≤ 2h"
 unit = "h"
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "准备耗时"], retro = true }
+collect = { kind = "script", run = ["python", ".bw/scripts/pr-delivery-metrics.py", "--metric", "first-feedback"], retro = true }
 
 [[lagging]]
-name = "会话免交代率"
-feature = "项目上下文"
-def = "越高越好。不用再补方向、口径、承诺就开工的会话比例，按人参与时长加权；条数比例 81% 并列。"
-target = ""
-unit = "%"
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "会话免交代率"], retro = true }
+name = "多人协作周调用量"
+feature = "多人协作优化"
+def = "越高越好。按自然周汇总 11 项协作特性（分享与协作 9 项 + 评审协作 2 项）的调用总量，副指标展示协作活跃人数占比（%）。"
+target = "≥ 100"
+unit = "次"
+collect = { kind = "script", run = ["python", ".bw/scripts/collab-usage-metrics.py", "--metric", "weekly-calls"], retro = true }
 
 [[leading]]
-name = "文档完备性"
-feature = "项目上下文"
-leads = "会话免交代率"
-def = "越高越好。skill 按固定评分表打分，结果文件随提交留存，重启后读回同一分。补文档当周就能让它动。"
-target = ""
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "文档完备性"], retro = true }
+name = "活跃协作特性数"
+feature = "多人协作优化"
+leads = "多人协作周调用量"
+def = "越高越好。按自然周统计有调用的协作特性数 / 已上线协作特性总数（11 项），副指标展示共享主机→开启会话转化率（%）。"
+target = "≥ 3"
+unit = "/11"
+collect = { kind = "script", run = ["python", ".bw/scripts/collab-usage-metrics.py", "--metric", "active-features"], retro = true }
 
 [[lagging]]
-name = "任务交付周期"
-feature = "任务执行"
-def = "越短越好。Issue 创建到该 Issue 最早关联 PR 创建的时长，按 PR 创建周取中位数；PR 行首「关联 #N」行与 Fixes/Closes 子句里的每个编号都配对，一个 Issue 只算最早一个 PR；最早 PR 早于 Issue 创建的事后补单，该 Issue 整条不进样本。"
-target = ""
-unit = "h"
-collect = { kind = "script", run = ["python", ".bw/scripts/task-cycle-hours.py"], retro = true }
-
-[[lagging]]
-name = "首次评审通过率"
-feature = "任务执行"
-def = "越高越好。人第一次评审就同意合入的 PR ÷ PR 总数。"
-target = ""
-unit = "%"
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "首次评审通过率"], retro = true }
-
-[[lagging]]
-name = "结论可核对率"
-feature = "需求验收"
-def = "越高越好。只给验收归档，模型判断与人的结论一致且未达项写了下一步的目标 ÷ 目标总数。"
-target = ""
-unit = "%"
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "结论可核对率"], retro = true }
+name = "版本端到端周期"
+feature = "关键项目版本运作"
+def = "越短越好。按验收 Check 所在自然周统计版本从制定到验收 Check 的中位天数，副指标展示版本全流程闭环率（%）与分段耗时（开发/验收）。"
+target = "≤ 5天"
+unit = "天"
+collect = { kind = "script", run = ["python", ".bw/scripts/version-ops-metrics.py", "--metric", "e2e-cycle"], retro = true }
 
 [[leading]]
-name = "验收准备耗时"
-feature = "需求验收"
-leads = "结论可核对率"
-def = "越短越好。从候选版本就绪到可以逐个目标下结论的小时数，含产品外整理材料的时间。"
-target = ""
-unit = "h"
-collect = { kind = "script", run = ["python3", ".bw/scripts/metric-unavailable.py", "验收准备耗时"], retro = true }
+name = "版本关键节点留痕率"
+feature = "关键项目版本运作"
+leads = "版本端到端周期"
+def = "越高越好。按版本制定所在自然周统计 4 项关键节点（建版本→拆目标→关联工作区/PR→预约/完成验收）的留痕率（%），副指标展示制定版本→首 PR 合入耗时（天）。"
+target = "≥ 95%"
+unit = "%"
+collect = { kind = "script", run = ["python", ".bw/scripts/version-ops-metrics.py", "--metric", "milestone-trace"], retro = true }

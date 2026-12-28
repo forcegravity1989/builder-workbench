@@ -1,9 +1,9 @@
 import {
   projectSettingsTest,
   verifyProjectSettings
-} from '../../helpers/workbench-project-settings'
+} from '../../app-fixtures/workbench-project-settings'
 
-import { verifyWallProjectGroupAdmission } from '../../helpers/workbench-project-group-admission'
+import { verifyWallProjectGroupAdmission } from '../../app-fixtures/workbench-project-group-admission'
 
 projectSettingsTest(
   'BW project settings: reviewed edits, conflict protection and filesystem read-back',
