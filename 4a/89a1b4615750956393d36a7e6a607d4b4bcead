@@ -1,0 +1,34 @@
+src/main/startup/windows-startup/workbench-shortcut-ids.ts
+  s_383fb7f88b08eb::t_f6d5650c81612f 1-18,23-29
+  s_383fb7f88b08eb::t_56508e14589492 19-22
+electron.vite.config.ts
+  s_383fb7f88b08eb::t_5853dca85a462a 236
+src/main/startup/profile-startup/dev-instance-identity.ts
+  s_383fb7f88b08eb::t_5853dca85a462a 4-5,60-61,63-64,71
+src/main/window/full-window-title.ts
+  s_383fb7f88b08eb::t_5853dca85a462a 1-10
+src/main/startup/main-process-ready-foundation.ts
+  s_383fb7f88b08eb::t_f6d5650c81612f 2,101-103
+src/main/startup/workbench-product.ts
+  s_383fb7f88b08eb::t_5853dca85a462a 3,20-24
+src/main/window/ownership/secondary-full-window-opener.ts
+  s_383fb7f88b08eb::t_5853dca85a462a 16,190
+src/main/window/window-title-status.ts
+  s_383fb7f88b08eb::t_10aca5fd8a311f 8-9,65-67,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4a89a1b4615750956393d36a7e6a607d4b4bcead",
+  "prompts": {},
+  "sessions": {
+    "s_383fb7f88b08eb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba61-63e3-75c3-8331-879e7a47a01a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
