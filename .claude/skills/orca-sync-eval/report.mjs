@@ -18,7 +18,9 @@ if (root && existsSync(path.join(root, 'frozen.json'))) {
   throw new Error('报告已冻结，请另开目录')
 }
 const ids = [...new Set([...Object.keys(cases), 'M109', 'M110', 'M162', 'M149'])]
-const desktop = ids.filter((id) => id !== 'M091')
+const dedicated = ['M086']
+const standard = ids.filter((id) => !dedicated.includes(id))
+const desktop = standard.filter((id) => id !== 'M091')
 const stages = ['base', 'first', 'repair']
 const runs = {}
 const shaPattern = /^[0-9a-f]{40}$/
@@ -137,6 +139,9 @@ for (const id of ids) {
       continue
     }
     const run = read(file)
+    if (dedicated.includes(id)) {
+      run.partial = true
+    }
     if (
       run.stage !== stage ||
       run.id !== id ||
@@ -254,6 +259,9 @@ function compare(a, b, checks) {
   if ([a, b].some((r) => !['通过', '失败'].includes(r.status))) {
     return '阻断'
   }
+  if (a.partial || b.partial) {
+    return '部分实测'
+  }
   if (checks.unverified.length) {
     return '不可比'
   }
@@ -351,8 +359,9 @@ const data = {
   versions,
   ids,
   runs,
-  first: summarize('first', ids),
-  repair: summarize('repair', ids)
+  dedicated,
+  first: summarize('first', standard),
+  repair: summarize('repair', standard)
 }
 for (const stage of ['first', 'repair']) {
   const comparable = hasScope && versions[stage] && versions[stage] !== versions.base
