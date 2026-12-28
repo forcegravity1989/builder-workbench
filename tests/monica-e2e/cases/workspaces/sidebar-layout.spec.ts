@@ -55,13 +55,15 @@ test(
 )
 
 test(
-  'M038-01 · 只选项目甲，已固定区和普通列表都只显示甲，清除筛选后四张卡片恢复',
+  'M038-01 · 只选甲后数字键按两张卡片的顺序切换，清除筛选后可切换甲乙四张卡片',
   {
     annotation: [
       ...pointNotes('M038', {
         'rows/pinned': ['查看两个项目的工作区', '只选项目甲'],
         'rows/ordinary': ['查看两个项目的工作区', '只选项目甲'],
-        'rows/clear': ['只选项目甲', '清除项目筛选']
+        'rows/clear': ['只选项目甲', '清除项目筛选'],
+        'keys/selected': '只选甲后按顺序切换两张卡片',
+        'keys/clear': '清除筛选后按顺序切换四张卡片'
       }),
       { type: '场景', description: '从工作区选项只保留项目甲，再恢复两个项目。' },
       { type: '环境', description: '本机工作树' },
@@ -71,7 +73,8 @@ test(
       },
       {
         type: '范围',
-        description: '仅查本机工作区两区，未验同仓跨主机、活动、文件夹或数字快捷键。'
+        description:
+          '仅查本机工作区两区，核对前四个数字键，未验版本区、跨主机、活动、文件夹或其余数字键。'
       }
     ]
   },
@@ -79,6 +82,41 @@ test(
     const ui = await twoProjectRows(page, projects)
     const proof = await evidence(page, info)
     const both = ['M038/rows/pinned', 'M038/rows/ordinary']
+    async function jumpThrough(count: number) {
+      const rows = ui.sidebar.locator('[role=option][data-worktree-id]')
+      await expect(rows).toHaveCount(count)
+      const options = page.getByRole('button', { name: /^(工作区选项|Workspace options)/i })
+      const results: string[] = []
+      const order = () =>
+        rows.evaluateAll((nodes) =>
+          nodes
+            .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+            .map((node) => node.getAttribute('data-worktree-id'))
+        )
+      const ids = await order()
+      const rowAt = (index: number) => rows.and(page.locator(`[data-worktree-id="${ids[index]}"]`))
+      await rowAt(count - 1).click()
+      await expect(rowAt(count - 1)).toHaveAttribute('aria-current', 'page')
+      for (let index = 0; index < count; index++) {
+        await options.focus()
+        await expect(options).toBeFocused()
+        expect(await order()).toEqual(ids)
+        const target = rowAt(index)
+        await expect(target).not.toHaveAttribute('aria-current', 'page')
+        const key = `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${index + 1}`
+        await page.keyboard.press(key)
+        await expect(target).toHaveAttribute('aria-current', 'page')
+        await expect(rows.and(page.locator('[aria-current=page]'))).toHaveCount(1)
+        await expect
+          .poll(() => page.evaluate(() => window.__store!.getState().activeWorktreeId))
+          .toBe(ids[index])
+        expect(await order()).toEqual(ids)
+        results.push(
+          `${key} → ${await target.locator('[data-worktree-title-inline-rename]').innerText()}`
+        )
+      }
+      return results.join('，')
+    }
     try {
       await proof.check(
         '查看两个项目的工作区',
@@ -94,9 +132,23 @@ test(
         ui.select,
         [...both, 'M038/rows/clear']
       )
+      await proof.check(
+        '只选甲后按顺序切换两张卡片',
+        '数字快捷键 1、2 依次选中甲的固定卡片和普通卡片，活动工作区与高亮行一致。',
+        ui.sidebar,
+        () => jumpThrough(2),
+        ['M038/keys/selected']
+      )
       await proof.check('清除项目筛选', '原先四张卡片都回到各自区域。', ui.sidebar, ui.clear, [
         'M038/rows/clear'
       ])
+      await proof.check(
+        '清除筛选后按顺序切换四张卡片',
+        '数字快捷键 1 至 4 依次选中屏幕从上到下的四张卡片，活动工作区与高亮行一致。',
+        ui.sidebar,
+        () => jumpThrough(4),
+        ['M038/keys/clear']
+      )
     } finally {
       await proof.close()
     }

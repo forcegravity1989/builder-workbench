@@ -145,3 +145,162 @@ test(
     }
   }
 )
+
+// M218 starts with C already present. This journey needs two completed scans on opposite
+// sides of its creation, and a previously saved spelling different from the scanner's.
+const scanTest = taskTest()
+const existing = '在父目录项目设置中添加并扫描文件夹中的仓库'
+const added = '放入仓库 C 后再次扫描'
+const repeat = '保持目录不变，再扫描一次'
+
+scanTest(
+  'M217-01 · 重扫父目录保留原有 A、B，放入 C 后连续扫描只新增一次',
+  notes(
+    'M217',
+    { 'scan/existing': existing, 'scan/added': [added, repeat] },
+    '在项目设置的「仓库与文件夹」中从添加菜单扫描，新增 C 后连扫两次。',
+    '本机临时父目录，A 已单独登记，B 仅是父目录成员。Windows 旧记录的 B 使用相反的路径斜杠。',
+    '核对成员、项目编号和本机登记，未打开原卡片、名片或里程碑，未验跨机共享。',
+    true
+  ),
+  async ({ workbenchPage: page, projects }, info) => {
+    const parentPath = path.dirname(projects.A)
+    const c = path.join(parentPath, 'project-C')
+    const projectId = await page.evaluate(
+      async ({ parentPath, projects }) => {
+        const store = window.__store!
+        const imported = await store.getState().importNestedRepos({
+          parentPath,
+          projectPaths: [projects.A, projects.B],
+          groupName: 'Business',
+          mode: 'project',
+          runtimeEnvironmentId: null
+        })
+        if (imported?.importedCount !== 1 || imported.failedCount) {
+          throw new Error('未能导入双仓父目录')
+        }
+        const state = store.getState()
+        const folder = state.repos.find((r) => r.kind === 'folder' && r.displayName === 'Business')
+        const setup = state.projectHostSetups.find((s) => s.repoId === folder?.id)
+        const project = state.projects.find((p) => p.id === setup?.projectId)
+        if (!folder || !project?.members) {
+          throw new Error('未能定位父目录项目')
+        }
+        const scan = await window.api.projectGroups.scanNested({ path: parentPath })
+        const b = scan.repos.find((r) => r.displayName === 'project-B')
+        if (!b) {
+          throw new Error('未发现成员 B')
+        }
+        if (/^[A-Za-z]:/.test(b.path)) {
+          const old = b.path.includes('\\')
+            ? b.path.replaceAll('\\', '/')
+            : b.path.replaceAll('/', '\\')
+          const members = project.members.map((m) =>
+            m.displayName === 'project-B' ? { ...m, sourcePath: old } : m
+          )
+          await state.updateProject(project.id, { members }, 'local')
+          const saved = store.getState().projects.find((p) => p.id === project.id)
+          if (saved?.members?.find((m) => m.displayName === 'project-B')?.sourcePath !== old) {
+            throw new Error('未能准备 B 的旧路径写法')
+          }
+        }
+        state.openSettingsTarget({ pane: 'repo', repoId: folder.id, hostId: 'local' })
+        state.openSettingsPage()
+        return project.id
+      },
+      { parentPath, projects }
+    )
+    const title = /仓库与文件夹|Repositories & folders/i
+    await page.getByRole('button', { name: title }).click()
+    const section = page.getByRole('heading', { name: title, level: 3 }).locator('../../..')
+    const add = section.getByRole('button', { name: /^(添加|Add)$/i })
+    const catalog = () =>
+      page.evaluate(async (id) => {
+        const project = (await window.api.projects.list()).find((p) => p.id === id)
+        if (!project?.members) {
+          throw new Error('原项目已不存在')
+        }
+        return {
+          repos: (await window.api.repos.list()).map((r) => r.id).sort(),
+          members: project.members
+            .filter((m) => m.kind === 'git')
+            .map((m) => ({
+              id: m.id,
+              name: m.displayName,
+              path: m.sourcePath?.replaceAll('\\', '/'),
+              repo: m.repoId
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name))
+        }
+      }, projectId)
+    const original = await catalog()
+    expect(original.members.map((m) => m.name)).toEqual(['project-A', 'project-B'])
+    expect(original.members[1].path).toBe(projects.B.replaceAll('\\', '/'))
+    const unchanged = page.getByText(
+      /^(未在文件夹中发现新仓库|No new repositories found in folder)$/i
+    )
+    const found = page.getByText(
+      /^(已从文件夹添加 1 个仓库|Added 1 repositor(?:y|ies) from folder)$/i
+    )
+    async function scan(count: number, adding: boolean) {
+      const result = adding ? found : unchanged
+      await expect(result).toHaveCount(0)
+      await add.click()
+      await page
+        .getByRole('menuitem', { name: /扫描文件夹中的仓库|Scan folder for repositories/i })
+        .click()
+      await expect(result).toBeVisible()
+      await expect(add).toBeEnabled()
+      const now = await catalog()
+      expect(now.repos).toEqual(original.repos)
+      expect(now.members).toHaveLength(count)
+      expect(now.members.slice(0, 2)).toEqual(original.members)
+      if (count === 3) {
+        expect(now.members[2]).toMatchObject({ name: 'project-C', path: c.replaceAll('\\', '/') })
+      }
+      for (const member of now.members) {
+        await expect(section.getByText(member.name, { exact: true })).toBeVisible()
+      }
+      return now.members
+    }
+    const proof = await evidence(page, info)
+    let saved = original.members
+    try {
+      await proof.check(
+        existing,
+        '没有发现新仓库，原项目仍只有 A、B。',
+        section,
+        async () => {
+          const members = await scan(2, false)
+          return `原项目成员编号不变，清单为 ${members.map((m) => m.name).join('、')}。`
+        },
+        ['M217/scan/existing']
+      )
+      await proof.check(
+        added,
+        '只新增 C，A、B 保留原编号，独立登记清单不变。',
+        section,
+        async () => {
+          git(parentPath, 'init', '--initial-branch=main', c)
+          git(c, 'commit', '--allow-empty', '-m', 'Seed project C')
+          saved = await scan(3, true)
+          return `原项目现有 ${saved.map((m) => m.name).join('、')}，C 的路径与新仓一致。`
+        },
+        ['M217/scan/added']
+      )
+      await proof.check(
+        repeat,
+        '没有发现新仓库，三个成员的编号与路径均不变。',
+        section,
+        async () => {
+          const members = await scan(3, false)
+          expect(members).toEqual(saved)
+          return `原项目保留 ${members.length} 个成员，编号和路径均未变化。`
+        },
+        ['M217/scan/added']
+      )
+    } finally {
+      await proof.close()
+    }
+  }
+)

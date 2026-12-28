@@ -183,6 +183,15 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M037/visible": [
     "M037-01"
   ],
+  "M038/keys": [
+    "M038-01"
+  ],
+  "M038/keys/clear": [
+    "M038-01"
+  ],
+  "M038/keys/selected": [
+    "M038-01"
+  ],
   "M038/rows": [
     "M038-01"
   ],
@@ -459,10 +468,19 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M070/restore/back": [
     "M070-01"
   ],
+  "M072/failure": [
+    "M072-01"
+  ],
+  "M072/failure/stale": [
+    "M072-01"
+  ],
   "M072/mixed": [
     "M072-01"
   ],
   "M072/mixed/codehub": [
+    "M072-01"
+  ],
+  "M072/mixed/github": [
     "M072-01"
   ],
   "M072/mixed/issues": [
@@ -1114,6 +1132,15 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M215/source/markdown": [
     "M215-03"
+  ],
+  "M217/scan": [
+    "M217-01"
+  ],
+  "M217/scan/added": [
+    "M217-01"
+  ],
+  "M217/scan/existing": [
+    "M217-01"
   ],
   "M218/scope": [
     "M218-01"

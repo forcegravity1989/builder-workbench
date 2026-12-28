@@ -1,3 +1,4 @@
+import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { git, versionTest } from './version-projects'
 import type { TestInfo } from '@playwright/test'
 import type { ElectronApplication } from '@stablyai/playwright-test'
@@ -49,6 +50,7 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
     const state: {
       revision: number
       offline: boolean
+      githubOffline: boolean
       blocked: string
       github: { revision: number; query: string }[]
       codehub: { revision: number; kind: string; search: string; labels: string[] }[]
@@ -56,6 +58,7 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
     } = {
       revision: 0,
       offline: false,
+      githubOffline: false,
       blocked: '',
       github: [],
       codehub: [],
@@ -95,6 +98,9 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
       if (args.repoId !== repos.A) {
         state.wrong.push('GitHub 收到非 A 仓请求')
         throw new Error('GitHub 仓库不符')
+      }
+      if (state.githubOffline) {
+        throw new Error('Command failed: gh api fixture-hidden-argument\nETIMEDOUT fixture-A')
       }
       const item: GitHubWorkItem = {
         id: 'issue-31',

@@ -11,6 +11,13 @@ import type { BrowserWorkspace } from '../../../../../../shared/browser/workspac
 import type { AppState } from '../../../types'
 import { resolveNewBrowserTabProfile } from './browser-new-tab-profile'
 
+import { buildBrowserPage } from '../pages/browser-page-records'
+import {
+  allowW3InitialNavigation,
+  discardW3InitialNavigation,
+  routeW3InitialAddressSubmission
+} from './browser-w3-initial-navigation'
+
 const W3_PROFILE = {
   sessionProfileId: 'a503b98d-455b-4df4-ae68-bfc76ce1705b',
   sessionPartition: 'persist:orca-browser-session-a503b98d-455b-4df4-ae68-bfc76ce1705b'
@@ -236,6 +243,58 @@ describe('W3 browser profile routing & label', () => {
       sessionProfileId: null,
       sessionPartition: 'persist:runtime-default'
     })
+  })
+
+  it('空白页首次提交内网地址时，等 W3 配置切换成功后才发起导航', () => {
+    setW3LocalBrowserDefault(W3_PROFILE)
+    const tree = 'repo-1::wt-1'
+    const tab = {
+      id: 'blank',
+      sessionProfileId: null,
+      sessionPartition: 'persist:orca-browser'
+    } as BrowserWorkspace
+    const page = buildBrowserPage(tab.id, tree, 'about:blank', '', null, 'initial-page')
+    const state = makeState({
+      browserTabsByWorktree: { [tree]: [tab] },
+      browserPagesByWorkspace: { [tab.id]: [page] }
+    })
+    const partitions: string[] = []
+    const blocked: string[] = []
+    const callbacks: ((ok: boolean) => void)[] = []
+    state.switchBrowserTabProfile = (id, profile, partition, done) => {
+      expect([id, profile, partition]).toEqual([
+        tab.id,
+        W3_PROFILE.sessionProfileId,
+        W3_PROFILE.sessionPartition
+      ])
+      if (done) {
+        callbacks.push(done)
+      }
+    }
+    const submit = () =>
+      routeW3InitialAddressSubmission(
+        () => state,
+        page.id,
+        'https://w3.huawei.com/',
+        (value) => partitions.push(value),
+        (reason) => blocked.push(reason)
+      )
+    allowW3InitialNavigation(state, tree, page.id, page.url)
+    try {
+      expect(submit()).toBe(true)
+      expect(partitions).toEqual([])
+      // A success callback alone cannot authorize navigation in the old partition.
+      callbacks.shift()?.(true)
+      expect(blocked).toEqual(['failed'])
+      expect(partitions).toEqual([])
+      expect(submit()).toBe(true)
+      state.browserTabsByWorktree = { [tree]: [{ ...tab, ...W3_PROFILE }] }
+      callbacks.shift()?.(true)
+      expect(partitions).toEqual([W3_PROFILE.sessionPartition])
+      expect(submit()).toBe(false)
+    } finally {
+      discardW3InitialNavigation(page.id)
+    }
   })
 
   it('renders readable W3 Account label instead of raw UUID for internal W3 profile', () => {

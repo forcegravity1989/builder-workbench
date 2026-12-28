@@ -26,16 +26,18 @@ async function register(page: Page, projects: { A: string; B: string }) {
 const setup = '两个临时 Git 仓有同号议题。A 用 GitHub，B 用 CodeHub。隔离主进程提供可控的任务响应。'
 
 test(
-  'M072-01 · 跨项目搜同号议题，CodeHub 失败时仍能看 GitHub，恢复后两边都能看',
+  'M072-01 · 跨项目搜同号议题，一边失败仍能看另一边，GitHub 旧结果标明缓存',
   notes(
     'M072',
     {
       'mixed/issues': '混选后搜议题',
-      'mixed/codehub': ['让 B 读取失败并刷新', '恢复 B 后再次刷新']
+      'mixed/codehub': ['让 B 读取失败并刷新', '恢复 B 后再次刷新'],
+      'mixed/github': '让 A 读取失败并刷新',
+      'failure/stale': '让 A 读取失败并刷新'
     },
     '从任务页同时搜索两个项目，检查单边失败、恢复及刷新是否停止。',
     setup,
-    '只验桌面列表与请求，未连接真实服务，未验 GitHub 失败和评审搜索。',
+    '只验桌面列表与请求，未连接真实服务，未验首次读取失败和评审搜索。',
     true
   ),
   async ({ electronApp, workbenchPage: page, projects }, info) => {
@@ -153,6 +155,45 @@ test(
           return `${actual}，${await ch(3).innerText()}，两秒新增列表请求 0 次`
         },
         ['M072/mixed/codehub']
+      )
+      const warning = page.getByRole('alert').filter({ hasText: 'project-A' })
+      await proof.check(
+        '让 A 读取失败并刷新',
+        'B 更新到第四版，A 保留第三版并标明缓存，提示连接失败和排查建议，详情不暴露命令参数。',
+        warning,
+        async () => {
+          await service.evaluate((s) => {
+            s.githubOffline = true
+            s.revision = 4
+          })
+          await refresh.click()
+          await expect(ch(4)).toBeVisible()
+          await expect(ch(3)).toHaveCount(0)
+          await expect(refresh).toBeEnabled()
+          await expect(gh(3)).toBeVisible()
+          await expect(warning).toContainText(/无法连接 GitHub|Cannot reach GitHub/)
+          await expect(warning).toContainText(/检查网络和代理|Check your network and proxy/)
+          await expect(warning).toContainText(/正在显示缓存数据|Showing cached data/)
+          await warning.locator('summary').click()
+          const detail = warning.locator('pre')
+          await expect(detail).toBeVisible()
+          await expect(detail).toContainText('ETIMEDOUT fixture-A')
+          await expect(warning).not.toContainText('fixture-hidden-argument')
+          const calls = await service.jsonValue()
+          expect(
+            calls.github.some((call) => call.revision === 4 && /\bneedle\b/.test(call.query))
+          ).toBe(true)
+          expect(calls.codehub).toContainEqual({
+            revision: 4,
+            kind: 'issue',
+            search: 'needle',
+            labels: []
+          })
+          return [await gh(3).innerText(), await ch(4).innerText(), await warning.innerText()].join(
+            '，'
+          )
+        },
+        ['M072/mixed/github', 'M072/failure/stale']
       )
     } finally {
       await proof.close()
