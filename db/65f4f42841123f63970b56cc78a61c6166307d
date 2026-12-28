@@ -1,0 +1,27 @@
+tests/monica-e2e/cases/chat/image-preview.spec.ts
+  s_40a969347a0c1a::t_d0060455671bae 11,26,34,38-39,43-44,47
+  s_40a969347a0c1a::t_523b4dbdf3e3ea 41-42
+src/renderer/src/i18n/locales/en.json
+  s_40a969347a0c1a::t_3a4d4efc744974 25704
+src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewerChrome.tsx
+  s_40a969347a0c1a::t_d0060455671bae 2,32-34,38,56-67
+  s_40a969347a0c1a::t_3a4d4efc744974 17,55,68
+src/renderer/src/i18n/locales/zh.json
+  s_40a969347a0c1a::t_3a4d4efc744974 24333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "db65f4f42841123f63970b56cc78a61c6166307d",
+  "prompts": {},
+  "sessions": {
+    "s_40a969347a0c1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-1eb5-79e3-94dd-561f80c19c42",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
