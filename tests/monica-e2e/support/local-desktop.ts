@@ -19,7 +19,7 @@ export type LocalDesktop = {
   page: Page
   pid: number
   userDataDir: string
-  restart: () => Promise<Page>
+  restart: (betweenProcesses?: () => Promise<void>) => Promise<Page>
 }
 
 // Playwright's Electron loader adds --use-mock-keychain. Like launch-m084.mjs, connect
@@ -160,9 +160,10 @@ export async function withLocalDesktop(
         return current!.pid!
       },
       userDataDir,
-      async restart() {
+      async restart(betweenProcesses) {
         const old = current!.pid
         await stop()
+        await betweenProcesses?.()
         const next = await launch()
         expect(current!.pid).not.toBe(old)
         return next

@@ -1,0 +1,353 @@
+import type { Locator, Page, TestInfo } from '@playwright/test'
+import { expect } from '../../../e2e/app-fixtures/workbench-app'
+import { evidence } from '../../support/evidence'
+import { withLocalDesktop } from '../../support/local-desktop'
+import { checkMode, grants, withMembers, type Member } from '../../support/permission-pair'
+import { pointNotes } from '../../support/point-notes'
+import { test, label, hostName, type Pair } from '../../support/read-only-pair'
+
+const grant = '主人在线给甲完全访问'
+const restore = '主人把甲改回只读'
+const count = '对照甲乙的授权记录再查看链接页'
+const offline = '甲乙离线后查看乙的完全访问选项'
+const reduce = '离线时把甲改回只读再让两人重连'
+const full = /^(完全访问|Full access)$/i
+const read = /^(只读|Read-only)$/i
+const memberRow = (list: Locator, member: Member) => list.getByLabel(member.name, { exact: true })
+
+test.use({ trace: 'off' })
+test(
+  'M089-02 · 在线授予完全访问再收回，原工作区只读标识消失后恢复',
+  {
+    annotation: [
+      ...pointNotes('M089', { 'status/grant': grant, 'status/revoke': restore }),
+      { type: '环境', description: '本机双进程' },
+      {
+        type: '前提',
+        description:
+          'Windows 隔离主机、访客各一份临时配置。访客加载本机测试成员名并通过回环链接打开团队工作区。'
+      },
+      { type: '场景', description: '主人从共享此电脑修改在线成员权限，成员停留在原工作区看底栏。' },
+      {
+        type: '范围',
+        description: '只验本机成员授权和原工作区标识，不验真实群目录、终端输入或跨机传输。'
+      }
+    ]
+  },
+  async ({ pair, projects }, info) => {
+    await withMembers(pair, projects.A, async ({ first, list }) => {
+      const page = pair.guest.page
+      const proof = await evidence(page, info)
+      const row = memberRow(list, first)
+      const watch = await page.evaluateHandle((id) => {
+        const state = {
+          interruptions: 0,
+          stop: window.api.runtimeEnvironments.onStatusChanged((s) => {
+            if (s.environmentId === id && (s.retired || s.transport !== 'ready')) {
+              state.interruptions++
+            }
+          })
+        }
+        return state
+      }, first.target.environmentId)
+      try {
+        for (const enabled of [true, false]) {
+          await proof.check(
+            enabled ? grant : restore,
+            enabled
+              ? '两端确认甲已获完全访问，原工作区只读标识消失。'
+              : '两端确认甲只读，底栏原主机名旁恢复只读标识。',
+            enabled ? page.locator('body') : label(page),
+            async () => {
+              await row.getByText(enabled ? full : read).click()
+              await checkMode(pair, first, enabled ? 'full' : 'team-read')
+              if (enabled) {
+                await expect(label(page)).toHaveCount(0, { timeout: 35000 })
+              } else {
+                await expect(label(page).locator('span')).toHaveText(hostName, { timeout: 35000 })
+                await expect(label(page).getByRole('button')).toHaveText(read)
+              }
+              expect(await page.evaluate(() => window.__store!.getState().activeWorktreeId)).toBe(
+                first.tree
+              )
+              expect(await watch.evaluate((w) => w.interruptions)).toBe(0)
+              return enabled
+                ? '甲保持在线且工作树未变，两端为完全访问，原标识已移除。'
+                : '甲保持在线且工作树未变，两端为只读，原主机名和只读标识已恢复。'
+            },
+            [enabled ? 'M089/status/grant' : 'M089/status/revoke']
+          )
+        }
+      } finally {
+        await watch.evaluate((w) => w.stop())
+        await proof.close()
+      }
+    })
+  }
+)
+
+async function three(
+  pair: Pair,
+  project: string,
+  info: TestInfo,
+  run: (state: {
+    a: Member
+    b: Member
+    other: Pair
+    list: Locator
+    dialog: Locator
+    proof: Awaited<ReturnType<typeof evidence>>
+  }) => Promise<void>
+) {
+  await withLocalDesktop(info, async (peer) => {
+    info.setTimeout(420000)
+    await withMembers(
+      pair,
+      project,
+      async ({ first: a, second: b, list, dialog }) => {
+        if (!b) {
+          throw new Error('未找到本机第二名测试成员')
+        }
+        const proof = await evidence(pair.host.page, info)
+        try {
+          await run({ a, b, list, dialog, proof, other: { host: pair.host, guest: peer } })
+        } finally {
+          await proof.close()
+        }
+      },
+      peer
+    )
+  })
+}
+
+const prerequisites = [
+  { type: '环境', description: '本机三进程' },
+  {
+    type: '前提',
+    description:
+      'Windows 三份独立临时配置。主机发一条仅本机可用的团队链接。甲乙用不同测试身份连入，各自核对只读和主机项目。'
+  },
+  {
+    type: '范围',
+    description: '只验临时成员记录和本机权限变化，不验旧版升级、真实群身份、物理双机或终端输入。'
+  }
+]
+async function connection(page: Page, member: Member, connect: boolean) {
+  await page.evaluate(
+    async ({ selector, connect }) => {
+      const api = window.api.runtimeEnvironments
+      if (connect) {
+        const result = await api.connect({ selector })
+        if (!result.ok) {
+          throw new Error('未能重连原主机')
+        }
+      } else {
+        await api.disconnect({ selector })
+      }
+    },
+    { selector: member.target.environmentId, connect }
+  )
+}
+
+test(
+  'M091-01 · 两人共用一条链接，离线时不能升权但能恢复只读并在重连后生效',
+  {
+    annotation: [
+      ...pointNotes('M091', {
+        'members/count': count,
+        'live/offline': offline,
+        'live/reduce': reduce
+      }),
+      ...prerequisites,
+      {
+        type: '场景',
+        description:
+          '只给甲完全访问，核对两名成员和一条链接。两人断开后检查乙不能升权，给甲降权再重连。'
+      }
+    ]
+  },
+  async ({ pair, projects }, info) => {
+    await three(pair, projects.A, info, async ({ a, b, list, dialog, proof, other }) => {
+      const first = memberRow(list, a)
+      const second = memberRow(list, b)
+      const host = pair.host.page
+      const saved = async (connected: boolean, mode: 'team-read' | 'full') => {
+        const records = await grants(host)
+        return (
+          records.length === 3 &&
+          [a, b].every((m, i) =>
+            records.some(
+              (r) =>
+                r.deviceId === m.target.deviceId &&
+                r.parentDeviceId === a.parent &&
+                r.name === m.name &&
+                r.teamBinding?.memberId === m.memberId &&
+                r.connected === connected &&
+                r.accessMode === (i ? 'team-read' : mode)
+            )
+          )
+        )
+      }
+      await proof.check(
+        count,
+        '只有甲获完全访问，甲乙属于同一条链接，链接页和弹窗都仅计一条。',
+        list,
+        async () => {
+          await first.getByText(full).click()
+          await checkMode(pair, a, 'full')
+          await checkMode(other, b, 'team-read')
+          expect(await saved(true, 'full')).toBe(true)
+          await expect(first.getByText(full)).toHaveAttribute('data-state', 'on')
+          await expect(second.getByText(read)).toHaveAttribute('data-state', 'on')
+          await list.getByRole('button', { name: /^(链接|Links)$/ }).click()
+          await expect(dialog.getByText(/^(1 个有效链接|1 active link)$/)).toBeVisible()
+          await expect(list.getByRole('button', { name: /^(撤销 |Revoke )/ })).toHaveCount(1)
+          await expect(list.getByText('只读访客测试', { exact: true })).toBeVisible()
+          return '主机两份成员授权指向同一父链接，甲完全访问、乙只读，弹窗计数和链接列表均为一条。'
+        },
+        ['M091/members/count']
+      )
+      await proof.check(
+        offline,
+        '两人离线，乙不能升权，选项说明需在线，原授权不变。',
+        second,
+        async () => {
+          await connection(pair.guest.page, a, false)
+          await connection(other.guest.page, b, false)
+          await expect.poll(() => saved(false, 'full'), { timeout: 20000 }).toBe(true)
+          await list.getByRole('button', { name: /^(成员|Members)$/ }).click()
+          await list.getByRole('button', { name: /^(刷新共享访问|Refresh shared access)$/ }).click()
+          for (const row of [first, second]) {
+            await expect(row.locator('..')).toContainText(/最后使用|Last used/)
+          }
+          await expect(second.getByText(full)).toBeDisabled()
+          await expect(second.getByText(full)).toHaveAttribute(
+            'title',
+            /成员在线时才能授予完全访问|Full access can only be given to a connected member/
+          )
+          expect(await saved(false, 'full')).toBe(true)
+          await second.scrollIntoViewIfNeeded()
+          return '两行均显示最后使用时间，乙升权按钮禁用且说明仅在线可授予，原权限未变。'
+        },
+        ['M091/live/offline']
+      )
+      await proof.check(
+        reduce,
+        '离线降权成功，按原成员编号读回均只读，两端重连后仍只读。',
+        list,
+        async () => {
+          await first.getByText(read).click()
+          await expect.poll(() => saved(false, 'team-read')).toBe(true)
+          await connection(pair.guest.page, a, true)
+          await connection(other.guest.page, b, true)
+          await checkMode(pair, a, 'team-read')
+          await checkMode(other, b, 'team-read')
+          expect(await saved(true, 'team-read')).toBe(true)
+          await list.getByRole('button', { name: /^(刷新共享访问|Refresh shared access)$/ }).click()
+          for (const row of [first, second]) {
+            await expect(row.locator('..')).toContainText(/已连接|Connected/)
+            await expect(row.getByText(read)).toHaveAttribute('data-state', 'on')
+          }
+          return '离线时已读回两份只读授权。原连接重连后两位访客和主机记录均确认只读。'
+        },
+        ['M091/live/reduce']
+      )
+    })
+  }
+)
+
+test(
+  'M091-02 · 给在线的甲升权再收回，访问日志只记录甲的两次变化',
+  {
+    annotation: [
+      ...pointNotes('M091', ['audit']),
+      ...prerequisites,
+      { type: '场景', description: '主人只调整甲的权限，对照两次操作时间与主机日志，乙始终只读。' }
+    ]
+  },
+  async ({ pair, projects }, info) => {
+    await three(pair, projects.A, info, async ({ a, b, list, dialog, proof, other }) => {
+      const host = pair.host.page
+      const actions = [
+        { mode: 'full', button: full, method: 'access.grant.full', text: '授予完全访问' },
+        { mode: 'team-read', button: read, method: 'access.restore.readonly', text: '恢复只读' }
+      ] as const
+      const row = memberRow(list, a)
+      const times: { start: number; end: number }[] = []
+      for (const action of actions) {
+        await proof.check(
+          `在甲的成员行${action.text}`,
+          '主机与甲读回对应权限，乙仍只读。',
+          row,
+          async () => {
+            const start = await host.evaluate(() => Date.now())
+            await row.getByText(action.button).click()
+            await checkMode(pair, a, action.mode)
+            await checkMode(other, b, 'team-read')
+            await expect(row.getByText(action.button)).toHaveAttribute('data-state', 'on')
+            times.push({ start, end: await host.evaluate(() => Date.now()) })
+            return `主机与甲确认${action.text}，乙保持只读。`
+          }
+        )
+      }
+      const section = dialog
+        .getByRole('heading', { name: /^(共享主机访问日志|Shared host access log)$/ })
+        .locator('../../..')
+      const rows = section.locator('.max-h-64 > div').filter({ hasText: /授予完全访问|恢复只读/ })
+      await proof.check(
+        '在访问日志中搜索甲并对照两次操作',
+        '主机仅有甲的两次权限变化，时间落在操作区间，恢复在上，两次均已允许。',
+        rows.first().locator('..'),
+        async () => {
+          const changes = () =>
+            host.evaluate(async () => {
+              const { entries } = await window.api.mobile.listRuntimeAccessAudit()
+              return entries.filter((e) =>
+                ['access.grant.full', 'access.restore.readonly'].includes(e.method)
+              )
+            })
+          await expect.poll(async () => (await changes()).length).toBe(2)
+          const entries = await changes()
+          expect(entries).toHaveLength(2)
+          expect(entries[0].at).toBeGreaterThan(entries[1].at)
+          await section
+            .getByRole('textbox', { name: /^(搜索设备或操作|Search device or action)$/ })
+            .fill(a.name)
+          await section
+            .getByRole('button', {
+              name: /^(刷新共享主机访问日志|Refresh shared host access log)$/
+            })
+            .click()
+          await expect(rows).toHaveCount(2)
+          for (const [index, entry] of entries.entries()) {
+            const i = 1 - index
+            expect(entry).toMatchObject({
+              method: actions[i].method,
+              accessMode: actions[i].mode,
+              deviceId: a.target.deviceId,
+              deviceName: a.name,
+              memberId: a.memberId,
+              result: 'allowed'
+            })
+            expect(entry.at).toBeGreaterThanOrEqual(times[i].start)
+            expect(entry.at).toBeLessThanOrEqual(times[i].end)
+            const visible = rows.nth(index)
+            await expect(visible.getByText(actions[i].text, { exact: true })).toBeVisible()
+            await expect(visible.getByText(/^(已允许|Allowed)$/)).toBeVisible()
+            const detail = visible.locator(':scope > div > div:nth-child(2)')
+            const possible = await host.evaluate(
+              ({ name, at }) =>
+                ['zh-CN', 'en-US', undefined].map(
+                  (locale) => `${name} · ${new Date(at).toLocaleString(locale)}`
+                ),
+              { name: a.name, at: entry.at }
+            )
+            expect(possible).toContain((await detail.innerText()).trim())
+          }
+          await rows.first().scrollIntoViewIfNeeded()
+          return '主机只记录甲的两次改权，均已允许，时间符合操作区间。页面恢复只读在上，授予完全访问在下，乙没有改权记录。'
+        }
+      )
+    })
+  }
+)

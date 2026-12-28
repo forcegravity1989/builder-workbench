@@ -33,13 +33,13 @@ def select_cases(cases, selectors):
         if not matches:
             raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
         selected.update(dict.fromkeys(matches))
-    paired = {case["id"] for case in cases if case["环境"] == "本机双进程"}
+    paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")}
     long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
     special = paired | long_running
     explicit = special.intersection(selectors)
     omitted = special.intersection(selected) - explicit
     if omitted:
-        print("未启用双进程或自然到期用例，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
+        print("未启用多进程或自然到期用例，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
     ids = [case for case in selected if case not in omitted]
     if not ids:
         raise SystemExit("没有匹配的默认用例")

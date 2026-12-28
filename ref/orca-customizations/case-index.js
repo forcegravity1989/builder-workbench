@@ -461,6 +461,16 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M085/recover": [
     "M085-02"
   ],
+  "M085/repair": [
+    "M085-03",
+    "M085-04"
+  ],
+  "M085/repair/offline": [
+    "M085-03"
+  ],
+  "M085/repair/other": [
+    "M085-04"
+  ],
   "M085/resume": [
     "M085-01"
   ],
@@ -472,6 +482,48 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M086/warn": [
     "M086-01"
+  ],
+  "M088/discover": [
+    "M088-01"
+  ],
+  "M088/discover/offline": [
+    "M088-01"
+  ],
+  "M088/discover/same": [
+    "M088-01"
+  ],
+  "M088/discover/second": [
+    "M088-01"
+  ],
+  "M088/discover/self": [
+    "M088-01"
+  ],
+  "M088/groups": [
+    "M088-02"
+  ],
+  "M088/groups/cache": [
+    "M088-02"
+  ],
+  "M088/managed": [
+    "M088-03"
+  ],
+  "M088/managed/address": [
+    "M088-03"
+  ],
+  "M088/managed/conflict": [
+    "M088-03"
+  ],
+  "M088/name": [
+    "M088-04"
+  ],
+  "M088/name/custom": [
+    "M088-04"
+  ],
+  "M088/name/identity": [
+    "M088-04"
+  ],
+  "M088/name/placeholder": [
+    "M088-04"
   ],
   "M089/explain": [
     "M089-01"
@@ -485,17 +537,69 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M089/explain/restart": [
     "M089-01"
   ],
-  "M089/status": [
+  "M089/explain/switch": [
     "M089-01"
+  ],
+  "M089/status": [
+    "M089-01",
+    "M089-02"
+  ],
+  "M089/status/grant": [
+    "M089-02"
   ],
   "M089/status/narrow": [
     "M089-01"
+  ],
+  "M089/status/revoke": [
+    "M089-02"
+  ],
+  "M091/audit": [
+    "M091-02"
+  ],
+  "M091/live": [
+    "M091-01"
+  ],
+  "M091/live/offline": [
+    "M091-01"
+  ],
+  "M091/live/reduce": [
+    "M091-01"
+  ],
+  "M091/members": [
+    "M091-01"
+  ],
+  "M091/members/count": [
+    "M091-01"
+  ],
+  "M092/workspace": [
+    "M092-01"
+  ],
+  "M093/access": [
+    "M093-04"
+  ],
+  "M093/access/audit": [
+    "M093-04"
   ],
   "M093/entry": [
     "M093-01"
   ],
   "M093/entry/card": [
     "M093-01"
+  ],
+  "M093/snapshot": [
+    "M093-03"
+  ],
+  "M093/snapshot/extra": [
+    "M093-03"
+  ],
+  "M093/snapshot/head": [
+    "M093-03"
+  ],
+  "M093/snapshot/ignored": [
+    "M093-03"
+  ],
+  "M093/snapshot/index": [
+    "M093-03"
   ],
   "M093/target": [
     "M093-01",
