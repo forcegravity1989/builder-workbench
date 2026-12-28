@@ -1,0 +1,23 @@
+src/renderer/src/workbench/quick-links/QuickLinksStatusSegment.tsx
+  s_c8c2dacdbf4e8c::t_978680e85c7370 17,66
+src/shared/workbench/quick-links.test.ts
+  s_c8c2dacdbf4e8c::t_abb32a163146b1 2-7,40-44
+src/shared/workbench/quick-links.ts
+  s_c8c2dacdbf4e8c::t_d83be4987c20a8 34-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e0b8a0efe83e19b51808efa972abad1a5975d419",
+  "prompts": {},
+  "sessions": {
+    "s_c8c2dacdbf4e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba9f-a3d3-7383-ab57-a5d62de89ac0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
