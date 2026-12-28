@@ -1,0 +1,41 @@
+docs/04-design-system/guidance.md
+  s_3191ddea718fbe::t_0645dc16f2f12e 50-63
+docs/05-features/first-launch/intent.md
+  s_3191ddea718fbe::t_dd412037935e34 5
+docs/05-features/first-launch/prototype/build.mjs
+  s_3551d8d14312d7::t_d0abbb281c6fc4 18-19
+docs/05-features/first-launch/prototype/optimized.jsx
+  s_3551d8d14312d7::t_a21cfdb626e74e 4,45,69,96-103,105-109,129,135-143,145,148-157,268,301,638,641-647,651,656,658-661,675-689,716,754,758
+docs/05-features/first-launch/spec.md
+  s_3191ddea718fbe::t_b139e736c35a48 9,11,15,25-27
+ref/orca-customizations/README.md
+  s_3551d8d14312d7::t_1239b9de506967 73
+ref/orca-customizations/behaviors.js
+  s_3551d8d14312d7::t_c68b8bf2ac70d6 5-37,212
+ref/upstream.md
+  s_3191ddea718fbe::t_143e2633eb4c06 197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "3eacc6b89d46af9e5c6248a2cea4a693492e1313",
+  "prompts": {},
+  "sessions": {
+    "s_3191ddea718fbe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb5b-6fd9-7032-9398-80cbcd8e9ca6",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
