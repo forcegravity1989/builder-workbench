@@ -40,10 +40,14 @@ function parse(raw) {
   ) {
     return null
   }
-  return { name, link, code, size: Number(size), md5: hashes[0]?.slice(4).toLowerCase() }
+  return { raw, name, link, code, size: Number(size), md5: hashes[0]?.slice(4).toLowerCase() }
 }
 
-export function history([group, cursor = 'latest', id, index], run = cli) {
+export function history(args, run = cli) {
+  return resolveAttachment(args, run)
+}
+
+function resolveAttachment([group, cursor = 'latest', id, index], run, submit) {
   const numeric = (value) => typeof value === 'string' && /^\d+$/.test(value)
   if (
     !numeric(group) ||
@@ -97,6 +101,12 @@ export function history([group, cursor = 'latest', id, index], run = cli) {
   if (!item) {
     throw new Error('未唯一定位可用附件')
   }
+  if (submit) {
+    if (/[{}\r\n]/.test(item.raw)) {
+      throw new Error('附件格式错误')
+    }
+    return submit(`/:um_begin{${item.raw}}/:um_end`)
+  }
   const dir = mkdtempSync(join(tmpdir(), 'monica-history-'))
   try {
     run([
@@ -126,14 +136,74 @@ export function history([group, cursor = 'latest', id, index], run = cli) {
   }
 }
 
+// Keep the original share inside this process. There is no destination override.
+export async function forward(
+  [group, cursor, id, index, assistant, ...accounts],
+  run = cli,
+  request = fetch
+) {
+  if (!id || !assistant?.trim() || accounts.some((value) => !/^[\w.@-]+$/.test(value))) {
+    throw new Error('参数错误')
+  }
+  return resolveAttachment([group, cursor, id, index], run, async (text) => {
+    const url = 'http://127.0.0.1:3000/push'
+    const options = { redirect: 'error', signal: AbortSignal.timeout(30000) }
+    const probe = await request(url, { ...options, method: 'HEAD' })
+    if (probe.status !== 204 || probe.headers.get('X-Monica-Push') !== '1') {
+      throw new Error('网关不可用')
+    }
+    try {
+      const response = await request(url, {
+        ...options,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assistant,
+          groupId: group,
+          text,
+          ...(accounts.length ? { atAccountList: [...new Set(accounts)] } : {})
+        })
+      })
+      const result = await response.json()
+      if (response.ok && result.success === true) {
+        return { success: true }
+      }
+      if (
+        result.success === false &&
+        [
+          'MEDIA_PENDING',
+          'MEDIA_SUBMITTED_MENTION_UNCONFIRMED',
+          'SEND_FAILED',
+          'SESSION_NOT_FOUND',
+          'SESSION_AMBIGUOUS',
+          'ASSISTANT_NOT_FOUND',
+          'ASSISTANT_AMBIGUOUS',
+          'ASSISTANT_UNAVAILABLE',
+          'ASSISTANT_NOT_CONNECTED'
+        ].includes(result.error)
+      ) {
+        return { success: false, error: result.error }
+      }
+    } catch {
+      // A lost response can follow a successful submission.
+    }
+    return { success: false, error: 'UNKNOWN' }
+  })
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    console.log(JSON.stringify(history(process.argv.slice(2))))
+    const args = process.argv.slice(2)
+    console.log(
+      JSON.stringify(args[0] === 'forward' ? await forward(args.slice(1)) : history(args))
+    )
   } catch {
     console.error(
-      process.argv.length > 4
-        ? '请核对原消息、附件序号、分享权限及文件完整性'
-        : '请核对群号、CLI 登录与历史权限'
+      process.argv[2] === 'forward'
+        ? '未提交，请核对原附件、账号和网关'
+        : process.argv.length > 4
+          ? '请核对原消息、附件序号、分享权限及文件完整性'
+          : '请核对群号、CLI 登录与历史权限'
     )
     process.exitCode = 1
   }

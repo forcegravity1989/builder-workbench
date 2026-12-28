@@ -2,7 +2,7 @@
 name: welink-push
 description: 用户要求向 WeLink 群或助手私聊主动通知、结构化 @ 群成员、唤起同群助手、发送图片、文件、视频或图文、跨群推送、定时或长任务完成后发送结果时使用。默认以当前 Monica 助手身份发送。
 metadata:
-  version: 0.4.4
+  version: 0.4.5
 ---
 
 # 主动推送（welink-push）
@@ -18,8 +18,8 @@ metadata:
 
 ## 群内提及和协作
 
-1. 先查本助手主目录 `memory/welink-mentions-<纯群号>.json`。文件为 JSON 对象，以 memberAccount 为键，值如 `{"memberType":"TYPE_AGENT_ASSISTANT","name":"小明","owner":"已核实的归属"}`。只填已核实字段。网关可自动补写 name，仅有账号和姓名不能证明助手身份或归属。唯一匹配且没有退群、改绑或冲突迹象时直接复用，缺姓名也可发送。用户当次明确指定并确认的同群目标账号可直接使用。只有缺少已核实的账号时才用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。核实后按账号合并写回该文件，不保存完整群名单或凭据。无 CLI 又无可靠身份、无匹配或重名无法区分时不猜、不发、不用文本冒充：“无法确定要提醒谁，还没提醒。请在本群手动 @ 对方，或提供可核验的同群账号。”
-2. 从本条提及账号排除来源行的 `assistantAccount`。归属不确定时，请提问人当次手工 @ 目标，按 group-history 核对该条的 `atAccountList`，用目标回帖的 `sender` 交叉核对。不能根据 creator、工号前缀或同名猜归属。目标退群、不唯一、无法排除自身或来自另一助手时停止转派。
+1. 用户当次明确指定并确认唯一的本群目标账号，排除自身、退群、冲突及助手转派后，直接填 atAccountList，无需再查记忆、成员、证明归属或要求手动 @。仅缺账号或需按归属找人时先查本助手主目录 `memory/welink-mentions-<纯群号>.json`。文件为 JSON 对象，以 memberAccount 为键，值如 `{"memberType":"TYPE_AGENT_ASSISTANT","name":"小明","owner":"已核实的归属"}`。只填已核实字段。网关可自动补写 name，仅有账号和姓名不能证明助手身份或归属。唯一匹配且没有退群、改绑或冲突迹象时直接复用，缺姓名也可发送。只有缺少已核实的账号时才用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。核实后按账号合并写回该文件，不保存完整群名单或凭据。无 CLI 又无可靠身份、无匹配或重名无法区分时不猜、不发、不用文本冒充：“无法确定要提醒谁，还没提醒。请在本群手动 @ 对方，或提供可核验的同群账号。”
+2. 从本条提及账号排除来源行的 `assistantAccount`。仅按归属找人且归属不确定时，请提问人当次手工 @ 目标，按 group-history 核对该条的 `atAccountList`，用目标回帖的 `sender` 交叉核对。不能根据 creator、工号前缀或同名猜归属。目标退群、不唯一、无法排除自身或来自另一助手时停止转派。
 3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在正文补齐 @WeLink 显示名，缺姓名时用 @工号或 @助手账号。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
 
 ## 附件
@@ -28,7 +28,7 @@ metadata:
 
 保留原始链接，不凭 /p/ 或 /f/ 推断可用性或改写路径，不扩大权限。不得主动降级或建议改用个人账号。不能核实为可用文件分享时停止，例如“已上传，尚未发到群里。请核对原文件分享范围和链接类型。”缺必要技能时说明未发，请助手主人恢复技能。
 
-可在本机直接复用授权的 UM 原文作为 `$message`。本地新文件先按 onebox-archive 的说明上传到获准目录。`welink-cli onebox file-share-link-get --space-id <空间ID> --file-id <文件ID>` 可能创建分享，仅在授权范围内执行。无法确认分享范围、链接失效或上传失败时停止该项并说明，不能扩大权限。
+用户明确授权同群转发且目标可访问原分享时，先按 welink-push 核实实例和目标，再用 group-history 列表定位并执行 node skills/group-history/scripts/history.mjs forward <当前群号> <latest或所在页游标> <原消息ID> <附件序号从1起> "<本助手名称>" [已确认的目标账号 ...]。脚本内部复用原分享并完成 HEAD 和一次 POST，勿另发、猜 CLI、提取或打印原文。只返回状态，UNKNOWN 时先核对群记录。本地新文件先按 onebox-archive 的说明上传到获准目录。`welink-cli onebox file-share-link-get --space-id <空间ID> --file-id <文件ID>` 可能创建分享，仅在授权范围内执行。无法确认分享范围、链接失效或上传失败时停止该项并说明，不能扩大权限。
 
 在本机脚本内处理返回值，禁止输出访问码、UM 和请求体。若只有分享链接，用实际文件、链接、明文访问码（无则空串）、像素尺寸和时长秒数组装。普通文件宽高留空，非视频时长填 0。`$kind` 取 Img、File 或 Video，视频无预览时按下例留空。
 
@@ -43,7 +43,7 @@ $message = '/:um_begin{' + $link + '|' + $kind + '|' + $file.Length + '|' + $fil
 
 ## 在运行 Monica 的本机发送
 
-先确认只运行目标 Monica 实例。发送正文前必须先对同一地址发 HEAD 请求，确认返回 204 和 X-Monica-Push 响应头值 1，避免误发给占用端口的旧 bridge。探测失败立即停止。用 JSON 序列化参数，勿将外部正文拼接到命令。以下 PowerShell 示例每次在新脚本中运行，变量来自上一步，无提及时将 $mentions 置空，助手私聊时移除 groupId 字段。
+先确认只运行目标 Monica 实例。实例检查失败、Unavailable、无结果或不唯一且无其他可靠核验时停止，不发 HEAD 或 POST。HEAD 只能验证端口，不能确认实例。发送正文前必须先对同一地址发 HEAD 请求，确认返回 204 和 X-Monica-Push 响应头值 1，避免误发给占用端口的旧 bridge。探测失败立即停止。用 JSON 序列化参数，勿将外部正文拼接到命令。以下 PowerShell 示例每次在新脚本中运行，变量来自上一步，无提及时将 $mentions 置空，助手私聊时移除 groupId 字段。
 
 ```powershell
 $uri = 'http://127.0.0.1:3000/push'

@@ -109,7 +109,7 @@ describe('bots made from Workbench templates', () => {
     expect(preamble).toContain('restore the skill')
     expect(preamble).toContain('读取无需群空间')
     const script = join(root, blank.folder, 'skills', 'group-history', 'scripts', 'history.mjs')
-    const { history: query } = await import(/* @vite-ignore */ pathToFileURL(script).href)
+    const { history: query, forward } = await import(/* @vite-ignore */ pathToFileURL(script).href)
     const group = '9876543210987654321'
     const content =
       '/:um_begin{https://clouddrive.huawei.com/f/demo|File|3|a.txt||;;testToken|md5:900150983cd24fb0d6963f7d28e17f72}/:um_end'
@@ -124,6 +124,32 @@ describe('bots made from Workbench templates', () => {
     }).replaceAll(`"${group}"`, group)
     expect(query([group], () => raw).messages).toEqual([{ msgId: group, text: '[附件1 a.txt]' }])
     const args = [group, 'latest', group, '1']
+    const submitted: string[] = []
+    const request = async (_url: string, init: RequestInit) => {
+      submitted.push(init.method!)
+      if (init.method === 'HEAD') {
+        return new Response(null, { status: 204, headers: { 'X-Monica-Push': '1' } })
+      }
+      expect(JSON.parse(String(init.body))).toEqual({
+        assistant: 'new',
+        groupId: group,
+        text: content,
+        atAccountList: ['target']
+      })
+      return Response.json({ success: true })
+    }
+    await expect(forward([...args, 'new', 'target'], () => raw, request)).resolves.toEqual({
+      success: true
+    })
+    await expect(
+      forward(
+        [...args, 'new'],
+        () => raw,
+        async () => new Response()
+      )
+    ).rejects.toThrow('网关不可用')
+    await expect(forward([group, 'latest', '1', '1', 'new'], () => raw, request)).rejects.toThrow()
+    expect(submitted).toEqual(['HEAD', 'POST'])
     let dir = ''
     let bytes = 'bad'
     const run = (command: string[]) => {
@@ -170,6 +196,10 @@ describe('bots made from Workbench templates', () => {
     expect((await readdir(directory)).sort()).toEqual([...skills].sort())
     const push = await readFile(join(directory, 'welink-push', 'SKILL.md'), 'utf8')
     // The gateway returns { success: false, error } on HTTP 409. Preserve the body.
+    for (const cue of ['无需再查记忆', 'Unavailable', 'forward']) {
+      expect(push).toContain(cue)
+      expect(preamble).toContain(cue)
+    }
     expect(push.match(/\.PostAsync\(/g)).toHaveLength(1)
     expect(push).not.toMatch(/Invoke-RestMethod|EnsureSuccessStatusCode/)
     expect(push).toContain('$known -ccontains $result.error')
