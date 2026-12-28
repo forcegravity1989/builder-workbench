@@ -82,7 +82,7 @@ export default function SkillsPage(): React.JSX.Element {
   const clearPendingSkillShare = appStoreActions.clearPendingSkillShare
   const pendingSkillsSharedView = useAppStore((s) => s.pendingSkillsSharedView)
   const clearPendingSkillsSharedView = appStoreActions.clearPendingSkillsSharedView
-  const runtimeTarget = useActiveSkillDiscoveryRuntimeTarget()
+  const runtimeTarget = useActiveSkillDiscoveryRuntimeTarget(true)
   const hostLabel = useSkillDiscoveryHostLabel(runtimeTarget)
   const [scanState, setScanState] = useState<SkillScanState | null>(null)
   // Target identity changes on host switches and same-ID re-pairs.

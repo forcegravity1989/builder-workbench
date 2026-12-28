@@ -1,3 +1,4 @@
+import { registerWelinkQr } from './welink-qr'
 import { ipcMain } from 'electron'
 import { join } from 'node:path'
 import { PROJECT_BOT_TEMPLATE_ID } from '../../shared/bots/bot-templates'
@@ -132,6 +133,7 @@ async function readBinding(folder: string): Promise<WelinkProjectBinding | null>
 }
 
 export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): void {
+  registerWelinkQr()
   ipcMain.handle(
     'welinkProjectBot:setCredentials',
     async (_event, args: { botId: string; ak: string; sk?: string }) => {

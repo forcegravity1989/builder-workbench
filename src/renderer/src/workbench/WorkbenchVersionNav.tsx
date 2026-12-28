@@ -43,7 +43,7 @@ import { currentProjectRepo, resolveProjectSource } from './project-source-resol
 import { useProjectPage } from './project-page-state'
 import { toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
+import { projectVersionKey } from './project-remote-key'
 import { cancelWorkbenchGuide, useWorkbenchScreenGuide } from './WorkbenchScreenGuide'
 import { useWorkbenchScreenUsage } from './workbench-screen-usage'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
@@ -122,10 +122,10 @@ export function WorkbenchVersionNav({
       return false
     }
     const source = findRepoForHost(s.repos, preference.repoId, preference)
-    const identity = versionRepoIdentity(repo)
+    const identity = projectVersionKey(repo)
     return (
       !!source &&
-      (isSameRepoRow(repo, source) || (!!identity && versionRepoIdentity(source) === identity))
+      (isSameRepoRow(repo, source) || (!!identity && projectVersionKey(source) === identity))
     )
   })
   const navigationReveal = useNavigationVersion(getRepoRowIdentity(repo))
@@ -534,16 +534,6 @@ export function WorkbenchVersionNav({
           {project.sourceProblems.map(({ key, ...problem }) => (
             <VersionCatalogSourceProblem key={key} {...problem} />
           ))}
-          {!hasSourceProblems && project.loading && entries.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-worktree-sidebar-foreground/45">
-              版本目录读取中…
-            </p>
-          ) : null}
-          {!hasSourceProblems && !project.loading && entries.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-worktree-sidebar-foreground/45">
-              暂无版本 · 保存版本计划或从「＋ 新建版本」开始
-            </p>
-          ) : null}
           <VersionSidebarPreview
             repoId={repoId}
             entries={entries}
@@ -599,7 +589,7 @@ export function WorkbenchVersionNav({
           }}
         />
       )}
-      {(hasSourceProblems || project.loading || entries.length > 0) && content}
+      {(hasSourceProblems || entries.length > 0) && content}
     </VersionTreeDisplayProvider>
   )
 }

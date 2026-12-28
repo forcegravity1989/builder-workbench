@@ -1,6 +1,10 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { createSnapshotCache, useSnapshotCache } from './snapshot-cache'
+import { publishTeamHostMembers } from './team-host-labels'
 import { useAppStore } from '@/store'
-import type { TeamHostSyncResult } from '../../../shared/team-directory'
+import { refreshRuntimeEnvironmentCatalogWithResult } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
+import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
+import type { TeamHostGroup, TeamHostSyncResult } from '../../../shared/team-directory'
 import {
   backfillStoredTeamBindingName,
   formatTeamDisplayName,
@@ -127,36 +131,142 @@ export function hasTeamBinding(): boolean {
   return Boolean(binding.groupId && binding.spaceId)
 }
 
+let activeHostSyncCount = 0
+let completedHostSyncInSession = false
+
+export function shouldRunStartupTeamHostSync(): boolean {
+  return activeHostSyncCount === 0 && !completedHostSyncInSession
+}
+
+const hostGroups = createSnapshotCache<TeamHostGroup[]>(() => [])('groups')
+export function useHostGroups(): TeamHostGroup[] {
+  return useSnapshotCache(hostGroups)
+}
+
+let refresh:
+  | { key: string; automatic: boolean; request: Promise<TeamHostSyncResult | null> }
+  | undefined
+
+export function refreshHostGroups(automatic: boolean): Promise<TeamHostSyncResult | null> {
+  const key = JSON.stringify(
+    rememberedTeamBindings().map(({ groupId, spaceId }) => [groupId, spaceId])
+  )
+  if (refresh?.key === key && (automatic || !refresh.automatic)) {
+    return refresh.request
+  }
+  const request = syncTeamHosts({ refresh: true, automatic }).finally(() => {
+    if (refresh?.request === request) {
+      refresh = undefined
+    }
+  })
+  refresh = { key, automatic, request }
+  return request
+}
+
+let syncSequence = 0
+let lastPublished = 0
+
 /** Saves the other members' published links as disconnected remote hosts; null without a binding. */
 export async function syncTeamHosts(options?: {
   refresh?: boolean
+  automatic?: boolean
+  preloadedDirectories?: PreloadedTeamDirectory[]
+  directoryAlreadyChanged?: boolean
 }): Promise<TeamHostSyncResult | null> {
   const teams = rememberedTeamBindings()
   if (!teams.length) {
     return null
   }
-  const [primary, ...additionalTeams] = teams
-  const missingNameGroupIds = teams
-    .filter((team) => isPlaceholderTeamName(team.name, team.groupId))
-    .map((team) => team.groupId)
-  const total = await window.api.teamCollaboration.syncHosts({
-    groupId: primary.groupId,
-    spaceId: primary.spaceId,
-    additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
-    ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
-    refresh: options?.refresh
-  })
-  if (total.resolvedNames) {
-    for (const team of teams) {
-      const resolvedName = total.resolvedNames[team.groupId]
-      if (resolvedName) {
-        rememberTeamBindingName(team.groupId, team.spaceId, resolvedName)
+  activeHostSyncCount += 1
+  try {
+    const [primary, ...additionalTeams] = teams
+    const missingNameGroupIds = teams
+      .filter((team) => isPlaceholderTeamName(team.name, team.groupId))
+      .map((team) => team.groupId)
+    const sequence = ++syncSequence
+    const total = await window.api.teamCollaboration.syncHosts({
+      groupId: primary.groupId,
+      spaceId: primary.spaceId,
+      additionalTeams: additionalTeams.map(({ groupId, spaceId }) => ({ groupId, spaceId })),
+      ...(missingNameGroupIds.length ? { missingNameGroupIds } : {}),
+      ...(options?.preloadedDirectories?.length
+        ? { preloadedDirectories: options.preloadedDirectories }
+        : {}),
+      automatic: options?.automatic,
+      refresh: options?.refresh
+    })
+    const current = rememberedTeamBindings()
+    if (
+      total.cancelled ||
+      current.length !== teams.length ||
+      teams.some(
+        ({ groupId, spaceId }, index) =>
+          current[index]?.groupId !== groupId || current[index]?.spaceId !== spaceId
+      )
+    ) {
+      return null
+    }
+    if (!total.failedTeams) {
+      completedHostSyncInSession = true
+    }
+    if (sequence > lastPublished) {
+      lastPublished = sequence
+      if (total.groups) {
+        const previous = hostGroups.read()
+        hostGroups.publish(
+          total.groups.map((group) => {
+            if (!group.failed || group.revoked) {
+              return group
+            }
+            const old = previous.find(
+              (entry) => entry.groupId === group.groupId && entry.spaceId === group.spaceId
+            )
+            return old ? { ...old, failed: true } : group
+          })
+        )
+      }
+      const retained = new Set<string>()
+      const members = [...(total.hostMembers ?? [])]
+      for (const group of hostGroups.read()) {
+        if (!group.failed || group.revoked) {
+          continue
+        }
+        for (const { memberId, name, environmentIds } of group.members) {
+          for (const environmentId of environmentIds) {
+            if (!members.some((entry) => entry.environmentId === environmentId)) {
+              retained.add(memberId)
+              members.push({ memberId, name, environmentId })
+            }
+          }
+        }
+      }
+      publishTeamHostMembers(members, retained)
+    }
+    if (total.resolvedNames) {
+      for (const team of teams) {
+        const resolvedName = total.resolvedNames[team.groupId]
+        if (resolvedName) {
+          rememberTeamBindingName(team.groupId, team.spaceId, resolvedName)
+        }
       }
     }
+    if (total.added + total.updated > 0) {
+      // Publish the changed rows before waiting on any host's reachability.
+      const catalog = await refreshRuntimeEnvironmentCatalogWithResult()
+      if (!catalog) {
+        if (options?.refresh && options.automatic === undefined) {
+          throw new Error('团队目录已同步，但未能重新读取本机主机列表。请重新打开「远程主机」。')
+        }
+        await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
+      } else {
+        useAppStore.getState().probeUnprobedRuntimeEnvironments()
+      }
+      if (!options?.directoryAlreadyChanged) {
+        notifyTeamDirectoryChanged()
+      }
+    }
+    return total
+  } finally {
+    activeHostSyncCount -= 1
   }
-  if (total.added + total.updated > 0) {
-    await useAppStore.getState().hydrateRuntimeEnvironmentStatuses()
-    notifyTeamDirectoryChanged()
-  }
-  return total
 }

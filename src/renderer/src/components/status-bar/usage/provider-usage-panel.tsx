@@ -39,8 +39,7 @@ import { ProviderExtraUsageSection } from './provider-extra-usage-section'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
 import { formatCompactResetDuration, formatWindowLabel } from './rate-limit-window-localized-label'
-import { formatApiSpend } from '../../../../../shared/agent-usage/display/api-spend-format'
-import { formatApiSpendText } from './usage-chip-title'
+import { formatUpstreamQuotaLocalSpendValue } from './upstream-quota-format'
 import { UpstreamQuotaDetails } from './UpstreamQuotaDetails'
 import { formatPoolCardLabel } from './usage-pool-label'
 import { formatResetsInCaption } from './usage-reset-caption'
@@ -301,8 +300,8 @@ export function ProviderPanel({
             <div className={`mt-1 text-[11px] ${faintClass}`} data-usage-local-spend>
               {t(
                 'auto.components.status.bar.upstreamQuota.localSpendToday',
-                'Today on this machine: {{value}}',
-                { value: formatApiSpendText(formatApiSpend(p.apiSpend, intlLocale), t) }
+                'Local today: {{value}}',
+                { value: formatUpstreamQuotaLocalSpendValue(p.apiSpend, t, intlLocale) }
               )}
             </div>
           ) : null}
@@ -384,10 +383,8 @@ export function ProviderPanel({
       {p.upstreamQuota ? (
         <UpstreamQuotaDetails
           quota={p.upstreamQuota}
-          stale={p.status === 'error'}
           textClass={textClass}
           mutedClass={mutedClass}
-          faintClass={faintClass}
           emptyBarClass={emptyBarClass}
           usagePercentageDisplay={usagePercentageDisplay}
         />
@@ -418,15 +415,13 @@ export function ProviderPanel({
       p.apiSpend &&
       (p.upstreamQuota || p.usageMetadata?.upstreamQuotaError) ? (
         <div className={`text-[11px] ${faintClass}`} data-usage-local-spend>
-          {t(
-            'auto.components.status.bar.upstreamQuota.localSpendToday',
-            'Today on this machine: {{value}}',
-            { value: formatApiSpendText(formatApiSpend(p.apiSpend, intlLocale), t) }
-          )}
+          {t('auto.components.status.bar.upstreamQuota.localSpendToday', 'Local today: {{value}}', {
+            value: formatUpstreamQuotaLocalSpendValue(p.apiSpend, t, intlLocale)
+          })}
         </div>
       ) : null}
 
-      {p.error ? (
+      {p.error || (p.upstreamQuota && p.status === 'error') ? (
         <ProviderUsageErrorMessage
           label={
             p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
@@ -439,7 +434,7 @@ export function ProviderPanel({
               ? getProviderUsageErrorMessage(p, t)
               : p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
                 ? getProviderUsageErrorMessage(p, t)
-                : p.error)
+                : (p.error ?? getProviderUsageErrorMessage(p, t)))
           }
           stale={hasUsageData(p)}
           inverted={inverted}

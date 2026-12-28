@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="ds" data-theme="claude" data-platform="windows">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>远程主机连接状态 · 多群原型</title>
+  <link rel="stylesheet" href="../../../04-design-system/styles.css" />
+  <link rel="stylesheet" href="../../../../src/renderer/src/workbench/workbench-tokens.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font:
+        14px/1.55 'Segoe UI',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      max-width: 990px;
+      margin: 6vh auto;
+      display: grid;
+      grid-template-columns: 1fr 518px;
+      gap: 48px;
+      align-items: center;
+      padding: 18px;
+    }
+    h1 {
+      font-size: 25px;
+      margin: 8px 0 18px;
+      letter-spacing: 0;
+    }
+    p,
+    details {
+      color: #58554f;
+      margin: 12px 0;
+    }
+    small {
+      color: #925035;
+      font-size: 12px;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+    button:hover,
+    button[aria-expanded='true'] {
+      background: #e9e5dc;
+    }
+    :focus-visible {
+      outline: 2px solid #4c73a5;
+      outline-offset: 1px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 20px 0 12px;
+    }
+    nav button {
+      border: 1px solid #d7d2ca;
+      font-size: 13px;
+    }
+    nav [aria-pressed='true'] {
+      background: #3d3a36;
+      color: white;
+    }
+    #guide {
+      min-height: 70px;
+    }
+    details {
+      font-size: 12px;
+      border-top: 1px solid #dedbd2;
+      padding-top: 12px;
+    }
+    #shell {
+      height: 408px;
+      position: relative;
+      border: 1px solid #dad6cd;
+      border-radius: 12px;
+      background: var(--color-bg);
+      overflow: hidden;
+      box-shadow: 0 6px 22px #3426170a;
+    }
+    aside {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-direction: column;
+      gap: 16px;
+      width: 46px;
+      background: var(--color-surface);
+      border-right: 1px solid #e4e1da;
+      height: 100%;
+      padding-bottom: 20px;
+      color: #67635d;
+    }
+    svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+    #trigger {
+      width: 32px;
+      height: 32px;
+      color: #39362f;
+    }
+    #panel {
+      position: absolute;
+      bottom: 12px;
+      left: 52px;
+      width: min(392px, calc(100% - 60px));
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100% - 24px);
+      background: var(--color-card);
+      border: 1px solid #dcd8cf;
+      border-radius: 10px;
+      box-shadow:
+        0 5px 16px #31291e18,
+        0 1px 3px #31291e0d;
+      font-size: 13px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    header {
+      padding: 12px 13px 10px;
+      border-bottom: 1px solid #e9e6df;
+    }
+    .line,
+    .item,
+    footer,
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .line {
+      justify-content: space-between;
+    }
+    strong {
+      font-size: 14px;
+    }
+    #refresh {
+      color: #565b62;
+      background: transparent;
+      border: 0;
+      width: 28px;
+      height: 28px;
+      padding: 6px;
+      justify-content: center;
+    }
+    #refresh svg {
+      width: 16px;
+      height: 16px;
+    }
+    #refresh:hover {
+      background: #0000000a;
+    }
+    #refresh:disabled {
+      cursor: wait;
+    }
+    #refresh:disabled svg {
+      animation: turn 1s linear infinite;
+    }
+    @keyframes turn {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .label,
+    footer {
+      font-size: 12px;
+      color: #65615a;
+    }
+    .filters {
+      margin-top: 8px;
+    }
+    .filters label {
+      background: #fffefa;
+      border: 1px solid #dcd8cf;
+      border-radius: 6px;
+      height: 31px;
+      min-width: 0;
+    }
+    .filters label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 7px;
+      flex: 1;
+      color: #716d65;
+    }
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #2d2924;
+    }
+    #warning {
+      background: #fff1d8;
+      padding: 6px 9px;
+      margin-top: 8px;
+      color: #804411;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+    #retry {
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    #list {
+      overflow: auto;
+      padding: 4px 6px;
+      scrollbar-width: thin;
+    }
+    .item {
+      padding: 8px;
+      border-radius: 6px;
+    }
+    .item:hover {
+      background: #f3f0e9;
+    }
+    .identity {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .hosts {
+      display: grid;
+      grid-template-columns: 29% minmax(0, 1fr);
+      min-height: 0;
+      height: 180px;
+    }
+    #tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 5px;
+      overflow: auto;
+      scrollbar-width: thin;
+      background: #f8f7f4;
+      border-right: 1px solid #e9e6df;
+    }
+    #tabs button {
+      flex: none;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      display: block;
+      text-align: left;
+      padding: 8px 7px;
+      font-size: 13px;
+      color: #65615a;
+      border-radius: 6px;
+    }
+    #tabs button:hover {
+      background: #efede8;
+    }
+    #tabs [aria-selected='true'] {
+      color: #883e24;
+      background: #f6e8dc;
+      font-weight: 600;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #aaa69d;
+      flex: none;
+    }
+    .live .dot {
+      background: #298458;
+    }
+    .live .action {
+      color: #207249;
+    }
+    .action {
+      font-size: 12px;
+      border: 1px solid #dedad2;
+      padding: 3px 8px;
+    }
+    footer {
+      padding: 11px 14px;
+      border-top: 1px solid #e9e6df;
+    }
+    .empty {
+      padding: 25px 12px;
+      text-align: center;
+      color: #65615a;
+    }
+    @media (max-width: 900px) {
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0 auto;
+        padding: 8px;
+        max-width: 534px;
+      }
+      #shell,
+      article {
+        width: 100%;
+      }
+      article {
+        padding: 6px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 3px 0;
+      }
+      p,
+      nav {
+        margin: 6px 0;
+      }
+      #guide {
+        min-height: 0;
+      }
+      details {
+        margin: 5px 0;
+      }
+      #shell {
+        height: 410px;
+      }
+    }
+    @media (max-width: 420px) {
+      .item {
+        gap: 5px;
+        padding: 8px 4px;
+      }
+      .action {
+        padding: 3px 5px;
+      }
+      header {
+        padding: 10px;
+      }
+      .label {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <main>
+    <article>
+      <small>团队多人协作　/　交互原型</small>
+      <h1>远程主机连接状态</h1>
+      <p>在浮窗左侧选群，右侧直接查看主机。打开时先显示缓存，自动刷新。点右上角图标可再次刷新。</p>
+      <nav aria-label="评审场景">
+        <button data-scene="join">新人刚入群</button>
+        <button data-scene="device">新人已登记</button>
+        <button data-scene="two">一人两台设备</button>
+        <button data-scene="fail">部分刷新失败</button>
+      </nav>
+      <p id="guide"></p>
+      <details>
+        <summary>评审范围与验证说明</summary>
+        <p>
+          参照 Windows 源码 29e4fdc4ce8 的 WorkbenchRail 和
+          SshStatusSegment。复用浅色主题，静态截取侧栏区域，浮窗最大宽度为 392
+          像素。仅设备图标与浮窗内筛选、刷新、连接可操作。管理入口只示意位置。
+        </p>
+        <p>
+          全部为演示数据。悬停主机名可查看登记来源，悬停未登记成员可查看所在群。模拟目录更新、失败重试和本机连接，未访问
+          WeLink 或真实设备。已在 1440×900 和 390×844
+          下验证搜索、切换群页签、连接、失败重试和键盘退出。真壳同尺寸对照待校准。
+        </p>
+      </details>
+    </article>
+    <div id="shell">
+      <aside>
+        <button
+          id="trigger"
+          aria-label="远程主机连接状态"
+          title="远程主机连接状态"
+          aria-controls="panel"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M18 7V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7M6 21h5M9 17v4" />
+            <rect x="14" y="9" width="8" height="13" rx="2" />
+            <path d="M18 19h.01" />
+          </svg>
+        </button>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01" />
+        </svg>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path d="m10 2 4 0 1 3 3 1 3 4-2 2 2 3-3 4-3 0-1 3h-4l-1-3H6l-3-4 2-3-2-2 3-4 3-1Z" />
+        </svg>
+      </aside>
+      <section id="panel" aria-label="远程主机连接状态" hidden>
+        <header>
+          <div class="line">
+            <strong>远程主机连接状态</strong
+            ><button
+              id="refresh"
+              aria-label="刷新所有群的成员与主机"
+              title="刷新所有群的成员与主机"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 0 1 15-6l3 3m0-6v6h-6m6 3a9 9 0 0 1-15 6l-3-3m0 6v-6h6" />
+              </svg>
+            </button>
+          </div>
+          <div class="filters">
+            <label
+              ><svg viewBox="0 0 24 24">
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" /></svg
+              ><input type="search" placeholder="搜索成员或主机" aria-label="搜索成员或主机"
+            /></label>
+          </div>
+          <div id="warning" hidden>
+            交付平台跨区域协作与版本发布群读取失败，仍显示上次的记录。<button id="retry">
+              重试
+            </button>
+          </div>
+        </header>
+        <div class="hosts">
+          <div id="tabs" role="tablist" aria-orientation="vertical" aria-label="主机来源"></div>
+          <div id="list" role="tabpanel"></div>
+        </div>
+        <footer>
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="7" rx="2" />
+            <rect x="3" y="14" width="18" height="7" rx="2" />
+            <path d="M7 6h.01M7 17h.01" /></svg
+          >管理远程主机…
+        </footer>
+      </section>
+    </div>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s)
+    const panel = $('#panel'),
+      trigger = $('#trigger'),
+      list = $('#list'),
+      search = $('input'),
+      refresh = $('#refresh')
+    const names = { a: '研发群', b: '交付平台跨区域协作与版本发布群', p: '个人 · SSH' }
+    let scope = ''
+    const tabs = $('#tabs')
+    const choices = { '': '全部', ...names, p: '个人' }
+    for (const [key, name] of Object.entries(choices)) {
+      const tab = document.createElement('button')
+      tab.id = 'scope-' + key
+      tab.dataset.scope = key
+      tab.textContent = tab.title = name
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-controls', 'list')
+      tab.onclick = () => selectScope(key)
+      tabs.append(tab)
+    }
+
+    function selectScope(key) {
+      scope = key
+      for (const tab of tabs.children) {
+        const active = tab.dataset.scope === scope
+        tab.tabIndex = active ? 0 : -1
+        tab.setAttribute('aria-selected', active)
+        if (active) {
+          list.setAttribute('aria-labelledby', tab.id)
+          tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+      }
+      render()
+      list.scrollTop = 0
+    }
+    tabs.onkeydown = (e) => {
+      const items = [...tabs.children],
+        i = items.indexOf(e.target),
+        n = items.length
+      const next = { ArrowDown: (i + 1) % n, ArrowUp: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]
+      if (next === undefined) return
+      e.preventDefault()
+      items[next].focus()
+      items[next].click()
+    }
+    const guides = {
+      join: '切换两个群看看袁健。悬停页签可看完整群名，搜“林夏”可确认她已入群。',
+      device:
+        '林夏在交付平台跨区域协作与版本发布群登记了笔记本。打开浮窗后，看看她的记录怎么变化，再试试连接。',
+      two: '袁健在研发群登记了工作站，在交付平台跨区域协作与版本发布群登记了笔记本。搜索“袁健”，分别操作两台设备。',
+      fail: '交付平台跨区域协作与版本发布群暂时无法读取。试着搜索“林夏”，再点重试，核对她的入群信息和原来的连接。'
+    }
+    let scene, busy, failed, updated, timer, connected
+    function rows() {
+      const data = [
+        ['yuan', '袁健', '工作站', scene === 'two' ? 'a' : 'ab'],
+        ['chen', '陈舟', '笔记本', 'a'],
+        ['xu', '许宁', '工作站', 'b'],
+        ['ssh', 'build-01', 'SSH', 'p']
+      ]
+      if (scene === 'two') data.push(['yuan2', '袁健', '笔记本', 'b'])
+      if (updated || scene === 'device')
+        data.push(['lin', '林夏', updated && scene === 'device' ? '笔记本' : '', 'b'])
+      return data
+    }
+    function render() {
+      const focused = list.contains(document.activeElement) ? document.activeElement : null
+      const term = search.value.trim().toLowerCase()
+      const data = rows()
+        .filter(([, , , groups]) => groups.includes(scope))
+        .filter(([, name, host]) =>
+          host
+            ? [name, host].some((value) => value.toLowerCase().includes(term))
+            : term && name.toLowerCase().includes(term)
+        )
+        .sort(
+          (a, b) =>
+            Number(connected.has(b[0])) - Number(connected.has(a[0])) ||
+            Number(!!b[2]) - Number(!!a[2])
+        )
+      function sources(groups) {
+        return [...groups].map((g) => names[g])
+      }
+      function row([id, name, host, groups]) {
+        const live = connected.has(id)
+        const device = host && id !== 'ssh' ? ' · ' + host : ''
+        return (
+          '<div class="item ' +
+          (live ? 'live' : '') +
+          '">' +
+          (host ? '<i class="dot"></i>' : '') +
+          '<div class="identity" title="' +
+          sources(groups).join('、') +
+          '">' +
+          name +
+          device +
+          '</div>' +
+          (host
+            ? '<button class="action" data-id="' +
+              id +
+              '" aria-label="' +
+              name +
+              device +
+              (live ? ' 已连接，断开' : ' 未连接，连接') +
+              '">' +
+              (live ? '断开' : '连接') +
+              '</button>'
+            : '<span class="label">已入群 · 未登记主机</span>') +
+          '</div>'
+        )
+      }
+      list.innerHTML = data.length
+        ? data.map(row).join('')
+        : '<div class="empty">' +
+          (busy
+            ? '正在更新…'
+            : failed && (!scope || scope === 'b')
+              ? '交付平台跨区域协作与版本发布群尚未更新，请重试'
+              : scope
+                ? '本页没有匹配项，试试切换到「全部」'
+                : '没有匹配项，试试其他名称或刷新') +
+          '</div>'
+      if (focused) {
+        const target = list.querySelector('[data-id="' + focused.dataset.id + '"]') || search
+        target.focus({ preventScroll: true })
+      }
+    }
+    function sync() {
+      if (busy) return
+      busy = true
+      const fail = scene === 'fail' && !failed && !updated
+      $('#warning').hidden = true
+      if (document.activeElement === refresh) search.focus()
+      refresh.disabled = true
+      refresh.title = '正在刷新所有群，当前显示缓存记录'
+      render()
+      timer = setTimeout(() => {
+        busy = false
+        failed = fail
+        if (!failed) updated = true
+        $('#warning').hidden = !failed
+        refresh.title = failed
+          ? '刷新所有群的成员与主机'
+          : '上次更新 ' + new Date().toTimeString().slice(0, 5) + ' · 刷新所有群'
+        refresh.disabled = false
+
+        render()
+      }, 1100)
+    }
+    function toggle(open) {
+      panel.hidden = !open
+      trigger.setAttribute('aria-expanded', open)
+      if (open) {
+        search.value = ''
+        selectScope('')
+        sync()
+        search.focus()
+      } else trigger.focus()
+    }
+    function reset(next) {
+      clearTimeout(timer)
+      scene = next
+      busy = updated = failed = false
+      connected = new Set(['yuan'])
+      $('#guide').textContent = guides[scene]
+      document
+        .querySelectorAll('[data-scene]')
+        .forEach((b) => b.setAttribute('aria-pressed', b.dataset.scene === scene))
+      toggle(true)
+    }
+    $('nav').onclick = (e) => {
+      if (e.target.dataset.scene) reset(e.target.dataset.scene)
+    }
+    trigger.onclick = () => toggle(panel.hidden)
+    document.onkeydown = (e) => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        e.preventDefault()
+        if (search.value) {
+          search.value = ''
+          render()
+          search.focus()
+        } else toggle(false)
+      }
+    }
+    $('#shell').onclick = (e) => {
+      if (!e.composedPath().includes(panel) && !e.composedPath().includes(trigger)) toggle(false)
+    }
+    search.oninput = () => {
+      render()
+      list.scrollTop = 0
+    }
+    refresh.onclick = sync
+    $('#retry').onclick = () => {
+      sync()
+      search.focus()
+    }
+    list.onclick = (e) => {
+      const button = e.target.closest('button')
+      if (!button) return
+      const id = button.dataset.id
+      if (connected.has(id)) connected.delete(id)
+      else connected.add(id)
+      render()
+      list.querySelector('[data-id="' + id + '"]').focus()
+    }
+    reset('join')
+  </script>
+</html>

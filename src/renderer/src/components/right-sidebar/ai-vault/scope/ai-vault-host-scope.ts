@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onWorkspaceCleanupRunFinished } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
 import { getAiVaultResumeWorkspaceExecutionHostId } from '@/lib/agent-session/resume/history/ai-vault-resume-target'
@@ -49,13 +50,16 @@ export function useAiVaultExecutionHostScope(args: {
   activeExecutionHostScope: ExecutionHostId | null
   onExecutionHostScopeChange: (scope: ExecutionHostScope) => void
 } {
+  const { denied } = useExecutionAccess()
   const userChangedHostScopeRef = useRef(false)
   const activeExecutionHostId = useMemo(
     () => getAiVaultResumeWorkspaceExecutionHostId(args.resumeTargetState, args.activeWorktreeId),
     [args.activeWorktreeId, args.resumeTargetState]
   )
   const { activeExecutionHostScope, defaultExecutionHostScope } = resolveAiVaultHostScopeDefaults(
-    activeExecutionHostId,
+    activeExecutionHostId && denied.has(activeExecutionHostId)
+      ? LOCAL_EXECUTION_HOST_ID
+      : activeExecutionHostId,
     args.activeWorktreeId
   )
   const [executionHostScope, setExecutionHostScope] =
@@ -93,7 +97,13 @@ export function useAiVaultExecutionHostScope(args: {
   )
 
   return {
-    executionHostScope,
+    executionHostScope:
+      denied.has(executionHostScope) ||
+      (executionHostScope === ALL_EXECUTION_HOSTS_SCOPE &&
+        denied.size > 0 &&
+        args.availableExecutionHostScopes?.length === 0)
+        ? LOCAL_EXECUTION_HOST_ID
+        : executionHostScope,
     activeExecutionHostScope,
     onExecutionHostScopeChange: handleExecutionHostScopeChange
   }
@@ -106,7 +116,7 @@ export function useAiVaultPanelHostScope(
 ): ReturnType<typeof useAiVaultExecutionHostScope> & {
   hostScopeOptions: AiVaultHostScopeOption[]
 } {
-  const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
+  const { runtimeEnvironments } = useExecutionAccess()
   const runtimeHostOptions = useMemo(
     () => buildRuntimeAiVaultHostScopeOptions(runtimeEnvironments),
     [runtimeEnvironments]

@@ -85,7 +85,7 @@ export function WorkbenchSidebarSectionHeader({
       <span className="flex size-4 shrink-0 items-center justify-center">
         <Icon className="size-3" />
       </span>
-      <span className="min-w-0 shrink-0 truncate">{children}</span>
+      <span className="min-w-0 truncate">{children}</span>
       <span
         className={cn('flex shrink-0 items-center text-muted-foreground/60', chevronRevealClass)}
         aria-hidden

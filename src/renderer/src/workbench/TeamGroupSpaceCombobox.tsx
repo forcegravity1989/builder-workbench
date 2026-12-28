@@ -33,6 +33,7 @@ type TeamGroupSpaceComboboxProps = {
   onQueryChange: (query: string) => void
   onChoose: (space: TeamGroupSpaceOption) => void
   onRetry: () => void
+  onNavigateAway?: () => void
 }
 
 type FailureCopy = { message: string; needsW3Account: boolean }
@@ -44,12 +45,18 @@ function failureCopy(reason: TeamGroupSpaceResolveFailure, resolvingGroup: boole
   const readFailure = resolvingGroup ? '无法获取所选群的信息' : '读不到群列表'
   switch (reason) {
     case 'w3-unconfigured':
-      return { message: `还没配置 W3 账户，${readFailure}。`, needsW3Account: true }
+      return {
+        message: `客户端尚未配置 W3 账户，${readFailure}（仅影响群列表拉取，与本机 welink-cli 独立）。`,
+        needsW3Account: true
+      }
     case 'w3-not-signed-in':
-      return { message: `W3 账户未登录，${readFailure}。`, needsW3Account: true }
+      return {
+        message: `客户端 W3 账户未登录，${readFailure}（仅影响群列表拉取，与本机 welink-cli 独立）。`,
+        needsW3Account: true
+      }
     case 'onebox-unauthorized':
       return {
-        message: `W3 免密登录没有通过 OneBox 校验，${readFailure}。`,
+        message: `客户端 W3 免密登录未通过 OneBox 校验，${readFailure}。`,
         needsW3Account: true
       }
     case 'rate-limit':
@@ -72,10 +79,12 @@ function failureCopy(reason: TeamGroupSpaceResolveFailure, resolvingGroup: boole
 
 function FailureBlock({
   reason,
-  resolvingGroup
+  resolvingGroup,
+  onNavigateAway
 }: {
   reason: TeamGroupSpaceResolveFailure
   resolvingGroup: boolean
+  onNavigateAway?: () => void
 }): React.JSX.Element {
   const copy = failureCopy(reason, resolvingGroup)
   return (
@@ -87,7 +96,10 @@ function FailureBlock({
           variant="outline"
           size="sm"
           className="h-7 text-xs"
-          onClick={openW3AccountSettings}
+          onClick={() => {
+            onNavigateAway?.()
+            openW3AccountSettings()
+          }}
         >
           打开 W3 账户设置
         </Button>
@@ -211,7 +223,8 @@ export function TeamGroupSpaceCombobox({
   disabled,
   onQueryChange,
   onChoose,
-  onRetry
+  onRetry,
+  onNavigateAway
 }: TeamGroupSpaceComboboxProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const resolveWaitState = useWelinkWaitPhase(resolving, 'group-resolve')
@@ -299,7 +312,13 @@ export function TeamGroupSpaceCombobox({
           </Command>
         </PopoverContent>
       </Popover>
-      {failure && <FailureBlock reason={failure} resolvingGroup={listFailure === null} />}
+      {failure && (
+        <FailureBlock
+          reason={failure}
+          resolvingGroup={listFailure === null}
+          onNavigateAway={onNavigateAway}
+        />
+      )}
     </>
   )
 }
