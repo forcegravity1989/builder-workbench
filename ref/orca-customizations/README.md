@@ -16,6 +16,8 @@
 
 [路径索引](paths.tsv) 记录 Monica 与当前已采用的 Orca 基线之间，同路径但内容或模式不同的文件。当前对照为 Orca v1.4.310（7c936cc5dd3）和本源码树。保留仍有效的原始来源，每次用当时的 main 重新计算，采用基线见 [upstream](../upstream.md)。新增、移除和迁移另外对照 Git 与现行入口；没有同路径差异的存量行为仍按矩阵复验。
 
+[原生聊天窗格页头](../../src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx) 为 Monica 的聊天操作区样式提供独立选择器。同步时保留这处挂载，复验判据见 [upstream 稳定差异](../upstream.md#27-同步差异与看护)。
+
 智能体模型接入复用[凭据文件读写](../../src/main/credentials/credential-file-io.ts)与[条件原子发布](../../src/main/filesystem/atomic-file-publication.ts)。同步这两处时，分别核对跨桌面配置读回与外部编辑冲突恢复。[接入事务](../../src/main/workbench/agent-model-connection/native-transaction.ts)会先在私有记录中确认发布，再丢弃暂存文件或待删除的旧配置；外部改动不能仅因内容相同就被认作本次发布。[DeepSeek Harness 凭据](../../src/main/workbench/agent-model-connection/dsh-credential-file.ts)使用原生文件锁和原子替换；原生客户端无锁读取，共享凭据文件不得在替换过程中暂时消失。支持目标的安装与版本仍独立检测；[Windows](../../src/main/workbench/agent-model-connection/windows-native-launch.ts)和[POSIX](../../src/main/workbench/agent-model-connection/posix-native-launch.ts)只解析可核对的本机执行文件，版本探测不继承加载器或认证覆盖，也不执行用户自定义启动命令。预览仅展示 diff，不再要求退出或路由风险确认；文件、事务或依赖保护不能绕过。
 
 **旅程状态**说明本索引能把差异追到哪里。用户旅程编号引用[探索 BW 规格](../../docs/05-features/explore-workbench/spec.md#w01w05-内容规则)，具体验收以[特性矩阵](../../docs/05-features/README.md)、相应 STATUS 和 [upstream 稳定边界](../upstream.md#2-bw-相对-orca-的稳定边界记录)为准。
