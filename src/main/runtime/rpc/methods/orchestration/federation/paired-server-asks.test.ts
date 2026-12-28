@@ -564,6 +564,15 @@ describe('agents on a paired server messaging an agent on this computer', () => 
       ).toThrow()
       expect(Buffer.from(downloadChunk(runtime, 'pair-a', 'a', pull), 'base64')).toEqual(data)
       expect(() => downloadChunk(runtime, 'pair-a', 'a', pull)).toThrow()
+      let full = true
+      const downgraded = await offerFiles(runtime, client, [path], 'request', {
+        ...approval,
+        active: () => full
+      })
+      full = false
+      expect(() =>
+        downloadChunk(runtime, 'pair-a', 'a', { ...pull, token: downgraded.token })
+      ).toThrow()
       writeFileSync(path, 'other')
       await expect(offerFiles(runtime, client, [path], 'request', approval)).rejects.toThrow()
       expect(

@@ -1,3 +1,5 @@
+import { chatForItem } from '../../../rpc/methods/orchestration/messaging/bot-chat-address'
+import { botChatTakingMail } from '../../../rpc/methods/bots-chats'
 import { declineHeldPairedServerAsk } from './paired-server-ask-import'
 import { botHomeMailSession } from '../../../../bots/bot-mail-chat'
 import { botOfAddress, parseBotAddress } from '../../../../../shared/bot-roster'
@@ -160,5 +162,7 @@ export async function prepareIncomingFiles(
   if (row?.state !== 'admit' || row.bot_id !== bot.id) {
     return { chatId: null }
   }
-  return { chatId: await botHomeMailSession(runtime, bot) }
+  const chat = await chatForItem(runtime, mail.to, mail)
+  const target = chat ? await botChatTakingMail(runtime, bot, chat) : null
+  return { chatId: target?.sessionId ?? (await botHomeMailSession(runtime, bot)) }
 }

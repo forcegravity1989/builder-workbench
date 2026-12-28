@@ -20,6 +20,7 @@ import { checkMailFiles } from './file-limits'
 const CHUNK = 192 * 1024
 const LIMIT = 128 * 1024 * 1024
 type Offer = {
+  active?: () => boolean
   messageId: string
   runtime: OrcaRuntimeService
   deviceId: string
@@ -65,6 +66,7 @@ export async function offerFiles(
     refused()
   }
   offers.set(token, {
+    active: approval.active,
     messageId,
     runtime,
     deviceId: client.deviceId,
@@ -98,6 +100,10 @@ export function downloadChunk(
   request: { messageId: string; token: string; index: number; offset: number }
 ): string {
   const offer = offers.get(request.token)
+  if (offer?.active && !offer.active()) {
+    offers.delete(request.token)
+    refused()
+  }
   const bytes = offer?.data[request.index]
   if (
     !offer ||

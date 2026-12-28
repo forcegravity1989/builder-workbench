@@ -1,7 +1,5 @@
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
-import { z } from 'zod'
-import { lazyZodSchema } from '../../../../../../shared/schema/lazy-zod-schema'
 import {
   digest,
   type FileApproval
@@ -13,9 +11,6 @@ import { OrchestrationError } from '../../../../orchestration/orchestration-erro
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 
 const CALL_TIMEOUT_MS = 30_000
-const ShownItem = lazyZodSchema(() =>
-  z.object({ item: z.object({ chat: z.object({ id: z.string().min(1) }) }) })
-)
 
 function refused(message: string): OrchestrationError {
   return new OrchestrationError('invalid_argument', `${message} Nothing was sent.`, {
@@ -29,7 +24,7 @@ export async function uploadPeerMailFiles(
   server: OrchestrationWorkerServer,
   params: { to?: string; item?: string; files?: string[] },
   approval: FileApproval,
-  home: string
+  sessionId: string
 ): Promise<string[] | undefined> {
   const files = params.files ?? []
   if (files.length === 0) {
@@ -49,16 +44,6 @@ export async function uploadPeerMailFiles(
         expectedEnvironmentPairingRevision: server.pairingRevision
       }
     )
-  // Uploads belong to the item's chat there, which the item names.
-  const shown =
-    params.item === undefined
-      ? { success: true as const, data: { item: { chat: { id: home } } } }
-      : ShownItem.safeParse(
-          await call('bots.items.owner.show', { item: params.item, newest: true })
-        )
-  if (!shown.success) {
-    throw refused(`${server.name} didn't say which chat item ${params.item} is in.`)
-  }
   // Validate the entire batch before opening the first upload. A second check
   // below pins the bytes used for each upload even if the file is replaced.
   for (const [i, path] of files.entries()) {
@@ -75,12 +60,7 @@ export async function uploadPeerMailFiles(
     ) {
       throw refused(`${basename(path)} changed while it was sent.`)
     }
-    const { path: storedPath } = await uploadBufferWith(
-      call,
-      shown.data.item.chat.id,
-      basename(path),
-      buffer
-    )
+    const { path: storedPath } = await uploadBufferWith(call, sessionId, basename(path), buffer)
     stored.push(storedPath)
   }
   return stored

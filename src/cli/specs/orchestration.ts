@@ -55,7 +55,17 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['orchestration', 'check'],
     summary: "Check this agent's messages",
-    usage: `orca orchestration check [--terminal <handle>] [--run <run_id>] [--ack <delivery_id>] [--unread | --peek | --all] [--types <type,...>] [--format] [--wait] [--timeout-ms <n>] [--retry-request <id>] [--json]\n  default: return the bound Run's oldest unread FIFO batch and mark it handled.\n  --ack: optional; acknowledges a batch from an older Orca that does not mark it.\n  --peek: return only unread messages without marking them read.\n  --all: return recent messages for the handle; does not mark read.\n  --wait: block until a matching message arrives or --timeout-ms expires.\n          Emits JSON keepalive lines to stderr every 15s so the caller can\n          tell the process is alive. \`_keepalive\` is unrelated to heartbeat\n          messages; \`_heartbeat\` remains as a deprecated compatibility alias.\n          Filter with \`jq "select(._keepalive|not)"\` when merging streams.`,
+    usage:
+      'orca orchestration check [--terminal <handle>] [--run <run_id>] [--ack <delivery_id>] [--unread | --peek | --all] [--types <type,...>] [--format] [--wait] [--timeout-ms <n>] [--retry-request <id>] [--json]\n' +
+      "  default: return the bound Run's oldest unread FIFO batch and mark it handled.\n" +
+      '  --ack: optional; acknowledges a batch from an older Orca that does not mark it.\n' +
+      '  --peek: return only unread messages without marking them read.\n' +
+      '  --all: return recent messages for the handle; does not mark read.\n' +
+      '  --wait: block until a matching message arrives or --timeout-ms expires.\n' +
+      '          Emits JSON keepalive lines to stderr every 15s so the caller can\n' +
+      '          tell the process is alive. `_keepalive` is unrelated to heartbeat\n' +
+      '          messages; `_heartbeat` remains as a deprecated compatibility alias.\n' +
+      '          Filter with `jq "select(._keepalive|not)"` when merging streams.',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'terminal',
