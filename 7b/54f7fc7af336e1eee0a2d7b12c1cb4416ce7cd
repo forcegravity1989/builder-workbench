@@ -1,0 +1,41 @@
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_3191ddea718fbe::t_00fc5ad240d61e 77,79-80,270,297-303
+src/renderer/src/i18n/locales/en.json
+  s_3551d8d14312d7::t_90557dc5c3eb55 23348,23350
+src/renderer/src/i18n/locales/zh.json
+  s_3551d8d14312d7::t_3b916e9388e33a 24734,24736
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_3191ddea718fbe::t_bfc6e45698a158 2,18-19,24-26,35,37,39,44,56,63-71,85
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_3551d8d14312d7::t_124f2b30e02e82 36-37,42-43,73,104,155,160-164,166-171,193,204-206,221
+src/renderer/src/workbench/first-launch/first-launch.css
+  s_3551d8d14312d7::t_873d4f79bb57c8 30,37,43-44,47,50
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_3191ddea718fbe::t_bbcc3ccb20da27 7,12-14,16,18-21,30-31,61,86,106,118-128,144-148
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_3191ddea718fbe::t_98535bcaa02987 97-100,102-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "7b54f7fc7af336e1eee0a2d7b12c1cb4416ce7cd",
+  "prompts": {},
+  "sessions": {
+    "s_3191ddea718fbe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bb5b-6fd9-7032-9398-80cbcd8e9ca6",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
