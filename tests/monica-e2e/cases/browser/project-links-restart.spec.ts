@@ -12,7 +12,10 @@ test(
   'M147-02 · 重启后保留改过的常用链接，已删除的链接不再出现',
   {
     annotation: [
-      ...pointNotes('M147', ['manage']),
+      ...pointNotes('M147', {
+        'manage/edit': ['编辑手册并重开面板', '重启后进入原项目 A'],
+        'manage/remove': ['删除项目 B 的发布记录并重开面板', '重启后切回原项目 B']
+      }),
       {
         type: '场景',
         description: '改掉项目 A 的手册名称和地址，删除项目 B 的发布记录，退出再启动后逐项核对。'
@@ -61,7 +64,8 @@ test(
         '编辑手册并重开面板',
         '列表仅有新版手册，地址为 example.com/manual-v2，原链接 ID 不变，计数仍为 1。',
         links.panel,
-        before.edit
+        before.edit,
+        ['M147/manage/edit']
       )
       await proof.check('切回项目 B 核对待删链接', '发布记录仍指向原地址。', links.panel, () =>
         before.inspect('B', B, true)
@@ -70,7 +74,8 @@ test(
         '删除项目 B 的发布记录并重开面板',
         '列表显示空态，计数从 1 降至 0。',
         links.panel,
-        before.remove
+        before.remove,
+        ['M147/manage/remove']
       )
     } finally {
       await proof.close()
@@ -84,13 +89,15 @@ test(
         '重启后进入原项目 A',
         '退出时两个项目的文件分别保留新版手册和空列表。新进程打开原项目 A，显示新版手册及新地址。',
         after.panel,
-        () => after.inspect('A', A)
+        () => after.inspect('A', A),
+        ['M147/manage/edit']
       )
       await restored.check(
         '重启后切回原项目 B',
         '列表为空，计数为 0，发布记录没有恢复。',
         after.panel,
-        () => after.inspect('B', B)
+        () => after.inspect('B', B),
+        ['M147/manage/remove']
       )
     } finally {
       await restored.close()

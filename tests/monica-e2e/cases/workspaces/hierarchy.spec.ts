@@ -6,7 +6,16 @@ test(
   'M205-01 · 开启「强调」并重新按项目分组，项目名变大，工作区向右缩进',
   {
     annotation: [
-      ...pointNotes('M205', ['hierarchy', 'preference']),
+      ...pointNotes('M205', {
+        'hierarchy/project': ['查看默认项目列表', '关闭设置查看项目', '回到侧栏查看原项目'],
+        'hierarchy/ungrouped': ['在默认样式下取消分组', '从工作区选项取消分组', '重新按项目分组'],
+        'preference/switch': [
+          '在外观中选择强调',
+          '关闭设置查看项目',
+          '重开外观并改回默认',
+          '回到侧栏查看原项目'
+        ]
+      }),
       {
         type: '场景',
         description:
@@ -33,7 +42,8 @@ test(
         '查看默认项目列表',
         '项目标题为 13px，工作区标题为 13px，两张卡片的左内边距均为 10px。',
         view.sidebar,
-        () => view.inspect(true, false)
+        () => view.inspect(true, false),
+        ['M205/hierarchy/project']
       )
       await proof.check(
         '在默认样式下取消分组',
@@ -42,7 +52,8 @@ test(
         async () => {
           await view.group(false)
           return view.inspect(false, false)
-        }
+        },
+        ['M205/hierarchy/ungrouped']
       )
       await proof.check(
         '恢复默认项目分组',
@@ -57,16 +68,18 @@ test(
         '在外观中选择强调',
         '初始选中默认，点击强调后选项和保存值一致。',
         view.style,
-        () => view.preferences(true)
+        () => view.preferences(true),
+        ['M205/preference/switch']
       )
       await proof.check(
         '关闭设置查看项目',
-        '项目名为 14px，两个工作区标题为 12px，两张卡片的左内边距均为 19px。',
+        '项目名为 14px 半粗体，两个工作区标题为 12px，两张卡片的左内边距均为 19px。',
         view.sidebar,
         async () => {
           await view.close()
           return view.inspect(true, true)
-        }
+        },
+        ['M205/hierarchy/project', 'M205/preference/switch']
       )
       await proof.check(
         '从工作区选项取消分组',
@@ -75,22 +88,25 @@ test(
         async () => {
           await view.group(false)
           return view.inspect(false, true)
-        }
+        },
+        ['M205/hierarchy/ungrouped']
       )
       await proof.check(
         '重新按项目分组',
-        '项目层级重新显示，工作区自动恢复强调样式。',
+        '项目层级重新显示，项目名为 14px 半粗体，工作区标题为 12px，卡片左内边距为 19px。',
         view.sidebar,
         async () => {
           await view.group(true)
           return view.inspect(true, true)
-        }
+        },
+        ['M205/hierarchy/ungrouped']
       )
       await proof.check(
         '重开外观并改回默认',
         '打开时仍为强调，改回默认后选项和保存值一致。',
         view.style,
-        () => view.preferences(false)
+        () => view.preferences(false),
+        ['M205/preference/switch']
       )
       await proof.check(
         '回到侧栏查看原项目',
@@ -99,7 +115,8 @@ test(
         async () => {
           await view.close()
           return view.inspect(true, false)
-        }
+        },
+        ['M205/hierarchy/project', 'M205/preference/switch']
       )
     } finally {
       await proof.close()

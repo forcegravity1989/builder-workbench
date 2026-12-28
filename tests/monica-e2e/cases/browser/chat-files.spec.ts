@@ -6,17 +6,32 @@ for (const [id, format, mode] of [
   ['01', 'HTML', '当前窗格'],
   ['02', 'Markdown', '当前窗格'],
   ['03', 'HTML', '分屏'],
-  ['04', 'Markdown', '分屏']
+  ['04', 'Markdown', '分屏'],
+  ['05', 'HTML', '默认'],
+  ['06', 'Markdown', '默认']
 ]) {
   const html = format === 'HTML'
   const split = mode === '分屏'
+  const initial = mode === '默认'
+  const formatKey = html ? 'browser' : 'editor'
+  const kind = `html/${formatKey}`
+  const placement = initial
+    ? html
+      ? 'current/initialHtml'
+      : 'current/initialMarkdown'
+    : (split ? 'split/' : 'current/') + formatKey
   const location = split ? '聊天右侧新窗格' : '聊天原窗格'
   const target = html ? '内置浏览器' : '编辑器'
   test(
-    `M097-${id} · 从聊天打开 ${format}，在${location}查看正文`,
+    `M097-${id} · 从聊天${initial ? '按默认设置' : ''}打开 ${format}，在${location}查看正文`,
     {
       annotation: [
-        ...pointNotes('M097', ['html', split ? 'split' : 'current']),
+        ...pointNotes('M097', {
+          [kind]: ['点击文件链接', '选择首项打开文件'],
+          [placement]: split
+            ? ['查看聊天回复', '选择首项打开文件']
+            : ['查看聊天回复', '选择首项打开文件', '切回原聊天']
+        }),
         {
           type: '场景',
           description: `点击原生聊天回复里的 ${format} 链接，选择首项，在${location}用${target}查看正式稿。`
@@ -41,32 +56,37 @@ for (const [id, format, mode] of [
           seededRepoPath,
           html,
           split,
-          registerPostElectronShutdownCleanup
+          registerPostElectronShutdownCleanup,
+          initial
         )
         await proof.check(
           '查看聊天回复',
           `单窗格显示正式稿链接，展示方式为${mode}。`,
           chat.link,
-          chat.baseline
+          chat.baseline,
+          [`M097/${placement}`]
         )
         await proof.check(
           '点击文件链接',
           `弹出菜单，首项为${target}。`,
           chat.menu,
-          chat.inspectMenu
+          chat.inspectMenu,
+          [`M097/${kind}`]
         )
         await proof.check(
           '选择首项打开文件',
           `${location}的${target}显示正式稿正文，原聊天标签仍在。`,
           chat.target,
-          chat.open
+          chat.open,
+          [kind, placement].map((key) => `M097/${key}`)
         )
         if (!split) {
           await proof.check(
             '切回原聊天',
             '原窗格再次显示同一条回复及文件链接。',
             chat.link,
-            chat.returnToChat
+            chat.returnToChat,
+            [`M097/${placement}`]
           )
         }
       } finally {

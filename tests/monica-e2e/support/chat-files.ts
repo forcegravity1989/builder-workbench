@@ -40,7 +40,8 @@ export async function setupChatFile(
   repo: string,
   html: boolean,
   split: boolean,
-  registerCleanup: (cleanup: () => Promise<void>) => void
+  registerCleanup: (cleanup: () => Promise<void>) => void,
+  initialPlacement = false
 ) {
   await ensureTerminalVisible(page)
   const { paneKey, worktreeId } = await waitForActivePaneHookDescriptor(page)
@@ -69,14 +70,21 @@ export async function setupChatFile(
     { flag: 'wx' }
   )
   await enableNativeChatSetting(page)
-  await page.evaluate(async (split) => {
-    await window.__store!.getState().updateSettingsOrThrow({
-      openLinksInApp: false,
-      terminalLinkClickBehavior: 'actions',
-      openLinksInAppPlacement: split ? 'split' : 'tab',
-      openLinksAndPreviewsInSideTab: split
-    })
-  }, split)
+  await page.evaluate(
+    async ({ split, initialPlacement }) => {
+      await window.__store!.getState().updateSettingsOrThrow({
+        openLinksInApp: false,
+        terminalLinkClickBehavior: 'actions',
+        ...(initialPlacement
+          ? {}
+          : {
+              openLinksInAppPlacement: split ? ('split' as const) : ('tab' as const),
+              openLinksAndPreviewsInSideTab: split
+            })
+      })
+    },
+    { split, initialPlacement }
+  )
   await seedClaudeProviderSession(page, { paneKey, worktreeId, sessionId, transcriptPath })
   await toggleTerminalTabToChatView(page, { tabId, worktreeId })
 

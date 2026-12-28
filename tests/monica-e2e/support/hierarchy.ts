@@ -41,7 +41,7 @@ export async function hierarchy(page: Page, repo: string) {
         )
       )
       .toBe(enabled)
-    return `已选「${await selection.innerText()}」，主进程设置读回 ${enabled}。`
+    return `已选「${await selection.innerText()}」，保存的项目层级样式为「${enabled ? '强调' : '默认'}」。`
   }
 
   async function group(project: boolean) {
@@ -101,6 +101,7 @@ export async function hierarchy(page: Page, repo: string) {
     const emphasizedRow = { size: '12px', inset: '19px' }
     if (grouped) {
       await expect(title).toHaveCSS('font-size', active ? '14px' : '13px')
+      await expect(title).toHaveCSS('font-weight', '600')
       await expect
         .poll(read)
         .toEqual(active ? { main: emphasizedRow, branch: emphasizedRow } : original)
@@ -117,7 +118,7 @@ export async function hierarchy(page: Page, repo: string) {
     }
     const { main: primary, branch } = await read()
     const project = grouped
-      ? `项目名 ${await title.evaluate((el) => getComputedStyle(el).fontSize)}`
+      ? `项目名 ${await title.evaluate((el) => getComputedStyle(el).fontSize)}，字重 ${await title.evaluate((el) => getComputedStyle(el).fontWeight)}`
       : '未显示项目标题'
     return `${project}，主工作树和普通工作树标题分别为 ${primary.size}、${branch.size}，卡片左内边距分别为 ${primary.inset}、${branch.inset}，仍为同款卡片。`
   }

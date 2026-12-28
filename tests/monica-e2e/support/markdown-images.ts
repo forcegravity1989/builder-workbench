@@ -31,7 +31,8 @@ export async function withMarkdownPreview(
   info: TestInfo,
   content: string,
   expected: string,
-  verify: (body: Locator) => Promise<string>
+  verify: (body: Locator) => Promise<string>,
+  ids: string[]
 ) {
   const name = `images-${randomUUID().slice(0, 8)}.md`
   const file = path.join(repo, name)
@@ -50,19 +51,25 @@ export async function withMarkdownPreview(
       await row.click()
       await expect(header).toBeVisible({ timeout: 20000 })
       expect(await readFile(file, 'utf8')).toBe(source)
-      return `编辑器打开 ${await header.innerText()}，已从磁盘核对原文。`
+      return `编辑器打开 ${name}，已从磁盘核对原文。`
     })
     const body = page.locator('.markdown-preview:visible .markdown-body')
-    await proof.check('从路径菜单打开 Markdown 预览', expected, body, async () => {
-      await header.click({ button: 'right' })
-      await page
-        .getByRole('menuitem', { name: /打开 Markdown 预览|Open Markdown Preview/i })
-        .click()
-      await expect(body.getByRole('heading', { name: '内嵌图片核对' })).toBeVisible({
-        timeout: 20000
-      })
-      return verify(body)
-    })
+    await proof.check(
+      '从路径菜单打开 Markdown 预览',
+      expected,
+      body,
+      async () => {
+        await header.click({ button: 'right' })
+        await page
+          .getByRole('menuitem', { name: /打开 Markdown 预览|Open Markdown Preview/i })
+          .click()
+        await expect(body.getByRole('heading', { name: '内嵌图片核对' })).toBeVisible({
+          timeout: 20000
+        })
+        return verify(body)
+      },
+      ids
+    )
   } finally {
     try {
       if (created) {

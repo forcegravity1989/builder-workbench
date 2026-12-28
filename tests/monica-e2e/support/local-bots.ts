@@ -1,0 +1,74 @@
+import type { Page } from '@playwright/test'
+import { expect } from '../../e2e/app-fixtures/workbench-app'
+import { handleStatusNotice } from './status-notice'
+
+type LocalBot = { id: string; name: string; createdAt: number }
+
+export async function withLocalBots(
+  page: Page,
+  names: string[],
+  run: (bots: LocalBot[]) => Promise<void>
+) {
+  await handleStatusNotice(page)
+  const bots: LocalBot[] = []
+  const errors: unknown[] = []
+  try {
+    for (const name of names) {
+      const bot = await page.evaluate(async (name) => {
+        // Defer the greeting. This fixture never hands over a workspace or starts a model turn.
+        const reply = await window.api.runtime.call({
+          method: 'bots.create',
+          params: { name, agent: 'claude', takingOver: true }
+        })
+        const result = reply && typeof reply === 'object' && 'result' in reply ? reply.result : null
+        const item = result && typeof result === 'object' && 'bot' in result ? result.bot : null
+        if (
+          !item ||
+          typeof item !== 'object' ||
+          !('id' in item) ||
+          typeof item.id !== 'string' ||
+          !('name' in item) ||
+          typeof item.name !== 'string' ||
+          !('createdAt' in item) ||
+          typeof item.createdAt !== 'number'
+        ) {
+          const reason = reply && typeof reply === 'object' && 'error' in reply ? reply.error : null
+          const message =
+            reason && typeof reason === 'object' && 'message' in reason
+              ? String(reason.message).slice(0, 220)
+              : '未取得名称、标识和创建时间'
+          throw new Error(`新建本机助手失败，${message}`)
+        }
+        return { id: item.id, name: item.name, createdAt: item.createdAt }
+      }, name)
+      bots.push(bot)
+      expect(bot.name).toBe(name)
+    }
+    await run(bots)
+  } catch (error) {
+    errors.push(error)
+  }
+  for (const { id } of bots.toReversed()) {
+    try {
+      const deleted = await page.evaluate(async (botId) => {
+        const reply = await window.api.runtime.call({
+          method: 'bots.delete',
+          params: { botId, deleteFolder: true }
+        })
+        const result = reply && typeof reply === 'object' && 'result' in reply ? reply.result : null
+        return Boolean(
+          result && typeof result === 'object' && 'deleted' in result && result.deleted === true
+        )
+      }, id)
+      expect(deleted, '未清理本次新建的助手').toBe(true)
+    } catch (error) {
+      errors.push(error)
+    }
+  }
+  if (errors.length === 1) {
+    throw errors[0]
+  }
+  if (errors.length) {
+    throw new AggregateError(errors, '助手操作或清理失败')
+  }
+}

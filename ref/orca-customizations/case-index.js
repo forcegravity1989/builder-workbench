@@ -246,6 +246,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M078/cardReview": [
     "M078-01"
   ],
+  "M093/entry": [
+    "M093-01"
+  ],
+  "M093/entry/card": [
+    "M093-01"
+  ],
+  "M093/target": [
+    "M093-01"
+  ],
+  "M093/target/none": [
+    "M093-01"
+  ],
   "M096/current": [
     "M096-01"
   ],
@@ -264,16 +276,48 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M097/current": [
     "M097-01",
+    "M097-02",
+    "M097-05",
+    "M097-06"
+  ],
+  "M097/current/browser": [
+    "M097-01"
+  ],
+  "M097/current/editor": [
     "M097-02"
+  ],
+  "M097/current/initialHtml": [
+    "M097-05"
+  ],
+  "M097/current/initialMarkdown": [
+    "M097-06"
   ],
   "M097/html": [
     "M097-01",
     "M097-02",
     "M097-03",
-    "M097-04"
+    "M097-04",
+    "M097-05",
+    "M097-06"
+  ],
+  "M097/html/browser": [
+    "M097-01",
+    "M097-03",
+    "M097-05"
+  ],
+  "M097/html/editor": [
+    "M097-02",
+    "M097-04",
+    "M097-06"
   ],
   "M097/split": [
     "M097-03",
+    "M097-04"
+  ],
+  "M097/split/browser": [
+    "M097-03"
+  ],
+  "M097/split/editor": [
     "M097-04"
   ],
   "M099/address": [
@@ -283,16 +327,93 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M099-01",
     "M099-03"
   ],
+  "M099/refresh/f5": [
+    "M099-01"
+  ],
+  "M099/refresh/native": [
+    "M099-03"
+  ],
+  "M100/confirm": [
+    "M100-01",
+    "M100-03"
+  ],
+  "M100/confirm/domain": [
+    "M100-03"
+  ],
+  "M100/confirm/restart": [
+    "M100-01"
+  ],
+  "M100/confirm/rotate": [
+    "M100-03"
+  ],
+  "M100/trust": [
+    "M100-01",
+    "M100-02",
+    "M100-04"
+  ],
+  "M100/trust/changed": [
+    "M100-04"
+  ],
+  "M100/trust/host": [
+    "M100-04"
+  ],
+  "M100/trust/saved": [
+    "M100-02"
+  ],
+  "M100/trust/summary": [
+    "M100-01",
+    "M100-02"
+  ],
   "M101/hint": [
     "M101-02"
   ],
   "M101/tour": [
     "M101-01"
   ],
+  "M123/ordinal": [
+    "M123-01"
+  ],
+  "M123/ordinal/unique": [
+    "M123-01"
+  ],
+  "M124/open": [
+    "M124-01",
+    "M124-02"
+  ],
+  "M124/open/empty": [
+    "M124-02"
+  ],
+  "M124/open/settings": [
+    "M124-01"
+  ],
+  "M126/project": [
+    "M126-01"
+  ],
+  "M126/project/pair": [
+    "M126-01"
+  ],
+  "M126/project/pick": [
+    "M126-01"
+  ],
+  "M127/template": [
+    "M127-01"
+  ],
+  "M127/template/catalog": [
+    "M127-01"
+  ],
+  "M127/template/skill": [
+    "M127-01"
+  ],
   "M145/file-tab": [
     "M145-01"
   ],
   "M147/manage": [
+    "M147-02"
+  ],
+  "M147/manage/edit": [
+    "M147-02"
+  ],
+  "M147/manage/remove": [
     "M147-02"
   ],
   "M147/projectLinks": [
@@ -322,7 +443,16 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M205/hierarchy": [
     "M205-01"
   ],
+  "M205/hierarchy/project": [
+    "M205-01"
+  ],
+  "M205/hierarchy/ungrouped": [
+    "M205-01"
+  ],
   "M205/preference": [
+    "M205-01"
+  ],
+  "M205/preference/switch": [
     "M205-01"
   ],
   "M215/html": [
@@ -331,14 +461,47 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M215/link": [
     "M215-04"
   ],
+  "M215/link/html": [
+    "M215-04"
+  ],
+  "M215/link/markdown": [
+    "M215-04"
+  ],
   "M215/markdown": [
     "M215-01"
   ],
   "M215/source": [
     "M215-03"
   ],
+  "M215/source/encoding": [
+    "M215-03"
+  ],
+  "M215/source/html": [
+    "M215-03"
+  ],
+  "M215/source/markdown": [
+    "M215-03"
+  ],
   "M233/right": [
     "M233-01",
+    "M233-02"
+  ],
+  "M233/right/browser": [
+    "M233-01"
+  ],
+  "M233/right/chat": [
+    "M233-02"
+  ],
+  "M233/right/editor": [
+    "M233-02"
+  ],
+  "M233/right/empty": [
+    "M233-02"
+  ],
+  "M233/right/protected": [
+    "M233-01"
+  ],
+  "M233/right/terminal": [
     "M233-02"
   ]
 }

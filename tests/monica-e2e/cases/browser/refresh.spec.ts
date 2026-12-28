@@ -10,12 +10,13 @@ for (const [id, key] of [
   ['02', '地址栏'],
   ['03', mod]
 ]) {
+  const condition = key === 'F5' ? 'refresh/f5' : 'refresh/native'
   const editing = key === '地址栏'
   test(
     `M099-${id} · ${editing ? '编辑地址时按 F5 保留草稿' : `正文按 ${key} 只刷新当前网页一次`}`,
     {
       annotation: [
-        ...pointNotes('M099', [editing ? 'address' : 'refresh']),
+        ...pointNotes('M099', editing ? ['address'] : { [condition]: `点击正文并按 ${key}` }),
         {
           type: '场景',
           description: editing
@@ -74,7 +75,8 @@ for (const [id, key] of [
                   const commands = await observer.evaluate((o) => o.commands)
                   expect(commands).toEqual([`普通刷新 ${pageId}`])
                   return `${key} 送达 ${events.join('、')}，${commands.join('、')}，${actual}`
-                }
+                },
+                [`M099/${condition}`]
               )
               return
             }
