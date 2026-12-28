@@ -28,31 +28,53 @@ function validateAssisted(behaviors) {
   )
   const checks = JSON.parse(parts[1])
   const present = (s) => typeof s === 'string' && s.trim().length > 0
+  const index = new Map()
   for (const [id, items] of Object.entries(checks)) {
     const changes = behaviors.get(id)?.changes
     assert(changes && Array.isArray(items) && items.length, `需核对复验行为 ${id}`)
-    for (const { points, steps, setup, scope, existing } of items) {
+    const titles = new Set()
+    for (const item of items) {
+      const { title, steps, setup, scope, existing } = item
+      assert(!Object.hasOwn(item, 'points'), `${id} 复验要求须关联到操作`)
+      assert(present(title) && !titles.has(title.trim()), `${id} 复验标题缺失或重复`)
+      titles.add(title.trim())
       assert(
-        present(setup) &&
-          present(scope) &&
-          Array.isArray(steps) &&
-          steps.length &&
-          steps.every((s) => present(s.action) && present(s.expected)),
-        `${id} 缺复验前提、步骤、预期或范围`
+        present(setup) && present(scope) && Array.isArray(steps) && steps.length,
+        `${id} 缺复验前提、步骤或范围`
       )
-      assert(
-        Array.isArray(points) && points.length && new Set(points).size === points.length,
-        `${id} 缺少或重复关联`
-      )
-      for (const path of points) {
-        const [key, condition, ...tail] = path.split('/')
+      const actions = new Set()
+      let linked = false
+      for (const [n, step] of steps.entries()) {
+        const { action, expected, points = [] } = step
+        const where = `${id}「${title}」第 ${n + 1} 步`
         assert(
-          !tail.length &&
-            Object.hasOwn(changes, key) &&
-            (condition === undefined || Object.hasOwn(changes[key].conditions ?? {}, condition)),
-          `${id} 复验引用失效 ${path}`
+          present(action) && present(expected) && !actions.has(action.trim()),
+          `${where} 缺操作、预期或操作重复`
         )
+        actions.add(action.trim())
+        assert(
+          Array.isArray(points) && new Set(points).size === points.length,
+          `${where} 验收引用格式错误或重复`
+        )
+        for (const path of points) {
+          const [key, condition, ...tail] = path.split('/')
+          assert(
+            !tail.length &&
+              Object.hasOwn(changes, key) &&
+              (changes[key].conditions
+                ? present(condition) && Object.hasOwn(changes[key].conditions, condition)
+                : condition === undefined),
+            `${where} 复验引用失效或需指定条件 ${path}`
+          )
+          const tag = `${id}/${path}`
+          if (!index.has(tag)) {
+            index.set(tag, [])
+          }
+          index.get(tag).push(`复验 ${titles.size} 第 ${n + 1} 步`)
+          linked = true
+        }
       }
+      assert(linked, `${id}「${title}」未关联任何复验步骤`)
       if (existing !== undefined) {
         assert(
           /^\.claude\/skills\/orca-sync-eval\/[\w-]+\.mjs$/.test(existing) &&
@@ -62,7 +84,7 @@ function validateAssisted(behaviors) {
       }
     }
   }
-  return checks
+  return index
 }
 const assisted = validateAssisted(behaviors)
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
@@ -74,6 +96,7 @@ const discovery = JSON.parse(
   )
 )
 const cases = new Map()
+const titles = new Set()
 function visit(suite) {
   for (const spec of suite.specs ?? []) {
     const match = /^(M\d{3,})-(\d{2,}) · (.+)$/.exec(spec.title)
@@ -81,6 +104,10 @@ function visit(suite) {
     const id = `${match[1]}-${match[2]}`
     assert(!cases.has(id), `用例重复 ${id}`)
     assert.equal(spec.tests.length, 1, `${id} 应只有一条用例`)
+    const title = match[3].trim()
+    const titleKey = `${match[1]}/${title}`
+    assert(title && !titles.has(titleKey), `${id} 缺标题或同一行为下标题重复`)
+    titles.add(titleKey)
     const behavior = behaviors.get(match[1])
     assert(behavior.verified, `${id} 尚未核实修改点`)
     const { annotations } = spec.tests[0]
@@ -125,7 +152,7 @@ function visit(suite) {
       )
       conditions[path] = steps
     }
-    const entry = { id, title: match[3], file: spec.file, points, conditions }
+    const entry = { id, title, file: spec.file, points, conditions }
     for (const key of ['模块', '改动类型', '场景', '改动依据', '环境', '前提', '范围']) {
       const notes = annotations.filter((a) => a.type === key)
       assert(notes.length === 1 && notes[0].description?.trim(), `${id} 需填写唯一的${key}`)
@@ -151,6 +178,24 @@ for (const { id, points, conditions } of cases.values()) {
   }
 }
 const entries = [...index.keys()].sort().map((point) => [point, index.get(point).sort()])
+const focus = selection.length ? new Set(selection) : behaviors.keys()
+const counts = { auto: 0, guided: 0, missing: 0 }
+for (const id of focus) {
+  const row = behaviors.get(id)
+  for (const [key, point] of Object.entries(row.changes ?? {})) {
+    const tag = `${id}/${key}`
+    const paths = point.conditions
+      ? Object.keys(point.conditions).map((name) => `${tag}/${name}`)
+      : [tag]
+    for (const path of paths) {
+      const kind = index.has(path) ? 'auto' : assisted.has(path) ? 'guided' : 'missing'
+      counts[kind]++
+    }
+  }
+}
+console.log(
+  `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 自动脚本 ${counts.auto} · 仅分步复验 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
+)
 const target = 'ref/orca-customizations/case-index.js'
 const content = `globalThis.monicaCaseIndex = JSON.parse(String.raw\`
 ${JSON.stringify(Object.fromEntries(entries), null, 2)}
@@ -201,7 +246,7 @@ if (mode === '--review') {
         '· 退出条件',
         point.exit,
         '·',
-        index.get(tag)?.join(' ') ?? '未关联专项用例'
+        index.get(tag)?.join(' ') ?? assisted.get(tag)?.join('、') ?? '未关联专项用例'
       )
       for (const [symbol, reason] of Object.entries(point.dependencies ?? {})) {
         console.log('  依赖', symbol, reason)
@@ -211,11 +256,13 @@ if (mode === '--review') {
         const routes = (index.get(path) ?? []).map(
           (key) => `${key} · ${cases.get(key).conditions[path].join(' → ')}`
         )
-        console.log(' ', path, label, routes.join('、') || '未关联专项步骤')
+        console.log(
+          ' ',
+          path,
+          label,
+          [...routes, ...(assisted.get(path) ?? [])].join('、') || '待补专项步骤'
+        )
       }
-    }
-    for (const item of assisted[id] ?? []) {
-      console.log('单独复验', item.points.join('、'), item.setup, item.scope)
     }
     for (const c of linked) {
       console.log(c.id, c.title, `· cases/${c.file}`, '·', c.范围)

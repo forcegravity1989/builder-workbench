@@ -60,7 +60,7 @@ async function prepareBrowser(page: Page, firstVisit: boolean) {
 
 const firstVisitTest = test.extend({ firstBrowserVisit: true })
 firstVisitTest(
-  'M101-01 · 首次浏览器引导说明登录一次即可沿用，也可导入已有登录',
+  'M101-01 · 首次打开浏览器进入下一步，看到保留和导入登录的说明',
   {
     annotation: [
       ...pointNotes('M101', ['tour']),

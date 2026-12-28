@@ -1,7 +1,7 @@
 import type { Page, Locator, TestInfo } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
-import { test } from '../../e2e/app-fixtures/workbench-app'
+import { test as base } from '../../e2e/app-fixtures/workbench-app'
 
 const active = new WeakMap<TestInfo, Page>()
 
@@ -98,6 +98,15 @@ export async function evidence(page: Page, info: TestInfo) {
       verify: () => Promise<string>,
       ids: string[] = []
     ) {
+      if (
+        !action.trim() ||
+        !expected.trim() ||
+        info.attachments.some(
+          (a) => a.name === '预期' && JSON.parse(a.body!.toString()).action.trim() === action.trim()
+        )
+      ) {
+        throw new Error(`缺少操作、预期或重复步骤：${action}`)
+      }
       await test.step(action, async () => {
         await info.attach('预期', {
           body: JSON.stringify({ action, expected }),
@@ -110,14 +119,17 @@ export async function evidence(page: Page, info: TestInfo) {
           }
           await info.attach('实测', { body: actual, contentType: 'text/plain' })
           await capture(action, target)
+          const declared = conditionSteps(info)
+            .filter((c) => c.steps.includes(action))
+            .map((c) => c.id)
+          if (
+            ids.length !== declared.length ||
+            new Set(ids).size !== ids.length ||
+            ids.some((id) => !declared.includes(id))
+          ) {
+            throw new Error(`操作与验收条件不符 ${action} ${ids.join('、')}`)
+          }
           if (ids.length) {
-            const declared = conditionSteps(info)
-            if (
-              new Set(ids).size !== ids.length ||
-              ids.some((id) => !declared.some((c) => c.id === id && c.steps.includes(action)))
-            ) {
-              throw new Error(`操作与验收条件不符 ${action} ${ids.join('、')}`)
-            }
             await info.attach('已核对条件', {
               body: JSON.stringify({ action, ids }),
               contentType: 'application/json'
@@ -142,7 +154,7 @@ function conditionSteps(info: TestInfo) {
       steps: JSON.parse(a.description!) as string[]
     }))
 }
-test.afterEach(async ({ workbenchPage }, info) => {
+async function verifyCase(info: TestInfo, workbenchPage: Page) {
   // A renamed or skipped step must not leave an apparently passing case in the index.
   if (info.status === 'passed') {
     const observed = info.attachments
@@ -168,5 +180,15 @@ test.afterEach(async ({ workbenchPage }, info) => {
       await capture.close().catch(() => {})
     }
   }
+}
+
+// One worker can import several specs. An import-time afterEach belongs to only one suite.
+export const test = base.extend<{ verifyEvidence: void }>({
+  verifyEvidence: [
+    async ({ workbenchPage }, provideFixture, info) => {
+      await provideFixture()
+      await verifyCase(info, workbenchPage)
+    },
+    { auto: true }
+  ]
 })
-export { test }

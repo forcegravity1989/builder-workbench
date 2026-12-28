@@ -7,7 +7,7 @@ import { pointNotes } from '../../support/point-notes'
 import { projectTest as test } from '../../support/project-links'
 
 test(
-  'M015-01 · 工作区列表展开和收起时从左侧导航打开帮助与设置',
+  'M015-01 · 收起工作区列表，仍能从左侧导航打开反馈和分享链接',
   {
     annotation: [
       ...pointNotes('M015', ['utilities', 'feedback', 'sharedLinks']),

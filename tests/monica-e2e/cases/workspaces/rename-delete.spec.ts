@@ -29,7 +29,7 @@ test(
     const { card, title, editor, remove } = workspace
     const proof = await evidence(workbenchPage, info)
     try {
-      await proof.check('悬停改名前的卡片', '普通工作树可快捷删除。', card, () =>
+      await proof.check('悬停改名前的卡片', '普通工作树卡片显示快捷删除按钮。', card, () =>
         checkDeleteAction(card, true)
       )
       await proof.check(

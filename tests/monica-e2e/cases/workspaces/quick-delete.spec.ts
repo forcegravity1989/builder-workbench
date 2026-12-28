@@ -3,7 +3,7 @@ import { test, evidence } from '../../support/evidence'
 import { prepareCard, checkDeleteAction } from '../../support/card'
 
 test(
-  'M039-03 · 只有普通工作树卡片提供快捷删除',
+  'M039-03 · 悬停工作树卡片，普通工作树显示删除按钮，主工作树不显示',
   {
     annotation: [
       ...pointNotes('M039', { 'delete/hover': '悬停普通工作树', 'delete/main': '悬停主工作树' }),

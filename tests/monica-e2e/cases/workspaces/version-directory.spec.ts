@@ -8,7 +8,7 @@ for (const pinned of [false, true]) {
   test(
     pinned
       ? 'M041-02 · 隐藏版本目录后保留固定的计划工作区'
-      : 'M041-01 · 从选项隐藏和恢复未固定的计划工作区',
+      : 'M041-01 · 关闭再开启版本目录，未固定的计划卡片随目录消失再恢复',
     {
       annotation: [
         ...pointNotes(

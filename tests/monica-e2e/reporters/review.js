@@ -63,3 +63,16 @@ form.querySelector('button').addEventListener('click', () => {
 })
 filter()
 form.hidden = false
+function openLinkedCase() {
+  const article = document.getElementById(location.hash.slice(1))
+  if (article?.matches('article[id^="case-"]')) {
+    if (article.hidden) {
+      form.reset()
+      filter()
+    }
+    article.querySelector('details.case').open = true
+    article.scrollIntoView()
+  }
+}
+window.addEventListener('hashchange', openLinkedCase)
+openLinkedCase()

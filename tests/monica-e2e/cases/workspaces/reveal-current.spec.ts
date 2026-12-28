@@ -5,21 +5,21 @@ import { prepareReveal } from '../../support/reveal-current'
 
 const scenarios = [
   {
-    title: 'M040-01 · 从折叠的版本目录找回当前计划工作区',
+    title: 'M040-01 · 点击「显示当前项」，折叠的版本目录展开并高亮当前计划工作区',
     point: 'version',
     action: '收起计划会话、版本、项目和整个版本区',
     before: '工作区卡片消失，当前工作树未切换。',
     after: '各层自动展开，版本下的季度计划进入视口并高亮。'
   },
   {
-    title: 'M040-02 · 从已固定区找回计划工作区，保持版本折叠',
+    title: 'M040-02 · 点击「显示当前项」，已固定区展开并高亮计划工作区，版本仍折叠',
     point: 'pinned',
     action: '收起版本和已固定区',
     before: '两处都不再显示当前卡片。',
     after: '已固定区展开并高亮季度计划，版本保持折叠。'
   },
   {
-    title: 'M040-03 · 先保留隐藏状态，再允许恢复版本目录并找回当前项',
+    title: 'M040-03 · 点击「显示当前项」，取消后目录仍隐藏，确认后展开并高亮计划工作区',
     point: 'hidden',
     action: '隐藏版本目录并筛掉分离头工作树',
     before: '目录隐藏，普通列表也没有这张卡片。',
@@ -91,7 +91,7 @@ for (const { title, point, action, before, after } of scenarios) {
 }
 
 test(
-  'M040-04 · 收起列表隐藏定位按钮，改用底部按钮找回计划工作区',
+  'M040-04 · 关闭应用栏后点击列表底部的「显示当前项」，同一计划工作区再次高亮',
   {
     annotation: [
       ...pointNotes('M040', {

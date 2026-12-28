@@ -39,18 +39,23 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
   const action = '初始化版本工作区'
   const success = mode === 'unique'
   const key = mode === 'many' ? 'stop/many' : 'stop/offline'
-  const description = success
-    ? '唯一远端已有两个不同的提交'
+  const result = success
+    ? '从唯一远端恢复计划和验收工作区，分别使用对应的远端提交'
     : mode === 'many'
-      ? '两处远端都有同名分支'
-      : '一处有同名分支，另一处不可读'
+      ? '提示多个远端有同名分支，不创建工作树'
+      : '提示无法核实另一远端的分支，不创建工作树'
+  const description = success
+    ? '唯一的远端仓库中，计划和验收分支分别指向不同的提交'
+    : mode === 'many'
+      ? '两个远端仓库都有同名的计划和验收分支'
+      : '一个远端仓库有计划和验收分支，另一个无法访问'
   test(
-    `${{ unique: 'M048-01', many: 'M048-02', offline: 'M048-03' }[mode]} · ${description}`,
+    `${{ unique: 'M048-01', many: 'M048-02', offline: 'M048-03' }[mode]} · 初始化版本工作区，${result}`,
     notes(
       'M048',
       success ? { 'restore/plan': action, 'restore/acceptance': action } : { [key]: action },
-      '从版本行恢复已有的计划和验收工作区。',
-      `本地没有流程分支和远端跟踪记录。${description}。`,
+      '展开 v7.1，点击「初始化 v7.1 工作区」，检查计划和验收分支的来源。',
+      `本地没有计划或验收分支，也没有远端跟踪记录。${description}。`,
       '仅访问临时 Git 仓库，不核对远端在获取期间改变、部分成功重试或已绑定树改名。'
     ),
     async ({ workbenchPage: page, projects }, info) => {
@@ -76,8 +81,10 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
         await proof.check(
           action,
           success
-            ? '两棵树各自跟踪对应远端分支，提交与远端一致。'
-            : '提示来源问题，不新建工作树和流程分支。',
+            ? '计划和验收工作区都登记在 v7.1 下，各自跟踪对应的远端分支，提交与远端一致。'
+            : mode === 'many'
+              ? '展开提示可见多个远端有同名分支，本地没有新增计划或验收分支、远端跟踪记录或工作树。'
+              : '展开提示可见无法核实远端是否有该分支，本地没有新增计划或验收分支、远端跟踪记录或工作树。',
           success ? group : error,
           async () => {
             await init.click()
@@ -93,7 +100,7 @@ for (const mode of ['unique', 'many', 'offline'] as const) {
               expect(trees(repo)).toEqual(before)
               expect(refs()).toBe('')
               expect(await bound(page, repos[0], version)).toEqual([])
-              return `${await details.innerText()}。Git 仍只有主工作树，无新增流程分支。`
+              return `${await details.innerText()}。Git 仍只有主工作树，没有新增计划或验收分支。`
             }
             await expect
               .poll(
@@ -138,12 +145,12 @@ for (const flow of ['plan', 'acceptance'] as const) {
   const action = '补齐另一棵缺失的工作树'
   const label = flow === 'plan' ? '计划' : '验收'
   test(
-    `${flow === 'plan' ? 'M048-04' : 'M048-05'} · ${label}分支改名仍复用原树`,
+    `${flow === 'plan' ? 'M048-04' : 'M048-05'} · ${label}分支改名后初始化版本工作区，原目录和草稿都保留`,
     notes(
       'M048',
       { [`reuse/${flow}`]: action },
-      `已绑定的${label}工作树改名后，从版本行初始化。`,
-      '已绑定树保留未提交的文件，另一用途尚未准备。',
+      `给${label}分支改名，再从 v7.1 初始化工作区，检查原来的草稿。`,
+      `v7.1 的${label}工作区有一份未提交的草稿，${flow === 'plan' ? '验收' : '计划'}工作区还没有创建。`,
       '不覆盖异机或多个已绑定候选。'
     ),
     async ({ workbenchPage: page, projects }, info) => {
@@ -187,7 +194,7 @@ for (const flow of ['plan', 'acceptance'] as const) {
       try {
         await proof.check(
           action,
-          '只新增缺失用途的树，改名树仍沿用原目录和文件。',
+          `只新增${flow === 'plan' ? '验收' : '计划'}工作区，${label}工作区保留原目录、改后的分支名和草稿内容。`,
           group,
           async () => {
             await init.click()
@@ -203,7 +210,7 @@ for (const flow of ['plan', 'acceptance'] as const) {
             })
             expect(git(repo, 'branch', '--list', branch(flow))).toBe('')
             expect(readFileSync(note, 'utf8')).toBe('保留这份草稿')
-            return `${label}沿用 ${path.basename(row.dir)}，分支为 ${git(
+            return `${label}工作区沿用 ${path.basename(row.dir)}，分支为 ${git(
               row.dir,
               'branch',
               '--show-current'

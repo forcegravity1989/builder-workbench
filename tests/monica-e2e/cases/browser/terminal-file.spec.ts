@@ -3,7 +3,7 @@ import { pointNotes } from '../../support/point-notes'
 import { setupTerminalFile } from '../../support/terminal-file'
 
 test(
-  'M145-01 · 从终端文件菜单选择带图标的新标签页，在原窗格阅读文件',
+  'M145-01 · 在终端点击文件路径并选择新标签页，原窗格显示文件并保留终端',
   {
     annotation: [
       ...pointNotes('M145', ['file-tab']),

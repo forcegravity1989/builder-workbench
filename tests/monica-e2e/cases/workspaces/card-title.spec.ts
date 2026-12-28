@@ -3,7 +3,7 @@ import { test, evidence } from '../../support/evidence'
 import { prepareCard } from '../../support/card'
 
 test(
-  'M039-01 · 工作树和卡片标题不重复显示',
+  'M039-01 · 打开工作树列表，每棵工作树只显示一张卡片、一个标题',
   {
     annotation: [
       ...pointNotes('M039', { 'title/default': '查看工作树列表' }),

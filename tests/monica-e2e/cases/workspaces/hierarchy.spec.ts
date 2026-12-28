@@ -3,7 +3,7 @@ import { pointNotes } from '../../support/point-notes'
 import { hierarchy } from '../../support/hierarchy'
 
 test(
-  'M205-01 · 在外观中强调项目层级，切换分组再恢复默认',
+  'M205-01 · 开启「强调」并重新按项目分组，项目名变大，工作区向右缩进',
   {
     annotation: [
       ...pointNotes('M205', ['hierarchy', 'preference']),

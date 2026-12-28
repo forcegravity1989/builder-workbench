@@ -34,6 +34,7 @@ aside{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);o
 .category[aria-pressed=true]{background:var(--color-neutral-200);color:var(--ink);font-weight:650}
 .muted,small,.trace,.cases,details p,footer{color:var(--mid);font-size:13px}
 #result{font-weight:650}
+#run-status{padding-top:10px}
 h2{font-size:17px;margin:16px 0 9px;border-left:3px solid #30856c;padding-left:9px}
 h2 small{font-weight:400;margin-left:6px}
 h3{font-size:14px;line-height:1.5;margin:0 0 4px}
@@ -55,7 +56,7 @@ summary:hover,a{color:#12584b;text-decoration:underline;text-underline-offset:3p
 details p{margin:6px 0}
 .change+.change{margin-top:5px}
 .condition{display:flex;align-items:baseline;gap:4px 12px;justify-content:space-between;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
-.condition .cases{margin:0}
+.condition .cases{margin:0}.missing{color:#934510;font-weight:600}.change li{margin-bottom:8px}.change details{margin-top:6px}
 .change code{overflow-wrap:anywhere}
 .change[open],.trace[open]{background:var(--color-neutral-100);border-radius:6px;padding:10px}
 .trace[open]{grid-column:1/-1}
@@ -91,21 +92,22 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <body>
 <header><div class="wrap">
 <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#c4ebda"/><path fill="none" d="M7 23V10l9 10 9-10v13" stroke="#14493e" stroke-linejoin="round" stroke-width="3.4"/></svg>Monica <span>Orca 升级复验</span></div>
-<div class="hero"><div><h1>产品行为矩阵</h1><p>关联用例仅表示已登记。实际验证结果和截图见当次同步 PR。</p></div>
+<div class="hero"><div><h1>产品行为矩阵</h1><p>按验收要求查看已写的脚本和复验步骤。实际验证结果和截图见当次同步 PR。</p></div>
 <div class="numbers">
 <div><b id="total">–</b><small>全部行为</small></div>
 <div><b id="ready">–</b><small>已核实</small></div>
 <div><b id="pending">–</b><small>待梳理</small></div>
-<div><b id="pointCount">–</b><small>已核实改动点</small></div>
-<div><b id="linked">–</b><small>已关联用例的行为</small></div>
+<div><b id="pointCount">–</b><small>已核实修改点</small></div>
+<div><b id="linked">–</b><small>有关联脚本的行为</small></div>
 <div><b id="gaps">–</b><small>待恢复</small></div>
 </div></div></div></header>
 <main class="wrap">
+<div class="muted" id="run-status" hidden></div>
 <div class="tools">
-<input id="q" class="input" type="search" autocomplete="off" aria-label="搜索行为或用例" placeholder="搜索标题、M039、M039-04 或 #656">
+<input id="q" class="input" type="search" autocomplete="off" aria-label="搜索行为或用例" placeholder="搜标题、M039、M039-04、M039/pin/hover 或 #656">
 <select class="input" id="type" aria-label="改动类型"><option value="">全部改动类型</option></select>
 <select class="input" id="cases" aria-label="关联用例">
-<option value="">全部用例状态</option><option value="yes">有关联用例</option><option value="no">无关联用例</option><option value="unknown">关联未知</option>
+<option value="">全部复验方式</option><option value="auto">有自动脚本</option><option value="guided">有仅分步复验的要求</option><option value="missing">有待补的要求</option><option value="no">整项行为无自动脚本</option><option value="unknown">关联未知</option>
 </select>
 <select class="input" id="status" aria-label="核实状态">
 <option value="">全部核实状态</option><option>已核实</option><option>待梳理</option>
@@ -114,11 +116,11 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <button type="button" class="btn btn-ghost" id="reset">清空筛选</button></div>
 <div class="layout">
 <aside id="nav" aria-label="功能分组"></aside>
-<div><div class="section-head"><span id="result" aria-live="polite"></span><span class="muted">待梳理项可展开历史索引。待恢复项在升级前已缺失。</span></div>
+<div><div class="section-head"><span id="result" aria-live="polite"></span><span class="muted" id="routes" aria-live="polite"></span></div>
 <div id="content"><div class="blank">请确认 behaviors.js 与此页面在同一目录，并在浏览器中启用 JavaScript。</div></div></div>
 </div>
 </main>
-<footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。仅统计已核实行为的关联用例，同一行为内按编号去重。专项关联只代表写了相应步骤。同步评测另查，实测结论见当次验证报告。</footer>
+<footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。上方总数统计全库。筛选统计只算已核实的要求。有细分条件时逐条计数，否则按修改点计一次。自动脚本优先，同一要求不重复。待补表示此处未登记，待恢复表示升级前已有缺口。同步评测另查，实测结论见当次验证报告。</footer>
 <script src="behaviors.js"></script>
 <script src="case-index.js"></script>
 <script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>
@@ -127,6 +129,41 @@ const $ = id => document.getElementById(id)
 const escapeHtml = s => s.replace(/[&<>"']/g, k => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
 const display = globalThis.monicaBehaviorDisplay ?? {}
 const caseIndex = globalThis.monicaCaseIndex
+const run = $('run-data') ? JSON.parse($('run-data').textContent) : null
+if(run){
+  $('run-status').hidden=false
+  $('run-status').innerHTML='<a href="review.html">本轮真机用例 ↗</a>　'+escapeHtml(run.summary)
+}
+function caseLabel(id){
+  const label=escapeHtml(id)
+  if(!run)return label
+  const result=run.cases[id]
+  if(!result)return label+' · 本轮无记录'
+  return '<a href="review.html#case-'+encodeURIComponent(result.anchor)+'">'+label+' · '+escapeHtml(result.state)+'</a>'
+}
+const guides = globalThis.monicaSharingChecks
+const completeIndex = Boolean(caseIndex && guides)
+if(!completeIndex){
+  for(const option of $('cases').options) {
+    if(!caseIndex || ['guided','missing'].includes(option.value)) option.disabled = Boolean(option.value && option.value!=='unknown')
+  }
+}
+const guidedSteps = new Map()
+for(const [id,items] of Object.entries(guides ?? {})){
+  items.forEach((item,i)=>item.steps.forEach((step,j)=>{
+    for(const path of step.points ?? []){
+      const key = id+'/'+path
+      if(!guidedSteps.has(key)) guidedSteps.set(key,[])
+      guidedSteps.get(key).push({group:i+1,step:j+1})
+    }
+  }))
+}
+function requirement(tag,label){
+  const ids = caseIndex?.[tag] ?? []
+  const manual = guidedSteps.get(tag) ?? []
+  const route = !caseIndex ? 'unknown' : ids.length ? 'auto' : !guides ? 'unknown' : manual.length ? 'guided' : 'missing'
+  return {tag,label,ids,manual,route}
+}
 const entries = globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line => {
   const [id,group,title,action,,env,gap,sources,scenes,orca] = line.split('\t')
   const item = display[id]
@@ -135,10 +172,9 @@ const entries = globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line => {
     ...change,
     key,
     cases: caseIndex?.[id + '/' + key] ?? [],
-    checks: Object.entries(change.conditions ?? {}).map(([name,label]) => {
-      const tag = id + '/' + key + '/' + name
-      return {tag,label,ids:caseIndex?.[tag] ?? []}
-    })
+    checks: change.conditions
+      ? Object.entries(change.conditions).map(([name,label])=>requirement(id+'/'+key+'/'+name,label))
+      : [requirement(id+'/'+key,change.label)]
   })) : []
   const cases = [...new Set(changes.flatMap(c => c.cases))].sort((a,b) => a.localeCompare(b,'en',{numeric:true}))
   const caseStatus = !organized || !caseIndex ? 'unknown' : cases.length ? 'yes' : 'no'
@@ -146,7 +182,7 @@ const entries = globalThis.monicaBehaviors.trim().split(/\r?\n/).map(line => {
   const refs = [sources, ...changes.map(c => c.source)].join(' ').split(/\s+/)
   const text = [id,group,title,gap,scenes,status,...refs]
   if (organized) text.push(item.feature,item.intent,action,env,orca,...changes.flatMap(c => [c.label,c.type,c.origin,c.expected,c.owner,c.exit,...c.cases,...c.checks.flatMap(v=>[v.tag,v.label]),...Object.entries(c.dependencies??{}).flat()]))
-  return {id,group,title,action,env,gap,sources,scenes,orca,item,changes,cases,caseStatus,status,refs,text:text.join(' ').toLowerCase()}
+  return {id,group,title,action,env,gap,sources,scenes,orca,item,changes,cases,caseStatus,status,refs,text:text.concat((guides?.[id]??[]).map(c=>c.title)).join(' ').toLowerCase()}
 })
 const groups = [...new Set(entries.map(x => x.group))]
 const types = [...new Set(entries.flatMap(x => x.changes.map(c => c.type)))]
@@ -171,10 +207,14 @@ function sourceLinks(s){
 
 function changeDetails(c) {
   const e = escapeHtml
-  const linked = c.checks.filter(v=>v.ids.length)
-  const counts = c.checks.length && caseIndex ? ' · '+linked.length+'/'+c.checks.length+' 条件已关联专项' : ''
-  const checks = c.checks.map(v=>'<div class="condition" title="'+e(v.tag)+'"><span>'+e(v.label)+'</span><span class="'+(v.ids.length?'cases':'muted')+'">'+(caseIndex ? v.ids.map(e).join('、')||'未关联专项' : '关联未知')+'</span></div>').join('')
-  const direct = c.cases.filter(id=>!linked.some(v=>v.ids.includes(id)))
+  const counts = c.conditions ? ' · '+c.checks.length+' 个匹配条件' : ''
+  const checks = c.checks.map(v=>{
+    const labels = v.ids.map(caseLabel)
+    if(v.manual.length) labels.push(...v.manual.map(m=>'复验 '+m.group+' · 第 '+m.step+' 步'))
+    if(!labels.length) labels.push(v.route==='unknown'?'关联未知':'待补')
+    return '<div class="condition" title="'+e(v.tag)+'"><span>'+e(c.conditions?v.label:'复验方式')+'</span><span class="'+(v.route==='missing'?'missing':v.route==='unknown'?'muted':'cases')+'">'+labels.join('、')+'</span></div>'
+  }).join('')
+  const direct = c.cases.filter(id=>!c.checks.some(v=>v.ids.includes(id)))
   const dependencies = Object.entries(c.dependencies??{})
   return '<details class="change"><summary><strong>'+e(c.label)+'</strong> · '+e(c.type)+counts+'</summary>'
     +'<p>'+e(c.expected)+'</p>'+checks
@@ -182,23 +222,21 @@ function changeDetails(c) {
     +'<p>改动原因 · '+e(c.origin)+'</p>'
     +'<p>维护方 · '+e(c.owner)+'　来源 · '+sourceLinks(c.source)+'</p>'
     +'<p>退出条件 · '+e(c.exit)+'</p>'
-    +(c.checks.length ? (direct.length?'<p>仅关联修改点 · '+direct.map(e).join('、')+'</p>':'') : '<p>用例 · '+(caseIndex ? c.cases.map(e).join('、') || '暂无关联' : '未知')+'</p>')+'</details>'
+    +(direct.length?'<p>仅关联修改点 · '+direct.map(e).join('、')+'</p>':'')+'</details>'
 }
 
 function assisted(r) {
   const checks = globalThis.monicaSharingChecks?.[r.id]
   if (!checks?.length) return ''
   const e = escapeHtml
-  const items = checks.map(c => {
-    const labels = c.points.map(path=>{
-      const [key,condition]=path.split('/')
-      const point=r.item.changes[key]
-      return condition ? point.conditions[condition] : point.label
-    })
+  const groups = new Set(r.changes.flatMap(c=>c.checks.flatMap(v=>v.manual.map(m=>m.group))))
+  if(!groups.size)return ''
+  const items = checks.map((c,i) => {
+    if(!groups.has(i+1))return ''
     const steps = c.steps.map(s=>'<li>'+e(s.action)+'<br><strong>应看到</strong>　'+e(s.expected)+'</li>').join('')
-    return '<details><summary>'+e([...new Set(labels)].join('、'))+'</summary><p>准备　'+e(c.setup)+'</p><ol>'+steps+'</ol><p>范围　'+e(c.scope)+'</p>'+(c.existing?'<p>可参考同步评测　'+e(c.existing)+'</p>':'')+'</details>'
+    return '<details><summary>复验 '+(i+1)+' · '+e(c.title)+'</summary><p>准备　'+e(c.setup)+'</p><ol>'+steps+'</ol><p>范围　'+e(c.scope)+'</p>'+(c.existing?'<p>可参考同步评测　'+e(c.existing)+'</p>':'')+'</details>'
   })
-  return '<details class="change"><summary>按步骤复验 · '+checks.length+' 组</summary><p>需要单独准备环境。这里列出操作，不计入自动测试和通过数。</p>'+items.join('')+'</details>'
+  return '<details class="change"><summary>按步骤复验 · '+groups.size+' 组</summary><p>需要单独准备环境。这里列出操作，不计入自动测试和通过数。</p>'+items.join('')+'</details>'
 }
 
 function row(r) {
@@ -207,7 +245,7 @@ function row(r) {
     + (r.gap ? '<span class="pill gap">'+e(r.gap)+'</span>' : '')
     + '<span class="pill">'+r.status+'</span></div></div>'
   const intent = r.changes.length ? '<strong>'+e(r.item.feature)+'</strong><br>'+e(r.item.intent) : ''
-  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(e).join('、') : '暂无自动用例'
+  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(caseLabel).join('、') : '暂无自动脚本'
   const expected = r.changes.length ? '<p class="cases">'+caseSummary+'</p>'+r.changes.map(changeDetails).join('') : ''
   const context = r.changes.length ? '<p>操作 · '+e(r.action)+'</p><p>环境 · '+e(r.env)+'</p>'
     +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p>' : ''
@@ -217,21 +255,55 @@ function row(r) {
     +'<div class="intent">'+intent+'</div><div class="expected">'+expected+assisted(r)+'</div>'+trace+'</div>'
 }
 
+// Filter at the requirement level so one entry cannot borrow a sibling's test result.
+function focusRow(r, type, route, keys, tests) {
+  if(!r.changes.length) return !type&&!keys.length&&!tests.length&&(!route||route==='unknown') ? r : null
+  if(route==='no' && r.caseStatus!=='no')return null
+  if(!type&&!keys.length&&!tests.length&&!route)return r
+  const matchTest=id=>!tests.length||tests.includes(id.toLowerCase())
+  const changes=[]
+  for(const c of r.changes){
+    if(type&&c.type!==type)continue
+    const checks=c.checks.filter(v=>{
+      if(route&&route!=='no'&&v.route!==route)return false
+      const tag=v.tag.toLowerCase()
+      return (!keys.length||keys.some(key=>tag===key||tag.startsWith(key+'/')))&&
+        (!tests.length||v.ids.some(matchTest))
+    })
+    const direct=c.cases.filter(id=>!c.checks.some(v=>v.ids.includes(id))&&matchTest(id))
+    const keepDirect=!route&&(!keys.length||keys.includes((r.id+'/'+c.key).toLowerCase()))
+    if(!checks.length&&!(keepDirect&&direct.length))continue
+    const ids=new Set(checks.flatMap(v=>v.ids))
+    if(keepDirect)for(const id of direct)ids.add(id)
+    changes.push({...c,checks:checks.map(v=>({...v,ids:v.ids.filter(matchTest)})),cases:c.cases.filter(id=>ids.has(id)&&matchTest(id))})
+  }
+  if(!changes.length)return null
+  const cases=[...new Set(changes.flatMap(c=>c.cases))]
+  return {...r,changes,cases}
+}
+
 function render(){
  const query=$('q').value.trim().toLowerCase()
  const terms=query.split(/[\s,，、]+/).filter(Boolean)
  const ids=terms.filter(t=>/^m\d{3,}$/.test(t))
+ const keys=terms.filter(t=>/^m\d{3,}\//.test(t))
+ const tests=terms.filter(t=>/^m\d{3,}-\d+$/.test(t))
  const prs=terms.filter(t=>/^#\d+$/.test(t)).map(t=>t.slice(1))
- const words=terms.filter(t=>!ids.includes(t)&&!/^#\d+$/.test(t))
+ const words=terms.filter(t=>!ids.includes(t)&&!keys.includes(t)&&!tests.includes(t)&&!/^#\d+$/.test(t))
  const type = $('type').value, cases = $('cases').value, status = $('status').value
  const found=entries.filter(r=>(!gapsOnly||r.gap)&&(!status||r.status===status)&&
-   (!cases||r.caseStatus===cases)&&(!type||r.changes.some(c=>c.type===type))&&
    (!ids.length||ids.includes(r.id.toLowerCase()))&&(!prs.length||prs.some(p=>r.refs.includes(p)))&&words.every(t=>r.text.includes(t)))
+   .map(r=>focusRow(r,type,cases,keys,tests)).filter(Boolean)
  const byGroup=new Map(groups.map(name=>[name,found.filter(x=>x.group===name)]))
  $('gap').setAttribute('aria-pressed',String(gapsOnly))
  $('nav').innerHTML=['',...groups].map((name,i)=>'<button class="category" data-index="'+i+'" aria-pressed="'+(name===selected)+'">'+escapeHtml(name||'全部行为')+'<small>'+(name?byGroup.get(name).length:found.length)+'</small></button>').join('')
  const total=selected?byGroup.get(selected).length:found.length
  $('result').textContent=(selected||'全部行为')+' · '+total+' 项'
+ const requirements=(selected?byGroup.get(selected):found).flatMap(r=>r.changes.flatMap(c=>c.checks))
+ const count=route=>requirements.filter(v=>v.route===route).length
+ $('routes').textContent=!completeIndex||count('unknown')
+  ? '复验资料未完整加载，关联未知'
+  : !requirements.length?'当前筛选无已核实要求':'验收要求 '+requirements.length+'　自动脚本 '+count('auto')+'　仅分步复验 '+count('guided')+'　待补 '+count('missing')
  $('content').innerHTML=[...byGroup].filter(([g,rows])=>rows.length&&(!selected||selected===g)).map(([name,rows])=>'<section><h2>'+escapeHtml(name)+' <small>'+rows.length+' 项</small></h2><article><div class="row labels"><div>编号与行为</div><div>功能与意图</div><div>关联用例与改动点</div><div>依据</div></div>'+rows.map(row).join('')+'</article></section>').join('')||'<div class="blank">没有匹配的行为，请更换关键词或清空筛选。</div>'
 }
 function refresh(){render();window.scrollTo(0,0)}

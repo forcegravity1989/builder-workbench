@@ -5,7 +5,7 @@ import { prepareActions } from '../../support/card-actions'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 
 test(
-  'M039-05 · 快捷固定和取消固定让卡片往返原分组',
+  'M039-05 · 固定卡片后移入已固定区，取消固定后回到原分组',
   {
     annotation: [
       ...pointNotes('M039', { 'pin/pin': '点击固定', 'pin/unpin': '点击取消固定' }),

@@ -2,7 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter'
+import type {
+  FullConfig,
+  FullResult,
+  Reporter,
+  Suite,
+  TestCase,
+  TestResult
+} from '@playwright/test/reporter'
 
 function html(value: string) {
   return value
@@ -162,7 +169,17 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
     : /expect\(|Expected:|出现次数|Git 分支与提交/.test(message)
       ? '实测与预期不符'
       : failure
-  const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。${evidence}详情见本机 Playwright 报告。`
+  const cleanup = result.steps.some(
+    (s) => s.category === 'hook' && s.error && /After Hooks|Worker Cleanup/.test(s.title)
+  )
+  const stage = step
+    ? `「${step.title}」`
+    : !steps.length
+      ? '准备场景时'
+      : cleanup
+        ? '核对完成后，收尾时'
+        : '最后记录的操作之后'
+  const safe = `${stage}${cause}。${evidence}详情见本机 Playwright 报告。`
 
   const [id, ...title] = test.title.split(' · ')
   const state = passed ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
@@ -177,12 +194,15 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
  <p class="lead">${note('场景')}</p>
  <details class="basis"><summary>逐项查看验收条件与改动依据</summary>${note('改动依据')}${criteria}</details>
  ${panels(html(test.id), steps, note('前提'))}
- ${passed ? `<strong class="ok">本轮结果　</strong>${html(steps.at(-1)?.actual ?? '')}` : `<p class="bad">${html(safe)}</p>`}
+ ${passed ? '' : `<p class="bad">${html(safe)}</p>`}
  <footer>环境　${note('环境')}　·　${note('范围')}</footer></details></article>`
 }
 
 // 复用 W 正式页面，离线查看不依赖原工作树路径。
-function exportMatrix(out: string) {
+function exportMatrix(
+  out: string,
+  snapshot: { summary: string; cases: Record<string, { anchor: string; state: string }> }
+) {
   const read = (name: string) => readFileSync(path.resolve(__dirname, '../../..', name), 'utf8')
   function inline(source: string, reference: string, content: string) {
     if (!source.includes(reference)) {
@@ -214,13 +234,23 @@ function exportMatrix(out: string) {
     `<script src="../../${guided}"></script>`,
     `<script>${steps}</script>`
   )
-  writeFileSync(path.join(out, 'matrix.html'), portable)
+  const runData = JSON.stringify(snapshot).replaceAll('<', '\\u003c')
+  const exported = inline(
+    portable,
+    '<main class="wrap">',
+    `<main class="wrap"><script type="application/json" id="run-data">${runData}</script>`
+  )
+  writeFileSync(path.join(out, 'matrix.html'), exported)
 }
 
 export default class Review implements Reporter {
   private readonly start = checkout()
   private sections: string[] = []
-  private count = 0
+  private selected = 0
+  private outcomes = new Map<string, { anchor: string; state: string }>()
+  onBegin(_config: FullConfig, suite: Suite) {
+    this.selected = new Set(suite.allTests().map((test) => test.title.split(' · ')[0])).size
+  }
   private maxSteps = 0
   private out: string
   constructor(options: { out: string }) {
@@ -255,9 +285,9 @@ export default class Review implements Reporter {
       points.push({ id, label, expected, conditions })
     }
     this.sections.push(render(test, result, steps, points))
-    if (result.status === 'passed') {
-      this.count++
-    }
+    const state =
+      result.status === 'passed' ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
+    this.outcomes.set(test.title.split(' · ')[0], { anchor: test.id, state })
   }
   onEnd(run: FullResult) {
     const end = checkout()
@@ -276,7 +306,20 @@ export default class Review implements Reporter {
     const digest = createHash('sha256').update(script).digest('base64')
     const file = path.join(this.out, 'review.html')
     mkdirSync(this.out, { recursive: true })
-    exportMatrix(this.out)
+    const records = [...this.outcomes.values()]
+    const executed = records.filter((r) => r.state !== '未执行').length
+    const passed = records.filter((r) => r.state === '通过').length
+    const seconds = Math.round(run.duration / 1000)
+    const elapsed =
+      seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
+    const remaining = this.selected - executed
+    const failed = executed - passed
+    const extra =
+      (failed ? ` · 未通过 ${failed}` : '') + (remaining ? ` · 未执行 ${remaining}` : '')
+    const summary = changed
+      ? '运行中版本变化，结果不可采信'
+      : `选中 ${this.selected} · 执行 ${executed} · 通过 ${passed}${extra} · ${elapsed}${run.status === 'passed' ? '' : ' · 整轮未成功'}`
+    exportMatrix(this.out, { summary, cases: changed ? {} : Object.fromEntries(this.outcomes) })
     writeFileSync(
       path.join(this.out, 'revision.json'),
       JSON.stringify({ start: this.start, end, changed }, null, 2)
@@ -287,7 +330,7 @@ export default class Review implements Reporter {
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${digest}'">
  <title>Monica · 工作台行为复核</title>
  <style>${css}${selectors}</style>
- <main><header><h1>Monica　工作台真机测试</h1><strong>${this.count} / ${this.sections.length} 通过</strong></header>
+ <main><header><h1>Monica　工作台真机测试</h1><strong>${html(summary)}</strong></header>
  <div class="meta"><small title="${this.start.head}">${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
  ${changed ? '<p class="bad">运行期间版本、工作树状态或测试资料有变化，本轮不可作为该提交的验收证据。</p>' : ''}
  <form hidden><input type="search" placeholder="搜索用例或编号" aria-label="搜索用例或编号">

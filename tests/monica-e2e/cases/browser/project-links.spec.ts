@@ -3,7 +3,7 @@ import { evidence } from '../../support/evidence'
 import { projectTest as test, projectLinks } from '../../support/project-links'
 
 test(
-  'M147-01 · 两个项目的常用链接互不混用',
+  'M147-01 · 分别添加常用链接，切换项目后只看到各自的链接',
   {
     annotation: [
       ...pointNotes('M147', ['projectLinks']),

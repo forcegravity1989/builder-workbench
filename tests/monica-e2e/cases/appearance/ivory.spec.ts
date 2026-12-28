@@ -2,7 +2,7 @@ import { appearance, appearanceTest as test, ivory } from '../../support/ivory'
 import { pointNotes } from '../../support/point-notes'
 
 test(
-  'M014-01 · 选用内置象牙主题，重启后保留浅色主题选择',
+  'M014-01 · 选择浅色主题「象牙」，重启后仍选中「象牙」',
   {
     annotation: [
       ...pointNotes('M014', ['ivory']),
@@ -17,7 +17,7 @@ test(
       },
       {
         type: '范围',
-        description: '核对浅色界面选择、CSS 背景变量和重启恢复，未检查终端、编辑器配色和安装包。'
+        description: '核对浅色界面选择、背景色设置值和重启恢复，未检查终端、编辑器配色和安装包。'
       }
     ]
   },
@@ -26,7 +26,7 @@ test(
     try {
       await before.proof.check(
         '设置外观为浅色',
-        '浅色已选中，CSS 背景变量为默认暖白色。',
+        '浅色已选中，背景色设置值为默认暖白色。',
         before.modes,
         async () => {
           await before.open()
@@ -36,7 +36,7 @@ test(
       )
       await before.proof.check(
         '选择浅色主题中的象牙',
-        '显示 Claude Warm（象牙），CSS 背景变量变为 #FBFAF6。',
+        '显示 Claude Warm（象牙），背景色设置值变为 #FBFAF6。',
         before.lightSlot,
         async () => {
           await before.lightSlot.click()
@@ -54,7 +54,7 @@ test(
     try {
       await after.proof.check(
         '重启后查看浅色主题',
-        '仍选中象牙，CSS 背景变量为 #FBFAF6。',
+        '仍选中象牙，背景色设置值为 #FBFAF6。',
         after.lightSlot,
         async () => {
           await after.open()
@@ -68,7 +68,7 @@ test(
 )
 
 test(
-  'M014-02 · Monica 切换深色后重启保留，再切回浅色',
+  'M014-02 · 切换到深色后重启仍为深色，切回浅色后恢复原底色',
   {
     annotation: [
       ...pointNotes('M014', ['dark']),
@@ -78,7 +78,7 @@ test(
       {
         type: '范围',
         description:
-          '核对主窗口主题开关、CSS 主题变量，未检查业务卡片渲染、终端、计划、验收和浮层。'
+          '核对主窗口主题开关、主题颜色设置值，未检查业务卡片渲染、终端、计划、验收和浮层。'
       }
     ]
   },
@@ -87,7 +87,7 @@ test(
     try {
       await before.proof.check(
         '在外观设置选择浅色',
-        '浅色已选中，CSS 背景变量为 #FAF9F5。',
+        '浅色已选中，背景色设置值为 #FAF9F5。',
         before.modes,
         async () => {
           await before.open()
@@ -97,7 +97,7 @@ test(
       )
       await before.proof.check(
         '切换到深色',
-        '深色已选中，Monica 底色和界面背景的 CSS 变量均为 #0A0A0A。',
+        '深色已选中，Monica 底色和界面背景的设置值均为 #0A0A0A。',
         before.modes,
         async () => {
           await before.radio('dark').click()
@@ -112,7 +112,7 @@ test(
     try {
       await after.proof.check(
         '重启后查看外观',
-        '保持深色，CSS 背景变量为 #0A0A0A。',
+        '保持深色，背景色设置值为 #0A0A0A。',
         after.modes,
         async () => {
           await after.open()
@@ -121,7 +121,7 @@ test(
       )
       await after.proof.check(
         '切回浅色',
-        '浅色已选中，CSS 背景变量恢复为 #FAF9F5。',
+        '浅色已选中，背景色设置值恢复为 #FAF9F5。',
         after.modes,
         async () => {
           await after.radio('light').click()

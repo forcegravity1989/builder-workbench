@@ -4,7 +4,7 @@ import { projectTest } from '../../support/project-links'
 import { prepareWallSections } from '../../support/wall-sections'
 
 projectTest(
-  'M199-01 · 未登记群的团队项目和个人项目分开显示',
+  'M199-01 · 在未绑定群的项目墙恢复全部类型，团队和个人项目各回原分区',
   {
     annotation: [
       ...pointNotes('M199', {

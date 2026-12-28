@@ -3,7 +3,7 @@ import { test, evidence } from '../../support/evidence'
 import { prepareSleep } from '../../support/sleep'
 
 test(
-  'M039-02 · 从卡片休眠工作树',
+  'M039-02 · 从卡片休眠「校对文稿」，只有它的终端会话消失，主工作树终端仍在',
   {
     annotation: [
       ...pointNotes('M039', { 'sleep/local': '点击快捷休眠' }),

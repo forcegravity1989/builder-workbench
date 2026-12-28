@@ -13,7 +13,7 @@ for (const [id, key, syntax, content] of [
   ['02', 'html', 'HTML', `<img alt="青色横条" src="${imageUrl}">`]
 ]) {
   test(
-    `M215-${id} · 预览 ${syntax} 写法的内嵌 SVG 图片`,
+    `M215-${id} · 打开文档预览，能看到用 ${syntax} 嵌入的青色横条`,
     {
       annotation: [
         ...pointNotes('M215', [key]),
@@ -37,7 +37,7 @@ for (const [id, key, syntax, content] of [
 }
 
 test(
-  'M215-03 · 预览保留图片并过滤纯文本数据来源',
+  'M215-03 · 打开预览，内嵌图片正常显示，误填的纯文本图片地址被清空',
   {
     annotation: [
       ...pointNotes('M215', ['source']),
@@ -71,7 +71,7 @@ test(
 )
 
 test(
-  'M215-04 · 预览显示内嵌图片并过滤指向同一数据的链接',
+  'M215-04 · 打开预览，内嵌图片正常显示，指向图片数据的链接只剩文字',
   {
     annotation: [
       ...pointNotes('M215', ['link']),
