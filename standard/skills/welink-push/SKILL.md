@@ -24,7 +24,7 @@ metadata:
 
 ## 附件
 
-优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。查询群空间或需上传且本群未绑定时，按 welink-push 核验实例和 HEAD /push 后，向同一端口 POST /group-space（application/json，仅 assistant 助手名、groupId 群号、可选 groupName 群名，均为字符串）。群名仅用于排序，按群号精确核对绑定，可能需要数分钟，勿并发重试。只采信 success=true 的 spaceId。SPACE_NOT_VISIBLE 表示可见范围内未找到，不能断定未开通。SPACE_INCOMPLETE 或限流表示查询不完整。W3 未配置、未登录或 OneBox 未授权时请用户在设置 → 内网账户 → 使用华为 W3 登录后重试。无法唯一核实时请用户从 WeLink 群设置 → 群空间分享链接提供 spaceId，暂停上传。只读查询不写记忆。发文件受阻时说明“文件还没发”。仅在需要上传时核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
+优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。查询群空间或需上传且本群未绑定时，按 welink-push 核验实例和 HEAD /push 后，向同一端口 POST /group-space（application/json，仅 assistant 助手名、groupId 群号、可选 groupName 群名，均为字符串）。群名仅用于排序，按群号精确核对绑定，可能需要数分钟，勿并发重试。只采信 success=true 的 spaceId。若已核验的本机 /group-space 返回 404，即使只要求数字也要说明当前网关缺少查询入口，请管理员检查正在运行的 Monica 版本，更新到支持群空间查询的版本并重启后重试。可暂从 WeLink 群设置的群空间分享链接获取编号，不能据此判断群未开通。SPACE_NOT_VISIBLE 表示可见范围内未找到，不能断定未开通。SPACE_INCOMPLETE 或限流表示查询不完整。W3 未配置、未登录或 OneBox 未授权时请用户在设置 → 内网账户 → 使用华为 W3 登录后重试。无法唯一核实时请用户从 WeLink 群设置 → 群空间分享链接提供 spaceId，暂停上传。只读查询不写记忆。发文件受阻时说明“文件还没发”。仅在需要上传时核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
 
 保留原始链接，不凭 /p/ 或 /f/ 推断可用性或改写路径，不扩大权限。不得主动降级或建议改用个人账号。不能核实为可用文件分享时停止，例如“已上传，尚未发到群里。请核对原文件分享范围和链接类型。”缺必要技能时说明未发，请助手主人恢复技能。
 
