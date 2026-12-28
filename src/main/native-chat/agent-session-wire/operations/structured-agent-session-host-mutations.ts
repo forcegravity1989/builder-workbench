@@ -5,6 +5,8 @@ import {
   forgetNativeChatPrompt,
   rememberNativeChatPrompt
 } from '../../../telemetry/native-chat-prompt-submissions'
+import { agentChildWorkViewOffersStop } from '../../../../shared/agent-status/child-work/agent-child-work-stop-targets'
+import type { AgentChildWorkView } from '../../../../shared/agent-status/child-work/agent-status-child-work-view'
 import type {
   AgentSessionCancelResult,
   AgentSessionMutationEnvelope,
@@ -163,11 +165,14 @@ export function cancelStructuredAgentSessionTurn(
             sessionId,
             targets.map((target) => target.providerId)
           ),
-        // At rest, Stop all can end unlisted work with its agent.
+        // At rest, Stop all can end unlisted or unstoppable open work with its agent.
         ...(params.taskId === undefined
           ? {
               unlisted: {
-                present: () => context.childWorkIncomplete(sessionId),
+                present: () =>
+                  context.childWorkIncomplete(sessionId) ||
+                  (context.childWorkOpen(sessionId) &&
+                    hasUnstoppableOpenChildWork(context.readChildWork(sessionId))),
                 stop: () => context.stopAgent(sessionId, { cause: 'evict', resting: true })
               }
             }
@@ -313,5 +318,18 @@ export async function changeStructuredAgentSessionThreadGoal(
       beforeAgent: (record) =>
         refuseThreadGoalUnsupported(context.deps.adapter, context.deps.agents, record?.provider)
     }
+  )
+}
+
+function hasUnstoppableOpenChildWork(views: readonly AgentChildWorkView[] | undefined): boolean {
+  if (!views || views.length === 0) {
+    return true
+  }
+  return views.some(
+    (view) =>
+      view.membership !== 'settled' &&
+      view.state !== 'done' &&
+      view.state !== 'idle' &&
+      !agentChildWorkViewOffersStop(view)
   )
 }

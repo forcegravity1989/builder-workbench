@@ -1,4 +1,5 @@
 import { app, session } from 'electron'
+import { repairWorkbenchShortcutIds } from './windows-startup/workbench-shortcut-ids'
 import { configureMacMenuDeadKeyGuard } from '../menu/macos-menu-dead-key'
 import * as activation from '../window/activation/foreground-activation-policy'
 import { applyElectronProxySettings } from '../network/proxy-settings'
@@ -34,6 +35,7 @@ import { applyAppIcon } from '../window/desktop-integration/app-icon'
 import { setBrowserNetworkProxySettingsResolver } from '../browser/sessions/proxy/browser-session-proxy'
 import { installPreviewProtocolHandlers } from './preview-protocol-handlers'
 import { registerLazyDocPreviewGrantHandlers } from '../ipc/register-lazy-doc-preview-grant-handlers'
+import { registerLazyPresentationHandlers } from '../ipc/register-lazy-presentation-handlers'
 import {
   initializeBrowserSessionsForApp,
   whenBrowserSessionsReadyForRestoredTabs
@@ -96,6 +98,9 @@ export async function initializeReadyFoundation(): Promise<void> {
   }
   if (process.platform === 'win32') {
     app.setAppUserModelId(app.isPackaged ? identity.appUserModelId : process.execPath)
+    if (app.isPackaged && !state.isServeMode) {
+      repairWorkbenchShortcutIds(identity.appUserModelId)
+    }
   }
   // Post-ready naming preserves packaged Keychain identity; dev already renamed before ready.
   app.setName(identity.appName)
@@ -303,6 +308,7 @@ export async function initializeReadyFoundation(): Promise<void> {
   setBrowserNetworkProxySettingsResolver(() => nativeSettings.getSettings())
   installPreviewProtocolHandlers()
   registerLazyDocPreviewGrantHandlers()
+  registerLazyPresentationHandlers()
   // Session setup needs the extension support decision before loading profiles.
   await initializeBrowserExtensionSupportIfEnabled({
     enabled: nativeSettings.getSettings().browserExtensionsEnabled !== false,

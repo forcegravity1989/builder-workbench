@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { publishTeamMemberNames } from './team-host-labels'
 import { Link2, LoaderCircle, RefreshCw } from 'lucide-react'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
 import { Button } from '@/components/ui/button'
@@ -64,6 +65,11 @@ export function TeamSettingsMembers({
     .join(',')
   const [names, setNames] = useState<Map<string, string>>(new Map())
   useEffect(() => {
+    if (!loading) {
+      publishTeamMemberNames(hosts)
+    }
+  }, [hosts, loading])
+  useEffect(() => {
     if (loading || !missingIds) {
       return
     }
@@ -75,6 +81,7 @@ export function TeamSettingsMembers({
           return
         }
         if (name) {
+          publishTeamMemberNames([{ member_id: id, name }])
           setNames((previous) => new Map(previous).set(id, name))
         }
       }

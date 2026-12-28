@@ -243,6 +243,37 @@ export function registerRuntimeClientIpcBridge(
       const sshGeneration = getEnvironmentSshStateGeneration(environmentId)
       const runtimeGeneration = getRuntimeEnvironmentConnectionGeneration(environmentId)
       const runtimeRevision = getRuntimeEnvironmentRevision(environmentId)
+      let refreshing = false
+      let pending = false
+      const current = () =>
+        isCurrent() &&
+        runtimeGeneration === getRuntimeEnvironmentConnectionGeneration(environmentId) &&
+        runtimeRevision === getRuntimeEnvironmentRevision(environmentId)
+      const onAccessChanged = async (snapshotMode?: string): Promise<void> => {
+        if (
+          !current() ||
+          (snapshotMode &&
+            readRuntimeStatuses().get(environmentId)?.status?.accessMode === snapshotMode)
+        ) {
+          return
+        }
+        // A second change can race a status request already on the wire.
+        pending = true
+        if (refreshing) {
+          return
+        }
+        refreshing = true
+        try {
+          while (pending && current()) {
+            pending = false
+            await useAppStore
+              .getState()
+              .refreshRuntimeEnvironmentStatus(environmentId, undefined, { force: true })
+          }
+        } finally {
+          refreshing = false
+        }
+      }
       // The follower notes each stream's end, so a read waits for the next stream's admission.
       return followRelayedStream(environmentId, { onError, onClose }, (stream, onStreamError) =>
         subscribeRuntimeClientEvents(
@@ -272,7 +303,7 @@ export function registerRuntimeClientIpcBridge(
               sync: () => runtimeClientEventsSync.sync([environmentId])
             })
           },
-          { hostsBrowserPages: hostsBrowserPagesFor(environmentId), ...stream }
+          { hostsBrowserPages: hostsBrowserPagesFor(environmentId), onAccessChanged, ...stream }
         )
       )
     },

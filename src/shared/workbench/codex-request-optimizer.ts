@@ -21,7 +21,7 @@ export type CodexRequestOptimizerState = z.infer<typeof CodexRequestOptimizerSta
 export type CodexRequestOptimizerPatch = Partial<CodexRequestOptimizerState>
 export type CodexRequestOptimizerApi = {
   retries(): Promise<CodexOptimizerRetry[]>
-  diagnostics(enabled?: boolean): Promise<CodexOptimizerDiagnostics>
+  diagnostics(enabled?: boolean | 'clear'): Promise<CodexOptimizerDiagnostics>
   sharing(request: CodexOptimizerSharingRequest): Promise<CodexOptimizerSharingState>
   read(): Promise<CodexRequestOptimizerState>
   apply(patch: CodexRequestOptimizerPatch): Promise<CodexRequestOptimizerState>
@@ -185,6 +185,10 @@ const requestTrace = lazyZodSchema(() =>
 export const CodexOptimizerDiagnosticsSchema = lazyZodSchema(() =>
   z.object({
     enabled: z.boolean(),
+    started: diagnosticCount.nullable().optional(),
+    latest: diagnosticCount.nullable().optional(),
+    total: diagnosticCount.optional(),
+    saved: z.boolean().optional(),
     records: z
       .array(
         z.object({

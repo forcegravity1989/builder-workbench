@@ -1,3 +1,4 @@
+import { onRuntimeAccessChange } from '../../../../workbench/runtime-access-changes'
 import {
   getRegisteredSshState,
   listRegisteredSshTargets
@@ -154,6 +155,9 @@ export const CLIENT_EVENT_METHODS = [
               })
             : undefined
 
+        const stopAccess = pairedDeviceId
+          ? onRuntimeAccessChange(pairedDeviceId, () => emit({ type: 'runtimeAccessChanged' }))
+          : undefined
         let unsubscribeRetirement: (() => void) | undefined
         const seq = ++clientEventSubscriptionSeq
         const subscriptionId = `runtime-client-events-${connectionId ?? 'inproc'}-${seq}`
@@ -166,6 +170,7 @@ export const CLIENT_EVENT_METHODS = [
             unregisterCardRenderer?.()
             unsubscribeTelemetry?.()
             tracker?.dispose()
+            stopAccess?.()
             unsubscribeRetirement?.()
             emit({ type: 'end' })
             resolve()
@@ -193,6 +198,7 @@ export const CLIENT_EVENT_METHODS = [
           type: 'ready',
           subscriptionId,
           snapshot: {
+            ...(ctx.accessMode ? { accessMode: ctx.accessMode } : {}),
             // The host's SSH targets are its own, as `sshStateChanged` is.
             sshStates: teammate ? [] : sshStates,
             nativeChatQueueFollowUps: settings.nativeChatQueueFollowUps,

@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useMemo, useState } from 'react'
 import { useAppStore } from '@/store/index'
 import { toast } from 'sonner'
@@ -43,6 +44,7 @@ export function useAddRepoHostSelection({
   /** Distinguishes back-to-back entry requests while open. */
   openKey?: number | string | null
 }): {
+  hideHostPicker: boolean
   hostOptions: ReturnType<typeof useSidebarHostScopeOptions>['hostOptions']
   selectedHostId: ExecutionHostId | null
   /** The host asked for (on open or by the user); unlike `selectedHostId` it never moves while hosts settle. */
@@ -62,7 +64,12 @@ export function useAddRepoHostSelection({
   const setSshConnectionState = appStoreActions.setSshConnectionState
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
   const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
-  const { hostOptions } = useSidebarHostScopeOptions()
+  const { hostOptions: allHosts } = useSidebarHostScopeOptions()
+  const { denied } = useExecutionAccess()
+  const hostOptions = useMemo(
+    () => allHosts.filter((host) => !denied.has(host.id)),
+    [allHosts, denied]
+  )
   const isWebClient = isWebClientLocation()
   const ephemeralRuntimeEnvironmentIds = useMemo(
     () =>
@@ -250,6 +257,10 @@ export function useAddRepoHostSelection({
   )
 
   return {
+    hideHostPicker:
+      denied.size > 0 &&
+      selectableHostOptions.length === 1 &&
+      selectableHostOptions[0].id === 'local',
     hostOptions: selectableHostOptions,
     selectedHostId,
     requestedHostId: selectedAddProjectHostId,

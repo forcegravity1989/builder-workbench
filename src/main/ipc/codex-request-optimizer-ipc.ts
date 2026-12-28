@@ -103,7 +103,7 @@ export function registerCodexRequestOptimizerHandlers(): void {
   })
   ipcMain.handle('workbench:codex-optimizer:diagnostics', async (event, enabled: unknown) => {
     assertWindow(event)
-    if (enabled !== undefined && typeof enabled !== 'boolean') {
+    if (enabled !== undefined && enabled !== 'clear' && typeof enabled !== 'boolean') {
       throw new Error('无效的请求诊断设置。')
     }
     try {

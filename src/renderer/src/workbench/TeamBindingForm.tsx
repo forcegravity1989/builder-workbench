@@ -1,5 +1,7 @@
 import { LoaderCircle, Pencil, UsersRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { resolveTeamCollaborationError } from '../../../shared/team-collaboration-error'
+import { TeamAuthStatusBar, TeamCollaborationErrorAlert } from './TeamAuthStatusBar'
 import { TeamGroupSpaceCombobox } from './TeamGroupSpaceCombobox'
 import { WelinkSyncBanner } from './TeamSettingsSkeleton'
 import { useTeamGroupPicker, type TeamBindingSelection } from './use-team-group-picker'
@@ -8,19 +10,31 @@ import { useWelinkWaitPhase } from './use-welink-wait-phase'
 export function TeamDirectoryReadFailure({
   switchButtonRef,
   reason,
+  error,
   onSwitch,
-  onRetry
+  onRetry,
+  onCloseDialog
 }: {
   switchButtonRef: React.Ref<HTMLButtonElement>
   reason?: string | null
+  error?: unknown
   onSwitch: () => void
   onRetry: () => void
+  onCloseDialog?: () => void
 }): React.JSX.Element {
+  const alertAction = resolveTeamCollaborationError(error).action
   return (
     <div className="space-y-3">
-      <p className="text-sm text-destructive" role="alert">
-        WeLink 团队目录读取失败，已保留当前团队绑定。{reason || '请检查 WeLink 连接或稍后重试。'}
-      </p>
+      <TeamAuthStatusBar
+        hideCliAction={alertAction === 'open-welink-integration'}
+        onNavigateAway={onCloseDialog}
+      />
+      <TeamCollaborationErrorAlert
+        prefix="WeLink 团队目录读取失败，已保留当前团队绑定。"
+        error={error}
+        fallbackReason={reason || '请检查本机 welink-cli 登录与内网连接后重试。'}
+        onNavigateAway={onCloseDialog}
+      />
       <div className="flex flex-wrap justify-end gap-2">
         <Button ref={switchButtonRef} type="button" variant="ghost" onClick={onSwitch}>
           <Pencil />
@@ -44,8 +58,10 @@ type TeamBindingFormProps = {
   loading: boolean
   failed: boolean
   failureReason?: string | null
+  failureError?: unknown
   onCancel: () => void
   onSubmit: () => void
+  onCloseDialog?: () => void
 }
 
 /**
@@ -62,8 +78,10 @@ export function TeamBindingForm({
   loading,
   failed,
   failureReason,
+  failureError,
   onCancel,
-  onSubmit
+  onSubmit,
+  onCloseDialog
 }: TeamBindingFormProps): React.JSX.Element {
   const picker = useTeamGroupPicker((next) => {
     onSelectionChange(next ? (multiple ? [...selections, next] : [next]) : [])
@@ -71,6 +89,7 @@ export function TeamBindingForm({
   const submitWaitState = useWelinkWaitPhase(loading, switching ? 'switch' : 'bind')
   const canSubmit = selections.length > 0 && !loading && !picker.resolving
   const action = switching ? '确认修改' : '绑定团队'
+  const alertAction = failed ? resolveTeamCollaborationError(failureError).action : null
   return (
     <form
       className="space-y-3"
@@ -81,6 +100,10 @@ export function TeamBindingForm({
         }
       }}
     >
+      <TeamAuthStatusBar
+        hideCliAction={alertAction === 'open-welink-integration'}
+        onNavigateAway={onCloseDialog}
+      />
       <div className="grid min-w-0 gap-1">
         <span className="text-sm">WeLink 群名称</span>
         <TeamGroupSpaceCombobox
@@ -104,6 +127,7 @@ export function TeamBindingForm({
             }
           }}
           onRetry={picker.reload}
+          onNavigateAway={onCloseDialog}
         />
       </div>
       {selections.map((selection) => (
@@ -123,15 +147,17 @@ export function TeamBindingForm({
         <WelinkSyncBanner waitState={submitWaitState} syncedNotice={null} errorNotice={null} />
       )}
       {failed && (
-        <p className="text-sm text-destructive" role="alert">
-          {switching
-            ? failureReason
-              ? `WeLink 未能读取新团队目录，当前团队保持不变。${failureReason}`
-              : 'WeLink 未能读取新团队目录，当前团队保持不变。'
-            : failureReason
-              ? `WeLink 未能完成部分团队绑定：${failureReason}`
-              : 'WeLink 未能完成部分团队绑定，请重试。'}
-        </p>
+        <TeamCollaborationErrorAlert
+          prefix={
+            switching
+              ? 'WeLink 未能读取新团队目录，当前团队保持不变。'
+              : 'WeLink 未能完成团队绑定：'
+          }
+          error={failureError}
+          fallbackReason={failureReason || '请检查本机 welink-cli 登录状态与内网连接后重试。'}
+          onNavigateAway={onCloseDialog}
+          onRetry={canSubmit ? onSubmit : undefined}
+        />
       )}
       <div className="flex justify-end gap-2">
         {switching && (
