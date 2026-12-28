@@ -1,0 +1,58 @@
+.bw/metrics/snapshots/pr-delivery.json
+  s_9d3a18aa61b5a2::t_e11ed868464781 4,10,14-15,107,123-125,178-179,182
+.bw/metrics/snapshots/version-ops.json
+  s_9d3a18aa61b5a2::t_ff01455c823cc0 4,10,14-15,154
+docs/05-features/connectors/spec.md
+  s_9d3a18aa61b5a2::t_d9a19ad0e31a31 17-21
+ref/orca-customizations/paths.tsv
+  s_9d3a18aa61b5a2::t_cb600586421750 188,1326-1328
+src/main/bots/bot-preamble.ts
+  s_9d3a18aa61b5a2::t_3df7262c3b0641 15,196-206,222-232,270,272,275-277,282,294,303-307
+src/main/bots/bot-session-instructions.ts
+  s_9d3a18aa61b5a2::t_f4ba085fe60919 4,52,62-63
+src/main/bots/bot-session-resume.test.ts
+  s_9d3a18aa61b5a2::t_a61db70222c840 8-9,226-250
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_9d3a18aa61b5a2::t_3d904e2dadcd49 6,105-111,134-156,208
+src/main/bots/bot-turn-rules-update.ts
+  s_9d3a18aa61b5a2::t_5f2afa8ff17f4c 27,40,52-59,79-80
+src/main/bots/welink-gateway/welink-gateway-lifecycle.ts
+  s_9d3a18aa61b5a2::t_ad7675c868b965 1,5,13,28-46
+src/main/bots/welink-gateway/welink-prompt-state.ts
+  s_9d3a18aa61b5a2::t_2562c48dc7046b 1-13
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_9d3a18aa61b5a2::t_bf1d03bf467eac 1-15,17,22-25,27-30
+src/shared/workbench/bot-skill-digests.json
+  s_9d3a18aa61b5a2::t_ed4d9fc28c4627 8-11,15-16,29-32
+src/shared/workbench/project-bot-skill-package.json
+  s_9d3a18aa61b5a2::t_bebeaa001cf6ce 4-7,9
+standard/skills/onebox-archive/SKILL.md
+  s_9d3a18aa61b5a2::t_cdc21a3d84bd2a 5,12-13,16,28,37-39,41
+standard/skills/project-bot-conduct/SKILL.md
+  s_9d3a18aa61b5a2::t_7d1a5eea901e73 5,28
+standard/skills/welink-push/SKILL.md
+  s_9d3a18aa61b5a2::t_f45ae9df38325b 5,19,25-29,53-82,90
+.bw/metrics/snapshots/manifest.json
+  h_d0d195a8c70989 3,7-12,16-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "05ab4b18702a5cef4b8bc3de40dbeca1f91cb26b",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_9d3a18aa61b5a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5551f03c-e9e5-43f4-8da6-fe170bb7412c",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
