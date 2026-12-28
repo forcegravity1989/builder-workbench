@@ -199,7 +199,10 @@ function RightSidebarInner(): React.JSX.Element {
   const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
   const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
   const panelContent = rightSidebarOpen ? (
-    <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
+    <div
+      data-tour-right-panel=""
+      className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent"
+    >
       {pendingBot ? (
         <RightSidebarPendingBotChats bot={pendingBot} />
       ) : creatingWorktree ? (

@@ -130,7 +130,9 @@ export async function serveUsageDashboard(request, response, config, url, now) {
   }
 
   if (url.pathname === '/api/usage-summary') {
-    const report = await readUsageReport(config.dataDir, start, end)
+    const report = await readUsageReport(config.dataDir, start, end, {
+      usageMapFile: config.usageMapFile
+    })
     response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
     response.end(JSON.stringify(report))
     return
@@ -148,7 +150,11 @@ export async function serveUsageDashboard(request, response, config, url, now) {
     params.set('search', sealed)
   }
   const person = params.get('person')
-  const report = await readUsageReport(config.dataDir, start, end, { profiles: true, person })
+  const report = await readUsageReport(config.dataDir, start, end, {
+    profiles: true,
+    person,
+    usageMapFile: config.usageMapFile
+  })
   const profile = person ? report.people.find(({ key }) => key === person) : undefined
   response.writeHead(person && !profile ? 404 : 200, {
     'content-type': 'text/html; charset=utf-8',

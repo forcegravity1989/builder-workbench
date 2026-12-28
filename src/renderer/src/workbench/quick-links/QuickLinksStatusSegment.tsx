@@ -11,7 +11,10 @@ import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-ke
 import { translate } from '@/i18n/i18n'
 import {
   displayQuickLinkUrl,
+  defaultQuickLinks,
   generateQuickLinkId,
+  mergeDefaultQuickLinks,
+  resolveQuickLinksAccountStatus,
   validateQuickLinkDraft,
   type QuickLink
 } from '../../../../shared/workbench/quick-links'
@@ -41,6 +44,7 @@ export function QuickLinksStatusSegment({
   const [open, setOpen] = useState(false)
   const [links, setLinks] = useState<QuickLink[]>([])
   const [corrupt, setCorrupt] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [formMode, setFormMode] = useState<FormMode>({ kind: 'list' })
   const [nameDraft, setNameDraft] = useState('')
   const [urlDraft, setUrlDraft] = useState('')
@@ -53,23 +57,36 @@ export function QuickLinksStatusSegment({
     let cancelled = false
     setFormMode({ kind: 'list' })
     setFormError(null)
+    setLoadError(null)
     if (!repoPath) {
       setLinks([])
       setCorrupt(false)
       return
     }
-    void loadQuickLinks(repoPath, connectionId)
-      .then((result) => {
+    const accountStatus = resolveQuickLinksAccountStatus(window.api?.w3Account)
+    void Promise.all([loadQuickLinks(repoPath, connectionId), accountStatus])
+      .then(([result, status]) => {
         if (cancelled) {
           return
         }
-        setLinks(result.links)
+        const nextLinks = result.corrupt
+          ? result.links
+          : mergeDefaultQuickLinks(result.links, defaultQuickLinks(status))
+        setLinks(nextLinks)
         setCorrupt(result.corrupt)
+        setLoadError(result.error ?? null)
+        if (!result.corrupt && nextLinks.length !== result.links.length) {
+          void saveQuickLinks(repoPath, connectionId, nextLinks).catch(() => {
+            // Keep the defaults visible for this session. The next load will
+            // retry persistence without changing the user's existing links.
+          })
+        }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!cancelled) {
           setLinks([])
           setCorrupt(true)
+          setLoadError(error instanceof Error ? error.message : String(error))
         }
       })
     return () => {
@@ -87,6 +104,7 @@ export function QuickLinksStatusSegment({
       try {
         await saveQuickLinks(repoPath, connectionId, next)
         setCorrupt(false)
+        setLoadError(null)
       } catch (error) {
         toast.error(
           translate('auto.workbench.quickLinks.saveFailed', 'Failed to save quick links'),
@@ -288,12 +306,16 @@ export function QuickLinksStatusSegment({
           </div>
         ) : (
           <div className="max-h-[28rem] overflow-y-auto scrollbar-sleek">
-            {corrupt && (
+            {(corrupt || loadError) && (
               <div className="px-3 py-2 text-[11px] text-muted-foreground">
-                {translate(
-                  'auto.workbench.quickLinks.corrupt',
-                  'Quick links file could not be read; existing file was left untouched.'
-                )}
+                {corrupt
+                  ? translate(
+                      'auto.workbench.quickLinks.corrupt',
+                      'Quick links could not be read. Your saved links were not changed.'
+                    )
+                  : null}
+                {corrupt && loadError ? ' ' : null}
+                {loadError}
               </div>
             )}
             {links.length > 0 ? (

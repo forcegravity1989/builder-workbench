@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { normalizeGitRemoteUrl } from '../../../shared/git/remotes/git-remote-identity'
+import { versionCatalogSources } from './version-catalog-source'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
@@ -105,6 +107,42 @@ describe('buildWallProjects', () => {
     expect(projects[0].slots).toHaveLength(1)
     expect(projects[0].slots[0].localRepoId).toBe('a')
     expect(projects[0].primaryRepoId).toBe('a')
+
+    const copy = (id: string, address: string) =>
+      repo({
+        id,
+        path: `/${id}`,
+        displayName: 'app',
+        executionHostId: `runtime:${id}`,
+        projectVisibility: 'team',
+        gitRemoteIdentity: {
+          canonicalKey: normalizeGitRemoteUrl(`https://${address}.git`) ?? address,
+          remoteName: 'origin',
+          remoteUrl: `https://${address}.git`
+        }
+      })
+    const regional = copy('a', 'codehub-dg-g.huawei.com/org/app')
+    const globalCopy = copy('b', 'codehub-g.huawei.com/org/app')
+    const cards = buildWallProjects(
+      [
+        regional,
+        globalCopy,
+        copy('c', 'codehub-g.huawei.com/other/app'),
+        copy('d', 'codehub-dg-g.huawei.com.example.org/org/app'),
+        copy('e', 'codehub-other.huawei.com/org/app')
+      ],
+      []
+    )
+    expect(cards).toHaveLength(4)
+    const merged = cards.find((card) => card.repoIds.includes('a'))
+    if (!merged) {
+      throw new Error('Missing regional project')
+    }
+    expect(versionCatalogSources(merged.rows, 'b')).toEqual([regional, globalCopy])
+    expect(merged.slots).toHaveLength(1)
+    expect(merged.hostIds).toEqual(['runtime:a', 'runtime:b'])
+    expect(wallProjectVersionRows(merged)).toEqual([regional, globalCopy])
+    expect(merged.slots[0].remoteUrl).toBe('https://codehub-dg-g.huawei.com/org/app.git')
   })
 
   it('drops rows whose runtime host is no longer paired', () => {

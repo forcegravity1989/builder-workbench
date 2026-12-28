@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
+import { MONICA_DISPLAY_NAME } from '../../../shared/i18n/monica-display-name'
+import { isWorkbenchProduct, WORKBENCH_APP_USER_MODEL_ID } from '../workbench-product'
 
 const BASE_APP_NAME = 'Orca'
 const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
@@ -55,16 +57,18 @@ export function getDevInstanceIdentity(
   env: NodeJS.ProcessEnv = process.env
 ): DevInstanceIdentity {
   if (!isDev) {
+    const monica = process.platform === 'win32' && isWorkbenchProduct(env)
+    const name = monica ? MONICA_DISPLAY_NAME : BASE_APP_NAME
     return {
-      name: BASE_APP_NAME,
-      appName: BASE_APP_NAME,
+      name,
+      appName: name,
       isDev: false,
       devLabel: null,
       devBranch: null,
       devWorktreeName: null,
       devRepoRoot: null,
       dockBadgeLabel: null,
-      appUserModelId: BASE_APP_USER_MODEL_ID
+      appUserModelId: monica ? WORKBENCH_APP_USER_MODEL_ID : BASE_APP_USER_MODEL_ID
     }
   }
 

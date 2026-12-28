@@ -18,11 +18,7 @@ import { formatBareUsagePercentage, formatScopedUsageTitle } from './usage-perce
 import { getUsageHealthTone } from './usage-health-tone'
 import { UsageBar, UsageValue } from './usage-meter'
 import { formatSummaryPoolGroupLabel } from './usage-pool-label'
-import {
-  formatUpstreamQuotaCompact,
-  formatUpstreamQuotaScope,
-  formatUpstreamQuotaUnitNote
-} from './upstream-quota-format'
+import { formatUpstreamQuotaCompact, formatUpstreamQuotaScope } from './upstream-quota-format'
 
 function ScopedUsageFlag({
   p,
@@ -68,7 +64,7 @@ export function UsageRosterRowSummary({
     return (
       <span
         data-usage-balance
-        title={`${formatUpstreamQuotaScope(p.upstreamQuota)} · ${formatUpstreamQuotaUnitNote(t)}`}
+        title={formatUpstreamQuotaScope(p.upstreamQuota)}
         className="ml-auto shrink-0 text-right text-[12px] font-medium tabular-nums text-foreground"
       >
         {formatUpstreamQuotaCompact(p.upstreamQuota, t, intlLocale)}

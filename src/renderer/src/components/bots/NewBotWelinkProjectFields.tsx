@@ -2,6 +2,7 @@
 // project is picked from this computer's projects, so its name, path and repo identity come with
 // it instead of being typed. Both stay optional here — the bot's settings page edits them later,
 // and a bot without credentials simply stays unconnected.
+import { WelinkQr } from './WelinkQr'
 import {
   Select,
   SelectContent,
@@ -53,11 +54,13 @@ function CredentialField({
 }
 
 export function NewBotWelinkProjectFields({
+  creating,
   value,
   onChange
 }: {
   value: NewBotWelinkDraft
-  onChange: (value: NewBotWelinkDraft) => void
+  creating: boolean
+  onChange: React.Dispatch<React.SetStateAction<NewBotWelinkDraft>>
 }): React.JSX.Element {
   const t = useTranslate()
   const picks = useLocalProjectPicks()
@@ -72,6 +75,12 @@ export function NewBotWelinkProjectFields({
           )}
         </p>
       </div>
+      {!creating && (
+        <WelinkQr
+          occupied={Boolean(value.ak || value.sk)}
+          onFill={(pair) => onChange((current) => ({ ...current, ...pair }))}
+        />
+      )}
       <div className="grid grid-cols-2 gap-3">
         <CredentialField
           label={t('bots.new.welink.ak', 'AK')}
@@ -95,7 +104,10 @@ export function NewBotWelinkProjectFields({
           value={value.project?.repoId ?? ''}
           disabled={picks.length === 0}
           onValueChange={(repoId) =>
-            onChange({ ...value, project: picks.find((pick) => pick.repoId === repoId) ?? null })
+            onChange((current) => ({
+              ...current,
+              project: picks.find((pick) => pick.repoId === repoId) ?? null
+            }))
           }
         >
           <SelectTrigger className="w-full" aria-label={t('bots.new.welink.project', 'Project')}>

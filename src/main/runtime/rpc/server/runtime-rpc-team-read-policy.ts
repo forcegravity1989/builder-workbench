@@ -7,12 +7,65 @@ import {
   type TerminalStreamFrame
 } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 
-// A team-read member may use the host's shared team project the way its owner does, except for a
-// few actions: sending input or messages to terminals, agents and models, reading files outside the
-// project, writing back to code hosts and trackers under the owner's accounts, and changing project
-// files, Git or worktrees. Each action is denied at its core entry only; the steps behind it need
-// no entry because the interface never reaches them. Every other method is allowed.
+// Reject execution at dispatch even when a client supplies no prompt or initial command.
 export const TEAM_READ_DENIED_METHODS = new Set([
+  'agent.launch',
+  'agent.launchReplay',
+  'agent.send',
+  'agentSession.create',
+  'terminal.recoverPane',
+  'worktree.archive',
+  'worktree.restore',
+  'layout.reopenHeldPanes',
+  'layout.startWslHeldPanes',
+  'agentSession.queuedMessageUpdate',
+  'agentSession.queuedMessageEditHold',
+  'agentSession.queuedMessageDelete',
+  'agentSession.queuedMessageMove',
+  'agentSession.ensure',
+  'agentSession.backgroundCommand',
+  'agentSession.continueInterrupted',
+  'agentSession.restartContinue',
+  'agentSession.restartResume',
+  'agentSession.sendRecorded',
+  'agentSession.regenerateName',
+  'terminal.create',
+  'terminal.split',
+  'terminal.createAgentSession',
+  'terminal.ensureAgentSession',
+  'terminal.openInputSession',
+  'session.tabs.createTerminal',
+  'session.tabs.reopenClosed',
+  'orchestration.taskCreate',
+  'orchestration.taskUpdate',
+  'orchestration.run',
+  'orchestration.runCreate',
+  'orchestration.workerStart',
+  'orchestration.approvalAnswer',
+  'automation.create',
+  'automation.update',
+  'automation.delete',
+  'automation.runNow',
+  'automation.cancelRun',
+  'files.saveBegin',
+  'files.saveChunk',
+  'files.saveCommit',
+  'files.saveAbort',
+  'files.uploadBegin',
+  'files.uploadCommit',
+  'files.replaceWithUpload',
+  'repo.checkCloneTarget',
+  'repo.defaultCreateParent',
+  'repo.cloneCancel',
+  'repo.addRemote',
+  'files.writeIfUnchanged',
+  'files.hostPathsExist',
+  'workbench.package.launch',
+  'workbench.skills.prepare',
+  'settings.mutateAgentLaunch',
+  'settings.updateTerminalQuickCommands',
+  'worktree.runApprovedSetup',
+
   // Sending input or messages to a terminal, an agent or a model
   'agentSession.conversationCommand',
   'agentSession.respondToApproval',
@@ -41,15 +94,7 @@ export const TEAM_READ_DENIED_METHODS = new Set([
   // Reading files outside the shared project (browser.upload names host file paths)
   'browser.upload',
   'files.browseServerDir',
-  'skills.previewInstall',
   // The owner's sign-in environment, cookie sources and project secret configuration.
-  'accounts.antigravityRename',
-  'accounts.antigravityReorder',
-  'accounts.deepseekClearApiKey',
-  'accounts.deepseekSaveApiKey',
-  'accounts.removeData',
-  'accounts.selectData',
-  'accounts.useClaudeResetGrant',
   'agentCliUpdate.autoRun',
   'agentCliUpdate.consentSet',
   'pairedServerAsks.setServerAccess',
@@ -194,6 +239,8 @@ export const TEAM_READ_DENIED_METHODS = new Set([
 // Families that are entirely out of bounds: driving the host's desktop and devices, speech input
 // clipboard staging and host-wide workspace or chat history cleanup.
 const TEAM_READ_DENIED_PREFIXES = [
+  'aiVault.',
+  'skills.',
   'browser.clientHost.',
   'clipboard.',
   'computer.',
@@ -232,10 +279,6 @@ export const AUDITED_TEAM_READ_METHODS = new Set([
   'browser.exec',
   'settings.update',
   'updater.install',
-  'terminal.create',
-  'agentSession.create',
-  'terminal.createAgentSession',
-  'terminal.ensureAgentSession',
   'terminal.close',
   'terminal.closeTab',
   'terminal.closeAll',
@@ -245,29 +288,14 @@ export const AUDITED_TEAM_READ_METHODS = new Set([
   'terminal.clearBuffer',
   'agentSession.cancel',
   'agentSession.close',
-  'agentSession.rewind',
   'agentSession.setOption',
-  'session.tabs.createTerminal',
   'session.tabs.close',
   'worktree.sleep',
   'worktree.set',
   // Host-level configuration and installs: they change what later sessions can do on this machine.
-  'settings.mutateAgentLaunch',
-  'settings.updateTerminalQuickCommands',
-  'skills.install',
-  'skills.installBundle',
-  'skills.delete',
-  'skills.removeInstall',
-  'skills.share',
-  'automation.create',
-  'automation.update',
-  'automation.delete',
-  'automation.runNow',
-  'workbench.package.launch',
   'workbench.share.publish',
   'workbench.share.remove',
   'workbench.versionBinding.set',
-  'workbench.skills.prepare',
   'workbench.support.open',
   'workbench.materials.save',
   'workbench.milestones.save',
@@ -301,8 +329,19 @@ const TEAM_READ_BOT_METHODS = new Set([
   'bots.work.list'
 ])
 
+const TEAM_READ_ACCOUNT_QUERIES = new Set([
+  'accounts.list',
+  'accounts.listData',
+  'accounts.subscribe',
+  'accounts.unsubscribe',
+  'accounts.deepseekCredentialsStatus',
+  'accounts.minimaxCredentialsStatus',
+  'accounts.zcodePlanCredentialsStatus'
+])
+
 function isDeniedForTeamRead(method: string): boolean {
   return (
+    (method.startsWith('accounts.') && !TEAM_READ_ACCOUNT_QUERIES.has(method)) ||
     (method.startsWith('bots.') && !TEAM_READ_BOT_METHODS.has(method)) ||
     TEAM_READ_DENIED_METHODS.has(method) ||
     TEAM_READ_DENIED_PREFIXES.some((prefix) => method.startsWith(prefix))
@@ -372,23 +411,6 @@ export function teamReadRequestParams(
   return { ...(params && typeof params === 'object' ? params : {}), ...forced }
 }
 
-// Starting a session is allowed, but a prompt handed over at start is the same as sending a message
-// to the agent, so it is refused. Starting without a prompt goes through.
-const TEAM_READ_PROMPT_METHODS = new Set([
-  'terminal.createAgentSession',
-  'terminal.ensureAgentSession',
-  'agentSession.create',
-  'agentSession.ensure'
-])
-const TEAM_READ_PROMPT_DENIAL_MESSAGE =
-  '这台主机只授予了只读访问：不能向 Agent 发送提示词，可以不带提示词启动会话。请让主机持有人在“共享此主机”中授予完全访问。'
-
-function hasPrompt(prompt: unknown): boolean {
-  return typeof prompt === 'string'
-    ? prompt.trim().length > 0
-    : prompt !== undefined && prompt !== null
-}
-
 const TEAM_READ_URL_METHODS = new Set(['browser.goto', 'browser.openUrl', 'browser.tabCreate'])
 
 // Shared pages may open web addresses only. A local file address would let a member read files
@@ -404,19 +426,6 @@ export function teamReadParamsDenialReason(
   const fields = params && typeof params === 'object' ? (params as Record<string, unknown>) : {}
   if (method === 'workbench.projectReviewDirection' && Object.hasOwn(fields, 'selection')) {
     return TEAM_READ_DENIAL_MESSAGE
-  }
-  if (
-    (method === 'terminal.create' || method === 'terminal.split') &&
-    (hasPrompt(fields.command) ||
-      fields.shell !== undefined ||
-      fields.launchConfig !== undefined ||
-      (fields.env && typeof fields.env === 'object' && Object.keys(fields.env).length > 0) ||
-      (Array.isArray(fields.envToDelete) && fields.envToDelete.length > 0))
-  ) {
-    return TEAM_READ_DENIAL_MESSAGE
-  }
-  if (TEAM_READ_PROMPT_METHODS.has(method) && hasPrompt(fields.prompt)) {
-    return TEAM_READ_PROMPT_DENIAL_MESSAGE
   }
   if (!TEAM_READ_URL_METHODS.has(method)) {
     return null

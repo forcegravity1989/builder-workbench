@@ -1,7 +1,10 @@
+import { PROJECT_GROUP_HEADER_INDENT } from '@/components/sidebar/worktree-list/rows/indentation'
 import { ManagedNewVersionDialog } from './NewVersionDialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import {
+  editableProjectId,
+  useRefreshWorkspaceVersions,
   useEmptyFolderSources,
   useNavigableProjectVersions,
   projectExecutionRepos
@@ -14,8 +17,8 @@ import {
 import { Layers, Plus, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { versionRepoIdentity } from '../../../shared/workbench/version-repo-identity'
-import { isWallRowVisible } from './workbench-wall-projects'
+import { projectVersionKey } from './project-remote-key'
+import { isWallRowVisible, pairedProjectId } from './workbench-wall-projects'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { replayWorkbenchGuide } from './WorkbenchScreenGuide'
 import React, { useCallback, useMemo, useState } from 'react'
@@ -124,7 +127,7 @@ export function WorkbenchSidebarVersions({
         continue
       }
       const rowKey = getRepoRowIdentity(repo)
-      const identity = versionRepoIdentity(repo) ?? rowKey
+      const identity = projectVersionKey(repo) ?? rowKey
       if (!byIdentity.has(identity) || rowKey === currentRowKey) {
         byIdentity.set(identity, repo)
       }
@@ -137,6 +140,15 @@ export function WorkbenchSidebarVersions({
   // Keep its existing catalog, but create new versions only on the owning project.
   const managedKeys = new Set<string>()
   const filteredProjects = new Set<string>()
+  const paired = new Set<string>()
+  for (const repo of repos) {
+    const id = pairedProjectId(repo)
+    if (id && (!filterIds.length || filterIds.includes(repo.id))) {
+      paired.add(id)
+      filteredProjects.add(id)
+      filteredProjects.add(editableProjectId(id))
+    }
+  }
   if (page?.kind === 'project-overview' && page.managed) {
     filteredProjects.add(page.managed.id)
   }
@@ -193,6 +205,18 @@ export function WorkbenchSidebarVersions({
       })
     }
   }
+  const workspace = useAppStore((state) => state.activeView === 'terminal')
+  const targets = new Set(paired)
+  for (const row of shared) {
+    if (
+      !filterIds.length ||
+      filteredProjects.has(row.id) ||
+      (row.anchorId && filterIds.includes(row.anchorId))
+    ) {
+      targets.add(row.id)
+    }
+  }
+  useRefreshWorkspaceVersions(workspace ? JSON.stringify([...targets].sort()) : undefined)
   const singles = options.filter((repo) => {
     const key = projectRepositoryKey(repo)
     return !key || !managedKeys.has(key)
@@ -208,7 +232,7 @@ export function WorkbenchSidebarVersions({
       (selectedKey && row.repositories.includes(selectedKey))
   )
   const current =
-    versionRepo && projects.get(versionRepoIdentity(versionRepo) ?? getRepoRowIdentity(versionRepo))
+    versionRepo && projects.get(projectVersionKey(versionRepo) ?? getRepoRowIdentity(versionRepo))
   const createDefault =
     preferred?.repo ??
     (current && singles.includes(current) ? current : undefined) ??
@@ -289,7 +313,7 @@ export function WorkbenchSidebarVersions({
       >
         版本
       </WorkbenchSidebarSectionHeader>
-      <div hidden={collapsed} className="pl-2">
+      <div hidden={collapsed} style={{ paddingLeft: PROJECT_GROUP_HEADER_INDENT }}>
         {available.map((project) => (
           <SharedVersionNav
             key={project.id + project.associationKey}

@@ -127,6 +127,8 @@ export type ClaudeSession = {
   reportedModelMutation: number
   /** A session-scope refusal fallback this process runs until an accepted model write; a pick awaits its turn. */
   modelFallback?: { model: string; replaced: string; picked?: true }
+  /** This CLI's gateway rejected the one-token model validation request. */
+  modelProbeRejected?: true
   /** Options whose recorded value the provider reported, not merely accepted. */
   confirmedOptions: Set<string>
   /** Inputs carried by launch or accepted controls, independent of provider reports. */

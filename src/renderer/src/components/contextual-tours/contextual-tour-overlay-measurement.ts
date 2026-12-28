@@ -1,3 +1,4 @@
+import { visibleResumeTarget } from '@/workbench/workspace-resume-target'
 import { formatOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import type {
   ContextualTour,
@@ -141,7 +142,13 @@ export function measureContextualTourOverlayRenderState(args: {
     getContextualTourOutcomeStepTotal(visibleStepIndexes)
   )
   const activeStep = args.tour.steps[args.activeStepIndex]
-  const target = activeStep ? getMeasurableContextualTourTarget(activeStep.targetSelector) : null
+  const defaultTarget = activeStep
+    ? getMeasurableContextualTourTarget(activeStep.targetSelector)
+    : null
+  const target =
+    activeStep?.id === 'workbench-workspace-resume' && defaultTarget
+      ? (visibleResumeTarget(defaultTarget.element) ?? defaultTarget)
+      : defaultTarget
   const progress = getContextualTourDisplayProgress({
     tour: args.tour,
     visibleStepIndexes,

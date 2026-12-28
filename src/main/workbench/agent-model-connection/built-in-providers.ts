@@ -98,7 +98,10 @@ function summarize(
     catalog,
     keyHint: credential.keyHint,
     keyConfigured: credential.key !== null,
-    builtIn: credential.status
+    builtIn: credential.status,
+    ...(credential.status === 'failed' && credential.failure
+      ? { builtInFailure: credential.failure }
+      : {})
   }
 }
 

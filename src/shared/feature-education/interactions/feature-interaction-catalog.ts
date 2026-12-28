@@ -2,6 +2,7 @@ export type FeatureInteractionId =
   | 'workbench-wall'
   | 'workbench-overview'
   | 'workbench-milestones'
+  | 'workbench-workspace'
   | 'workbench-versions'
   | 'workbench-plan'
   | 'workbench-acceptance'
@@ -78,6 +79,7 @@ export const FEATURE_INTERACTIONS = [
   { id: 'workbench-wall', interaction: 'project wall opened' },
   { id: 'workbench-overview', interaction: 'project overview opened' },
   { id: 'workbench-milestones', interaction: 'project milestone planning opened' },
+  { id: 'workbench-workspace', interaction: 'workspace entered after setup' },
   { id: 'workbench-versions', interaction: 'version workspace sidebar entered' },
   { id: 'workbench-plan', interaction: 'version plan screen entered' },
   { id: 'workbench-acceptance', interaction: 'version acceptance screen entered' },

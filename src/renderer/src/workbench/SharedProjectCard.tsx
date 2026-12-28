@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { openManagedStage } from './open-managed-workflow'
 import { useEffect, type ComponentProps, type ReactNode } from 'react'
@@ -67,6 +68,7 @@ export function SharedProjectCard({
   mode,
   refresh,
   menu,
+  folders,
   pairedSources = NO_SOURCES,
   cardKey,
   configuredKey,
@@ -83,6 +85,7 @@ export function SharedProjectCard({
   mode: WallCardMode
   refresh: number
   menu?: ReactNode
+  folders: Repo[]
   pairedSources?: (CardHostTag & { repo: Repo })[]
   cardKey?: string
   configuredKey?: string
@@ -95,17 +98,15 @@ export function SharedProjectCard({
   switching: string | null
 }) {
   const confirm = useConfirmationDialog()
-  const { data, owner, current, anchor, localRepos, failed, reload, retry } = useManagedProject(
-    id,
-    refresh
-  )
+  const { data, owner, current, anchor, localRepos, syncStatus, failed, reload, retry } =
+    useManagedProject(id, refresh)
   const plan = data?.plans[0]
   const list = useSharedProjectIssues(id, plan?.version, refresh + retry)
   const key = cardKey ?? projectPrefix + id
   const hasResult = Boolean(data) || failed
   const taskProblem = list?.failures.join('、')
-  const refreshing = !hasResult || Boolean(plan && !list)
-  const problem = failed || Boolean(taskProblem)
+  const refreshing = syncStatus === 'pending' || !hasResult || Boolean(plan && !list)
+  const problem = syncStatus === 'failed' || failed || Boolean(taskProblem)
   useEffect(() => {
     onReadStatus(key, { refreshing, failed: problem })
   }, [key, refreshing, problem, onReadStatus])
@@ -140,13 +141,18 @@ export function SharedProjectCard({
               : null,
           taskProblem
         }
-  const rows = localRepos.length
-    ? localRepos
-    : anchor && !owner?.startsWith('shared:')
-      ? [anchor]
-      : []
+  const localRows = [...localRepos, ...folders]
+  if (
+    anchor &&
+    owner &&
+    !owner.startsWith('shared:') &&
+    !localRows.some((row) => row.id === anchor.id)
+  ) {
+    localRows.push(anchor)
+  }
+  const rows = [...localRows, ...pairedSources.map((source) => source.repo)]
   const primaryRepo = rows[0]
-  const repoIds = rows.map((item) => item.id)
+  const repoIds = [...new Set(rows.map((item) => item.id))]
   const { hint, open, dialog } = useRepositoryUpdateDialog(owner, current, refresh + retry, reload)
   const available = new Map(
     localRepos.map((repo) => [projectRepositoryKey(repo), toSlotFromRows([repo])])
@@ -166,7 +172,7 @@ export function SharedProjectCard({
           displayName: data ? managedDisplayName(data, name) : name,
           charter: data?.charter ?? null,
           ownerAvatar: ownerName ? avatars.avatarByName.get(ownerName) : undefined,
-          hostTags: primaryRepo
+          hostTags: localRows.length
             ? [
                 ...pairedSources,
                 {
@@ -183,7 +189,7 @@ export function SharedProjectCard({
           project: {
             key,
             repoIds,
-            rows: [...rows, ...pairedSources.map((source) => source.repo)],
+            rows,
             slots: [...available.values()]
           }
         }}
@@ -198,10 +204,14 @@ export function SharedProjectCard({
             onContinue(
               key,
               selected,
-              getRepoExecutionHostId(selected) === 'local' ? repoIds : [selected.id]
+              !repo
+                ? repoIds
+                : getRepoExecutionHostId(repo) === 'local'
+                  ? localRows.map((row) => row.id)
+                  : [repo.id]
             )
           } else {
-            navigate()
+            toast('请先添加项目中的代码仓或连接项目所在主机，再打开工作区。')
           }
         }}
         onOverview={navigate}
@@ -212,7 +222,7 @@ export function SharedProjectCard({
         nativeMenu={owner ? menu : null}
         managed={{
           canConfigure: !!data,
-          retry: failed ? reload : undefined,
+          retry: failed || syncStatus === 'failed' ? reload : undefined,
           repositories,
           identity: open && (
             <button

@@ -29,11 +29,7 @@ import { DetailMetric } from './usage-roster-metrics'
 import { PrepaidBalanceRosterSummary } from './PrepaidBalanceDetails'
 import { UsageRosterRowSummary } from './UsageRosterRowSummary'
 import { UsageNoteInfo } from './UsageNoteInfo'
-import {
-  formatUpstreamQuotaCompact,
-  formatUpstreamQuotaScope,
-  formatUpstreamQuotaUnitNote
-} from './upstream-quota-format'
+import { formatUpstreamQuotaCompact, formatUpstreamQuotaScope } from './upstream-quota-format'
 
 type ProviderId = ProviderRateLimits['provider']
 
@@ -215,7 +211,6 @@ export function UsageRow({
             {formatUpstreamQuotaCompact(p.upstreamQuota, t, intlLocale)}
           </span>
           <span>{formatUpstreamQuotaScope(p.upstreamQuota)}</span>
-          <span>{formatUpstreamQuotaUnitNote(t)}</span>
         </div>
       ) : null}
     </div>

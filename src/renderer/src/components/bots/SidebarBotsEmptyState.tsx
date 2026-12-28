@@ -45,7 +45,7 @@ export function SidebarBotsEmptyState({ onNewBot }: { onNewBot: () => void }): J
         </div>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <Button type="button" size="xs" onClick={onNewBot}>
+        <Button type="button" size="xs" data-tour-create-bot="" onClick={onNewBot}>
           <Plus />
           {t('bots.section.newBot', 'New bot')}
         </Button>
