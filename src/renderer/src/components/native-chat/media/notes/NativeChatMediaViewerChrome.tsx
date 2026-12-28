@@ -1,13 +1,5 @@
 import { useRef } from 'react'
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  MessageSquare,
-  X,
-  ZoomIn,
-  ZoomOut
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageSquare, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { hasCustomTitleBar, hasMacTrafficLights } from '@/app-shell/chrome/app-window-chrome'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
@@ -22,7 +14,7 @@ import { nativeChatNoteTimeDigits } from './native-chat-media-notes'
 import type { NativeChatMediaViewerStep } from './native-chat-media-viewport-keys'
 import type { NativeChatNotesConfirm, NativeChatNotesEditor } from './use-native-chat-notes-editor'
 
-/** 图片预览用返回操作，避免与窗口关闭按钮混淆。 */
+/** 图片预览在关闭图标前标明操作对象，避免与窗口关闭按钮混淆。 */
 export function NativeChatMediaViewerTopBar({
   isVideo,
   title,
@@ -37,10 +29,13 @@ export function NativeChatMediaViewerTopBar({
   const t = useTranslate()
   const isFullScreen = useAppStore((s) => s.isFullScreen)
   const reserveMacTrafficLights = hasMacTrafficLights && !isFullScreen
+  const previewLabel = isVideo
+    ? undefined
+    : t('components.native-chat.notes.closePreview', 'Close preview')
   const closeLabel =
     noteCount > 0
       ? t('components.native-chat.notes.closeAndAdd', 'Close and add notes to message')
-      : t('components.native-chat.notes.close', 'Close')
+      : (previewLabel ?? t('components.native-chat.notes.close', 'Close'))
 
   return (
     <div
@@ -50,20 +45,6 @@ export function NativeChatMediaViewerTopBar({
       )}
     >
       {reserveMacTrafficLights ? <div className="titlebar-traffic-light-pad" aria-hidden /> : null}
-      {!isVideo && (
-        <Button
-          type="button"
-          className="pointer-events-auto shrink-0"
-          onClick={onClose}
-          aria-description={closeLabel}
-          title={closeLabel}
-          variant="media-tool"
-          size="sm"
-        >
-          <ArrowLeft aria-hidden />
-          {t('components.native-chat.notes.back', 'Back')}
-        </Button>
-      )}
       <div
         className="pointer-events-auto min-w-0 truncate text-xs font-medium text-media-canvas-foreground/80"
         title={title}
@@ -71,20 +52,20 @@ export function NativeChatMediaViewerTopBar({
         {title}
       </div>
       <div className="flex-1" />
-      {isVideo && (
-        <span className="pointer-events-auto">
-          <Button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            title={closeLabel}
-            variant="media-tool"
-            size="icon-sm"
-          >
-            <X className="size-3.5" />
-          </Button>
-        </span>
-      )}
+      <span className="pointer-events-auto shrink-0">
+        <Button
+          type="button"
+          onClick={onClose}
+          aria-label={isVideo ? closeLabel : undefined}
+          aria-description={!isVideo && noteCount > 0 ? closeLabel : undefined}
+          title={closeLabel}
+          variant="media-tool"
+          size={isVideo ? 'icon-sm' : 'sm'}
+        >
+          {previewLabel}
+          <X aria-hidden className="size-3.5" />
+        </Button>
+      </span>
       {hasCustomTitleBar ? <div className="window-controls-titlebar-spacer" aria-hidden /> : null}
     </div>
   )

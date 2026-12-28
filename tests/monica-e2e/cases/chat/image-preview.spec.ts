@@ -8,7 +8,7 @@ test(
   {
     annotation: [
       ...pointNotes('M237', ['backToChat']),
-      { type: '场景', description: '粘贴图片后查看大图，分别使用返回按钮和 Esc 退出预览。' },
+      { type: '场景', description: '粘贴图片后查看大图，分别使用关闭预览按钮和 Esc 退出预览。' },
       { type: '环境', description: '本机工作树' },
       { type: '前提', description: '临时 Git 项目可打开 Codex 聊天，无需发送消息。' },
       { type: '范围', description: '只核对草稿图片预览和返回，不覆盖已发送消息、批注或视频。' }
@@ -23,7 +23,7 @@ test(
       const preview = page
         .getByRole('dialog')
         .filter({ has: page.locator('[data-native-chat-media-viewport]') })
-      const back = preview.getByRole('button', { name: /^(返回|Back)$/ })
+      const closePreview = preview.getByRole('button', { name: /^(关闭预览|Close preview)$/ })
       const draft = '查看图片后继续编辑这条草稿'
       await editor.fill(draft)
       await pasteChatImage(editor)
@@ -31,20 +31,20 @@ test(
       const activeTab = () => page.evaluate(() => window.__store!.getState().activeTabId)
       const tab = await activeTab()
       expect(tab).toBeTruthy()
-      for (const action of ['返回', 'Esc']) {
+      for (const action of ['关闭预览', 'Esc']) {
         await thumbnail.click()
         await proof.check(
           `打开图片准备使用${action}`,
-          '预览中有明确的返回文字，没有第二个关闭按钮。',
-          back,
+          '关闭预览文字与叉号位于同一按钮内。',
+          closePreview,
           async () => {
-            await expect(back).toBeVisible()
-            await expect(back).toHaveText(/^(返回|Back)$/)
-            await expect(preview.getByRole('button', { name: /^(关闭|Close)$/ })).toHaveCount(0)
-            return `预览按钮显示「${await back.innerText()}」，没有单独的关闭按钮。`
+            await expect(closePreview).toBeVisible()
+            await expect(closePreview).toHaveText(/^(关闭预览|Close preview)$/)
+            await expect(closePreview.locator('svg')).toBeVisible()
+            return `预览按钮显示「${await closePreview.innerText()}」，文字和叉号共用一个按钮。`
           }
         )
-        await (action === '返回' ? back.click() : page.keyboard.press('Escape'))
+        await (action === '关闭预览' ? closePreview.click() : page.keyboard.press('Escape'))
         await proof.check(
           `使用${action}退出预览`,
           '原聊天中的草稿文字和缩略图均保留。',

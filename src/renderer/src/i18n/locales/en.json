@@ -25701,7 +25701,7 @@
         "closeTooLarge": "Too large to draw notes on.",
         "goneNotAdded": "Notes on {{name}} weren’t added.",
         "closeAdds": "Added to your message when you close",
-        "back": "Back",
+        "closePreview": "Close preview",
         "closeAndAdd": "Close and add notes to message",
         "captureFailed": "Couldn’t capture this frame. Pin again to retry.",
         "openInEditor": "Open in editor",
