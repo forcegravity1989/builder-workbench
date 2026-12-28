@@ -1051,6 +1051,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M160/project/trees": [
     "M160-01"
   ],
+  "M171/open": [
+    "M171-01"
+  ],
+  "M171/open/external": [
+    "M171-01"
+  ],
+  "M171/open/issue": [
+    "M171-01"
+  ],
+  "M171/open/unknown": [
+    "M171-01"
+  ],
   "M193/edit": [
     "M193-01"
   ],

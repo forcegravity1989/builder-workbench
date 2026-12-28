@@ -92,18 +92,35 @@ it('recovers a missing gh and signed-out glab on a later check on the same serve
       `export PATH=${quotePosixShell(ghPath)}:"$PATH"\n`
     )
   }
-  await Promise.all([writeCli(ghPath, 'gh', true), writeCli(binPath, 'glab', true)])
+  await Promise.all([writeCli(ghPath, 'gh', false), writeCli(binPath, 'glab', true)])
   vi.setSystemTime(29_999)
   await expect(check()).resolves.toMatchObject({ ok: true, result: unavailable })
 
   vi.setSystemTime(30_000)
+  const signedOut = {
+    gh: { installed: true, authenticated: false },
+    glab: { installed: true, authenticated: true }
+  }
+  await expect(check()).resolves.toMatchObject({ ok: true, result: signedOut })
+
+  await writeCli(ghPath, 'gh', true)
+  const ready = {
+    gh: { installed: true, authenticated: true },
+    glab: { installed: true, authenticated: true }
+  }
+  // Windows expires signed-out gh immediately. Elsewhere a manual refresh skips the 30s cache.
   await expect(check()).resolves.toMatchObject({
     ok: true,
-    result: {
-      gh: { installed: true, authenticated: true },
-      glab: { installed: true, authenticated: true }
-    }
+    result: process.platform === 'win32' ? ready : signedOut
   })
+  await expect(
+    dispatcher.dispatch({
+      id: 'refresh',
+      authToken: 'test',
+      method: 'preflight.check',
+      params: { force: true }
+    })
+  ).resolves.toMatchObject({ ok: true, result: ready })
 })
 
 it.skipIf(process.platform === 'win32')(

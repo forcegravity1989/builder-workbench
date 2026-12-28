@@ -1,7 +1,7 @@
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { createCodeHubService } from '../../../codehub/service'
 import { getSystem32ExePath } from '../../../windows/windows-command-paths'
@@ -98,14 +98,9 @@ describeOnWindows('commandExecFileAsync Windows PATH resolution', () => {
     expect(isMissingCommandBinaryError(error)).toBe(true)
   })
 
-  it('runs CodeHub viewTask end-to-end when codehub-cli is only a .cmd shim on PATH', async () => {
+  it('recovers CodeHub list and detail reads after installing only a .cmd shim on PATH', async () => {
     const binDir = makeTempDir('bw-codehub-cmd-bin-')
     const repoDir = makeTempDir('bw-codehub-repo-')
-    writeFileSync(
-      join(binDir, 'codehub-cli.cmd'),
-      '@echo off\r\necho {"iid":1102,"title":"CodeHub cmd shim issue","state":"opened","web_url":"https://codehub-g.huawei.com/team/project/issues/1102"}\r\n'
-    )
-
     const originalPathEntries = Object.entries(process.env).filter(
       ([key]) => key.toLowerCase() === 'path'
     )
@@ -128,6 +123,28 @@ describeOnWindows('commandExecFileAsync Windows PATH resolution', () => {
         resolveRepo: async () => repo,
         localGitOptions: () => ({})
       })
+      const list = () =>
+        service.listTasks({ repoId: repo.id, repoPath: repo.path, kind: 'issue', state: 'opened' })
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const beforeInstall = Date.now()
+      await expect(list()).rejects.toThrow('codehub-cli is not installed or not on PATH')
+
+      const issue = JSON.stringify({
+        iid: 1102,
+        title: 'CodeHub cmd shim issue',
+        state: 'opened',
+        web_url: 'https://codehub-g.huawei.com/team/project/issues/1102'
+      })
+      writeFileSync(
+        join(binDir, 'codehub-cli.cmd'),
+        `@echo off\r\nif "%~2"=="list" (echo [${issue}]) else (echo ${issue})\r\n`
+      )
+      // Windows caches a missing executable for 5s. Model time spent installing before refresh.
+      vi.setSystemTime(beforeInstall + 5_000)
+      await expect(list()).resolves.toMatchObject({
+        items: [{ iid: 1102, title: 'CodeHub cmd shim issue' }],
+        hasMore: false
+      })
       const detail = await service.viewTask({
         repoId: repo.id,
         repoPath: repo.path,
@@ -140,6 +157,7 @@ describeOnWindows('commandExecFileAsync Windows PATH resolution', () => {
         url: 'https://codehub-g.huawei.com/team/project/issues/1102'
       })
     } finally {
+      vi.useRealTimers()
       delete process.env.PATH
       for (const [key, value] of originalPathEntries) {
         if (value !== undefined) {
