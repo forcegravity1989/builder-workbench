@@ -1,4 +1,4 @@
-import { isValidElement, type ComponentType, type ReactElement, type ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { SidebarSectionFoldChevron } from '@/components/sidebar/sidebar-section-fold'
 
@@ -18,7 +18,7 @@ export function WorkbenchSidebarSectionHeader({
   revealControlsOnWorkspaceHover = false,
   keepControlsVisible = false
 }: {
-  icon: ComponentType<{ className?: string }> | ReactElement
+  icon: ComponentType<{ className?: string }>
   children: ReactNode
   action?: ReactNode
   collapsed?: boolean
@@ -83,7 +83,7 @@ export function WorkbenchSidebarSectionHeader({
       }
     >
       <span className="flex size-4 shrink-0 items-center justify-center">
-        {isValidElement(Icon) ? Icon : <Icon className="size-3" />}
+        <Icon className="size-3" />
       </span>
       <span className="min-w-0 truncate">{children}</span>
       <span

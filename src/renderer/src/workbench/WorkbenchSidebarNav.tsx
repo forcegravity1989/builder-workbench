@@ -1,3 +1,4 @@
+import { PROJECT_GROUP_HEADER_INDENT } from '@/components/sidebar/worktree-list/rows/indentation'
 import { ManagedNewVersionDialog } from './NewVersionDialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
@@ -41,7 +42,6 @@ import {
   withoutHiddenFilterRepoIds
 } from '../../../shared/project/catalog/hidden-projects'
 import {
-  getRepoExecutionHostId,
   getSettingsFocusedExecutionHostId,
   toRuntimeExecutionHostId
 } from '../../../shared/execution-host/execution-host'
@@ -313,17 +313,11 @@ export function WorkbenchSidebarVersions({
       >
         版本
       </WorkbenchSidebarSectionHeader>
-      <div hidden={collapsed} className="pl-2">
+      <div hidden={collapsed} style={{ paddingLeft: PROJECT_GROUP_HEADER_INDENT }}>
         {available.map((project) => (
           <SharedVersionNav
             key={project.id + project.associationKey}
             project={project}
-            anchor={repos.find(
-              (repo) =>
-                repo.kind === 'folder' &&
-                getRepoExecutionHostId(repo) === 'local' &&
-                (repo.id === project.anchorId || folderSources.get(repo.id) === project.id)
-            )}
             display={display}
           />
         ))}

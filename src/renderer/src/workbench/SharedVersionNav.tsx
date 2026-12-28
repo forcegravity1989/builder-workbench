@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FolderTree } from 'lucide-react'
-import { RepoMark } from '@/components/repo/RepoMark'
 import { useAppStore } from '@/store'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -12,7 +11,6 @@ import {
 import { isVersionFlowWorkflow } from '../../../shared/workbench/version-workspace-prepare'
 import { findVersionFlowWorktrees } from '../../../shared/workbench/version-workspace-match'
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
-import type { Repo } from '../../../shared/repository/repo-types'
 import { activateVersionWorktree } from './version-worktree-host'
 import { openManagedStage } from './open-managed-workflow'
 import { openManagedProject, useManagedDestination } from './project-destination'
@@ -36,11 +34,9 @@ import {
 
 export function SharedVersionNav({
   project,
-  anchor,
   display
 }: {
   project: SharedProjectVersions
-  anchor?: Repo
   display: VersionTreeDisplayInput
 }) {
   const repos = useAppStore((state) => state.repos)
@@ -149,7 +145,7 @@ export function SharedVersionNav({
     <VersionTreeDisplayProvider value={nativeDisplay}>
       <div className="min-w-0">
         <WorkbenchSidebarSectionHeader
-          icon={anchor ? <RepoMark repo={anchor} size="md" /> : FolderTree}
+          icon={FolderTree}
           collapsed={collapsed}
           onToggle={() => setManual({ focus, collapsed: !collapsed, folds })}
         >
