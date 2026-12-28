@@ -935,6 +935,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M104/agent/menu": [
     "M104-01"
   ],
+  "M111/find": [
+    "M111-01"
+  ],
+  "M111/find/search": [
+    "M111-01"
+  ],
   "M117/ca": [
     "M117-01"
   ],
