@@ -24732,9 +24732,9 @@
         "exitDetail": "结束本次引导并保留已完成的设置。可从帮助菜单重新打开初始设置。",
         "exit": "退出引导",
         "keepGoing": "继续设置",
-        "backTeam": "返回连接团队",
+        "backTeam": "返回团队设置",
         "backAgent": "返回选择智能体",
-        "finish": "开始使用 Monica",
+        "finish": "去工作区",
         "continue": "继续"
       },
       "skipConfirmation": {

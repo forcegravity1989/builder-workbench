@@ -23,6 +23,7 @@ export const FEATURE_INTERACTION_CATEGORY_BY_ID = {
   'workbench-wall': 'workspace',
   'workbench-overview': 'workspace',
   'workbench-milestones': 'workspace',
+  'workbench-workspace': 'workspace',
   'workbench-versions': 'workspace',
   'workbench-plan': 'workspace',
   'workbench-acceptance': 'workspace',

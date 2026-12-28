@@ -23345,9 +23345,9 @@
         "exitDetail": "Your completed settings will be saved. You can reopen setup from the Help menu.",
         "exit": "Exit onboarding",
         "keepGoing": "Continue setup",
-        "backTeam": "Back to team connection",
+        "backTeam": "Back to team settings",
         "backAgent": "Back to agent selection",
-        "finish": "Start using Monica",
+        "finish": "Go to workspace",
         "continue": "Continue"
       },
       "skipConfirmation": {

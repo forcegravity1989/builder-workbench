@@ -336,6 +336,7 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
             size="icon-xs"
             className={REPO_HEADER_ACTION_BUTTON_CLASS}
             data-repo-header-action=""
+            data-tour-create-workspace=""
             aria-label={createState?.ariaLabel ?? fallbackLabel}
             onKeyDown={stopRepoHeaderKeyboardToggle}
             onPointerDown={handleRepoHeaderActionPointerDown}
