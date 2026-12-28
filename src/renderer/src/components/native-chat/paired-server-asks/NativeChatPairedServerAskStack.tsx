@@ -163,7 +163,7 @@ export function PairedServerAskCardView({
         { label: t('components.native-chat.pairedServerAsk.notNow', 'Not now'), send: 'not_now' }
       ]
   const title = files
-    ? `允许向 ${server} 发送文件吗？`
+    ? t('settings.pairedServerAccess.fileTitle', 'Allow sending files to {{server}}?', { server })
     : legacy
       ? t(
           'components.native-chat.pairedServerAsk.title',
@@ -183,7 +183,11 @@ export function PairedServerAskCardView({
       approval={{
         title,
         options,
-        ...(files ? { detail: `${card.subject}\n始终允许将适用于这台电脑的所有 Bot。` } : {})
+        ...(files
+          ? {
+              detail: `${card.subject}\n${t('settings.pairedServerAccess.fileScope', 'Always allow applies to all bots on this computer.')}`
+            }
+          : {})
       }}
       titleContent={
         legacy || files ? undefined : (

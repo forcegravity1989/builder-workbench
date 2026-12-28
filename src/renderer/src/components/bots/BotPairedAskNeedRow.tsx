@@ -12,7 +12,9 @@ import { NeedRow } from './BotNeedRow'
 export function pairedAskTitle(t: Translate, bot: Bot, card: PairedServerAskCard): string {
   const server = card.serverName || t('bots.needs.pairedAskThisServer', 'this server')
   if (card.kind === 'file_send') {
-    return `允许向 ${server} 发送文件吗？`
+    return t('settings.pairedServerAccess.fileTitle', 'Allow sending files to {{server}}?', {
+      server
+    })
   }
   return card.kind === 'server_access'
     ? t('bots.needs.pairedServerAccess', 'Let agents on {{server}} message bots here?', {

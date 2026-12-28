@@ -14,6 +14,7 @@ const DESKTOP_PLATFORMS = new Set(['darwin', 'win32'])
 /** One paired server's switch: whether its agents may message the bots on a computer. The one
  *  owner of this switch, in that computer's group in Settings › Bots. */
 export function PairedServerAgentAccessSwitch({
+  actionLabel,
   serverName,
   platform,
   checked,
@@ -21,6 +22,7 @@ export function PairedServerAgentAccessSwitch({
   unsupported = false,
   sharedAgentName
 }: {
+  actionLabel?: string
   serverName: string
   /** `process.platform` as the server's status named it; null until read. */
   platform?: string | null
@@ -38,7 +40,7 @@ export function PairedServerAgentAccessSwitch({
   return (
     <SettingsInsetRow
       icon={<Icon />}
-      title={server}
+      title={actionLabel ?? server}
       detail={
         unsupported
           ? t('settings.pairedServerAccess.updateServer', 'Update Orca on {{server}}', { server })
@@ -53,13 +55,12 @@ export function PairedServerAgentAccessSwitch({
           checked={checked}
           disabled={unsupported && !checked}
           aria-label={
-            serverName.startsWith('向 ')
-              ? serverName
-              : t(
-                  'settings.pairedServerAccess.switchLabel',
-                  'Always allow agents on {{server}} to message bots here',
-                  { server }
-                )
+            actionLabel ??
+            t(
+              'settings.pairedServerAccess.switchLabel',
+              'Always allow agents on {{server}} to message bots here',
+              { server }
+            )
           }
           onCheckedChange={onCheckedChange}
         />
@@ -84,7 +85,10 @@ export function PairedServerAgentAccessSection({
     return null
   }
   const tooltip = onFiles
-    ? '接收任务和发送文件分别授权。关闭后每次询问。'
+    ? t(
+        'settings.pairedServerAccess.permissionsHint',
+        'Task requests and file transfers have separate permissions. Turn off a switch to ask each time.'
+      )
     : t(
         'settings.pairedServerAccess.tooltip',
         'Always allow agents on a computer to message bots here without asking. When off, Orca asks each time.'
@@ -94,7 +98,7 @@ export function PairedServerAgentAccessSection({
       title={
         <>
           {onFiles
-            ? t('settings.pairedServerAccess.computers', '跨电脑 Bot 协作')
+            ? t('settings.pairedServerAccess.computers', 'Bot collaboration between computers')
             : t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -116,7 +120,14 @@ export function PairedServerAgentAccessSection({
       {servers.flatMap((server) => [
         <PairedServerAgentAccessSwitch
           key={server.environmentId}
-          serverName={onFiles ? `接受来自 ${server.serverName} 的 Bot 任务` : server.serverName}
+          serverName={server.serverName}
+          actionLabel={
+            onFiles
+              ? t('settings.pairedServerAccess.acceptTasks', 'Accept Bot tasks from {{server}}', {
+                  server: server.serverName
+                })
+              : undefined
+          }
           platform={server.platform}
           checked={server.access === 'allowed'}
           unsupported={server.supported === false}
@@ -126,7 +137,10 @@ export function PairedServerAgentAccessSection({
         onFiles && server.fileAccess !== undefined && !server.sharedAgentName && (
           <PairedServerAgentAccessSwitch
             key={`files:${server.environmentId}`}
-            serverName={`向 ${server.serverName} 发送文件`}
+            serverName={server.serverName}
+            actionLabel={t('settings.pairedServerAccess.sendFiles', 'Send files to {{server}}', {
+              server: server.serverName
+            })}
             checked={server.fileAccess === 'allowed'}
             onCheckedChange={(allowed) => onFiles(server, allowed)}
           />
