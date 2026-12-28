@@ -18,7 +18,7 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
       {
         id: 'workbench-workspace-resume',
         title: '接着上次的对话',
-        body: '在「全部」里找到上次的对话，点开就能接着聊。打开工作区后，切到「项目」可以只看当前项目的会话。',
+        body: '有了历史会话后，展开会话就能看到可用的恢复方式，例如「在新聊天中恢复」或「在新终端中恢复」。',
         targetSelector:
           '[data-tour-right-panel] [data-tour-session-history], [data-tour-right-panel]:not(:has([data-tour-session-history]))',
         preferredPlacement: 'left',

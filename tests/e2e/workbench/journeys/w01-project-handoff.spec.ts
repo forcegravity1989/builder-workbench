@@ -113,7 +113,8 @@ test.describe('BW first-run project handoff', () => {
       workbenchPage.locator('[data-tour-add-project] button:visible').first()
     ).toBeVisible()
     await tour.getByRole('button', { name: /下一步|Next/ }).click()
-    await expect(tour).toContainText('在「全部」里')
+    await expect(tour).toContainText('在新聊天中恢复')
+    await expect(tour).toContainText('在新终端中恢复')
     await expect(
       workbenchPage.locator('[data-tour-right-panel] [data-tour-session-history="all"]')
     ).toBeVisible()
