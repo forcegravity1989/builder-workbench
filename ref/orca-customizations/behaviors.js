@@ -5248,7 +5248,11 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "expected": "「发送到 → 新代理」只列能启动的代理。这项过滤不替换浮窗已启用的默认智能体。",
         "source": "da1af6f1015",
         "owner": "Monica",
-        "exit": "原生列表按实际可启动状态过滤时可撤掉筛选适配。"
+        "exit": "原生列表按实际可启动状态过滤时可撤掉筛选适配。",
+        "conditions": {
+          "menu": "发送菜单只列出可以直接启动的新智能体",
+          "assistant": "交给助手仍使用浮窗中已启用的默认智能体"
+        }
       },
       "draft": {
         "label": "从浮窗打开助手草稿",
