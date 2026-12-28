@@ -40,17 +40,20 @@ async function snapshot(page: Page) {
 export async function placement(
   page: Page,
   mode: 'current' | 'split' | 'reuse' | 'default' | 'empty' | 'occupied' | 'loadedSplit',
-  url: string
+  url: string,
+  linkSetup: 'add' | 'existing' = 'add'
 ) {
   const trigger = page.getByRole('button', { name: /^(Quick Links|常用链接)[,，]/ })
   const panel = page.getByRole('dialog').filter({ hasText: /Quick Links|常用链接/ })
   const link = panel.getByText(url.slice('http://'.length), { exact: true })
   await expect.poll(async () => (await snapshot(page)).active).toBeTruthy()
   await trigger.click()
-  await panel.getByRole('button', { name: /^(Add|添加|新增)$/ }).click()
-  await panel.getByPlaceholder(/^(Name|名称)$/).fill('项目手册')
-  await panel.getByPlaceholder('https://example.com').fill(url)
-  await panel.getByRole('button', { name: /^(Save|保存)$/ }).click()
+  if (linkSetup === 'add') {
+    await panel.getByRole('button', { name: /^(Add|添加|新增)$/ }).click()
+    await panel.getByPlaceholder(/^(Name|名称)$/).fill('项目手册')
+    await panel.getByPlaceholder('https://example.com').fill(url)
+    await panel.getByRole('button', { name: /^(Save|保存)$/ }).click()
+  }
   await expect(link).toBeVisible()
   // The popover prevents autofocus, so Escape may go to the terminal instead.
   await trigger.click()

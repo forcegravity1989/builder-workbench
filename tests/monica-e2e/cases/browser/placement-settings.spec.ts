@@ -46,17 +46,22 @@ async function controls(page: Page) {
 for (const [id, key, start] of [
   ['16', 'off', '旧开关关闭，未保存新版展示方式'],
   ['17', 'on', '旧开关开启，未保存新版展示方式'],
-  ['18', 'conflict', '旧开关关闭，新版字段仍为分屏'],
-  ['19', 'restart', '旧开关关闭，升级后重新选择分屏展示']
+  ['18', 'conflict', '旧开关关闭，新版字段仍为分屏']
 ] as const) {
-  const restart = key === 'restart'
-  const side = key === 'on' || restart
-  const target = side ? '右侧新窗格' : '当前窗格'
+  const restart = key === 'off'
   const condition = `preference/${key}`
-  const ids = [`M096/${condition}`]
-  const inspect = restart ? '重启后查看展示方式' : '升级后查看展示方式'
+  const inspect = '升级后查看展示方式'
   const open = '从常用链接打开项目手册'
   const select = '在浏览器设置中改选分屏展示'
+  const restored = '重启后查看展示方式'
+  const reopen = '重启后从常用链接打开项目手册'
+  const bindings: Record<string, string[]> = { [condition]: [inspect, open] }
+  if (restart) {
+    bindings['preference/restart'] = [select, restored, reopen]
+  }
+  const result = restart
+    ? '手册先在当前窗格打开，改选分屏并重启后在右侧打开'
+    : `升级后手册在${key === 'on' ? '右侧新窗格' : '当前窗格'}打开`
   const test = base.extend<{ shell: RestartShell }>({
     shell: async ({ projects }, provideFixture, info) => {
       await withRestart(
@@ -83,10 +88,10 @@ for (const [id, key, start] of [
     workbenchPage: async ({ shell }, provideFixture) => provideFixture(shell.page)
   })
   test(
-    `M096-${id} · ${start}，${restart ? '重启' : '升级'}后手册在${target}打开`,
+    `M096-${id} · ${start}，${result}`,
     {
       annotation: [
-        ...pointNotes('M096', { [condition]: restart ? [select, inspect, open] : [inspect, open] }),
+        ...pointNotes('M096', bindings),
         { type: '场景', description: '使用旧版配置启动，核对设置选项和常用链接实际位置。' },
         { type: '前提', description: `本机隔离项目只有一个终端窗格。${start}。` },
         { type: '环境', description: '本机工作树' },
@@ -97,55 +102,85 @@ for (const [id, key, start] of [
       ]
     },
     async ({ shell, manual }, info) => {
-      if (restart) {
-        const proof = await evidence(shell.page, info)
+      for (const afterRestart of restart ? [false, true] : [false]) {
+        if (afterRestart) {
+          await shell.restart()
+        }
+        const page = shell.page
+        const proof = await evidence(page, info)
+        const side = key === 'on' || afterRestart
+        const ids = [afterRestart ? 'M096/preference/restart' : `M096/${condition}`]
         try {
-          const setting = await controls(shell.page)
+          const setting = await controls(page)
           await proof.check(
-            select,
-            '原选项为当前窗格，选择分屏后显示并保存新值。',
+            afterRestart ? restored : inspect,
+            `已选中${side ? '分屏展示' : '当前窗格展示'}。`,
             setting.group,
-            async () => {
-              await setting.verify(false)
-              await setting.split.click()
-              return setting.verify(true)
-            },
+            () => setting.verify(side),
             ids
           )
           await setting.close()
+          const browser = await placement(
+            page,
+            side ? 'loadedSplit' : 'default',
+            manual.url,
+            afterRestart ? 'existing' : 'add'
+          )
+          await proof.check(
+            afterRestart ? '重启后展开常用链接' : '展开常用链接',
+            '单窗格的终端仍在，列表显示项目手册。',
+            browser.panel,
+            browser.prepare
+          )
+          await proof.check(
+            afterRestart ? reopen : open,
+            `项目手册在${side ? '右侧新窗格' : '当前窗格'}显示，原终端保留。`,
+            browser.web,
+            () => browser.open(manual.heading),
+            ids
+          )
+          if (restart && !afterRestart) {
+            await proof.check(
+              '关闭手册并回到原终端',
+              '工作树中不再有网页标签，原终端在原窗格显示。',
+              browser.terminal,
+              async () => {
+                await page.evaluate(() => {
+                  const state = window.__store!.getState()
+                  const tabs = state.browserTabsByWorktree[state.activeWorktreeId!] ?? []
+                  if (tabs.length !== 1 || state.activeBrowserTabId !== tabs[0].id) {
+                    throw new Error('当前标签不是刚打开的唯一手册')
+                  }
+                  state.closeBrowserTab(tabs[0].id)
+                })
+                await expect
+                  .poll(() =>
+                    page.evaluate(() => {
+                      const state = window.__store!.getState()
+                      return state.browserTabsByWorktree[state.activeWorktreeId!] ?? []
+                    })
+                  )
+                  .toHaveLength(0)
+                return browser.returnToTerminal()
+              }
+            )
+            const next = await controls(page)
+            await proof.check(
+              select,
+              '原选项为当前窗格，选择分屏后显示并保存新值。',
+              next.group,
+              async () => {
+                await next.verify(false)
+                await next.split.click()
+                return next.verify(true)
+              },
+              ['M096/preference/restart']
+            )
+            await next.close()
+          }
         } finally {
           await proof.close()
         }
-        await shell.restart()
-      }
-      const page = shell.page
-      const proof = await evidence(page, info)
-      try {
-        const setting = await controls(page)
-        await proof.check(
-          inspect,
-          `已选中${side ? '分屏展示' : '当前窗格展示'}。`,
-          setting.group,
-          () => setting.verify(side),
-          ids
-        )
-        await setting.close()
-        const browser = await placement(page, side ? 'loadedSplit' : 'default', manual.url)
-        await proof.check(
-          '展开常用链接',
-          '单窗格的终端仍在，列表显示项目手册。',
-          browser.panel,
-          browser.prepare
-        )
-        await proof.check(
-          open,
-          `项目手册在${target}显示，原终端保留。`,
-          browser.web,
-          () => browser.open(manual.heading),
-          ids
-        )
-      } finally {
-        await proof.close()
       }
     }
   )

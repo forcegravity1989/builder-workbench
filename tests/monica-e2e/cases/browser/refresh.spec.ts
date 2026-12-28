@@ -5,23 +5,30 @@ import { observeReload, pressGuestKey, withRefreshPage } from '../../support/ref
 
 const observeDelayedReloads = () => new Promise<void>((resolve) => setTimeout(resolve, 1800))
 const mod = process.platform === 'darwin' ? 'Cmd+R' : 'Ctrl+R'
-for (const [id, key] of [
-  ['01', 'F5'],
-  ['02', '地址栏'],
-  ['03', mod]
-]) {
-  const condition = key === 'F5' ? 'refresh/f5' : 'refresh/native'
-  const editing = key === '地址栏'
+const shortcuts = [
+  ['F5', 'refresh/f5'],
+  [mod, 'refresh/native']
+] as const
+for (const editing of [false, true]) {
+  const id = editing ? '02' : '01'
   test(
-    `M099-${id} · ${editing ? '编辑地址时按 F5 保留草稿' : `正文按 ${key} 只刷新当前网页一次`}`,
+    `M099-${id} · ${editing ? '编辑地址时按 F5 保留草稿' : `正文按 F5 和 ${mod} 各刷新当前网页一次`}`,
     {
       annotation: [
-        ...pointNotes('M099', editing ? ['address'] : { [condition]: `点击正文并按 ${key}` }),
+        ...pointNotes(
+          'M099',
+          editing
+            ? ['address']
+            : {
+                'refresh/f5': '点击正文并按 F5',
+                'refresh/native': `点击正文并按 ${mod}`
+              }
+        ),
         {
           type: '场景',
           description: editing
             ? '修改网址尚未提交时按 F5，保留草稿和焦点，网页与工作台都不刷新。'
-            : `点击网页正文并按 ${key}，当前网页更新一次，工作台保持原样。`
+            : `点击网页正文，依次按 F5 和 ${mod}，当前网页每次各更新一次，工作台保持原样。`
         },
         { type: '环境', description: '本机工作树' },
         {
@@ -58,26 +65,29 @@ for (const [id, key] of [
           const observer = await observeReload(page)
           try {
             if (!editing) {
-              await proof.check(
-                `点击正文并按 ${key}`,
-                '网页收到正确的快捷键，仅触发一次普通刷新，正文更新为文档 3。',
-                web,
-                async () => {
-                  const events = await pressGuestKey(
-                    electronApp,
-                    web,
-                    url,
-                    key === mod ? 'R' : 'F5'
-                  )
-                  await documentAt(3)
-                  await observeDelayedReloads()
-                  const actual = await documentAt(3)
-                  const commands = await observer.evaluate((o) => o.commands)
-                  expect(commands).toEqual([`普通刷新 ${pageId}`])
-                  return `${key} 送达 ${events.join('、')}，${commands.join('、')}，${actual}`
-                },
-                [`M099/${condition}`]
-              )
+              for (const [i, [key, condition]] of shortcuts.entries()) {
+                const n = i + 3
+                await proof.check(
+                  `点击正文并按 ${key}`,
+                  `网页收到正确的快捷键，仅触发一次普通刷新，正文更新为文档 ${n}。`,
+                  web,
+                  async () => {
+                    const events = await pressGuestKey(
+                      electronApp,
+                      web,
+                      url,
+                      key === mod ? 'R' : 'F5'
+                    )
+                    await documentAt(n)
+                    await observeDelayedReloads()
+                    const actual = await documentAt(n)
+                    const commands = await observer.evaluate((o) => o.commands)
+                    expect(commands).toEqual(Array(n - 2).fill(`普通刷新 ${pageId}`))
+                    return `${key} 送达 ${events.join('、')}，累计指令 ${commands.join('、')}，${actual}`
+                  },
+                  [`M099/${condition}`]
+                )
+              }
               return
             }
             const draft = `${url}-draft`

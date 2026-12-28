@@ -198,11 +198,10 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M039/delete": [
     "M039-03",
     "M039-04",
-    "M039-06",
-    "M039-07"
+    "M039-06"
   ],
   "M039/delete/confirm": [
-    "M039-07"
+    "M039-03"
   ],
   "M039/delete/focus": [
     "M039-04"
@@ -215,7 +214,7 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M039-03"
   ],
   "M039/delete/remove": [
-    "M039-07"
+    "M039-03"
   ],
   "M039/delete/rename": [
     "M039-06"
@@ -675,8 +674,7 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M096/preference": [
     "M096-16",
     "M096-17",
-    "M096-18",
-    "M096-19"
+    "M096-18"
   ],
   "M096/preference/conflict": [
     "M096-18"
@@ -688,7 +686,7 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M096-17"
   ],
   "M096/preference/restart": [
-    "M096-19"
+    "M096-16"
   ],
   "M096/split": [
     "M096-02",
@@ -819,7 +817,6 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M099/refresh": [
     "M099-01",
-    "M099-03",
     "M099-04"
   ],
   "M099/refresh/background": [
@@ -829,7 +826,7 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M099-01"
   ],
   "M099/refresh/native": [
-    "M099-03"
+    "M099-01"
   ],
   "M100/confirm": [
     "M100-01",
@@ -949,11 +946,10 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M124/open": [
     "M124-01",
-    "M124-02",
     "M124-04"
   ],
   "M124/open/empty": [
-    "M124-02"
+    "M124-01"
   ],
   "M124/open/panel": [
     "M124-04"
@@ -1032,17 +1028,16 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M193-01"
   ],
   "M198/duplicate": [
-    "M198-01"
+    "M198-02"
   ],
   "M198/multi": [
-    "M198-01",
     "M198-02"
   ],
   "M198/multi/saved": [
     "M198-02"
   ],
   "M198/multi/selection": [
-    "M198-01"
+    "M198-02"
   ],
   "M198/retry": [
     "M198-03",

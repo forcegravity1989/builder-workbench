@@ -42,6 +42,91 @@ const test = base.extend<{
   workbenchPage: async ({ session }, provideFixture) => provideFixture(session.shell.page)
 })
 
+const choose = '先搜索研发组选择甲，再搜索交付组选择乙'
+
+async function checkAdded(
+  page: RestartShell['page'],
+  ui: Awaited<ReturnType<typeof groupUi>>,
+  proof: Awaited<ReturnType<typeof evidence>>
+) {
+  await proof.check(
+    '从团队设置点添加团队并打开群列表',
+    '甲和乙已添加且禁用，丙的同名研发组仍可选。',
+    page.getByRole('listbox'),
+    async () => {
+      await ui.trigger.click()
+      await page.getByRole('menuitem', { name: '添加团队' }).click()
+      await ui.combo.click()
+      for (const group of [a, b]) {
+        await expect(ui.option(group)).toContainText('已添加')
+        await expect(ui.option(group)).toHaveAttribute('aria-disabled', 'true')
+      }
+      await expect(ui.option(c)).toBeEnabled()
+      return `${await ui.option(a).innerText()}，${await ui.option(b).innerText()}，丙可选`
+    }
+  )
+  await proof.check(
+    '点击已添加的甲的研发组',
+    '群列表仍打开，没有待选群，绑定按钮仍不可用，未新增绑定请求。',
+    page.getByRole('listbox'),
+    async () => {
+      await ui.selected([])
+      await expect(ui.submit).toBeDisabled()
+      await ui.submitted([a, b])
+      await ui.attemptAdded(a)
+      await ui.bindings([a, b])
+      return `点击甲所在行后待选为零，提交按钮禁用，累计提交 ${await ui.submitted([a, b])}`
+    }
+  )
+}
+
+async function addThird(
+  page: RestartShell['page'],
+  ui: Awaited<ReturnType<typeof groupUi>>,
+  proof: Awaited<ReturnType<typeof evidence>>
+) {
+  await proof.check(
+    '重启后点添加团队，再点已绑定的研发组',
+    '已绑定的群仍然不能选。点击后，同名的另一个研发组仍可添加。',
+    page.getByRole('listbox'),
+    async () => {
+      await ui.trigger.click()
+      await page.getByRole('menuitem', { name: '添加团队' }).click()
+      await ui.combo.click()
+      for (const group of [a, b]) {
+        await expect(ui.option(group)).toContainText('已添加')
+        await expect(ui.option(group)).toHaveAttribute('aria-disabled', 'true')
+      }
+      await ui.attemptAdded(a)
+      await expect(ui.option(c)).toBeEnabled()
+      await ui.submitted([])
+      return `重启后尚未提交新绑定，可选项为${await ui.option(c).innerText()}`
+    }
+  )
+  await proof.check(
+    '选择丙的研发组',
+    '单选后候选列表收起，只显示群 103 和空间 503。',
+    ui.dialog,
+    async () => {
+      await ui.option(c).click()
+      await expect(ui.search).toBeHidden()
+      await expect(ui.combo).toHaveText(c.name)
+      return ui.selected([c])
+    }
+  )
+  await proof.check(
+    '绑定丙的研发组',
+    '弹窗显示丙的目录，三个绑定各有一条。',
+    ui.dialog,
+    async () => {
+      await ui.submit.click()
+      const detail = await ui.detail(c)
+      await ui.submitted([c])
+      return `${detail}，绑定 ${await ui.bindings([a, b, c])}`
+    }
+  )
+}
+
 for (const outcome of ['ok', 'all', 'partial'] as const) {
   const partial = outcome === 'partial'
   const unavailable = outcome !== 'ok'
@@ -68,10 +153,17 @@ for (const outcome of ['ok', 'all', 'partial'] as const) {
           ? 'M198-04 · 中间群受限时保留首尾绑定，只重试中间群并重启逐群读回'
           : unavailable
             ? 'M198-03 · 三群全部受限时保留选择，重试成功后重启仍能逐群打开'
-            : 'M198-02 · 首次多选成功自动关窗，重启后两群各有一条可用绑定',
+            : 'M198-02 · 跨搜索词绑定两群，确认禁选，重启逐群读回后添加同名群',
         {
           annotation: [
-            ...pointNotes('M198', { [point]: steps }),
+            ...(unavailable
+              ? pointNotes('M198', { [point]: steps })
+              : [
+                  ...pointNotes('M198', ['multi', 'duplicate']),
+                  ...pointNotes('M198', { 'multi/selection': choose, 'multi/saved': steps }).filter(
+                    (note) => note.type.startsWith('验收条件/')
+                  )
+                ]),
             { type: '环境', description: '本机重启' },
             {
               type: '场景',
@@ -79,7 +171,7 @@ for (const outcome of ['ok', 'all', 'partial'] as const) {
                 ? '按顺序绑定三群，只有交付组限流，恢复后补齐并重开客户端。'
                 : unavailable
                   ? '群目录均限流，恢复后只重试一次。'
-                  : '一次连接两群后正常退出重开。'
+                  : '一次连接两群后确认不能重复绑定。重启逐群核对，再追加另一个同名研发组。'
             },
             {
               type: '前提',
@@ -105,7 +197,15 @@ for (const outcome of ['ok', 'all', 'partial'] as const) {
             return `自动关闭，累计提交 ${requests}，已绑定 ${await ui.bindings(selected)}`
           }
           try {
-            await ui.multi(selected)
+            await (unavailable
+              ? ui.multi(selected)
+              : proof.check(
+                  choose,
+                  '显示已选择两个群，101 对应 501，102 对应 502。',
+                  ui.dialog,
+                  () => ui.multi(selected),
+                  ['M198/multi/selection']
+                ))
             const original = await ui.dialog.elementHandle()
             const alert = ui.dialog.getByRole('alert').filter({ hasText: '未能完成团队绑定' })
             await proof.check(
@@ -131,7 +231,17 @@ for (const outcome of ['ok', 'all', 'partial'] as const) {
               },
               ids
             )
-            if (unavailable) {
+            if (!unavailable) {
+              try {
+                await checkAdded(shell.page, ui, proof)
+                await ui.search.press('Escape')
+                await expect(ui.search).toBeHidden()
+                await ui.close.click()
+                await expect(ui.dialog).toBeHidden()
+              } catch (error) {
+                failures.push(error)
+              }
+            } else {
               try {
                 await proof.check(
                   reason,
@@ -210,11 +320,19 @@ for (const outcome of ['ok', 'all', 'partial'] as const) {
               await reopened.close.click()
               await expect(reopened.dialog).toBeHidden()
             }
+            if (!unavailable) {
+              await addThird(next, reopened, after)
+            }
           } finally {
             await after.close()
           }
           if (failures.length) {
-            throw new AggregateError(failures, '重试及重启读回已核对，绑定失败原因检查未通过')
+            throw new AggregateError(
+              failures,
+              unavailable
+                ? '重试及重启读回已核对，绑定失败原因检查未通过'
+                : '重启前的重复添加检查未通过'
+            )
           }
         }
       )
