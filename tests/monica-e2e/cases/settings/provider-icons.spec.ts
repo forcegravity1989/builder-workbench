@@ -59,10 +59,10 @@ async function restartAt(profile: string) {
 }
 
 test(
-  'M237-01 · 自定义提供商图标保存后重启可读回',
+  'M238-01 · 自定义提供商图标保存后重启可读回',
   {
     annotation: [
-      ...pointNotes('M237', ['saveIcon']),
+      ...pointNotes('M238', ['saveIcon']),
       {
         type: '场景',
         description: '用户上传图标并保存，取消改动不影响记录，重启仍显示同一张图标。'
