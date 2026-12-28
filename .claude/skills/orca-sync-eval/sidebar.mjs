@@ -118,7 +118,9 @@ export async function sidebar(ctx) {
     },
     { repoIds: [primary.id, excluded.id], version }
   )
-  assert.ok(trees.primary.find((tree) => tree.id === trees.bound)?.workbenchVersionBinding)
+  const bound = trees.primary.find((tree) => tree.id === trees.bound)
+  const main = trees.primary.find((tree) => tree.isMainWorktree)
+  assert.ok(bound?.workbenchVersionBinding && !bound.isPinned && main && bound.id !== main.id)
   assert.ok(trees.excluded.length)
   const state = () =>
     page.evaluate(() => {
@@ -203,21 +205,22 @@ export async function sidebar(ctx) {
   }
   ctx.check('关闭主机合并后保留项目筛选', true, separated)
 
-  ctx.step('turn off version directory and find the bound worktree in the ordinary list')
+  ctx.step('关闭版本目录，检查未固定的计划卡片随之隐藏，主工作树保留')
   await options.click()
   await versionToggle.click()
   await checkToggle(versionToggle, false)
   await closeMenu()
   await section.waitFor({ state: 'hidden' })
-  await waitForOrdinary(trees.bound)
+  await waitForOrdinary(main.id)
+  await waitForOrdinary(trees.bound, false)
   for (const tree of trees.excluded) {
     await waitForOrdinary(tree.id, false)
   }
-  ctx.check('关闭版本目录后，绑定工作树出现在普通列表', true, {
+  ctx.check('关闭版本目录后只保留普通工作树，未固定的绑定工作树不进普通列表', true, {
     bound: trees.bound,
     ...(await state())
   })
-  await ctx.shot('关闭版本目录后绑定树回到普通列表')
+  await ctx.shot('隐藏目录后主工作树保留')
 
   ctx.step('close and reopen sidebar; verify preferences and filter')
   await sidebarToggle.click()
@@ -228,7 +231,8 @@ export async function sidebar(ctx) {
   await checkToggle(versionToggle, false)
   await ctx.shot('重开侧栏后两项均关闭')
   await closeMenu()
-  await waitForOrdinary(trees.bound)
+  await waitForOrdinary(main.id)
+  await waitForOrdinary(trees.bound, false)
   await section.waitFor({ state: 'hidden' })
   const reopened = await state()
   assert.deepEqual(reopened.filterRepoIds, [primary.id])

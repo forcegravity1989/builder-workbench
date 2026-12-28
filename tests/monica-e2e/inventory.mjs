@@ -4,10 +4,15 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { catalog } from '../../.claude/skills/orca-sync/scripts/catalog.mjs'
 
-const [mode, ...selection] = process.argv.slice(2)
+import { reviewCounts } from './review-counts.mjs'
+
+const [mode, ...args] = process.argv.slice(2)
+const selection = mode === '--counts' ? [] : args
 assert(
-  mode === '--review' || ((!mode || mode === '--write') && !selection.length),
-  '用法 inventory.mjs [--write | --review [M039 ...]]'
+  mode === '--review' ||
+    (mode === '--counts' && args.length === 1) ||
+    ((!mode || mode === '--write') && !selection.length),
+  '用法 inventory.mjs [--write | --review [M039 ...] | --counts <PR基线提交>]'
 )
 const { release, behaviors } = catalog()
 for (const id of selection) {
@@ -229,7 +234,9 @@ if (mode === '--write') {
 }
 
 const dir = '.bw/runtime/verification/monica-e2e'
-if (mode === '--review') {
+if (mode === '--counts') {
+  reviewCounts(args[0], target, entries, behaviors)
+} else if (mode === '--review') {
   const total = counts.auto + counts.guided + counts.missing
   console.log(
     `已核实的验收要求共 ${total} 条。未核实的行为 ${unreviewed} 项不计入分母。脚本关联不代表执行通过。`
@@ -306,5 +313,5 @@ console.log(
   '已发现',
   cases.size,
   '例，未启动真机。',
-  mode === '--review' ? '' : `${dir}/inventory.json`
+  mode === '--review' || mode === '--counts' ? '' : `${dir}/inventory.json`
 )

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { RuntimeClient } from '../../../../src/cli/runtime/client'
 import { launchHeadlessPairedRuntimeHost } from '../../../e2e/app-fixtures/headless-paired-runtime-host'
 import { selectPairedRuntimeEnvironment } from '../../../e2e/app-fixtures/paired-client-runtime-environment'
+import { z } from 'zod'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { callEnvironment } from '../../../layout-owner-e2e/helpers/paired-host-terminal'
 import { evidence } from '../../support/evidence'
@@ -213,9 +214,12 @@ test(
               throw new Error(bundle.failure)
             }
             try {
-              const upload = (await remote('beginImport', { length: bundle.length })) as {
-                id: string
-              }
+              const upload = z
+                .object({ id: z.string() })
+                .parse(await remote('beginImport', { length: bundle.length }))
+              const imported = z.object({
+                copy: z.object({ worktree: z.object({ path: z.string(), id: z.string() }) })
+              })
               const finish = { id: upload.id, repo: `id:${repo.id}` }
               let dest: { path: string; id: string }
               let discarded = false
@@ -233,9 +237,9 @@ test(
                   await remote('write', { id: upload.id, offset, data })
                   offset += size
                 }
-                const result = (await remote('finish', finish)) as
-                  | { copy: { worktree: { path: string; id: string } } }
-                  | { failure: string }
+                const result = z
+                  .union([z.object({ failure: z.string() }), imported])
+                  .parse(await remote('finish', finish))
                 if ('failure' in result) {
                   discarded = true
                   throw new Error(result.failure)
@@ -252,9 +256,7 @@ test(
                 throw error
               }
               await remote('release', { id: upload.id, kind: 'import' })
-              const replay = (await remote('finish', finish)) as {
-                copy: { worktree: { path: string; id: string } }
-              }
+              const replay = imported.parse(await remote('finish', finish))
               expect(replay.copy.worktree.id).toBe(dest.id)
               const trees = git(target, 'worktree', 'list', '--porcelain')
                 .split(/\r?\n/)

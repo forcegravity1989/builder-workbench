@@ -67,9 +67,9 @@ for (const [id, key, start] of [
         },
         (dir: string) => {
           const file = path.join(dir, 'orca-data.json')
-          const profile = JSON.parse(readFileSync(file, 'utf8')) as {
-            settings: Record<string, unknown>
-          }
+          const profile: { settings: Record<string, unknown> } = JSON.parse(
+            readFileSync(file, 'utf8')
+          )
           profile.settings.openLinksAndPreviewsInSideTab = key === 'on'
           if (key === 'conflict') {
             profile.settings.openLinksInAppPlacement = 'split'

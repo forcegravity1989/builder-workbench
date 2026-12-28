@@ -119,21 +119,27 @@ export async function discovery(
       refresh?: boolean
       missingNameGroupIds?: string[]
     }
-    const handlers = (
-      ipcMain as unknown as {
-        _invokeHandlers: Map<string, (ev: unknown, args: Request) => unknown>
-      }
-    )._invokeHandlers
+    if (!('_invokeHandlers' in ipcMain) || !(ipcMain._invokeHandlers instanceof Map)) {
+      throw new Error('无法读取测试应用的主进程处理器')
+    }
+    const handlers: Map<string, (ev: unknown, args: Request) => unknown> = ipcMain._invokeHandlers
     const sync = handlers.get('teamCollaboration:syncHosts')
     if (!sync) {
       throw new Error('未注册团队主机同步')
     }
-    const state = {
+    const state: {
+      entries: typeof initial
+      started: string[]
+      done: string[]
+      blocked: boolean
+      release: null | (() => void)
+      writes: number
+    } = {
       entries: initial,
-      started: [] as string[],
-      done: [] as string[],
+      started: [],
+      done: [],
       blocked: false,
-      release: null as null | (() => void),
+      release: null,
       writes: 0
     }
     const lookup = (r: Request) => {
@@ -251,9 +257,9 @@ export async function discovery(
     }
   }
   function read() {
-    const { hosts } = JSON.parse(
+    const { hosts }: { hosts: { environmentId: string; memberId: string }[] } = JSON.parse(
       readFileSync(path.join(root, 'workbench-team-hosts.json'), 'utf8')
-    ) as { hosts: { environmentId: string; memberId: string }[] }
+    )
     return listEnvironments(root)
       .map((env) => {
         const offer = getPreferredPairingOffer(env)

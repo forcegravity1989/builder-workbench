@@ -22,12 +22,18 @@ export async function installGroupService(
 ) {
   return app.evaluateHandle(
     ({ ipcMain, app: electron, webContents }, { rows, failed, project, startup }) => {
-      const state = {
+      const state: {
+        failed: typeof failed
+        submissions: string[]
+        writes: number
+        reads: string[]
+        projects: string[]
+      } = {
         failed,
-        submissions: [] as string[],
+        submissions: [],
         writes: 0,
-        reads: [] as string[],
-        projects: [] as string[]
+        reads: [],
+        projects: []
       }
       function attach(ipc: typeof ipcMain) {
         function install<T>(channel: string, respond: (args: T) => unknown) {

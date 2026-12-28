@@ -29,7 +29,9 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 
 ## 用修改点查用例
 
-运行 `node tests/monica-e2e/inventory.mjs --review M039 M096`，按需替换编号，省略编号列出全量。该模式只读，列出提及编号的评测文件供查找，不更新本地清单。核对上游基线、逐点退出条件、已关联脚本与未覆盖范围。另查[同步评测注册表](../../.claude/skills/orca-sync-eval/cases.mjs)、[执行路径](../../.claude/skills/orca-sync-eval/routes.md)及同一入口的其他编号。重叠提示只按行为编号匹配。例如 M096 专项只走常用链接，同步脚本还走编辑器、文件树和验收报告。保留独有覆盖，共用结果只计一次。
+运行 `node tests/monica-e2e/inventory.mjs --review M039 M096`，按需替换编号，省略编号列出全量。该模式只读，列出提及编号的评测文件供查找，不更新本地清单。核对上游基线、逐点退出条件、已关联脚本与未覆盖范围。另查[同步评测注册表](../../.claude/skills/orca-sync-eval/cases.mjs)、[执行路径](../../.claude/skills/orca-sync-eval/routes.md)及同一入口的其他编号。重叠提示只按行为编号匹配。例如两边都提到 M096，需分开核对编辑器、文件树、验收报告和常用链接的实际布局与返回原标签的断言。保留独有覆盖，共用结果只计一次。
+
+用 `node tests/monica-e2e/inventory.mjs --counts <PR基线提交>` 对比实际发现的专项用例和基线索引。传入本地已有的完整或简写提交哈希。按[数量控制](../../docs/development.md#数量控制与存量维护)复核多例、条件重叠与换绑。清单只读，遇到过期索引先按下文重新生成。例，悬停一次可核对三个按钮，单独改名时按钮隐藏需要不同前提。编号相同也要核对断言，缺专项关联时先查独立评测。
 
 新增、移除、改号或调整引用后，运行 `node tests/monica-e2e/inventory.mjs --write`，提交生成的[用例索引](../../ref/orca-customizations/case-index.js)。再去掉 `--write` 复核。默认和 `--review` 都会拒绝过期索引。矩阵核对和退役见[修改点维护](../../ref/orca-customizations/README.md#维护行为与修改点)。
 

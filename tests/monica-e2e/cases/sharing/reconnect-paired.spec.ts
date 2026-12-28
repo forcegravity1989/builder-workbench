@@ -7,6 +7,7 @@ import {
   type HeadlessPairedRuntimeHost
 } from '../../../e2e/app-fixtures/headless-paired-runtime-host'
 import { selectPairedRuntimeEnvironment } from '../../../e2e/app-fixtures/paired-client-runtime-environment'
+import { z } from 'zod'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { callEnvironment } from '../../../layout-owner-e2e/helpers/paired-host-terminal'
 import { evidence } from '../../support/evidence'
@@ -53,9 +54,10 @@ test.use({ trace: 'off' })
 // server after the listener checks, without recording request bytes or pairing material.
 async function watchConnections(host: HeadlessPairedRuntimeHost) {
   const probe = await host.app.evaluateHandle((_, port) => {
-    const handles = (
-      process as NodeJS.Process & { _getActiveHandles(): Server[] }
-    )._getActiveHandles()
+    if (!('_getActiveHandles' in process) || typeof process._getActiveHandles !== 'function') {
+      throw new Error('无法检查主机回环监听器')
+    }
+    const handles: Server[] = process._getActiveHandles()
     const servers = handles.filter((handle) => {
       if (!handle.listening || typeof handle.address !== 'function') {
         return false
@@ -196,10 +198,12 @@ test(
     }
     const read = async (page: Page, marker: string) => {
       writeFileSync(file, marker)
-      const result = (await callEnvironment(page, id, 'files.read', {
-        worktree: `id:${tree.id}`,
-        relativePath
-      })) as { content: string }
+      const result = z.object({ content: z.string() }).parse(
+        await callEnvironment(page, id, 'files.read', {
+          worktree: `id:${tree.id}`,
+          relativePath
+        })
+      )
       expect(result.content).toBe(readFileSync(file, 'utf8'))
       return result.content
     }
@@ -360,10 +364,12 @@ test(
         )
       ).toEqual([id])
       expect(await list()).toEqual([tree])
-      const result = (await callEnvironment(page, id, 'files.read', {
-        worktree: `id:${tree}`,
-        relativePath
-      })) as { content: string }
+      const result = z.object({ content: z.string() }).parse(
+        await callEnvironment(page, id, 'files.read', {
+          worktree: `id:${tree}`,
+          relativePath
+        })
+      )
       expect(result.content).toBe(readFileSync(file, 'utf8'))
       return result.content
     }

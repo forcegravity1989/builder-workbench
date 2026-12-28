@@ -1,7 +1,7 @@
 import { randomBytes, X509Certificate } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:https'
-import type { AddressInfo } from 'node:net'
+import { localPort } from './certificate-probes'
 import { LOCAL_HTTPS_TEST_PRIVATE_KEY } from '../../../e2e/app-fixtures/local-https-test-certificate'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { ensureTerminalVisible } from '../../../e2e/desktop/renderer-probes/store'
@@ -78,7 +78,7 @@ for (const save of [false, true]) {
       try {
         server.listen(0, '127.0.0.1')
         await once(server, 'listening')
-        const port = (server.address() as AddressInfo).port
+        const port = localPort(server)
         const host = `manual.test:${port}`
         const url = `https://${host}/`
         const first = await openSite(page, url)
@@ -160,7 +160,7 @@ for (const save of [false, true]) {
           try {
             alternate.listen(0, '127.0.0.1')
             await once(alternate, 'listening')
-            const alternatePort = (alternate.address() as AddressInfo).port
+            const alternatePort = localPort(alternate)
             expect(alternatePort).not.toBe(port)
             const blocked = await openSite(page, `https://manual.test:${alternatePort}/`)
             await proof.check(

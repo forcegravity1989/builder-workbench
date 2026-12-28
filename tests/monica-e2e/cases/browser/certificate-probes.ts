@@ -1,11 +1,18 @@
 import { X509Certificate } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:https'
-import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
 import { LOCAL_HTTPS_TEST_PRIVATE_KEY } from '../../../e2e/app-fixtures/local-https-test-certificate'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { leafA, leafB, rootA, rootB, expired } from './certificate-chains'
+
+export function localPort(server: ReturnType<typeof createServer>) {
+  const address = server.address()
+  if (!address || typeof address === 'string' || address.address !== '127.0.0.1') {
+    throw new Error('本地证书服务未监听回环地址')
+  }
+  return address.port
+}
 
 export const fingerprint = (pem: string) => new X509Certificate(pem).fingerprint256
 export const entries = (page: Page) =>
@@ -52,7 +59,7 @@ export async function withCertificateSite(
   try {
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
-    const { port } = server.address() as AddressInfo
+    const port = localPort(server)
     await run({ url: `https://127.0.0.1:${port}/`, count: () => requests })
   } finally {
     if (server.listening) {

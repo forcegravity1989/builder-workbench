@@ -169,9 +169,9 @@ export async function evidence(page: Page, info: TestInfo) {
 function conditionSteps(info: TestInfo) {
   return info.annotations
     .filter((a) => a.type.startsWith('验收条件/'))
-    .map((a) => ({
+    .map((a): { id: string; steps: string[] } => ({
       id: a.type.slice('验收条件/'.length),
-      steps: JSON.parse(a.description!) as string[]
+      steps: JSON.parse(a.description!)
     }))
 }
 async function verifyCase(info: TestInfo, workbenchPage: Page) {
@@ -179,7 +179,7 @@ async function verifyCase(info: TestInfo, workbenchPage: Page) {
   if (info.status === 'passed') {
     const observed = info.attachments
       .filter((a) => a.name === '已核对条件')
-      .map((a) => JSON.parse(a.body!.toString()) as { action: string; ids: string[] })
+      .map((a): { action: string; ids: string[] } => JSON.parse(a.body!.toString()))
     for (const { id, steps } of conditionSteps(info)) {
       const actual = observed.filter((a) => a.ids.includes(id)).map((a) => a.action)
       if (JSON.stringify(steps) !== JSON.stringify(actual)) {

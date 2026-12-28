@@ -56,7 +56,7 @@ test(
             continue
           }
           const name = t.branch?.replace(/^refs\/heads\//, '')
-          const role = Object.keys(roles).find((key) => roles[key as keyof typeof roles] === name)
+          const role = Object.entries(roles).find(([, branch]) => branch === name)?.[0]
           if (!role) {
             throw new Error('测试工作树缺少分支名')
           }

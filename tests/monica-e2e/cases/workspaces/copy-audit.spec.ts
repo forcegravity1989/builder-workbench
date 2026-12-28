@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { z } from 'zod'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { callEnvironment } from '../../../layout-owner-e2e/helpers/paired-host-terminal'
 import { evidence } from '../../support/evidence'
@@ -84,10 +85,21 @@ test(
           async () => {
             const worktree = `id:${tree}`
             const started = Date.now()
-            const result = (await callEnvironment(page, target.environmentId, method, {
-              worktree,
-              full: false
-            })) as { id: string; length: number; sourceWorkspace: string } | { failure: string }
+            const result = z
+              .union([
+                z.object({ failure: z.string() }),
+                z.object({
+                  id: z.string(),
+                  length: z.number().int().positive(),
+                  sourceWorkspace: z.string()
+                })
+              ])
+              .parse(
+                await callEnvironment(page, target.environmentId, method, {
+                  worktree,
+                  full: false
+                })
+              )
             if ('failure' in result) {
               throw new Error(result.failure)
             }
@@ -96,12 +108,16 @@ test(
               expect(result.length).toBeGreaterThan(0)
               const parts: Buffer[] = []
               for (let offset = 0; offset < result.length;) {
-                const { data } = (await callEnvironment(
-                  page,
-                  target.environmentId,
-                  'workbench.worktreeCopy.read',
-                  { id: result.id, offset, worktree }
-                )) as { data: string }
+                const { data } = z
+                  .object({ data: z.string() })
+                  .parse(
+                    await callEnvironment(
+                      page,
+                      target.environmentId,
+                      'workbench.worktreeCopy.read',
+                      { id: result.id, offset, worktree }
+                    )
+                  )
                 const part = Buffer.from(data, 'base64')
                 expect(part.length).toBeGreaterThan(0)
                 parts.push(part)

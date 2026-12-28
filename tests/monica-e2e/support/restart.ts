@@ -2,7 +2,7 @@ import { once } from 'node:events'
 import { unlinkSync } from 'node:fs'
 import path from 'node:path'
 import type { LaunchOptions } from '../../e2e/desktop/electron-fixtures/orca-restart-launch-options'
-import type { Page, TestInfo } from '@playwright/test'
+import type { ElectronApplication, Page, TestInfo } from '@playwright/test'
 import { removeUserDataDirAfterShutdown } from '../../e2e/app-fixtures/windows-ime-profile-cleanup'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { createRestartSession } from '../../e2e/desktop/electron-fixtures/orca-restart'
@@ -10,7 +10,11 @@ import { createRestartSession } from '../../e2e/desktop/electron-fixtures/orca-r
 import { workbenchFrameFlags } from '../../e2e/app-fixtures/workbench-launch-args'
 import { observePage } from './evidence'
 
-export type RestartShell = { page: Page; restart: (afterExit?: () => unknown) => Promise<Page> }
+export type RestartShell = {
+  readonly app: ElectronApplication
+  page: Page
+  restart: (afterExit?: () => unknown) => Promise<Page>
+}
 export async function withRestart(
   info: TestInfo,
   provideFixture: (shell: RestartShell) => Promise<void>,
@@ -44,6 +48,9 @@ export async function withRestart(
     }
     const first = await launch()
     await provideFixture({
+      get app() {
+        return current?.app ?? first.app
+      },
       get page() {
         return current?.page ?? first.page
       },

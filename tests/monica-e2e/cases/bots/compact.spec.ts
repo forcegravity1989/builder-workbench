@@ -30,9 +30,10 @@ test(
     // Follow Orca's bot-sidebar-entry-fixture, wrapping only the read via terminal-pty-write-spy's IPC pattern.
     await electronApp.evaluate(({ ipcMain }) => {
       type Request = { method: string; params?: { botId?: string } }
-      const handlers = (
-        ipcMain as unknown as { _invokeHandlers: Map<string, (ev: unknown, r: Request) => unknown> }
-      )._invokeHandlers
+      if (!('_invokeHandlers' in ipcMain) || !(ipcMain._invokeHandlers instanceof Map)) {
+        throw new Error('无法读取测试应用的主进程处理器')
+      }
+      const handlers: Map<string, (ev: unknown, args: Request) => unknown> = ipcMain._invokeHandlers
       const call = handlers.get('runtime:call')
       if (!call) {
         throw new Error('当前应用没有运行时调用入口')

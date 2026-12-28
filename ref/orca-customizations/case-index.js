@@ -316,6 +316,24 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M041/merge/default": [
     "M041-01"
   ],
+  "M041/persist": [
+    "M041-03"
+  ],
+  "M041/persist/off": [
+    "M041-03"
+  ],
+  "M041/project": [
+    "M041-03"
+  ],
+  "M041/project/menu": [
+    "M041-03"
+  ],
+  "M041/project/return": [
+    "M041-03"
+  ],
+  "M041/project/scope": [
+    "M041-03"
+  ],
   "M042/locate": [
     "M042-01"
   ],
