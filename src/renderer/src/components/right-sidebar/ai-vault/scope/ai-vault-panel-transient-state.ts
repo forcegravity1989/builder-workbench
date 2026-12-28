@@ -53,6 +53,7 @@ function createPanelState() {
 
 // Sidebar navigation unmounts the panel; its choices last until this renderer reloads.
 const sidebarState = createPanelState()
+export const selectSidebarVaultScope = sidebarState.selectScope
 
 export function useAiVaultPanelTransientState(local = false) {
   const [state] = useState(() => (local ? createPanelState() : sidebarState))

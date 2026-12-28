@@ -36,6 +36,7 @@ const guideSources = {
   'workbench-plan': 'version_plan_visible',
   'workbench-acceptance': 'version_acceptance_visible',
   'workbench-version-overview': 'version_overview_visible',
+  'workbench-workspace': 'workbench_workspace_visible',
   'workbench-versions': 'version_sidebar_visible',
   browser: 'browser_visible',
   'workbench-source-control': 'workbench_source_control_visible',
@@ -162,6 +163,15 @@ export function replayWorkbenchGuide(id: WorkbenchGuideId): void {
 export function openWorkbenchGuide(id: WorkbenchGuideId): void {
   const state = useAppStore.getState()
   if (id === 'workbench-versions' && !showsWorkbenchVersionDirectory(state.settings)) {
+    replayWorkbenchGuide(id)
+    return
+  }
+  if (id === 'workbench-workspace') {
+    closeProjectPage()
+    state.setActiveView('terminal')
+    state.setSidebarOpen(true)
+    state.setSidebarBody('workspaces')
+    state.setRightSidebarOpen(true)
     replayWorkbenchGuide(id)
     return
   }
