@@ -133,10 +133,16 @@ describe('team-collaboration-error', () => {
     )
     expect(resolveTeamCollaborationError(conflict)).toMatchObject({
       kind: 'business',
-      reason:
-        '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。'
+      action: 'review-directory',
+      reason: '团队目录刚被其他成员更新，本次修改未保存。请查看最新内容。'
     })
 
+    expect(
+      resolveTeamCollaborationError('未能确认团队目录是否已保存。WeLink 请求过于频繁，请稍后核对。')
+    ).toMatchObject({
+      action: 'verify-save',
+      kind: 'business'
+    })
     const alreadyBound = new Error('此 WeLink 群已绑定。')
     expect(formatTeamCollaborationError(alreadyBound, FALLBACK)).toBe('此 WeLink 群已绑定。')
 
@@ -200,10 +206,8 @@ describe('team-collaboration-error', () => {
       '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。'
     )
     expect(formatTeamDirectorySaveError(conflict)).toEqual({
-      banner:
-        '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。',
-      toast:
-        '团队目录刚被其他成员更新，你的修改没有保存。请关闭并重新打开团队设置，核对最新内容后再操作。'
+      banner: '团队目录刚被其他成员更新，本次修改未保存。请查看最新内容。',
+      toast: '团队目录刚被其他成员更新，本次修改未保存。请查看最新内容。'
     })
 
     const network = new Error('getaddrinfo ENOTFOUND open.inner.welink')

@@ -26,6 +26,8 @@ export type BotRequestRecord = {
   /** Sent by an agent on a computer paired with this one, either side of the pairing ('' when
    *  unnamed; see PairedSender); `fromBotName` is then that computer's bot. */
   fromPairedComputer?: string
+  /** Local provenance only. Never accepted from the sender or a model's text. */
+  teamDelegated?: boolean
   /** Read only, from records saved before `fromPairedComputer`: a paired server's agent. */
   fromPairedServer?: string
   /** Read only, from records saved before `fromPairedComputer`: a paired computer (null unnamed). */

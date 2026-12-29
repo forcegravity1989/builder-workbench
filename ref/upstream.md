@@ -135,6 +135,10 @@ git rev-parse 'v1.4.310^{commit}'
 
 [配对 Bot 协作](../docs/05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件)复用原生配对请求、附件库、审批卡片及设置。Monica 将接单检查延伸到只读成员直连，文件外发独立授权。反向传输沿既有配对拉取，只有附件描述进入队列。同步时核对两种授权互不继承、单向连接回传与本机 WeLink 主人提醒。
 
+[个人与团队 Bot](orca-customizations/behaviors/M527852586876898678815984845751.json)沿用原生 [Bot 记录](../src/shared/bots/bot-record-schemas.ts)和 [更新入口](../src/main/runtime/rpc/methods/bots-update.ts)，由 Monica 在[单个 Bot 的设置](../src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx)挂载范围选择。只认显式的 `teamVisibility: 'team'`。旧记录、无效值和新副本默认个人，恢复原 Bot 保留原选择。普通配对按 Bot 所在主机当前授予的访问等级判断，反向连接的授权不能代用。本人和完全访问者仍可见个人 Bot。原生单 Bot 邀请继续按其独立范围裁决。
+
+同步时一起核对 [桌面与命令行名单](../src/main/runtime/rpc/methods/bots.ts)、[反向名单](../src/main/runtime/orchestration/federation/paired-server-asks/paired-server-asks-loop.ts)、变更通知和实际投递。只读成员仅见团队 Bot 的协作名片和本次往来，限制随外部请求的执行回合延续到本机转派。按 [M189](orca-customizations/behaviors/M189.json)、[M206](orca-customizations/behaviors/M206.json) 复验群成员入口和撤回后的旧群。按 [M208](orca-customizations/behaviors/M208.json) 复验待办、排队和取件时收回范围，以及个人 Bot 主动联系后仅向原参与者开放的原消息回复。上游在两种连接方向均覆盖这些行为、旧数据及权限变化后再逐点评估接管。
+
 ### 2.1 已删除或迁移的上游内容
 
 - **Orca Mobile 产品已删除**：`mobile/` Expo 客户端、桌面 Mobile 产品页、Mobile 导航和对应 CI 不应在同步时恢复。
@@ -256,6 +260,8 @@ git rev-parse 'v1.4.310^{commit}'
 - **设置、帮助与宿主帐户入口**。BW 的设置和帮助集中在最左侧导航，工作区列表底部保留定位当前工作区与工作区看板。宿主选择用于按主机生效的原生设置。BW 日常设置显示 W3 帐户，Bot 的[连接器入口](../src/renderer/src/components/settings/bots/BotConnectorsSection.tsx)打开执行机的集成设置，云登录与重连策略见下表。检查 [工作区工具栏](../src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx) 和 [设置导航](../src/renderer/src/components/settings/navigation/use-settings-navigation-model.ts)，在本机及配对宿主之间切换后核对左侧菜单。
 
 - **工作树右键的版本绑定与发送评审**。原生工作树和版本区的工作树共用 [右键菜单](../src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuView.tsx)，单选时挂载 BW 的绑定、更改、解除和发送评审。绑定通过 [版本绑定接口](../src/renderer/src/workbench/version-binding-port.ts) 读写工作树归属宿主，发送评审根据 [所选工作树](../src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx) 解析宿主和代码托管来源。升级时用本机及配对宿主上有版本绑定的工作树核对菜单、读回和评审预填。
+
+- **聊天窗格右上角操作区**。Monica 沿用 Orca 的聊天 UI 字号与图标缩放，在 [Workbench 窗格样式](../src/renderer/src/workbench/workbench-terminal.css) 中让按钮宽度跟随图标，使相邻 SVG 盒子之间固定留 6 CSS px。这里保留紧凑的点击区，默认仍为 18 × 28 CSS px。同步后从聊天设置逐档调字号，核对间距及默认尺寸；原生 Orca 样式与终端窗格不受影响。见 [#1301](https://github.com/forcegravity1989/builder-workbench/issues/1301)。
 
 - **项目与工作区层级**。Monica 桌面的「项目层级样式」提供「默认 / 强调」两个选项；[设置入口](../src/renderer/src/components/settings/appearance/AppearanceWindowSidebarSection.tsx)保存本机外观偏好，[工作区列表](../src/renderer/src/components/sidebar/worktree-list/viewport/VirtualizedWorktreeViewport.tsx)仅在按项目分组时应用项目群组、项目和工作区的字号及缩进调整。同步时跟进 [Orca #43644](https://github.com/stablyai/orca/issues/43644)，复验两种样式之间的切换、「强调」下的嵌套群组和文件夹工作区及重启读回。若原生提供等价体验，再评估移除本地偏好和样式调整。
 - **工作树悬停操作与选中状态**。BW 工作树卡片在 [默认卡片模板](../src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json) 中接入固定、休眠和删除快捷操作，沿用既有可见条件、工作树身份和确认流程。核对普通工作树、主工作树及配对宿主上的同名工作树。打开 BW 工件整页时，[工作区列表](../src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx) 清除旧工作树卡片的高亮。

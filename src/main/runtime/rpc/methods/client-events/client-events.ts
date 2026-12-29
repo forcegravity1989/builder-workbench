@@ -1,3 +1,5 @@
+import { teamReadOnly } from '../../../../bots/team-bot-visibility'
+import { botOfSession } from '../../../../bots/bot-session-tabs'
 import { onRuntimeAccessChange } from '../../../../workbench/runtime-access-changes'
 import {
   getRegisteredSshState,
@@ -86,6 +88,21 @@ export const CLIENT_EVENT_METHODS = [
         // Mobile discards terminalSideEffects; filter per-OSC batch frames before they cross the relay.
         const unsubscribe = runtime.onClientEvent(
           (event) => {
+            if (!tracker && teamReadOnly(ctx)) {
+              if (event.type === 'botsChanged') {
+                // A removal must invalidate an old card without naming the hidden bot.
+                if (!event.kinds || event.kinds.includes('bot')) {
+                  deliver({ type: 'botsChanged' })
+                }
+                return
+              }
+              if (
+                event.type === 'orchestrationSessionWorkersChanged' &&
+                botOfSession(runtime.bots, event.sessionId)
+              ) {
+                return
+              }
+            }
             // Only a desktop keeps an agent CLI update list; a phone would search its query cache for nothing.
             // Phones keep no desktop sidebar lineage either, so a Dispatch write is noise there.
             if (
@@ -110,7 +127,13 @@ export const CLIENT_EVENT_METHODS = [
                 .then(async () => {
                   const legacy = await read
                   if (subscribed) {
-                    deliver(legacy ? { ...notice, needsYou: legacy } : notice)
+                    deliver(
+                      teamReadOnly(ctx)
+                        ? { type: 'botsChanged' }
+                        : legacy
+                          ? { ...notice, needsYou: legacy }
+                          : notice
+                    )
                   }
                 })
                 .catch((error: unknown) =>
@@ -156,7 +179,10 @@ export const CLIENT_EVENT_METHODS = [
             : undefined
 
         const stopAccess = pairedDeviceId
-          ? onRuntimeAccessChange(pairedDeviceId, () => emit({ type: 'runtimeAccessChanged' }))
+          ? onRuntimeAccessChange(pairedDeviceId, () => {
+              emit({ type: 'runtimeAccessChanged' })
+              emit({ type: 'botsChanged' })
+            })
           : undefined
         let unsubscribeRetirement: (() => void) | undefined
         const seq = ++clientEventSubscriptionSeq

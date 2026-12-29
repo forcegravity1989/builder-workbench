@@ -58,7 +58,28 @@ async function listTeamFile(route: WelinkRoute, space: string, folder: string) {
   return files[0]
 }
 
-const unconfirmed = '未能确认团队目录是否已保存，请刷新核对后再试。'
+const unconfirmed = '未能确认团队目录是否已保存。'
+
+function confirmationError(error: unknown): Error {
+  if (
+    error instanceof WelinkReportError &&
+    error.category === 'network' &&
+    /timed? ?out|ETIMEDOUT|超时/i.test(error.detail)
+  ) {
+    return new Error(`${unconfirmed}WeLink 响应超时，请稍后核对。`)
+  }
+  const category = error instanceof WelinkReportError ? error.category : null
+  const reason =
+    category === 'rate-limit'
+      ? 'WeLink 请求过于频繁，请稍后核对。'
+      : category === 'network'
+        ? '请检查内网连接后核对。'
+        : category === 'auth'
+          ? '请登录 welink-cli 后核对。'
+          : '请核对群空间中的最新内容。'
+  // Keep the cause actionable without propagating CLI diagnostics or a retryable upload error.
+  return new Error(`${unconfirmed}${reason}`)
+}
 
 async function saveAttempt(
   args: DirectoryWrite,
@@ -163,9 +184,8 @@ async function saveAttempt(
       fileMd5,
       bwFolderId: folder
     }
-  } catch {
-    // Never allow a failed confirmation (including 429) to replay the upload.
-    throw new Error(unconfirmed)
+  } catch (error) {
+    throw confirmationError(error)
   }
 }
 

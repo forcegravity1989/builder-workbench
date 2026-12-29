@@ -15,6 +15,7 @@ import { agentSessionAttachmentStoreRoot } from '../../../../../native-chat/agen
 import { AgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store'
 import { setAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { clientAskPullStarted } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
+import { rememberBotSend } from '../../../../orchestration/federation/peer-mail/bot-reply-link'
 import * as attachmentUpload from '../../../../../ipc/agent-attachments/agent-session-attachment-upload'
 import { setPairedServerAccess } from '../../../../orchestration/db/federation/paired-server-asks-store'
 import { replyOverPeerMail } from '../messaging/peer-mail-reply'
@@ -54,6 +55,7 @@ export async function checkFileReply(
       remoteParty: DOCS_HOME,
       message: { id: 'msg_111111111111', subject: 'Report', from: 'Docs', to: ASKER }
     }).message!
+    rememberBotSend(computer.db, conversationId, original.id)
     vi.spyOn(server.runtime, 'readPairedDeviceName').mockReturnValue('Computer')
     clientAskPullStarted(
       server.runtime,

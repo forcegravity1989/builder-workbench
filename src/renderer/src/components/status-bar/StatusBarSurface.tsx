@@ -77,6 +77,7 @@ export function StatusBarSurface({
   return (
     <div
       data-orca-status-bar=""
+      data-workbench-status-bar={isWorkbenchShell() ? '' : undefined}
       // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
       // bg-shell-frame: the bar continues the shell frame below the pane card, with or without the rail (AppWorkspaceShell).
       className="flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative"

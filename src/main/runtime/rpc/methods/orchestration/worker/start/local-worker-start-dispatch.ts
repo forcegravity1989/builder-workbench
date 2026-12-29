@@ -30,6 +30,7 @@ export function createLocalWorkerStartDispatch(
     chatLineage
   }: Parameters<typeof startLocalWorker>[0],
   {
+    teamDelegated,
     params,
     requestedWorktree,
     createsWorktree,
@@ -42,6 +43,7 @@ export function createLocalWorkerStartDispatch(
     params: WorkerStartInput
     requestedWorktree: string
     createsWorktree: boolean
+    teamDelegated?: boolean
     mode: WorkerStartModeReceipt
     resolvedWorktreeId: string | undefined
     repoSelector: string | undefined
@@ -86,6 +88,7 @@ export function createLocalWorkerStartDispatch(
       ]
     : []
   const startOptions = {
+    teamDelegated,
     worktree: requestedWorktree,
     mode,
     resolvedWorktreeId: resolvedWorktreeId ?? null,

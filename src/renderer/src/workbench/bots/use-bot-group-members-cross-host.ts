@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '../use-execution-access'
 import { useEffect, useMemo, useState } from 'react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useTranslate } from '@/i18n/use-translate'
@@ -39,9 +40,13 @@ export function useBotGroupMembersCrossHost(listedBots: readonly Bot[], group?: 
     ? t('bots.groups.ownerOnlyDelete', 'Only the computer that created this group can delete it.')
     : undefined
 
+  const { denied } = useExecutionAccess()
   const allBots = useMemo(
-    () => (canMix ? withMappedUnlistedMembers(listedBots, group, perspective) : [...listedBots]),
-    [canMix, listedBots, group, perspective]
+    () =>
+      (canMix ? withMappedUnlistedMembers(listedBots, group, perspective) : [...listedBots]).filter(
+        (bot) => !denied.has(bot.hostId) || bot.teamVisibility === 'team'
+      ),
+    [denied, canMix, listedBots, group, perspective]
   )
   const savedKeys = useMemo(
     () => (group ? mappedGroupMemberKeys(group, perspective) : []),

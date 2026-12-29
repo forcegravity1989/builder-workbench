@@ -1,3 +1,4 @@
+import { filePrompt } from './outgoing-files'
 // When a person removes a server pairing, or deletes an agent, what waits for them goes too, and
 // each asker is told it was declined while that can still reach the server.
 import type { OrcaRuntimeService } from '../../../orca-runtime'
@@ -5,7 +6,7 @@ import {
   forgetServerRoute,
   listPairedServerAsks
 } from '../../db/federation/paired-server-asks-store'
-import { declineHeldPairedServerAsk } from './paired-server-ask-import'
+import { declineHeldPairedServerAsk, safeJson } from './paired-server-ask-import'
 import { activePairedServerAsks, leavePairedServer } from './paired-server-asks-loop'
 import { flushPairedServerReturns } from './paired-server-ask-returns'
 import { pairedServerAsksFor } from './paired-server-asks-pull'
@@ -22,10 +23,23 @@ export function forgetPairedServerAsksOf(runtime: OrcaRuntimeService, botId: str
   }
 }
 
-function forgetAsksOf(runtime: OrcaRuntimeService, botId: string): void {
+export function forgetAsksOf(runtime: OrcaRuntimeService, botId: string, tasksOnly = false): void {
   const db = runtime.getOrchestrationDb()
   for (const state of ['card', 'admit'] as const) {
     for (const row of listPairedServerAsks(db, { state }).filter((ask) => ask.bot_id === botId)) {
+      // These markers are set locally after validation, never taken from wire params.
+      if (tasksOnly) {
+        const payload = safeJson(row.payload)
+        if (
+          filePrompt(row) ||
+          (payload &&
+            typeof payload === 'object' &&
+            (('localShare' in payload && payload.localShare === true) ||
+              ('localFull' in payload && payload.localFull === true)))
+        ) {
+          continue
+        }
+      }
       declineHeldPairedServerAsk(runtime, row)
     }
   }
