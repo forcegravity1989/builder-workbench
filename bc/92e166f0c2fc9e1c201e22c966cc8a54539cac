@@ -1,0 +1,131 @@
+src/main/acp/launch/acp-structured-launch-skill-roots.ts
+  s_a3573b97731986::t_536a2fea4f26b2 6-9,28-31
+src/main/pty/environment/windows-persisted-environment.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-131
+src/main/runtime/agent-session/environment/structured-session-child-env.ts
+  s_a3573b97731986::t_536a2fea4f26b2 49-59,75,96
+config/scripts/native-build/node-addons/rebuild-native-deps.mjs
+  s_a3573b97731986::t_536a2fea4f26b2 574-576
+src/preload/api/welink-project-bot-api.ts
+  s_a3573b97731986::t_536a2fea4f26b2 16-18
+src/main/ipc/welink-project-bot.ts
+  s_a3573b97731986::t_536a2fea4f26b2 15-18,193-211
+src/main/windows/windows-native-registry.ts
+  s_a3573b97731986::t_536a2fea4f26b2 13-14
+src/main/daemon/pty-subprocess/spawn-environment.ts
+  s_a3573b97731986::t_536a2fea4f26b2 33,95,180
+native/windows-registry/src/addon.cc
+  s_a3573b97731986::t_536a2fea4f26b2 38-44
+src/shared/workbench/skill-package.json
+  s_a3573b97731986::t_536a2fea4f26b2 4-7,9
+src/main/runtime/rpc/methods/projects/repo.test.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-73
+src/renderer/src/components/activity/thread-list/activity-scope-filter-controls.tsx
+  s_a3573b97731986::t_536a2fea4f26b2 89
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-5,7-8,17-25,30,37-45,55-58,62-76,81-84,88-92,100-108,114,124-131,137-141,144-145,147-154,157-179,181-201,213-215,222-227,230-235
+src/main/runtime/rpc/methods/projects/repo.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1,19,42-80,86-87
+docs/04-design-system/guidance.md
+  s_a3573b97731986::t_536a2fea4f26b2 113,116,174
+src/preload/api/welink-project-bot-bridge.ts
+  s_a3573b97731986::t_536a2fea4f26b2 15-19
+src/main/runtime/agent-session/launch/structured-agent-launch-support.ts
+  s_a3573b97731986::t_536a2fea4f26b2 35-38,144-149
+src/renderer/src/components/sidebar/worktree-list/controls/workspace-options-menu-items.tsx
+  s_a3573b97731986::t_536a2fea4f26b2 24,271,285
+src/main/bots/welink-gateway/welink-group-mode.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-72
+src/renderer/src/components/sidebar/worktree-list/controls/use-sidebar-project-filter-options.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-57
+ref/upstream.md
+  s_a3573b97731986::t_536a2fea4f26b2 295-296,301-318
+src/shared/shell/launch/environment-overlay.ts
+  s_a3573b97731986::t_536a2fea4f26b2 23-61
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  s_a3573b97731986::t_536a2fea4f26b2 31,36
+src/main/ipc/pty/spawn/spawn-options-assembly.ts
+  s_a3573b97731986::t_536a2fea4f26b2 22-23,101-104
+src/main/providers/local-pty/local-pty-spawn-environment.ts
+  s_a3573b97731986::t_536a2fea4f26b2 18,64,83,104
+src/renderer/src/i18n/locales/en.json
+  s_a3573b97731986::t_536a2fea4f26b2 31589-31594
+standard/skills/project-bot-conduct/SKILL.md
+  s_a3573b97731986::t_536a2fea4f26b2 41-45
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-5,8,15,20-24,45-52,67-94,99,101-108,113,146,151-154,172,175-193,197-198,200,211-214,223-238,240-242,246-250,252-277,279-281,289-294,296,298-300,303-304,306,309-312,326-327,329-330,332-334,338,349,359,377,405,410,413,418,427,431-433,436-437,440,443,445,448-455,457-458,461,463,466,477-485,488-495,499,503-506,510-512,520,529,533-538
+docs/06-module/会话与执行.md
+  s_a3573b97731986::t_536a2fea4f26b2 23-25
+ref/orca-customizations/behaviors.js
+  s_a3573b97731986::t_536a2fea4f26b2 180
+  s_a3573b97731986::t_eddff4ad46a989 185
+src/main/runtime/rpc/workspace-client-views/repo-visibility-projection.ts
+  s_a3573b97731986::t_536a2fea4f26b2 9-11
+src/main/claude/child-process/claude-child-process-environment.ts
+  s_a3573b97731986::t_536a2fea4f26b2 6,80
+src/main/provider-process/provider-process-launch.ts
+  s_a3573b97731986::t_536a2fea4f26b2 2-5,22-25,27
+native/windows-registry/index.d.ts
+  s_a3573b97731986::t_536a2fea4f26b2 18,21-22
+src/main/pty/environment/windows-path-registry-reader.ts
+  s_a3573b97731986::t_536a2fea4f26b2 13-15
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarFilter.tsx
+  s_a3573b97731986::t_536a2fea4f26b2 37,41-46,75,101-103,108-114,118-120,124-125,129-139,141,143-144,146,148-149,311-312,315-317,322-324,327
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarProjectFilterPanel.tsx
+  s_a3573b97731986::t_536a2fea4f26b2 19,37,43-47,53-67,69-70,72-73,78-79,81-82,86,95-97,100,106-108,111,117-119,122,141-148,154,157,161,190,192-195,200-202,205,220-221,223-224,227,233,235,240-242,252,256
+CONTEXT.md
+  s_a3573b97731986::t_536a2fea4f26b2 16-36
+src/renderer/src/i18n/locales/zh.json
+  s_a3573b97731986::t_536a2fea4f26b2 30213-30218
+src/main/bots/welink-gateway/welink-gateway.test.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1,5,9,11,18-19,36-55,60-61,66-69,73,77-78,82,85-86,90-94,98-104,113-116,124-536
+src/shared/git/commands/git-credential-prompt-env.ts
+  s_a3573b97731986::t_536a2fea4f26b2 2,10-11,13-16
+src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts
+  s_a3573b97731986::t_536a2fea4f26b2 29-32,85-86,208,210-219,230-235,290-291,295-299
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.test.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-165
+src/renderer/src/components/sidebar/worktree-list/controls/use-workspace-options-filter-badge.ts
+  s_a3573b97731986::t_536a2fea4f26b2 6,15,21-26,31,36,42
+src/main/ipc/pty/spawn/windows-spawn-environment.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-36
+src/renderer/src/components/sidebar/worktree-list/controls/SidebarRepositoryFilterSection.tsx
+  s_a3573b97731986::t_536a2fea4f26b2 9,13-19,24,27,34-35,49-50,62,69,73-86,88-94,96-101,144-145,147-148
+src/main/pty/environment/windows-persisted-environment.test.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-50
+config/scripts/native-build/node-addons/ensure-native-runtime.mjs
+  s_a3573b97731986::t_536a2fea4f26b2 336-339
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_a3573b97731986::t_536a2fea4f26b2 2,12,87-89,140-159,217-247,386-404
+src/main/acp/launch/acp-structured-launch-resolution.ts
+  s_a3573b97731986::t_536a2fea4f26b2 193-194,206
+docs/05-features/connectors/intent.md
+  s_a3573b97731986::t_536a2fea4f26b2 9,28-29
+docs/05-features/connectors/spec.md
+  s_a3573b97731986::t_536a2fea4f26b2 17-24,72-99
+ref/orca-customizations/README.md
+  s_a3573b97731986::t_536a2fea4f26b2 29-108
+  s_a3573b97731986::t_eddff4ad46a989 109
+src/renderer/src/components/sidebar/worktree-list/controls/sidebar-project-filter-options.ts
+  s_a3573b97731986::t_536a2fea4f26b2 1-232
+native/windows-registry/index.js
+  s_a3573b97731986::t_536a2fea4f26b2 22-23
+docs/05-features/connectors/STATUS.md
+  s_a3573b97731986::t_536a2fea4f26b2 11-12,24-31,35,42,44-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "bc92e166f0c2fc9e1c201e22c966cc8a54539cac",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+tests/w-evaluation/support/evidence.ts
+  s_11bd526f79f89b::t_2eeb0f0f8dc2d9 1-3,5-7,9-24,27-31,33-41,43
+  s_11bd526f79f89b::t_f26a640bca776c 4,32,42
+  s_11bd526f79f89b::t_a7148a00f5a74a 8,25-26
+tests/w-evaluation/README.md
+  s_11bd526f79f89b::t_56feb3056ec0ac 1-20,22-30
+  s_11bd526f79f89b::t_b425e2db741eed 21
+tests/w-evaluation/playwright.config.ts
+  s_11bd526f79f89b::t_e664133cf8630e 3,10
+  s_11bd526f79f89b::t_2eeb0f0f8dc2d9 1,12-19,28
+  s_11bd526f79f89b::t_a326d1c40d345b 4-7,9
+  s_11bd526f79f89b::t_b425e2db741eed 8,20-27
+  s_11bd526f79f89b::t_824c1f7bf6383f 2,11
+tests/w-evaluation/run-windows.py
+  s_11bd526f79f89b::t_47cef161e6de21 1-65
+tests/w-evaluation/support/card.ts
+  s_11bd526f79f89b::t_f26a640bca776c 4,7-8
+  s_11bd526f79f89b::t_a7148a00f5a74a 14-16,31-33,43-44,61-64,69
+  s_11bd526f79f89b::t_2eeb0f0f8dc2d9 1-3,5-6,9-13,17-30,34-42,45-60,65-68,70-75
+tests/w-evaluation/support/report.ts
+  s_11bd526f79f89b::t_2eeb0f0f8dc2d9 1-6,12-22,30-39,48-59,63-75,77-79,81-84
+  s_11bd526f79f89b::t_b425e2db741eed 26,29,76,80
+  s_11bd526f79f89b::t_d9e667d7a28322 40-46
+  s_11bd526f79f89b::t_a326d1c40d345b 47
+  s_11bd526f79f89b::t_a7148a00f5a74a 7-11,23-25,27-28,60-62
+tests/w-evaluation/cases/M039.spec.ts
+  s_11bd526f79f89b::t_0737f9d3410e29 24
+  s_11bd526f79f89b::t_2eeb0f0f8dc2d9 1-2,4-23,25-37
+  s_11bd526f79f89b::t_f26a640bca776c 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0fd2785a450439245add4f969d7a23dd406e4f30",
+  "prompts": {},
+  "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

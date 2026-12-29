@@ -1,0 +1,18 @@
+docs/05-features/artifact-sharing/spec.md
+  h_d0d195a8c70989 75-76
+services/bw-share/src/bridge.js
+  h_d0d195a8c70989 190,193,229,231,235,244,247,251,259,266-295,298,315,319-324,336,338,344-346,363,366,371,378,381-385,398
+services/bw-share/src/viewer.html
+  h_d0d195a8c70989 880-884
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "c75a4a83e1619f69a1d6586830f871e84b312e51",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

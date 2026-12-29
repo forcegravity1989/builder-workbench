@@ -1,0 +1,14 @@
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.test.ts
+  h_d0d195a8c70989 290,299,303,316,320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "1c730dbb3382c1b5cda16191a98112a242e3eb5e",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

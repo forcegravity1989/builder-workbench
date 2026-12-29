@@ -1,0 +1,22 @@
+src/main/bots/welink-meeting-plan.test.ts
+  s_2b10415682894c::t_b43ddc869042cc 11-18
+  s_2b10415682894c::t_7b9e7b33ebc09f 32
+src/shared/workbench/skill-package.json
+  s_2b10415682894c::t_00a680b638b809 4-7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "00e9cb0d940fe0d0ce97a7123560a4a0849ffd2a",
+  "prompts": {},
+  "sessions": {
+    "s_2b10415682894c": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1b93c159-a95f-4a40-bac4-4db479bac666",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

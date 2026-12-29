@@ -1,0 +1,33 @@
+src/shared/workbench/bot-skill-digests.json
+  s_ad01c5530eb6ed::t_d97ef40a077952 17-18,47-48
+src/shared/workbench/project-bot-skill-package.json
+  s_ad01c5530eb6ed::t_2695d20e23b8f9 4-7,9
+standard/skills/onebox-archive/SKILL.md
+  s_cfc2b487ff5951::t_20fdd6c362b4f1 5,37
+standard/skills/welink-push/SKILL.md
+  s_cfc2b487ff5951::t_e2eaf2c8eb66a6 5,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "51a94fe29e697f0740c1b03c8ad7c875a5c3ddbd",
+  "prompts": {},
+  "sessions": {
+    "s_ad01c5530eb6ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b122-1ad3-7c52-baf0-1983de72dc56",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_cfc2b487ff5951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc67-85d8-7b22-b7e2-1f1be2277ef0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

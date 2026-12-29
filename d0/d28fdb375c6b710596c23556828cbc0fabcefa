@@ -1,0 +1,31 @@
+ref/orca-customizations/README.md
+  s_514851a35a754d::t_0307a220a9aac1 62
+ref/orca-customizations/behaviors.js
+  s_fc4a911bc7267e::t_e7395bb72f648c 335-413,429-584,663-669,702-713,729-737,766-780,787-789
+ref/upstream.md
+  s_fc4a911bc7267e::t_0a41b9b0e81360 227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d0d28fdb375c6b710596c23556828cbc0fabcefa",
+  "prompts": {},
+  "sessions": {
+    "s_514851a35a754d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28780-ed0d-7262-87a0-25a78814b1b7",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_fc4a911bc7267e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28786-c96d-7c82-8c5e-e0f60a6584bf",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

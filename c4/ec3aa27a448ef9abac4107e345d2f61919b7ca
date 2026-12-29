@@ -1,0 +1,14 @@
+index.html
+  h_1dcaf127381c33 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c4ec3aa27a448ef9abac4107e345d2f61919b7ca",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

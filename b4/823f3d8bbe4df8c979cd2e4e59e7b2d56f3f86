@@ -1,0 +1,19 @@
+src/main/ipc/welink-qr.ts
+  s_f1294dcc184842::t_62d593fb887de0 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "b4823f3d8bbe4df8c979cd2e4e59e7b2d56f3f86",
+  "prompts": {},
+  "sessions": {
+    "s_f1294dcc184842": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bba8-e748-79f3-a706-010aa10ff11f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

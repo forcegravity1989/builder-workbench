@@ -1,0 +1,27 @@
+docs/05-features/version-acceptance/STATUS.md
+  s_e420ce8f691872::t_4eb647510b7629 11-17,23-30,34-37,43-48,50-51
+docs/05-features/version-acceptance/spec.md
+  s_e420ce8f691872::t_d0dc26aab19906 9-13,21,57-73
+docs/05-features/version-planning/STATUS.md
+  s_e420ce8f691872::t_0afe7e56750314 13-19,25-32,36-49,54
+docs/05-features/version-planning/design.md
+  s_e420ce8f691872::t_3ba7e963976395 9-16,50
+docs/05-features/version-planning/spec.md
+  s_e420ce8f691872::t_7acc71277930d8 13-17,49,65-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "358080416b1ecfab93861f2fb8713bc7f87fd02d",
+  "prompts": {},
+  "sessions": {
+    "s_e420ce8f691872": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "3c38b74b-f2bf-4558-b304-1c559caf24e6",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

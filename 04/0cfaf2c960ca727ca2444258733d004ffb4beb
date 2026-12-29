@@ -1,0 +1,19 @@
+src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx
+  s_474ae207a2034f::t_2e1a31ba314532 39,42,71-72,74,77-101,105,120-121,130-147,172,336-337,340-346,350-351,353,356-358,360,371-375,388-389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "040cfaf2c960ca727ca2444258733d004ffb4beb",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

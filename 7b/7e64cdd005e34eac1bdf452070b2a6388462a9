@@ -1,0 +1,23 @@
+src/renderer/src/workbench/workspace-team-filter.ts
+  s_54cafb821c23b3::t_91a775de85f0eb 9,32-33
+src/renderer/src/workbench/team-hosts.ts
+  s_54cafb821c23b3::t_43539c88fb275b 1,71-77
+src/renderer/src/workbench/ProjectWallTeamSettings.tsx
+  s_54cafb821c23b3::t_91a775de85f0eb 11,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "7b7e64cdd005e34eac1bdf452070b2a6388462a9",
+  "prompts": {},
+  "sessions": {
+    "s_54cafb821c23b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27284-ea44-7372-948b-6d02f5ac3861",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

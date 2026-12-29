@@ -1,0 +1,35 @@
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_cfc2b487ff5951::t_0be5b908b4a8e9 429-430
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_cfc2b487ff5951::t_6a7849704448a4 29
+src/main/bots/welink-gateway/welink-push-server.ts
+  s_cfc2b487ff5951::t_13a7bef1424ba7 73,78
+src/main/ipc/team-collaboration.test.ts
+  s_cfc2b487ff5951::t_cb124b16e5bc21 601-603,611-627,633,636-649
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  s_cfc2b487ff5951::t_700f69558b7017 21-22,378-400,402
+src/shared/workbench/bot-skill-digests.json
+  s_cfc2b487ff5951::t_5fd11862a63e47 15-16,42-43
+src/shared/workbench/project-bot-skill-package.json
+  s_cfc2b487ff5951::t_e7bfd87199473b 4-7,9
+standard/skills/onebox-archive/SKILL.md
+  s_cfc2b487ff5951::t_93f56e362b11ae 12
+standard/skills/welink-push/SKILL.md
+  s_cfc2b487ff5951::t_529719b235cdde 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "5dc812b4c6e8fd69979622abf51f351190a70871",
+  "prompts": {},
+  "sessions": {
+    "s_cfc2b487ff5951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc67-85d8-7b22-b7e2-1f1be2277ef0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

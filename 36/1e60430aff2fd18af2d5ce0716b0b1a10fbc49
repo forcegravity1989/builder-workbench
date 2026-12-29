@@ -1,0 +1,44 @@
+docs/05-features/connectors/spec.md
+  s_f1294dcc184842::t_5f879921a9e7be 15-16
+src/main/ipc/welink-project-bot.ts
+  s_f1294dcc184842::t_f3ec889e1c7aa5 1,136
+src/main/ipc/welink-qr.ts
+  s_f1294dcc184842::t_f0ffb3becec9a6 1-137
+src/preload/api/welink-project-bot-api.ts
+  s_f1294dcc184842::t_2aa2a617bd425c 2,10
+src/preload/api/welink-project-bot-bridge.ts
+  s_f1294dcc184842::t_58e75218c31153 6
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_f1294dcc184842::t_b88ac16332b7b6 447-448
+src/renderer/src/components/bots/NewBotWelinkProjectFields.tsx
+  s_f1294dcc184842::t_57d236f670c158 5,17,58,63-64,79-83,89,96,107-110
+src/renderer/src/i18n/locales/en.json
+  s_f1294dcc184842::t_bba5ec0acee253 31152-31163
+src/renderer/src/i18n/locales/zh.json
+  s_f1294dcc184842::t_9fb34b56101d4a 31562-31573
+src/shared/workbench/welink-project-bot.ts
+  s_f1294dcc184842::t_448584ce4fe800 8-12
+src/renderer/src/components/bots/WelinkQr.tsx
+  h_d0d195a8c70989 1-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "361e60430aff2fd18af2d5ce0716b0b1a10fbc49",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f1294dcc184842": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bba8-e748-79f3-a706-010aa10ff11f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+src/renderer/src/components/contextual-tours/ContextualTourOverlaySurface.tsx
+  s_3551d8d14312d7::t_e3abb95d9444ca 146,207,210
+src/renderer/src/workbench/use-workspace-guide.ts
+  s_3551d8d14312d7::t_299823ce2782b8 31-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "f5634349d64e8d1c20498a441e972dfefe9314d8",
+  "prompts": {},
+  "sessions": {
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

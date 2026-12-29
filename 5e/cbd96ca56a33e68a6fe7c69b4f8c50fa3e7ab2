@@ -1,0 +1,38 @@
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-pane.tsx
+  h_d0d195a8c70989 115,227-228,267-268,282-283
+src/renderer/src/components/browser-pane/host-guest/lifecycle/attach-browser-page-webview.ts
+  h_d0d195a8c70989 66
+src/renderer/src/components/browser-pane/host-guest/lifecycle/bind-browser-page-webview-listeners.ts
+  h_d0d195a8c70989 82-83,86-87,124-125,151-161,222-224
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-script-blank-close.ts
+  h_d0d195a8c70989 1-59
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-loading-handlers.ts
+  h_d0d195a8c70989 12,45,66-67,82-84,89-91,95-97,116-118,122-124,134-136,169-171
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.test.ts
+  h_d0d195a8c70989 5-7,104-280
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.ts
+  h_d0d195a8c70989 11,13-18,58-62,68,98-103,121-123,138-140,215-250,265
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-window-close.test.ts
+  h_d0d195a8c70989 1-139
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-window-close.ts
+  h_d0d195a8c70989 13,17-23,30,35,44-65
+src/renderer/src/components/browser-pane/host-guest/use-browser-page-webview-lifecycle.ts
+  h_d0d195a8c70989 66-67,106,215-216
+src/renderer/src/components/browser-pane/navigate/navigate-browser-page-url.ts
+  h_d0d195a8c70989 45,61-62,68-71
+src/renderer/src/components/browser-pane/navigate/use-browser-page-navigation-downloads.ts
+  h_d0d195a8c70989 48-49,65,114-115,122
+src/renderer/src/components/browser-pane/navigate/use-browser-page-webview-url-sync.ts
+  h_d0d195a8c70989 31-32,46,98-99,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5ecbd96ca56a33e68a6fe7c69b4f8c50fa3e7ab2",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

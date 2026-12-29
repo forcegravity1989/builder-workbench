@@ -1,0 +1,47 @@
+docs/04-design-system/guidance.md
+  s_3551d8d14312d7::t_1ae1674a8cbc4a 127
+docs/05-features/first-launch/spec.md
+  s_3551d8d14312d7::t_63796ea4b7bbd1 28
+ref/upstream.md
+  s_3551d8d14312d7::t_4fbc62cbb7df98 246
+src/renderer/src/components/contextual-tours/contextual-tour-overlay-measurement.ts
+  s_4cacd5e1a30f2f::t_da1857330bdcb5 1,145-151
+src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultResumeInNewChatButton.tsx
+  s_4cacd5e1a30f2f::t_9414b232d153f0 17
+src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultSessionDetails.tsx
+  s_3551d8d14312d7::t_3095101757ad01 195
+src/renderer/src/components/right-sidebar/ai-vault/session-list/SessionRowTrailingActions.tsx
+  s_4cacd5e1a30f2f::t_bbd6d9c3ee9d67 245-247
+src/renderer/src/workbench/use-workspace-guide.ts
+  s_4cacd5e1a30f2f::t_a66aead3df0cf9 20-27
+src/renderer/src/workbench/workspace-resume-target.ts
+  s_3551d8d14312d7::t_0742befb67c23e 1-23
+src/shared/feature-education/contextual-tours/workbench-contextual-tours.ts
+  s_3551d8d14312d7::t_a06b66ced8cce1 21
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_3551d8d14312d7::t_c9826f41475589 116-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "f18b1c7d339e8a50327363b1ef3a2ebcbac526c5",
+  "prompts": {},
+  "sessions": {
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4cacd5e1a30f2f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbca-72eb-7a90-8ddf-19faf6f866a1",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

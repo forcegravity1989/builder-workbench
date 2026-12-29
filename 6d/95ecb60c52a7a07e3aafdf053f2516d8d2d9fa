@@ -1,0 +1,237 @@
+.github/workflows/pr.yml
+  s_0c6a38299572b7::t_0d710c08eb5ddc 123,240
+docs/04-design-system/guidance.md
+  s_0c6a38299572b7::t_f9aefcfa2e34c0 50-62,92
+docs/05-features/README.md
+  s_0c6a38299572b7::t_61362bd28b8913 42-46
+docs/05-features/connectors/spec.md
+  s_0c6a38299572b7::t_e286c231533cee 17-18
+docs/05-features/local-skills/intent.md
+  s_0c6a38299572b7::t_89a6ae02c74930 1-7
+docs/05-features/local-skills/prototype/app.jsx
+  s_0c6a38299572b7::t_5b9a1622d849b4 1-605
+docs/05-features/local-skills/prototype/index.html
+  s_0c6a38299572b7::t_7340d171984a12 1-6
+docs/05-features/local-skills/prototype/mock.js
+  s_0c6a38299572b7::t_a99cae3039f99d 1-13
+docs/05-features/local-skills/prototype/style.css
+  s_0c6a38299572b7::t_2fbd3e0c74784b 1-395
+docs/05-features/local-skills/prototype/vite.config.mjs
+  s_0c6a38299572b7::t_4dead856a3dc57 1-18
+docs/05-features/local-skills/spec.md
+  s_0c6a38299572b7::t_0d2b4e2a43e4ac 1-19
+docs/05-features/project-intake/intent.md
+  s_0c6a38299572b7::t_705be26feada53 11
+docs/05-features/project-intake/spec.md
+  s_0c6a38299572b7::t_d1867e245884d1 89
+docs/05-features/team-collaboration/intent.md
+  s_0c6a38299572b7::t_8ca45b9b439d45 28-34
+docs/05-features/team-collaboration/prototype.html
+  s_0c6a38299572b7::t_d6551c87184a52 288,312
+docs/05-features/team-collaboration/prototype/multi-team.css
+  s_0c6a38299572b7::t_e75b1e11cdfe76 1-583
+docs/05-features/team-collaboration/prototype/multi-team.html
+  s_0c6a38299572b7::t_fc86ddb8291a7a 1-118
+docs/05-features/team-collaboration/prototype/multi-team.js
+  s_0c6a38299572b7::t_4e0e663c4d07df 1-832
+docs/05-features/team-collaboration/spec.md
+  s_0c6a38299572b7::t_a1cade1a32cc00 20,23,25-29,36,38,40-41,144-195
+docs/05-features/w3-account/spec.md
+  s_0c6a38299572b7::t_30e0010b35896e 9,38,76,107
+ref/orca-customizations/README.md
+  s_0c6a38299572b7::t_327a2b0c3bd06e 27,56,109
+ref/orca-customizations/behaviors.js
+  s_0c6a38299572b7::t_5694b580bc392b 136,178,186
+ref/orca-customizations/paths.tsv
+  s_0c6a38299572b7::t_4ef35f4c309ecf 154-155,157-159,162,181,221,245,286,294,297,302,376,392,439,445-446,463-464,594,596-598,620,717,719-725,798,893-894,954
+ref/upstream.md
+  s_0c6a38299572b7::t_6eff1ee72f7e2c 97-107,193,257,303
+src/main/bots/bot-home.ts
+  s_0c6a38299572b7::t_b5eead80da43b7 185-186
+src/main/bots/bot-new-record.ts
+  s_0c6a38299572b7::t_7f880bc027ab82 26
+src/main/bots/bot-session-instructions.ts
+  s_0c6a38299572b7::t_96c2464c93de75 35,54
+src/main/bots/bot-skill-projects.ts
+  s_0c6a38299572b7::t_1e396113f6e455 31-34,190-236,238,240,242,244-246,249-254,259,262-263,276,282,290-291,300
+src/main/bots/bot-structured-session-wiring.ts
+  s_0c6a38299572b7::t_76597adbddf338 30,101-105,125,134,244
+src/main/bots/bot-turn-linked-skills.ts
+  s_0c6a38299572b7::t_cf86e5dd338094 4,8,10,16-18,37-47,75
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_0c6a38299572b7::t_a1ccc1b8b97c39 15,79-155
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_0c6a38299572b7::t_6a2242e55df541 151,212,220-221,505-519,529-536
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_0c6a38299572b7::t_2e7f4f5a665797 17,125-148
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  s_0c6a38299572b7::t_7864b45b2e01c9 15,46-58,65-68,109-111
+src/main/bots/welink-gateway/welink-push-server.ts
+  s_0c6a38299572b7::t_3e8e5a216a1ef5 1-70
+src/main/git/command-runner/process-capture/command-exec-file.test.ts
+  s_0c6a38299572b7::t_1e5ec649bd6651 1-151
+src/main/git/command-runner/process-capture/command-exec-file.ts
+  s_0c6a38299572b7::t_a0aea34424ed89 1-3,6,10-24,27-30,32-68,78,80-82,89-98
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_0c6a38299572b7::t_8ad989efb36b3a 27,137
+src/main/ipc/team-collaboration.ts
+  s_0c6a38299572b7::t_996bbce9da1f64 61-64,107-113
+src/main/native-chat/native-chat-skill-roots.ts
+  s_0c6a38299572b7::t_1f8ba5266d74db 20,23,39,80-87,89-90,93-102
+src/main/persistence/applying-settings/settings-update.ts
+  s_0c6a38299572b7::t_5e8ba047a7e014 103-106
+src/main/runtime/orca-runtime-bots.ts
+  s_0c6a38299572b7::t_1a72d1511ff323 243-245
+src/main/runtime/rpc/methods/bots-caller-gates.ts
+  s_0c6a38299572b7::t_6ee23e7b88f624 13-38
+src/main/runtime/rpc/methods/bots-create.ts
+  s_0c6a38299572b7::t_fdf8b803671ff5 7-8,29-31,62-64
+src/main/runtime/rpc/methods/bots.ts
+  s_0c6a38299572b7::t_3fc87eca127901 28,57-59,61-65
+src/main/w3-account/w3-session-bridge.ts
+  s_0c6a38299572b7::t_74947840ae55cc 11,39
+src/main/workbench/local-skill-ipc.ts
+  s_0c6a38299572b7::t_314868228fdb78 1-36
+src/main/workbench/local-skills-copy.ts
+  s_0c6a38299572b7::t_06794fec67a764 1-47
+src/main/workbench/local-skills.ts
+  s_0c6a38299572b7::t_d6b590a822c56f 1-205
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  s_0c6a38299572b7::t_fd339bbe418563 73-76,199-202,207-219,226,230-232,247-251,280-283,285-286,308,332
+src/preload/api-types.ts
+  s_0c6a38299572b7::t_b16f2528ec1934 1,137-140
+src/preload/index.ts
+  s_0c6a38299572b7::t_3a0d1a308d9ebb 158-162
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_0c6a38299572b7::t_eb8026c50110c1 23-24,183-186,189-194,207,263,316-317,444-452
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_0c6a38299572b7::t_20f047f677ceda 194
+src/renderer/src/components/bots/settings-view/BotSettingsSubpage.tsx
+  s_0c6a38299572b7::t_0439f45a80a5b4 87-91
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-shortcut.test.ts
+  s_0c6a38299572b7::t_b31c6ef61b2f37 1-53
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-tool-button.tsx
+  s_0c6a38299572b7::t_985d18c07c1636 2,119,124-125,131-132,146-149,155-158,161,169,172,220-221
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-chrome-toolbar.tsx
+  s_0c6a38299572b7::t_914c6c326edb1f 19-21,81-83,113-124
+src/renderer/src/components/settings/bots/BotSkillsSection.tsx
+  s_0c6a38299572b7::t_6e0c3e7de01f96 3-4,327,330-331,335,353,381-390
+src/renderer/src/components/settings/bots/use-bot-skill-projects.ts
+  s_0c6a38299572b7::t_a213e081368180 4-5,82,84,91
+src/renderer/src/components/settings/browser/BrowserPane.tsx
+  s_0c6a38299572b7::t_8350b87b4df410 13-16,149-151,272,308-311
+src/renderer/src/components/settings/browser/browser-pane-search.ts
+  s_0c6a38299572b7::t_8ba80ce933a967 6,14
+src/renderer/src/components/settings/page/settings-view-model.ts
+  s_0c6a38299572b7::t_10b93da4f883ba 3-5,19-22,82-86,111-113,130
+src/renderer/src/components/skills/SkillsPage.tsx
+  s_0c6a38299572b7::t_45b7f51f042bae 1-3,121,126-135,137,225-231,233-241,340-350,355,369-378,421-422,450
+src/renderer/src/components/skills/catalog/SkillRow.tsx
+  s_0c6a38299572b7::t_465358b271a25c 1-2,53-54,74-75,238-239,256
+src/renderer/src/components/skills/catalog/SkillsFilterToolbar.tsx
+  s_0c6a38299572b7::t_56e9f238ceea4f 35-37,51-53,71,114,140
+src/renderer/src/components/skills/catalog/SkillsList.tsx
+  s_0c6a38299572b7::t_5f04e073f148f3 1,7,39-40,56-57,169,175-176
+src/renderer/src/components/skills/catalog/SkillsPageHeader.tsx
+  s_0c6a38299572b7::t_336387ffac2cfd 12,17,20,34,39,70-74,129
+src/renderer/src/components/skills/catalog/SkillsSourcesPopover.tsx
+  s_0c6a38299572b7::t_a3b959bcdb65dd 1,7,25,29,33-55,60,69-75,78-106
+src/renderer/src/components/skills/catalog/network-skills.ts
+  s_0c6a38299572b7::t_c8a8daddc2708f 1-59
+src/renderer/src/components/skills/catalog/skill-agent-filter.ts
+  s_0c6a38299572b7::t_493968ee7efe06 3,7,16-18,25-28,33
+src/renderer/src/components/skills/deletion/skill-delete-selection.ts
+  s_0c6a38299572b7::t_588394d8be0af3 1,16,27-29
+src/renderer/src/i18n/locales/en.json
+  s_0c6a38299572b7::t_0509fb982b93de 820-821,1237-1240,7598-7600
+src/renderer/src/i18n/locales/zh.json
+  s_0c6a38299572b7::t_a4c52558c7971b 492-495,6398-6400,13620,24430-24431
+src/renderer/src/lib/browser/navigation/browser-link-session.ts
+  s_0c6a38299572b7::t_8a90e8df7a368e 42-43,45
+src/renderer/src/lib/browser/navigation/http-link-in-group-availability.ts
+  s_0c6a38299572b7::t_ba5a507e129591 95
+src/renderer/src/lib/browser/profiles/browser-session-profile-label.ts
+  s_0c6a38299572b7::t_8ffc6b0ca2d42f 2,5,10-15
+src/renderer/src/lib/browser/workspace/workspace-browser-link-open.ts
+  s_0c6a38299572b7::t_636a0dd9dafe3b 73-74
+src/renderer/src/lib/browser/workspace/workspace-browser-tab-open.ts
+  s_0c6a38299572b7::t_edfb99e27f6d5d 100-101
+src/renderer/src/lib/w3-local-browser-default.ts
+  s_0c6a38299572b7::t_76421641107d6c 2-12
+src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.test.ts
+  s_0c6a38299572b7::t_d158c82f4805d6 1-254
+src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.ts
+  s_0c6a38299572b7::t_69e0a52f24ee1c 27,29,34-35,56-57
+src/renderer/src/store/slices/browser/tabs/browser-tab-actions.ts
+  s_0c6a38299572b7::t_66e87d0ea6e695 89-90
+src/renderer/src/workbench/TeamBindingForm.tsx
+  s_0c6a38299572b7::t_f1d04540baff45 1,22-23,60,97
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_0c6a38299572b7::t_90fd25fb6b1556 2,25,103,112,114,165-166,196,418,453-459,607
+src/renderer/src/workbench/TeamSettingsIdentity.tsx
+  s_0c6a38299572b7::t_98eab923887788 1-92
+src/renderer/src/workbench/browser/BrowserAnnotateShortcutButton.tsx
+  s_0c6a38299572b7::t_370ebf45d448e8 1-64
+src/renderer/src/workbench/browser/BrowserStandaloneAnnotateSetting.tsx
+  s_0c6a38299572b7::t_3e1d3376a6bf8e 1-72
+src/renderer/src/workbench/browser/annotate-shortcut-toggle.ts
+  s_0c6a38299572b7::t_6d78cbaed11815 1-30
+src/renderer/src/workbench/local-skills/Favorite.tsx
+  s_0c6a38299572b7::t_f8b8e8c1f4192d 1-28
+src/renderer/src/workbench/local-skills/LocalSkillActions.tsx
+  s_0c6a38299572b7::t_425990f74a46cf 1-43
+src/renderer/src/workbench/local-skills/LocalSkillPicker.tsx
+  s_0c6a38299572b7::t_a4450f73fa5e5b 1-91
+src/renderer/src/workbench/local-skills/SkillChooser.tsx
+  s_0c6a38299572b7::t_8a1272de1eb958 1-272
+src/renderer/src/workbench/local-skills/can-pick-bot-local-skills.ts
+  s_0c6a38299572b7::t_00154b94182aaf 1-10
+src/renderer/src/workbench/local-skills/catalog.ts
+  s_0c6a38299572b7::t_709f1d1c3ac28b 1-89
+src/renderer/src/workbench/team-hosts.ts
+  s_0c6a38299572b7::t_e039e5012130df 6,8,12-13,16,20,22-24,27
+src/shared/bot-types.ts
+  s_0c6a38299572b7::t_bcb3f23716d5cc 29-30
+src/shared/bots/bot-local-skills.ts
+  s_0c6a38299572b7::t_212602dc3432b1 1-26
+src/shared/bots/bot-record-schemas.ts
+  s_0c6a38299572b7::t_ed4fff142ddaa4 133-139,203
+src/shared/rpc-contract/bots-lifecycle-params.ts
+  s_0c6a38299572b7::t_94a1befa406491 10,52,165
+src/shared/settings/default-global-settings.ts
+  s_0c6a38299572b7::t_69c0cbd0e9629b 159-160
+src/shared/settings/global-settings-types.ts
+  s_0c6a38299572b7::t_6734f58be77dac 201-202
+src/shared/w3-account.ts
+  s_0c6a38299572b7::t_8be4b9dd791d31 68-87
+src/shared/workbench/improvement-skill-package.json
+  s_0c6a38299572b7::t_e409c6213992ef 4-7,9
+src/shared/workbench/local-skills.ts
+  s_0c6a38299572b7::t_488717cbeca801 1-15
+src/shared/workbench/skill-package.json
+  s_0c6a38299572b7::t_e6417223119ce7 4-7,9
+standard/skills/welink-push/SKILL.md
+  s_0c6a38299572b7::t_24555ab7bdb989 3,5,10,12-15,17,19,21-27,29,31-33,35,37
+tests/e2e/helpers/windows-cli-launchers.ts
+  s_0c6a38299572b7::t_ec2ea7865a5e83 1-51
+tests/e2e/helpers/workbench-fixed-workspace-fixture.ts
+  s_0c6a38299572b7::t_87101bb057a37a 2,7,188
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_0c6a38299572b7::t_02d477a803e15b 10,37-38,87,89,149,208,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "6d95ecb60c52a7a07e3aafdf053f2516d8d2d9fa",
+  "prompts": {},
+  "sessions": {
+    "s_0c6a38299572b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795f-57ab-7a72-b859-89d1ed69f3be",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

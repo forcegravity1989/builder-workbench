@@ -1,0 +1,21 @@
+src/cli/bots/maintenance-tick.ts
+  s_ef1a593d7c318f::t_dea6611f89806e 1-280
+config/localization-coverage-allowlist.json
+  s_ef1a593d7c318f::t_b5464fd9f57748 1-435
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "b5e31bcaace0c961a5e3def6d7ad829220118bb5",
+  "prompts": {},
+  "sessions": {
+    "s_ef1a593d7c318f": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d8759226-ba3a-4405-b968-bb93a8a50bfb",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

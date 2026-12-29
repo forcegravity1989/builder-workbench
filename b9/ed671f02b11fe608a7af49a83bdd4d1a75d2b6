@@ -1,0 +1,39 @@
+docs/04-design-system/guidance.md
+  s_a4a0fa630d640f::t_4bf96e11684f71 109
+docs/05-features/README.md
+  s_a4a0fa630d640f::t_fb7d3340e5c61e 30
+docs/05-features/team-collaboration/design.md
+  s_a4a0fa630d640f::t_e57eed61e0fc11 5-12,17,34-35,39,41,43,59
+docs/05-features/team-collaboration/intent.md
+  s_a4a0fa630d640f::t_516678c268f2e0 5-8,11-12
+docs/05-features/team-collaboration/project-share.html
+  s_a4a0fa630d640f::t_a6b8bbc8364a2f 1-108
+docs/05-features/team-collaboration/prototype.html
+  s_a4a0fa630d640f::t_dbe9252337b0ef 274
+docs/05-features/team-collaboration/spec.md
+  s_a4a0fa630d640f::t_1271d30639e3ec 5-20,23-24
+docs/06-module/团队共享访问策略.md
+  s_a4a0fa630d640f::t_ea52afe5d665f2 5,7,9-13,15,17,19
+ref/orca-customizations/behaviors.js
+  s_a4a0fa630d640f::t_e9b0d7790ffdcf 452,454,1117-1118
+ref/orca-customizations/paths.tsv
+  s_a4a0fa630d640f::t_479c69cd270351 76,119-120,273,279,423,426,428,431,438,440-442,513-514,800,1100,1173,1175
+ref/upstream.md
+  s_a4a0fa630d640f::t_841ea1ffdf825b 45,270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "b9ed671f02b11fe608a7af49a83bdd4d1a75d2b6",
+  "prompts": {},
+  "sessions": {
+    "s_a4a0fa630d640f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296a2-0296-7a12-bac2-e9bd60a21f51",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

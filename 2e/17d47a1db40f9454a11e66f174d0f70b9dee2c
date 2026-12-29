@@ -1,0 +1,31 @@
+resources/plugins/launch/bundled-plugins.json
+  s_876707dba33a16::t_881470389b4391 5-6,8
+  s_876707dba33a16::t_265483610dc0a8 7
+  s_876707dba33a16::t_628aad751d5fb7 4
+resources/plugins/launch/stablyai.orca-claude-warm/LICENSE
+  s_876707dba33a16::t_2bee29d619a0f3 1-22
+resources/plugins/launch/stablyai.orca-claude-warm/README.md
+  s_876707dba33a16::t_8467cd525ec135 1-20
+resources/plugins/launch/stablyai.orca-claude-warm/orca-plugin.json
+  s_876707dba33a16::t_c5804626a96c92 1-31
+resources/plugins/launch/stablyai.orca-claude-warm/terminal/light.json
+  s_876707dba33a16::t_7cda9fbca73c46 1-27
+resources/plugins/launch/stablyai.orca-claude-warm/themes/ivory.json
+  s_876707dba33a16::t_d4be312b7cceca 1-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "2e17d47a1db40f9454a11e66f174d0f70b9dee2c",
+  "prompts": {},
+  "sessions": {
+    "s_876707dba33a16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e43abfbc-76dd-45a8-99ab-de3e3341c2d8",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

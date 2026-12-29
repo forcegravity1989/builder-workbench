@@ -1,0 +1,132 @@
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 80,87,90,114
+docs/05-features/artifact-sharing/STATUS.md
+  h_d0d195a8c70989 41
+docs/05-features/artifact-sharing/spec.md
+  h_d0d195a8c70989 10,26,59-81
+docs/05-features/codex-request-optimization/spec.md
+  h_d0d195a8c70989 9-21,25-29,47-50
+docs/05-features/pr-review-notify/STATUS.md
+  h_d0d195a8c70989 38
+docs/05-features/pr-review-notify/spec.md
+  h_d0d195a8c70989 5-8,55-70
+docs/06-module/会话与执行.md
+  h_d0d195a8c70989 19-21
+docs/architecture.md
+  h_d0d195a8c70989 68
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 29-109
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 116,129,131,143,169-172,176
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 166-168,434-435,1055-1066
+ref/upstream.md
+  h_d0d195a8c70989 139,187,189,213,215,319
+resources/workbench/codex-request-optimizer/README.md
+  h_d0d195a8c70989 18,20,22-28
+resources/workbench/codex-request-optimizer/build.py
+  h_d0d195a8c70989 39,43-44
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  h_d0d195a8c70989 1-185
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  h_d0d195a8c70989 18,204-211,217-218,220-224,226,236-237
+resources/workbench/codex-request-optimizer/proxy_retry.py
+  h_d0d195a8c70989 2,20-22,32-37,42-44,63,66-71,87
+resources/workbench/codex-request-optimizer/request_activity.py
+  h_d0d195a8c70989 1-195
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  h_d0d195a8c70989 18-19,27,75-79,91,94,97-100
+resources/workbench/codex-request-optimizer/restore_smoke.py
+  h_d0d195a8c70989 1-230
+resources/workbench/codex-request-optimizer/smoke.py
+  h_d0d195a8c70989 41-50,57-67,69-71,73-74,124-169,223,232-250,253-254,269-271,274-275,384,386,388-421,453-456,490-491
+resources/workbench/codex-request-optimizer/upstream.patch
+  h_d0d195a8c70989 1-15,18,26,34,42,58,70,95,103,115,125-139,142-150,170-178,187-232,241-308,336-337,340,345,349-369,377-516,525-528,554-666,669-670,673,679-680,684-701,704,710-720,726-733,739,741-743,745,753-963,966-1011,1016-1017,1020-1030,1032-1076,1081-1086,1088-1089,1098-1167
+src/main/artifacts/self-hosted-share-client.test.ts
+  h_d0d195a8c70989 159
+src/main/artifacts/self-hosted-share-records.test.ts
+  h_d0d195a8c70989 8-9,14
+src/main/artifacts/self-hosted-share-service.test.ts
+  h_d0d195a8c70989 22
+src/main/artifacts/self-hosted-share-service.ts
+  h_d0d195a8c70989 23,30,142,150,152-158
+src/main/artifacts/share-html-inline.test.ts
+  h_d0d195a8c70989 8-21,35,239-302
+src/main/artifacts/share-html-inline.ts
+  h_d0d195a8c70989 2,24,27-39,68,113,133,155,184,208,220-221,225-230,263,287,301,323,340,344,349-354,362,371,379-380
+src/main/artifacts/share-preview-assets.ts
+  h_d0d195a8c70989 1-69
+src/main/browser/document-preview/doc-preview-file-reader.ts
+  h_d0d195a8c70989 208
+src/main/browser/document-preview/doc-preview-grant-registry.test.ts
+  h_d0d195a8c70989 5-7,54-103
+src/main/browser/document-preview/doc-preview-grant-registry.ts
+  h_d0d195a8c70989 169-178,181-184,191-200,220-222,227-249,264-268,354-355
+src/main/browser/document-preview/doc-preview-protocol.ts
+  h_d0d195a8c70989 80-88,100-103
+src/main/browser/document-preview/doc-preview-terminal-file-reader.ts
+  h_d0d195a8c70989 149,160-161
+src/main/ipc/codex-optimizer-diagnostics.ts
+  h_d0d195a8c70989 17,24
+src/main/ipc/runtime-environments/catalog/runtime-environment-registry-root.ts
+  h_d0d195a8c70989 1,6
+src/main/runtime/rpc/methods/workbench-share.ts
+  h_d0d195a8c70989 24-26
+src/renderer/src/components/artifacts/share-server-client.ts
+  h_d0d195a8c70989 29
+src/renderer/src/components/artifacts/workbench-artifact-publish.ts
+  h_d0d195a8c70989 31,50
+src/renderer/src/components/bots/BotGroupChat.tsx
+  h_d0d195a8c70989 42-43,103,283-290
+src/renderer/src/components/bots/BotGroupPanelHeader.tsx
+  h_d0d195a8c70989 16,20,109-120,122-134
+src/renderer/src/components/bots/bot-group-member-list.test.ts
+  h_d0d195a8c70989 1-174
+src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.tsx
+  h_d0d195a8c70989 357-361
+src/renderer/src/components/browser-pane/workspace-doc/doc-preview-artifact-share.tsx
+  h_d0d195a8c70989 86-87,100,110-111,122-124
+src/renderer/src/components/settings/browser/routing/BrowserLinksInSideTabSetting.tsx
+  h_d0d195a8c70989 3,6,8,11-12,24-25,34-57
+src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts
+  h_d0d195a8c70989 124,130,134-141,171-188
+src/renderer/src/i18n/en-runtime-required.json
+  h_d0d195a8c70989 1840-1843,2619
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 3-45,108-111,1280-1283,30043-30053
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 3-45,108-111,535-538,30215-30225
+src/renderer/src/lib/files/artifacts/file-artifact-source-key.ts
+  h_d0d195a8c70989 1
+src/renderer/src/workbench/bots/BotGroupChatMembersBar.tsx
+  h_d0d195a8c70989 1-122
+src/renderer/src/workbench/bots/BotGroupMemberListPopover.tsx
+  h_d0d195a8c70989 1-240
+src/renderer/src/workbench/bots/bot-group-member-list.ts
+  h_d0d195a8c70989 1-140
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  h_d0d195a8c70989 22,326,328,330,361,379-385,387-394,420-421,446
+src/renderer/src/workbench/settings/RequestTimeline.tsx
+  h_d0d195a8c70989 1-139
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  h_d0d195a8c70989 14-15,17-27,29,34-35,37-38,42-52,58,61,64,71,86,92,109-110,113-114,116,130-137,139-167,175
+src/shared/artifacts/artifacts.ts
+  h_d0d195a8c70989 70
+src/shared/artifacts/file-artifact-source-key.ts
+  h_d0d195a8c70989 1-43
+src/shared/workbench/codex-request-optimizer.ts
+  h_d0d195a8c70989 68-86,88-154,156,163
+src/shared/workbench/share.ts
+  h_d0d195a8c70989 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "10b813b5bc849d5904633e39495b48365fa30091",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

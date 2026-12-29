@@ -1,0 +1,20 @@
+src/renderer/src/workbench/ProjectWallCard.tsx
+  s_903b17f3f85030::t_8a41d320de3b01 11
+  s_903b17f3f85030::t_1a15a90082f631 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "203d148a71f1ae8acbe2964db01329216caea04e",
+  "prompts": {},
+  "sessions": {
+    "s_903b17f3f85030": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e61b3955-e223-4423-b5eb-70cd6d0ff5a7",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

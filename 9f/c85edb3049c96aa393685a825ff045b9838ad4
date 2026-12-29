@@ -1,0 +1,44 @@
+ref/upstream.md
+  h_d0d195a8c70989 325
+src/main/persistence/applying-settings/settings-update.ts
+  h_d0d195a8c70989 28,91
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  h_d0d195a8c70989 22,226-229
+src/main/persistence/loading-store/profile-loading/normalize-loaded-global-settings.ts
+  h_d0d195a8c70989 48-49,255-257
+src/renderer/src/components/bots/items/bot-item-file-open.test.ts
+  h_d0d195a8c70989 5,291-343
+src/renderer/src/components/bots/items/bot-item-file-open.ts
+  h_d0d195a8c70989 32,120
+src/renderer/src/components/editor/combined-diff/review-controls/use-combined-diff-section-actions.ts
+  h_d0d195a8c70989 8-9,11-12,147,149-180,188,192,194-196
+src/renderer/src/components/native-chat/media/visuals/NativeChatInlineVisual.tsx
+  h_d0d195a8c70989 18,48-60
+src/renderer/src/components/settings/browser/routing/BrowserLinksInSideTabSetting.tsx
+  h_d0d195a8c70989 2-3,16,26-28,46-48
+src/renderer/src/components/terminal-pane/links/files/terminal-chat-file-placement.test.ts
+  h_d0d195a8c70989 16-17,210-247
+src/renderer/src/components/terminal-pane/links/files/terminal-file-link-hit-testing.ts
+  h_d0d195a8c70989 23-24,130
+src/renderer/src/components/terminal-pane/links/files/terminal-link-handlers.ts
+  h_d0d195a8c70989 37-38,125
+src/renderer/src/store/slices/settings/create-settings-slice.ts
+  h_d0d195a8c70989 46,139
+src/renderer/src/workbench/browser/open-entry-placement.ts
+  h_d0d195a8c70989 7-11,14-15,21-28,32,38-52
+src/shared/browser/navigation/browser-link-opening-settings.test.ts
+  h_d0d195a8c70989 1-73
+src/shared/browser/navigation/browser-link-opening-settings.ts
+  h_d0d195a8c70989 8-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9fc85edb3049c96aa393685a825ff045b9838ad4",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

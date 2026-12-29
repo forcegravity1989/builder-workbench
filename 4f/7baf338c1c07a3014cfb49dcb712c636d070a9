@@ -1,0 +1,21 @@
+src/main/artifacts/self-hosted-share-service.test.ts
+  s_73377692fb201c::t_bed24330c4fa20 22
+src/main/artifacts/share-html-inline.test.ts
+  s_73377692fb201c::t_549823600f4267 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "4f7baf338c1c07a3014cfb49dcb712c636d070a9",
+  "prompts": {},
+  "sessions": {
+    "s_73377692fb201c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2796c-db14-7bc3-ba5b-4b84084c07e8",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

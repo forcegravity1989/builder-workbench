@@ -1,0 +1,97 @@
+src/renderer/src/i18n/en-runtime-required.json
+  s_691eed081f1aae::t_aae1df44cf61bd 2617
+resources/workbench/codex-request-optimizer/smoke.py
+  s_691eed081f1aae::t_3ccb59a2a26e7c 41-42,129,152
+  s_691eed081f1aae::t_36bce3395d7753 43-50,160,395-397,402,404-406,453-455
+  s_691eed081f1aae::t_77a423ce28837e 269,388
+  s_691eed081f1aae::t_0148421aa0331f 223,232-250,253-254,270-271,389-394,398,456,490-491
+  s_691eed081f1aae::t_1261297131d93b 400,409-421
+  s_691eed081f1aae::t_a10e5cfaaa06da 57-67,384,386,401,407-408
+  s_691eed081f1aae::t_a476a7e4fa82d4 69-71,73-74,399
+  s_691eed081f1aae::t_07ec78eb18d445 124-128,130-151,153-159,161-169,274-275
+  s_691eed081f1aae::t_108753e0ff8ac1 403
+docs/04-design-system/guidance.md
+  s_691eed081f1aae::t_bd4764cb3302f9 80,87
+src/main/ipc/codex-optimizer-diagnostics.ts
+  s_691eed081f1aae::t_49e410cd64c39c 17,24
+docs/06-module/会话与执行.md
+  s_691eed081f1aae::t_8f9fca2e686d54 19
+ref/upstream.md
+  s_691eed081f1aae::t_8f9fca2e686d54 212,214
+ref/orca-customizations/README.md
+  s_691eed081f1aae::t_296cf5b0a9406a 37-38
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_691eed081f1aae::t_c7e0d531529e00 78,91
+  s_691eed081f1aae::t_307176099a92f4 18-19,27,75-77,79,94,97-100
+src/renderer/src/workbench/settings/CodexRequestDiagnostics.tsx
+  s_691eed081f1aae::t_aae1df44cf61bd 22,446
+  s_691eed081f1aae::t_86ef33993828de 326,328,330,361
+  s_691eed081f1aae::t_f33b946ff9dcd1 420-421
+  s_691eed081f1aae::t_288d9fd1fda67e 379-385,387-393
+  s_691eed081f1aae::t_047853243836cc 394
+src/renderer/src/i18n/locales/zh.json
+  s_691eed081f1aae::t_86ef33993828de 30
+  s_691eed081f1aae::t_047853243836cc 6
+  s_691eed081f1aae::t_aae1df44cf61bd 3-5,7-29,31-33,96-99
+docs/05-features/codex-request-optimization/spec.md
+  s_691eed081f1aae::t_8f9fca2e686d54 9-19,23-27,45-47
+src/shared/workbench/codex-request-optimizer.ts
+  s_691eed081f1aae::t_aae1df44cf61bd 94-106,145,152
+  s_691eed081f1aae::t_4d01e89f08bdf6 68-86,88-93
+  s_691eed081f1aae::t_288d9fd1fda67e 107-143
+src/renderer/src/i18n/locales/en.json
+  s_691eed081f1aae::t_aae1df44cf61bd 3-5,7-29,31-33,96-99
+  s_691eed081f1aae::t_047853243836cc 6
+  s_691eed081f1aae::t_86ef33993828de 30
+resources/workbench/codex-request-optimizer/README.md
+  s_691eed081f1aae::t_8f9fca2e686d54 18,20,22-24
+ref/orca-customizations/behaviors.js
+  s_691eed081f1aae::t_8f9fca2e686d54 169-172
+resources/workbench/codex-request-optimizer/build.py
+  s_691eed081f1aae::t_307176099a92f4 39,43
+  s_691eed081f1aae::t_9e1e5bbbe14e81 44
+src/renderer/src/workbench/settings/RequestTimeline.tsx
+  s_691eed081f1aae::t_86ef33993828de 77,87
+  s_691eed081f1aae::t_288d9fd1fda67e 6-7,31,33-76,78-86,88-107,109
+  s_691eed081f1aae::t_047853243836cc 11,16
+  s_691eed081f1aae::t_aae1df44cf61bd 1-5,8-10,12-15,17-30,32,108,110
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_691eed081f1aae::t_4d01e89f08bdf6 14-15,17-27,29,34-35,37-38,42-52,58,61,64,71,86,92,109-110,113-114,116,130-137,139-167,175
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_691eed081f1aae::t_a2d6e0fe4ddc6f 129-137,178-183,185-189,191,194-195,197-198,597,608-609,619,634,643,652,678-679,682,689
+  s_691eed081f1aae::t_be90cdf2587a8a 200-210,670-671,673-677,680-681,683-688,690-691
+  s_691eed081f1aae::t_42dad49e5b9af3 586,668-669,672
+  s_691eed081f1aae::t_ce54fad615aba6 1-15,18,26,34,42,58,70,95,103,115,125,175-177,184,190,192-193,196,229-237,239-257,259-265,323-324,327,332,336-353,361-390,399-401,427-506,512,518,522-539,542,548-553,560-567,573,577,585,587-596,598-607,611-618,620-633,635-642,644-651,653-667,692-693,702-703,706-727,729-762,767-772,774-775,787-795
+  s_691eed081f1aae::t_7e6f6db2e69e3e 126,157-165,174,199,211-219,228,238,258,266-295,610
+  s_691eed081f1aae::t_f29f064afb4c5e 696-697,784-786,796
+resources/workbench/codex-request-optimizer/request_activity.py
+  s_691eed081f1aae::t_86ef33993828de 99,103-105,171-172,177
+  s_691eed081f1aae::t_1939dc33984d69 173-176
+  s_691eed081f1aae::t_c7e0d531529e00 39,100,127-128,144-147,184,187,189
+  s_691eed081f1aae::t_da25c75cba05cc 6,80-81,85-89,154
+  s_691eed081f1aae::t_9e1e5bbbe14e81 65,116-117,148-149,180-182
+  s_691eed081f1aae::t_e97bdf669281a8 1-5,7-38,40-64,66-70,73-79,82-84,90-94,96-98,101-102,106-113,115,118-126,129-143,150-153,155-170,178-179,183,185-186,188
+  s_691eed081f1aae::t_307176099a92f4 71-72,95,114,190
+resources/workbench/codex-request-optimizer/proxy_retry.py
+  s_691eed081f1aae::t_da25c75cba05cc 32-33
+  s_691eed081f1aae::t_307176099a92f4 2,20-22,34-37,42-44,63,66-71,87
+resources/workbench/codex-request-optimizer/optimizer_service.py
+  s_691eed081f1aae::t_307176099a92f4 18,209-210,212-216,218,228
+  s_691eed081f1aae::t_abf6f9cbddfea3 229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "7436ef0f126cfe684c91c46c7b0f40fa610b0f2c",
+  "prompts": {},
+  "sessions": {
+    "s_691eed081f1aae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cb2-cfef-7850-9031-e23bbbc3b0f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

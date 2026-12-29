@@ -1,0 +1,46 @@
+standard/skills/group-history/scripts/history.mjs
+  h_d0d195a8c70989 31,40,52-53,67-68,79,84,97-98,112-113,119-120,125
+  s_f6b9fc1fe0cc92::t_c0078e776f5cd9 1-30,32-39,41-51,54-66,69-78,80-83,85-96,99-111,114-118,121-124,126-140
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-6,9
+  s_f6b9fc1fe0cc92::t_1fc641c0d88887 7
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_f6b9fc1fe0cc92::t_9affa76e6fc6f2 113,127,143,291-300,302-303
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_f6b9fc1fe0cc92::t_45a9f64193bfd2 17-18,29
+src/shared/workbench/bot-skill-digests.json
+  s_f6b9fc1fe0cc92::t_dc803c21a9a512 6-7,33-34
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_f6b9fc1fe0cc92::t_ed2194e2f4aeeb 2-3,110-123,125-129,132-144
+  h_d0d195a8c70989 124,130-131
+src/main/bots/welink-gateway/welink-business.ts
+  s_f6b9fc1fe0cc92::t_9004995f130a40 1-2,107,109-112,145,149-154,156-158,255-261
+  h_d0d195a8c70989 108,155
+standard/skills/group-history/SKILL.md
+  s_f6b9fc1fe0cc92::t_37273a3aa22f79 3,5,12,14,16,18-20,23-25
+standard/skills/welink-push/SKILL.md
+  s_f6b9fc1fe0cc92::t_b98fe00fd5838c 5,10-11
+docs/05-features/connectors/spec.md
+  s_f6b9fc1fe0cc92::t_b71c3bf7dbf762 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "b691b59554758ac099e7bd83b31fcc28ce80c380",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_f6b9fc1fe0cc92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1cf-c21a-7e62-9c36-a8075e535a91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+src/renderer/src/workbench/use-team-office-address.ts
+  s_468a45eccfacb3::t_b4dfbe43d8f40a 1-44
+docs/05-features/team-collaboration/spec.md
+  s_468a45eccfacb3::t_3de48ead22c9c0 26
+  s_468a45eccfacb3::t_ead614f5eefb99 27
+  s_468a45eccfacb3::t_e7d8855a28c862 7-8,10-14,100,108
+src/shared/team-host-refresh.ts
+  s_468a45eccfacb3::t_f6f90475ed75bf 1-95,97-103,106-116
+  s_468a45eccfacb3::t_72e78dae626197 104-105
+  h_1dcaf127381c33 96
+src/shared/team-host-address.test.ts
+  s_468a45eccfacb3::t_2c8cf20ba0d872 1-30
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_468a45eccfacb3::t_eb030903913b53 74-75,205
+  s_468a45eccfacb3::t_dc3f129d994302 144,165-177,185,187-201,203-204,206,209-215
+  s_468a45eccfacb3::t_4581d4157502d0 27-29,33-46,48-53,58,64-73,76-88
+  s_468a45eccfacb3::t_1e856452b97790 150
+  s_468a45eccfacb3::t_7362fcf6082ddc 98-101,124
+  h_1dcaf127381c33 12
+  s_468a45eccfacb3::t_68b583a1fe5dd0 123
+  s_468a45eccfacb3::t_30f2e2158784c4 125-127,141-143
+  s_468a45eccfacb3::t_004fb2bf90c316 128-140
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  s_468a45eccfacb3::t_bb8e0ac7331853 56-58
+  s_468a45eccfacb3::t_90e137f32c944a 19,27-29,35-46,50-55
+  s_468a45eccfacb3::t_e9f82a5127117d 164
+  s_468a45eccfacb3::t_54f908024db7a6 3
+  s_468a45eccfacb3::t_f951c2f5d13e7d 91-93
+  s_468a45eccfacb3::t_9bf38be2848bbb 224-237
+  s_468a45eccfacb3::t_eb98a2878f2c4d 165-187,218-223,238-243
+  s_468a45eccfacb3::t_10be147c9dd42c 17
+  s_468a45eccfacb3::t_286e5124d4a7de 47-49
+  s_468a45eccfacb3::t_f150153b4df874 5-6,9-15,18,59-60
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_468a45eccfacb3::t_08952e5c72d1c8 464
+  s_468a45eccfacb3::t_10ce8964f6f48b 25
+  s_468a45eccfacb3::t_5290138fa3ac86 271
+  s_468a45eccfacb3::t_df9e16beef2a6a 55
+  s_468a45eccfacb3::t_37e5d2a6c76a79 236
+  s_468a45eccfacb3::t_26403760adf02e 462-463
+src/shared/team-host-refresh.test.ts
+  s_468a45eccfacb3::t_47a5b992b97ec5 1-31,39-96
+  s_468a45eccfacb3::t_395c73e64fe3bb 32-33
+  h_1dcaf127381c33 34-38
+  s_468a45eccfacb3::t_a68d3da6fe286b 97-99
+  s_468a45eccfacb3::t_568903b26004aa 100
+src/shared/team-host-address.ts
+  s_468a45eccfacb3::t_f62288b0b748d0 1-36
+docs/05-features/team-collaboration/STATUS.md
+  s_468a45eccfacb3::t_6930d50bb8893b 11
+docs/05-features/team-collaboration/design.md
+  h_1dcaf127381c33 45-52
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 76-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "7e0e873747c2cd7542c5b2874333bf5d048b478a",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_468a45eccfacb3": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1e164804-b58b-43da-b71a-70fe42a519df",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

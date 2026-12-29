@@ -1,0 +1,46 @@
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 123
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 1043,1045,1278
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 316,319,321,323,377-379,403,420,429,1153-1154
+ref/upstream.md
+  h_d0d195a8c70989 338
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host-types.ts
+  h_d0d195a8c70989 192
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.test.ts
+  h_d0d195a8c70989 7-8,17,50-51,62-63,66-86
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.ts
+  h_d0d195a8c70989 41,102-105,142
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command.ts
+  h_d0d195a8c70989 130-131,133,145
+src/main/runtime/agent-session/installation/runtime-structured-agent-session-bootstrap.ts
+  h_d0d195a8c70989 37,223-226
+src/main/runtime/agent-session/installation/structured-agent-session-host-assembly.ts
+  h_d0d195a8c70989 133-135
+src/main/runtime/agent-session/installation/structured-agent-session-runtime-contract.ts
+  h_d0d195a8c70989 131
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.test.ts
+  h_d0d195a8c70989 2-5,16,34-41,58-86,90-116,122-172,176-201,203-246,248-267,269-280,282-300,302-318,321,323,325-335,338,340-352,355,357-369,371-408,410-413,415-421,423,426-428,430,432-434
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.ts
+  h_d0d195a8c70989 1-6,18-24,26,30,40-72,82-284,371,385,402-412,414-466,475-485,491,494-499,503-511
+src/main/runtime/rpc/methods/orchestration/worker-dock-methods.ts
+  h_d0d195a8c70989 28-32,57,65,155,159-176
+src/main/runtime/rpc/methods/orchestration/worker-dock-owner-recovery.ts
+  h_d0d195a8c70989 2,4-6,9-13,15-16,26-27,59-362,394-417,419-434,440-450,453-455,457-459,509,511
+src/shared/agent-session/view/structured-session-background-tasks-view.test.ts
+  h_d0d195a8c70989 71-72,91-93,95,100-109,124-125
+src/shared/agent-session/view/structured-session-background-tasks-view.ts
+  h_d0d195a8c70989 63,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b121bfe8a28520bc4b63f41525c5fe229c611c9a",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

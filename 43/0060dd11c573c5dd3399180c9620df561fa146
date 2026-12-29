@@ -1,0 +1,87 @@
+tests/monica-e2e/cases/browser/project-links.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,9
+tests/monica-e2e/support/card-actions.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-57
+docs/development.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 25,27-29,104-111
+.claude/skills/orca-sync-eval/SKILL.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 8,14,28-29,92-93,118,144,151-152,183
+ref/orca-customizations/matrix.html
+  s_3b9fee706edca3::t_76d1a7eab02f05 9-85,91-99,102-109,114,118,120,122-141,143-155,163-171,173-189,191,196-199,202,204-205,210-217
+.claude/skills/orca-sync-eval/review.mjs
+  s_3b9fee706edca3::t_76d1a7eab02f05 40-41,43-52,56-58,68,79,86
+.claude/skills/orca-sync/SKILL.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 20,24,29,48,75,89
+.github/workflows/pr.yml
+  s_3b9fee706edca3::t_76d1a7eab02f05 185-191
+ref/orca-customizations/case-index.js
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-35
+tests/e2e/app-fixtures/windows-ime-profile-cleanup.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,5,16,18,20-25,28-29,37-42,54,56-59,74
+tests/monica-e2e/cases/workspaces/quick-actions.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-78
+tests/monica-e2e/cases/workspaces/rename-delete.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-59
+tests/monica-e2e/reporters/review.css
+  s_3b9fee706edca3::t_76d1a7eab02f05 20,52-54,59,170-230
+tests/monica-e2e/support/card.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 3,11-19,105-119,122,125-126
+ref/orca-customizations/behaviors.js
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,3-126,129,131-362
+.claude/skills/orca-sync-eval/report.mjs
+  s_3b9fee706edca3::t_76d1a7eab02f05 112-114,122,406-412
+tests/monica-e2e/inventory.mjs
+  s_3b9fee706edca3::t_76d1a7eab02f05 3,7-8,25-45,47,61-84
+tests/monica-e2e/README.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 23,27-34,37,39
+.claude/skills/orca-sync/scripts/catalog.mjs
+  s_3b9fee706edca3::t_76d1a7eab02f05 6-74,93,104,106-108,123-130,132-135,140-144,151-153
+tests/monica-e2e/reporters/review.js
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-57
+.claude/skills/orca-sync/scripts/review.mjs
+  s_3b9fee706edca3::t_76d1a7eab02f05 4,24-30,34-35,47
+tests/monica-e2e/support/point-notes.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-69
+ref/upstream.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 14,350,352
+tests/monica-e2e/cases/workspaces/quick-delete.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,9
+tests/monica-e2e/cases/workspaces/sleep.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,9
+tests/monica-e2e/cases/workspaces/quick-pin.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-51
+tests/monica-e2e/cases/workspaces/send-review.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,11,27-29
+tests/monica-e2e/support/evidence.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 25-38
+.claude/skills/monica-e2e/SKILL.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 12-13,18,20,25
+tests/monica-e2e/support/sleep.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 5,70,78
+tests/monica-e2e/cases/workspaces/navigation.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1-121
+tests/monica-e2e/cases/workspaces/card-title.spec.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 1,9
+ref/orca-customizations/README.md
+  s_3b9fee706edca3::t_76d1a7eab02f05 3,13,15-24,46,136
+.claude/skills/orca-sync-eval/viewer.js
+  s_3b9fee706edca3::t_76d1a7eab02f05 233-235
+tests/monica-e2e/reporters/review.ts
+  s_3b9fee706edca3::t_76d1a7eab02f05 2,63-65,87-90,92-93,96-125,139-160,175-176,179,183,187-194,196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "430060dd11c573c5dd3399180c9620df561fa146",
+  "prompts": {},
+  "sessions": {
+    "s_3b9fee706edca3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0b6-c0bb-7643-ac62-613f0aa03572",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

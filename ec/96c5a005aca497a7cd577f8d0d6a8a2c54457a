@@ -1,0 +1,31 @@
+ref/orca-customizations/README.md
+  s_a295c20206baa9::t_9c54193058b260 124
+ref/upstream.md
+  s_a295c20206baa9::t_9c54193058b260 328
+src/main/browser/sessions/partition-policies/local-html-assets.ts
+  s_a295c20206baa9::t_9c54193058b260 1-44
+src/main/browser/sessions/partition-policies/browser-session-file-protocol-guard.test.ts
+  s_a295c20206baa9::t_9c54193058b260 31,38-57,117-152
+ref/orca-customizations/behaviors.js
+  s_a295c20206baa9::t_9c54193058b260 5-19,546
+src/main/browser/sessions/partition-policies/browser-session-file-protocol-guard.ts
+  s_a295c20206baa9::t_9c54193058b260 2,4,105,137-138,140-163
+ref/orca-customizations/paths.tsv
+  s_a295c20206baa9::t_9c54193058b260 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ec96c5a005aca497a7cd577f8d0d6a8a2c54457a",
+  "prompts": {},
+  "sessions": {
+    "s_a295c20206baa9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c7-167e-7c51-bc65-2e8430c61dd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

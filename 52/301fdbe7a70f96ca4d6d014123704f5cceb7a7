@@ -1,0 +1,26 @@
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_7df95e44d80ad6::t_e2da263db3d5fa 151,513-515,517
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_7df95e44d80ad6::t_d2800d9d3ed112 93-98,101,108-109
+  s_7df95e44d80ad6::t_0cf834d8e52451 80-92,99-100,104-107
+  s_7df95e44d80ad6::t_43bc37109608b2 79,103
+  s_7df95e44d80ad6::t_0615ef5e285f81 102
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_7df95e44d80ad6::t_d2800d9d3ed112 125-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "52301fdbe7a70f96ca4d6d014123704f5cceb7a7",
+  "prompts": {},
+  "sessions": {
+    "s_7df95e44d80ad6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795e-7617-7681-9ad1-6701761bf5aa",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

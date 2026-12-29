@@ -1,0 +1,21 @@
+src/main/github/client/create/create-github-pull-request.ts
+  s_b917bb7d194c2b::t_6a6719ad84441a 114
+src/main/source-control/hosted-review-creation.ts
+  s_b917bb7d194c2b::t_48333ea042c0fe 339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "752396f6f54c23929085812c93d18b2673a4f22a",
+  "prompts": {},
+  "sessions": {
+    "s_b917bb7d194c2b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876e-4656-7eb2-b1cb-e3f7e9fe0a83",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

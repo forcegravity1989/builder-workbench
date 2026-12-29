@@ -1,0 +1,38 @@
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 33-34
+src/main/automations/bot-automation-launch.ts
+  h_d0d195a8c70989 1,41
+src/main/bots/bot-automation-sessions.ts
+  h_d0d195a8c70989 3,62,118,127-129
+src/main/bots/bot-chat-session.ts
+  h_d0d195a8c70989 307-313
+src/main/bots/bot-session-start.ts
+  h_d0d195a8c70989 2,9
+src/main/bots/team-share/owner-home-chat-workers.test.ts
+  h_d0d195a8c70989 11-12,20,23,43,77-92
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 21-23,106-149
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 6-14,23,60,159-161,200-207,231-252,322,347
+src/main/bots/welink-gateway/welink-chat-routing.ts
+  h_d0d195a8c70989 1-50
+src/main/bots/welink-gateway/welink-commands.ts
+  h_d0d195a8c70989 146
+src/main/bots/welink-gateway/welink-side-chat.ts
+  h_d0d195a8c70989 1-67
+src/main/bots/welink-gateway/welink-side-point.test.ts
+  h_d0d195a8c70989 1-52
+src/main/bots/welink-gateway/welink-side-point.ts
+  h_d0d195a8c70989 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "3dd782afdf3f47c21ec5cf01980b7b9af09851b1",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

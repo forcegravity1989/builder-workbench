@@ -1,0 +1,63 @@
+src/main/native-chat/agent-session-wire/operations/structured-agent-session-chat-stop.ts
+  s_d24c6f31c9ecfb::t_d1e4464e5a58e4 101-105
+  s_d24c6f31c9ecfb::t_2cfa312d374553 49,58,62-63,279-307,310-328,330
+  s_d24c6f31c9ecfb::t_9efe0900d79b27 75,106-107,308-309
+src/renderer/src/i18n/locales/zh.json
+  s_d24c6f31c9ecfb::t_b720af470e39b0 116
+resources/workbench/codex-request-optimizer/README.md
+  s_d24c6f31c9ecfb::t_9465271f056c03 26
+src/main/codex/structured/session-lifecycle/codex-structured-session-teardown.ts
+  s_d24c6f31c9ecfb::t_d1e4464e5a58e4 30-36,38,71-85
+src/main/codex/structured/turns/codex-structured-goal-stop.ts
+  s_d24c6f31c9ecfb::t_e7e25d300d6a70 24
+src/main/native-chat/agent-session-wire/operations/structured-agent-session-turns-cancel.ts
+  s_d24c6f31c9ecfb::t_e7e25d300d6a70 252
+src/renderer/src/i18n/locales/en.json
+  s_d24c6f31c9ecfb::t_b720af470e39b0 116
+src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-stop.ts
+  s_d24c6f31c9ecfb::t_9efe0900d79b27 15
+  s_d24c6f31c9ecfb::t_e7e25d300d6a70 27-28
+docs/05-features/codex-request-optimization/spec.md
+  s_d24c6f31c9ecfb::t_09a6fe8f4e3257 17-19,29
+  s_d24c6f31c9ecfb::t_ebbb1888bd3f6c 31
+  s_d24c6f31c9ecfb::t_9465271f056c03 15
+  s_d24c6f31c9ecfb::t_91a567c3b9ccb4 30
+src/main/native-chat/agent-session-wire/termination/structured-agent-session-stop-wind-down.ts
+  s_d24c6f31c9ecfb::t_e7e25d300d6a70 22
+src/shared/agent-session/agent-session-wire.ts
+  s_d24c6f31c9ecfb::t_e7e25d300d6a70 391-392
+src/renderer/src/components/native-chat/pane/actions/use-native-chat-hand-off.tsx
+  s_d24c6f31c9ecfb::t_7476bd47736ce9 5,7-10,66,68,70,72-73,76-81,83,90,106,116-135,137-154,156-164,166-186,188-214,216,219,222-229,231-234,238-240,274
+  s_d24c6f31c9ecfb::t_b720af470e39b0 82,155,165,282-289
+  s_d24c6f31c9ecfb::t_c22f616135b5cc 290
+src/main/codex/structured/session-lifecycle/codex-structured-session-state.ts
+  s_d24c6f31c9ecfb::t_9efe0900d79b27 175-176
+resources/workbench/codex-request-optimizer/upstream.patch
+  s_d24c6f31c9ecfb::t_68f6340beecc6d 337,360-361,364,374,382,390,399,428,437,621-625,627-630,632-652,654,672,678-680,707-716,743,768-769,774,807,932,1007-1025,1035,1038,1045-1050,1071-1074,1125-1134,1221,1246,1250-1269,1283,1292,1310,1319
+resources/workbench/codex-request-optimizer/checkpoint_history.py
+  s_d24c6f31c9ecfb::t_d47aab47602e22 79-90
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  s_d24c6f31c9ecfb::t_7476bd47736ce9 241-242,244,256
+  s_d24c6f31c9ecfb::t_e96c491ddb9785 250-251
+src/main/codex/structured/turns/codex-structured-turn-end-settlement.ts
+  s_d24c6f31c9ecfb::t_9efe0900d79b27 96,132,147-151
+  s_d24c6f31c9ecfb::t_550d9e8ec88832 90
+src/renderer/src/components/native-chat/session/structured/use-structured-agent-session.ts
+  s_d24c6f31c9ecfb::t_7476bd47736ce9 309-313
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b50fd2f1cd691e565c674b396fe2f60b46842aa5",
+  "prompts": {},
+  "sessions": {
+    "s_d24c6f31c9ecfb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27d23-7526-7470-bc22-5384d50c726c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

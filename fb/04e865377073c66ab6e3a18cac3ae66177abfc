@@ -1,0 +1,14 @@
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 174-188,273-276,278,383,457
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "fb04e865377073c66ab6e3a18cac3ae66177abfc",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

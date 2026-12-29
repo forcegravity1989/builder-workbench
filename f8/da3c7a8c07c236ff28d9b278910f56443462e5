@@ -1,0 +1,39 @@
+services/bw-share/src/config.mjs
+  s_812f11507604ef::t_e2940b117e0af6 68
+  s_812f11507604ef::t_594b0ac2b1af06 29
+  s_812f11507604ef::t_b8a209dda5e753 81-82
+services/bw-share/src/http.mjs
+  s_812f11507604ef::t_abd68be37a3e11 10
+  s_812f11507604ef::t_7ca2b050ba7044 431-432,436-439
+  s_812f11507604ef::t_0a7edc7af0a014 433-435
+services/bw-share/test/workspace-http.test.mjs
+  s_812f11507604ef::t_4d09a0b2e136a7 2-4
+  s_812f11507604ef::t_ee848ab6b8e9cc 42-63
+services/bw-share/README.md
+  s_812f11507604ef::t_044bd33ce3005d 146
+services/bw-share/src/workspace-web.mjs
+  s_812f11507604ef::t_1408b6353f24a5 1-66,68-92
+  s_812f11507604ef::t_904089ae3e426b 67
+services/bw-share/src/main.mjs
+  s_812f11507604ef::t_768f990a74bf1b 1
+  s_812f11507604ef::t_9a10b3214839ea 38-42
+services/bw-share/test/config.test.mjs
+  s_812f11507604ef::t_b0fb1b6e262588 17
+  s_812f11507604ef::t_9bdbb7ec0a0241 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "f8da3c7a8c07c236ff28d9b278910f56443462e5",
+  "prompts": {},
+  "sessions": {
+    "s_812f11507604ef": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d9189eca-35d0-4ee3-96b8-b01c65b3fe2d",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

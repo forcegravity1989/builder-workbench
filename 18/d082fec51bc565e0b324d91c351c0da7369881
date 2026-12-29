@@ -1,0 +1,69 @@
+src/main/acp/acp-dialects/acp-dialect.ts
+  s_f6b9fc1fe0cc92::t_a43975cef16b35 229-232
+src/main/acp/launch/acp-instructions.ts
+  s_f6b9fc1fe0cc92::t_a66a0ea77928af 28
+src/main/acp/launch/acp-launch-registry.ts
+  s_f6b9fc1fe0cc92::t_cd698ab8b5b36c 53,220-221
+src/main/acp/launch/acp-session-meta.ts
+  s_f6b9fc1fe0cc92::t_bace7c0674040f 1-2,47-57,65,71-75,84-91
+src/main/acp/launch/acp-visuals-instructions.ts
+  s_f6b9fc1fe0cc92::t_8d7e017c7c89b2 86,103-108
+src/main/acp/session/start/acp-structured-handshake.ts
+  s_f6b9fc1fe0cc92::t_171980f0de6d7e 35,94
+src/main/acp/timeline/acp-prompt-turns.ts
+  s_f6b9fc1fe0cc92::t_0a5a924d113276 12,20,93-139
+src/main/acp/timeline/acp-timeline-translator.ts
+  s_f6b9fc1fe0cc92::t_f21d0580dda15b 216-217,253
+src/main/bots/bot-session-instructions-each-start.test.ts
+  s_f6b9fc1fe0cc92::t_099cf0400a2d03 24
+src/main/trae/trae-acp-launch-spec.ts
+  s_f6b9fc1fe0cc92::t_8efa38efe4dbfd 1-80
+src/main/trae/trae-model-listing.test.ts
+  s_f6b9fc1fe0cc92::t_e87f27752fdfed 1-23
+src/main/trae/trae-model-listing.ts
+  s_f6b9fc1fe0cc92::t_f4c8c32f68ff2d 1-36
+src/main/trae/trae-timeline.test.ts
+  s_f6b9fc1fe0cc92::t_b30b209c6611ec 1-67
+src/shared/agent-launch/permissions/agent-chat-permission-support.test.ts
+  s_f6b9fc1fe0cc92::t_5d431cdddeac66 22,60
+src/shared/agent-launch/permissions/agent-chat-permission-support.ts
+  s_f6b9fc1fe0cc92::t_4d97472b88cf13 59-60,100-101
+src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts
+  s_f6b9fc1fe0cc92::t_2b91bc6c2eab07 29-32
+src/shared/bots/bot-agents.ts
+  s_f6b9fc1fe0cc92::t_708bc897a37b80 33-34
+src/shared/bots/bot-skill-projects.ts
+  s_f6b9fc1fe0cc92::t_345ccb2f794a0d 55-56
+src/shared/native-chat/input/commands/native-chat-agent-profiles.ts
+  s_f6b9fc1fe0cc92::t_512ec56198d65d 163-164
+src/main/acp/launch/acp-session-meta.test.ts
+  s_ad01c5530eb6ed::t_3218de980ce4e8 2,17-32
+src/main/runtime/agent-session/naming/structured-chat-naming-runtime.ts
+  s_ad01c5530eb6ed::t_d20ff2e9eb0849 100-101
+src/shared/agent-session/options/model-catalog/agent-model-catalog-ownership.ts
+  s_ad01c5530eb6ed::t_301e3cbf1821ee 23,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "18d082fec51bc565e0b324d91c351c0da7369881",
+  "prompts": {},
+  "sessions": {
+    "s_ad01c5530eb6ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b122-1ad3-7c52-baf0-1983de72dc56",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_f6b9fc1fe0cc92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1cf-c21a-7e62-9c36-a8075e535a91",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+tests/monica-e2e/cases/workspaces/quick-delete.spec.ts
+  s_11bd526f79f89b::t_0c6f19aa9bdd99 1-18,28-50
+  s_11bd526f79f89b::t_16992af822543e 19-27
+tests/monica-e2e/support/card.ts
+  s_11bd526f79f89b::t_16992af822543e 109-111
+  s_11bd526f79f89b::t_0c6f19aa9bdd99 60-62
+  s_11bd526f79f89b::t_ff11807414e3b5 2,64-67,70-71,77,94-108,112
+  s_11bd526f79f89b::t_0b80454b80ce1e 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "458f831a451ba5df4b05b0ccd3288b2b8a39170c",
+  "prompts": {},
+  "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

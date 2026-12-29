@@ -1,0 +1,19 @@
+src/main/runtime/repositories/install-dir-project-location.ts
+  s_50adf077434849::t_cf13479ece7de5 64-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5e5d2864836206da0d2887ec95a8ab6ddb9789d2",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

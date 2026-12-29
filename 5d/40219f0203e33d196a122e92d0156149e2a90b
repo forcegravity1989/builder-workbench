@@ -1,0 +1,44 @@
+.claude/skills/orca-sync-eval/appearance-theme.mjs
+  s_19af84af0663e3::t_a8012fffee65e0 1-65
+.claude/skills/orca-sync-eval/batch-shell.mjs
+  s_19af84af0663e3::t_797b3826382ee5 65-66,215
+.claude/skills/orca-sync-eval/batch.mjs
+  s_19af84af0663e3::t_48a298c2707ba8 15-16,25-26,79-80,85-93,154-155,173-175,177-180
+.claude/skills/orca-sync-eval/cases.mjs
+  s_19af84af0663e3::t_dbe39955f9e5aa 1-3,22,29-30
+.claude/skills/orca-sync-eval/experiment-cases.mjs
+  s_19af84af0663e3::t_8be262e9b5d28f 1-173
+.claude/skills/orca-sync-eval/feedback.mjs
+  s_19af84af0663e3::t_7ef62ef98923c9 138-160,166-187
+.claude/skills/orca-sync-eval/knowledge-edit.mjs
+  s_19af84af0663e3::t_7885bc45d6cf3e 1-64
+.claude/skills/orca-sync-eval/routes.md
+  s_19af84af0663e3::t_c4a0ff7faccac3 27,31-47,51
+.claude/skills/orca-sync-eval/cycle-cases.mjs
+  h_1dcaf127381c33 175,177,190
+.claude/skills/orca-sync-eval/cycle-fixture.mjs
+  h_1dcaf127381c33 54-55,79
+.claude/skills/orca-sync-eval/support.mjs
+  h_1dcaf127381c33 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5d40219f0203e33d196a122e92d0156149e2a90b",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_19af84af0663e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c61-6445-7632-99dd-af0d5eaeb3dd",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

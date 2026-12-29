@@ -1,0 +1,77 @@
+src/renderer/src/app-shell/use-w3-account-bootstrap.ts
+  s_4f4e448de1a112::t_7213ad211bbd6a 2,73-84
+src/renderer/src/components/onboarding/CodeHubRow.tsx
+  s_4611261b0d64a4::t_cdc42778fa6e00 6,43-45,53,125,127-134,148,164,167-169,179-186,188
+src/renderer/src/components/onboarding/IntegrationsStep.tsx
+  s_4611261b0d64a4::t_ce557402336cc8 9,32-34,36,44,99-100,103-107,121,124,126-128,134-141,275-277,284-307
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_4611261b0d64a4::t_6450342a81f19c 39-40,56,63,71,75-85,116-122,144-145,167-170,280-282,287,295-298,304-305,307,318-321,339-349,363,380-382,403,405,409,418
+src/renderer/src/components/onboarding/OnboardingFooter.tsx
+  s_e6f4fe943ca134::t_3b32f55f54fe23 5,19,40
+src/renderer/src/components/onboarding/OnboardingInlineCommandTerminal.tsx
+  s_a6c5daff4e3672::t_f928ff830f5061 26,46,73-74,76-80,89,128,131-132,143-144,158,160,175,195,206,238,296,321
+src/renderer/src/components/onboarding/OnboardingSkipConfirmationDialog.tsx
+  s_4611261b0d64a4::t_ba9afd7eb2c6b6 34,39-46,55-56,60,63
+src/renderer/src/components/onboarding/WeLinkRow.tsx
+  s_4611261b0d64a4::t_9ff471ab4be0d2 6,25,42-44,52,130,132-139,153,169-170,172-174,184-191,193
+src/renderer/src/components/onboarding/use-login-terminal.ts
+  s_4611261b0d64a4::t_5593d7419535ac 1-20
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  s_e6f4fe943ca134::t_52432610d5b62d 37-38,66
+src/renderer/src/components/sidebar/project-admission/dialog/NonGitFolderDialog.tsx
+  s_4f4e448de1a112::t_3e59726d57ecd7 95,97-111,113-121,123-155,157-158,161-169,184,188,218,221
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_a6c5daff4e3672::t_ba0869c5c8bd47 1-6,8-10,29,58-59,63,65-66,70,72-88,92-95,103-108,110-111,114-115,118-119,124-132,148,150-151,154-166,168-242,244-268,270-281
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_4f4e448de1a112::t_7dcc27ed700b48 1-2,4-5,17-47,49-55,57-59,61-63,65-68,72-85,90-117
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_4f4e448de1a112::t_9b53473f3daaa2 1-6,15,20,24-26,28-29,33,35-95,97-98,103-104,121-122,125,127-130,132-134,136-140,142-152,154-189
+src/renderer/src/workbench/first-launch/W3Login.tsx
+  s_4611261b0d64a4::t_fcd30074eebc8f 1-162
+src/renderer/src/workbench/first-launch/Workspace.tsx
+  s_e6f4fe943ca134::t_dcffc9e2a42f8e 20-102,227,233
+src/renderer/src/workbench/first-launch/first-launch.css
+  s_4f4e448de1a112::t_d0a61416817da9 379-392
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_4611261b0d64a4::t_93a1c76c81cede 3,7-24,27-28,30-33,36,38,55-78,83,87-99,101-103,106-108,111,114-115,118-119,122,125,127,136,138-140,145-148,153,156,158-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "1a95faad76449cd1555ad168da19c9fa85e3fcf8",
+  "prompts": {},
+  "sessions": {
+    "s_4611261b0d64a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a20e-5354-72b2-957a-7d692c7b10db",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4f4e448de1a112": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cf-dc6f-7082-82b3-ac6f2a97c7bc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a6c5daff4e3672": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d05-0bf1-7a23-9457-62240b0c2a48",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_e6f4fe943ca134": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1f9-fe86-7c91-9041-2af9dadd863b",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

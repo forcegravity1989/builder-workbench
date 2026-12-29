@@ -1,0 +1,37 @@
+docs/05-features/codex-request-optimization/prototype.html
+  s_697bfde2191b23::t_2d10b3b059dc54 15,19
+docs/05-features/codex-request-optimization/spec.md
+  s_0a242dcf8e79e8::t_a898debc9423c5 7,49
+src/renderer/src/i18n/locales/en.json
+  s_0a242dcf8e79e8::t_abb36181521c8e 35996,36088
+src/renderer/src/i18n/locales/zh.json
+  s_0a242dcf8e79e8::t_8c0f664c896339 35841,35933
+src/renderer/src/workbench/settings/CodexRequestOptimizationSetting.tsx
+  s_0a242dcf8e79e8::t_2df9971a0fb732 101
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  s_0a242dcf8e79e8::t_5731f71de90def 107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "57e3f636dc647ec0a925b845f2c06bf767c4faa8",
+  "prompts": {},
+  "sessions": {
+    "s_0a242dcf8e79e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f481e15c-af6e-40ed-8dd6-41f45337b4d3",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_697bfde2191b23": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edcac2e0-c23b-4d9c-9d45-4583e5898bfa",
+        "model": "DeepSeek-V4.1-Flash-1017"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

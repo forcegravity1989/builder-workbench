@@ -1,0 +1,54 @@
+src/main/ipc/source-control/github-work-item-handlers.ts
+  s_c2f792ae6f57cc::t_a212cd9b7a08e8 1-2,118-145
+src/renderer/src/components/task-page/github/listing/List.tsx
+  s_c2f792ae6f57cc::t_03fcd9075a8cb7 1,32,135-141,279,293
+src/renderer/src/components/task-page/github/listing/ProjectLoadFailures.tsx
+  s_2a70e55abc60ba::t_72d89f90f8d868 1-100
+src/renderer/src/components/task-page/github/listing/use-task-page-github-list-state.ts
+  s_c2f792ae6f57cc::t_c459447cbec236 1,51-52,206-207
+src/renderer/src/components/task-page/github/refresh/task-page-github-landing-refresh-model.ts
+  s_c2f792ae6f57cc::t_f54b5c81718e80 21
+src/renderer/src/components/task-page/github/refresh/task-page-github-landing-refresh-run.tsx
+  s_c2f792ae6f57cc::t_065e772837c36a 44,168,376,399
+src/renderer/src/i18n/locales/en.json
+  s_c2f792ae6f57cc::t_603014b3c6e566 5045-5054
+src/renderer/src/i18n/locales/zh.json
+  s_c2f792ae6f57cc::t_3bbdbe0f1e8844 4095-4104
+src/renderer/src/store/github/work-items/work-item-aggregate-actions.ts
+  s_c2f792ae6f57cc::t_d9fc7882e1477a 1,7,43,59,64,89-92,95,117
+src/shared/github/api/github-request-failure.ts
+  s_2a70e55abc60ba::t_9926a265c299e9 1-52
+src/main/git/command-runner/hosted-cli/gh-exec-file.ts
+  h_d0d195a8c70989 1-5,111-126
+src/renderer/src/store/github/github-slice-contract.ts
+  h_d0d195a8c70989 1-5,235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "a3a7bb342538350f9951b15a248eb889fd81899d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_2a70e55abc60ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27951-7fe1-7842-a3ea-c92458c10a17",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_c2f792ae6f57cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e5-b259-7012-a394-c3b84626e143",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

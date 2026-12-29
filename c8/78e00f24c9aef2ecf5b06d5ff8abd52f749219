@@ -1,0 +1,55 @@
+ref/orca-customizations/behaviors.js
+  s_2ee96e42951242::t_b62ede53951ace 788,818,1196,1279
+src/renderer/src/workbench/team-project-registration.ts
+  s_2ee96e42951242::t_27e72f0c67685d 81-92,119-120
+src/main/workbench/team-collaboration/team-directory-write.ts
+  s_2ee96e42951242::t_74481a65e85763 5-9,38
+  s_2ee96e42951242::t_08c5a445f41bbc 83-89
+  s_2ee96e42951242::t_b62ede53951ace 162
+  s_2ee96e42951242::t_329cdf73db27b4 66,119-122
+docs/05-features/team-collaboration/spec.md
+  s_2ee96e42951242::t_ef64fec50cacb8 19,29
+src/renderer/src/workbench/use-team-project-registration.ts
+  s_2ee96e42951242::t_08c5a445f41bbc 2,152
+  s_2ee96e42951242::t_31a09bf034729f 153-156
+src/main/workbench/team-collaboration/team-directory-merge.ts
+  s_2ee96e42951242::t_27e72f0c67685d 159-160,168-183,238-239,259
+src/main/ipc/team-collaboration-write.test.ts
+  s_2ee96e42951242::t_04b45263e3181d 7,139-140,149-154
+  s_2ee96e42951242::t_a1cc4e3c51baaa 8,18,20-21,24-27,44-45,47-48
+  s_2ee96e42951242::t_e65034e27db17a 33,46
+  s_2ee96e42951242::t_93232352778903 49-65
+src/main/ipc/team-collaboration.ts
+  s_2ee96e42951242::t_e65034e27db17a 515-517
+  s_2ee96e42951242::t_27e72f0c67685d 514,521
+src/main/workbench/reporting/welink-onebox-client.ts
+  s_2ee96e42951242::t_b62ede53951ace 232,235,241,243,245-251,254,258-261,266,270-271,273,296-298,309-310
+  s_2ee96e42951242::t_36f967fc3f2136 72-73,81-83,267
+  s_2ee96e42951242::t_eb2dc4984d3e34 252
+  s_2ee96e42951242::t_a3274cf3351678 233,240
+src/main/workbench/team-collaboration/team-member-session.ts
+  s_2ee96e42951242::t_08c5a445f41bbc 25-33,42-47,88-89,93,97-112,114
+  s_2ee96e42951242::t_31a09bf034729f 90-91
+docs/04-design-system/guidance.md
+  s_2ee96e42951242::t_921a85be83a1af 114
+src/preload/api/team-collaboration-api.ts
+  s_2ee96e42951242::t_27e72f0c67685d 12,65-66
+src/main/ipc/team-collaboration.test.ts
+  s_2ee96e42951242::t_c1121421ec9a2b 194-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c878e00f24c9aef2ecf5b06d5ff8abd52f749219",
+  "prompts": {},
+  "sessions": {
+    "s_2ee96e42951242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad4d-cb24-79c1-998f-72a874549f93",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

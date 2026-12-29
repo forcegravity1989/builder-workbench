@@ -1,0 +1,19 @@
+src/main/workbench/team-collaboration/team-directory-merge.ts
+  s_2ee96e42951242::t_a773d07fb58c5d 17-20,22,163-165,211,223,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9c8ce5f9f71ad6463ccbf41f1091f53cdc237c73",
+  "prompts": {},
+  "sessions": {
+    "s_2ee96e42951242": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad4d-cb24-79c1-998f-72a874549f93",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

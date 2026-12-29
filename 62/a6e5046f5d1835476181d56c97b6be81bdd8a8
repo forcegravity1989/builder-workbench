@@ -1,0 +1,16 @@
+src/renderer/src/i18n/en-runtime-required.json
+  h_1dcaf127381c33 1991,2087-2096
+src/shared/workbench/improvement-skill-package.json
+  h_1dcaf127381c33 4-7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "62a6e5046f5d1835476181d56c97b6be81bdd8a8",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

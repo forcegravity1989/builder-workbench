@@ -1,0 +1,778 @@
+.bw/metrics/snapshots/manifest.json
+  h_d0d195a8c70989 3,7-8,13-14
+.bw/metrics/snapshots/pr-delivery.json
+  h_d0d195a8c70989 4,10,14-15,113,130-131,190-191,194
+.bw/metrics/snapshots/version-ops.json
+  h_d0d195a8c70989 4,10,14-15,154
+.claude/skills/monica-e2e/SKILL.md
+  h_d0d195a8c70989 1-27
+.claude/skills/workbench-start/SKILL.md
+  h_d0d195a8c70989 80
+.github/workflows/pr.yml
+  h_d0d195a8c70989 260-264
+.gitignore
+  h_d0d195a8c70989 117-118
+CONTEXT.md
+  h_d0d195a8c70989 35
+config/scripts/ci/unit-selection/check-test-file-runners.mjs
+  h_d0d195a8c70989 21-24,31-37
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 50-63,77-121
+docs/04-design-system/guidelines.md
+  h_d0d195a8c70989 104
+docs/05-features/README.md
+  h_d0d195a8c70989 13-34,46-50
+docs/05-features/agent-model-connection/STATUS.md
+  h_d0d195a8c70989 7-24,27-30
+docs/05-features/agent-model-connection/intent.md
+  h_d0d195a8c70989 15-18,21,25,29,37,45
+docs/05-features/agent-model-connection/prototype.html
+  h_d0d195a8c70989 129-130,198
+docs/05-features/agent-model-connection/prototype/built-in-providers.js
+  h_d0d195a8c70989 102
+docs/05-features/agent-model-connection/prototype/connection/ReviewConnectionPanel.tsx
+  h_d0d195a8c70989 1-463
+docs/05-features/agent-model-connection/prototype/connection/ReviewDiffDialog.tsx
+  h_d0d195a8c70989 1-104
+docs/05-features/agent-model-connection/prototype/connection/ReviewModelList.tsx
+  h_d0d195a8c70989 1-80
+docs/05-features/agent-model-connection/prototype/connection/entry.tsx
+  h_d0d195a8c70989 1-295
+docs/05-features/agent-model-connection/prototype/connection/index.html
+  h_d0d195a8c70989 1-13
+docs/05-features/agent-model-connection/prototype/connection/review-context.ts
+  h_d0d195a8c70989 1-21
+docs/05-features/agent-model-connection/prototype/connection/review-fixtures.ts
+  h_d0d195a8c70989 1-307
+docs/05-features/agent-model-connection/prototype/connection/review.css
+  h_d0d195a8c70989 1-2
+docs/05-features/agent-model-connection/prototype/connection/vite.config.mjs
+  h_d0d195a8c70989 1-51
+docs/05-features/agent-model-connection/prototype/import/entry.tsx
+  h_d0d195a8c70989 1-104
+docs/05-features/agent-model-connection/prototype/import/icons/NOTICE.md
+  h_d0d195a8c70989 1-28
+docs/05-features/agent-model-connection/prototype/import/index.html
+  h_d0d195a8c70989 1-13
+docs/05-features/agent-model-connection/prototype/import/review-agent-detection.ts
+  h_d0d195a8c70989 1-13
+docs/05-features/agent-model-connection/prototype/import/review-data.ts
+  h_d0d195a8c70989 1-514
+docs/05-features/agent-model-connection/prototype/import/review-import-plan.ts
+  h_d0d195a8c70989 1-65
+docs/05-features/agent-model-connection/prototype/import/review.css
+  h_d0d195a8c70989 1-4
+docs/05-features/agent-model-connection/prototype/import/vite.config.mjs
+  h_d0d195a8c70989 1-19
+docs/05-features/agent-model-connection/prototype/prototype.css
+  h_d0d195a8c70989 944
+docs/05-features/agent-model-connection/prototype/prototype.js
+  h_d0d195a8c70989 1166
+docs/05-features/agent-model-connection/spec.md
+  h_d0d195a8c70989 3,7,9,11,17-27,37-39,61,63,65-66,79-85,90-91,93,106-120,122,124,126-142,146-152,176,178,181,185-190
+docs/05-features/codex-request-optimization/prototype.html
+  h_d0d195a8c70989 10,15,19
+docs/05-features/codex-request-optimization/sharing.js
+  h_d0d195a8c70989 11
+docs/05-features/codex-request-optimization/spec.md
+  h_d0d195a8c70989 7,49
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 49-50
+docs/05-features/first-launch/intent.md
+  h_d0d195a8c70989 5
+docs/05-features/first-launch/prototype/W3PreviewCards.tsx
+  h_d0d195a8c70989 1-248
+docs/05-features/first-launch/prototype/build.mjs
+  h_d0d195a8c70989 1-28,55-67,72-77,100,121-124,137-140
+docs/05-features/first-launch/prototype/host.jsx
+  h_d0d195a8c70989 44
+docs/05-features/first-launch/prototype/optimized.css
+  h_d0d195a8c70989 1-223
+docs/05-features/first-launch/prototype/optimized.jsx
+  h_d0d195a8c70989 1-1224
+docs/05-features/first-launch/prototype/preview.html
+  h_d0d195a8c70989 1-21
+docs/05-features/first-launch/spec.md
+  h_d0d195a8c70989 5,7,9,11,13-16,18,22-27
+docs/05-features/monica-product-usage/spec.md
+  h_d0d195a8c70989 12,17
+docs/05-features/project-intake/intent.md
+  h_d0d195a8c70989 19-22,26
+docs/05-features/project-intake/multi-repo.html
+  h_d0d195a8c70989 1-177
+docs/05-features/project-intake/prototype/project-wall-views.js
+  h_d0d195a8c70989 26
+docs/05-features/project-intake/spec.md
+  h_d0d195a8c70989 11-33,39,44,68,94
+docs/05-features/team-collaboration/spec.md
+  h_d0d195a8c70989 149-160,188
+docs/05-features/version-workspace/STATUS.md
+  h_d0d195a8c70989 50-51
+docs/05-features/version-workspace/design.md
+  h_d0d195a8c70989 13-14
+docs/05-features/version-workspace/spec.md
+  h_d0d195a8c70989 49,58-59,73-74
+docs/05-features/w3-account/STATUS.md
+  h_d0d195a8c70989 8-10
+docs/05-features/w3-account/intent.md
+  h_d0d195a8c70989 3,11,17,21-23,28
+docs/05-features/w3-account/prototype/AccountNotices.tsx
+  h_d0d195a8c70989 77-81
+docs/05-features/w3-account/prototype/AccountPreview.tsx
+  h_d0d195a8c70989 68,223-231
+docs/05-features/w3-account/prototype/account-demo.ts
+  h_d0d195a8c70989 9,18-22,53-61
+docs/05-features/w3-account/spec.md
+  h_d0d195a8c70989 3,7,11-17,19-22,24,28-29,33
+docs/06-module/产品使用遥测.md
+  h_d0d195a8c70989 9
+docs/06-module/会话与执行.md
+  h_d0d195a8c70989 29-30
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 29-38,41-122
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 6-21,249,251,294-295,300,361-366,537,647,815,1060-1061,1076-1077,1085-1100,1116,1228,1237,1261,1278
+ref/orca-customizations/paths.tsv
+  h_d0d195a8c70989 278,339-340,350,531,709,711,797,951,955-956,1062,1064,1201,1214,1287-1294
+ref/upstream.md
+  h_d0d195a8c70989 186-191,193,195,337,339
+services/bw-share/README.md
+  h_d0d195a8c70989 22-33,49-50,166-168
+services/bw-share/src/config.mjs
+  h_d0d195a8c70989 20,22,69-72,77,79
+services/bw-share/src/http.mjs
+  h_d0d195a8c70989 1-2,66,124-165
+services/bw-share/src/project-documents.mjs
+  h_d0d195a8c70989 1-363
+services/bw-share/src/project-materials.mjs
+  h_d0d195a8c70989 1-77
+services/bw-share/src/project-store.mjs
+  h_d0d195a8c70989 1-403
+services/bw-share/src/request-body.mjs
+  h_d0d195a8c70989 1-98
+services/bw-share/src/usage-dashboard.mjs
+  h_d0d195a8c70989 133-135,153-157
+services/bw-share/src/usage-operations-view.mjs
+  h_d0d195a8c70989 193,270,272,288,308,311
+services/bw-share/src/usage-report.mjs
+  h_d0d195a8c70989 49-95,162-166,209-238,241-243,271-273,286,294-295,299,343,349,390
+services/bw-share/test/project.test.mjs
+  h_d0d195a8c70989 1-324
+services/bw-share/test/usage-batches.test.mjs
+  h_d0d195a8c70989 2,4,212-280
+services/bw-share/usage-report.mjs
+  h_d0d195a8c70989 7-15
+src/main/artifacts/self-hosted-share-client.ts
+  h_d0d195a8c70989 1,201-252
+src/main/artifacts/self-hosted-share-service.test.ts
+  h_d0d195a8c70989 61-65,94,101-102,107-108
+src/main/artifacts/self-hosted-share-service.ts
+  h_d0d195a8c70989 11-12,29,240
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 5,50,52,151-174,177
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 14,38,202,535
+src/main/bots/welink-gateway/welink-delivery.ts
+  h_d0d195a8c70989 3,15-23,43
+src/main/bots/welink-gateway/welink-gateway-service.ts
+  h_d0d195a8c70989 1,62,84
+src/main/bots/welink-gateway/welink-mention-memory.ts
+  h_d0d195a8c70989 1-114
+src/main/ipc/presentation-ipc.ts
+  h_d0d195a8c70989 1-55
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  h_d0d195a8c70989 29,150,198-199
+src/main/ipc/register-lazy-presentation-handlers.ts
+  h_d0d195a8c70989 1-19
+src/main/ipc/w3-account-ipc.ts
+  h_d0d195a8c70989 294-298,357-359
+src/main/persistence/existing-profile-navigation-defaults.test.ts
+  h_d0d195a8c70989 1-76
+src/main/persistence/loading-store/profile-loading/loaded-cohort-migrations.ts
+  h_d0d195a8c70989 14,174,178-192,196-198,202-209
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  h_d0d195a8c70989 308
+src/main/persistence/tracking-repos/repo-update-operations.ts
+  h_d0d195a8c70989 99
+src/main/presentation/office-pdf-converter.test.ts
+  h_d0d195a8c70989 1-220
+src/main/presentation/office-pdf-converter.ts
+  h_d0d195a8c70989 1-385
+src/main/startup/main-process-ready-backend.ts
+  h_d0d195a8c70989 16,104
+src/main/startup/main-process-ready-foundation.ts
+  h_d0d195a8c70989 37,307
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  h_d0d195a8c70989 11,23,27-31,33-37,89,93-100,102,105-108,113,116,119,121,134-137,143,148-153,163-183,189,194,198-220,222,226-229,290-295,297,299,302-324
+src/main/workbench/agent-model-connection/axodendron-account-bridge.ts
+  h_d0d195a8c70989 1-103
+src/main/workbench/agent-model-connection/axodendron-account-identity.ts
+  h_d0d195a8c70989 25,27,30-36,39-41
+src/main/workbench/agent-model-connection/axodendron-account.ts
+  h_d0d195a8c70989 1,4,16,18-22,48-49,56,77,102,104,121,126-127,143-146,148-157,161-172,177-192,194,202-205,207-208,210-212,216,226-227,236-239,241,243,248-250,256,263-266,269,271-272,274-276,278-296,298-304,306-327,329-332,334,336,340,387,391,397-401,410
+src/main/workbench/agent-model-connection/axodendron-auto-session-store.ts
+  h_d0d195a8c70989 1-29
+src/main/workbench/agent-model-connection/axodendron-auto-session.ts
+  h_d0d195a8c70989 1-219
+src/main/workbench/agent-model-connection/axodendron-login-window.ts
+  h_d0d195a8c70989 7-10
+src/main/workbench/agent-model-connection/axodendron-w3-login.ts
+  h_d0d195a8c70989 12-13,90-130,137,156-159,173,176-185
+src/main/workbench/agent-model-connection/built-in-providers.ts
+  h_d0d195a8c70989 46-49
+src/main/workbench/agent-model-connection/byok-target.ts
+  h_d0d195a8c70989 1-109
+src/main/workbench/agent-model-connection/claude.ts
+  h_d0d195a8c70989 3-6,23-27,29,37-47,50-65,67-80
+src/main/workbench/agent-model-connection/connection-diff.ts
+  h_d0d195a8c70989 4,9-12,14-16,20,22-23,25,27,29-33,37,43,47,49,52,58,63,67,69-108,119-127,129-137,139-150
+src/main/workbench/agent-model-connection/connection-journal.ts
+  h_d0d195a8c70989 13-15,30-38,55-80,88,91-92,104-105
+src/main/workbench/agent-model-connection/connection-plan.ts
+  h_d0d195a8c70989 3,5-8,10-12,18,20-22,97,103,105,109-110,112,115-120,125-153,156-157,169-185,194,224-234,239-240,249,252-257,259,395-412,433-434,442-443,449-450,483
+src/main/workbench/agent-model-connection/connection-review.ts
+  h_d0d195a8c70989 1-145
+src/main/workbench/agent-model-connection/connections.ts
+  h_d0d195a8c70989 4,17-20,23-24,51-56,72-73,120,166-264,270-321,323-335,397-398,401,443
+src/main/workbench/agent-model-connection/copilot-connection-plan.ts
+  h_d0d195a8c70989 1-64
+src/main/workbench/agent-model-connection/copilot-registry-publication.ts
+  h_d0d195a8c70989 1-158
+src/main/workbench/agent-model-connection/copilot-registry.ts
+  h_d0d195a8c70989 1-230
+src/main/workbench/agent-model-connection/grok-config.ts
+  h_d0d195a8c70989 1-200
+src/main/workbench/agent-model-connection/internal-account-link.ts
+  h_d0d195a8c70989 4,78,91,120-138
+src/main/workbench/agent-model-connection/native-config.ts
+  h_d0d195a8c70989 20,24,26,61-63,135-136,141-143,152-174,177-192
+src/main/workbench/agent-model-connection/native-credential-state.ts
+  h_d0d195a8c70989 9-10,19-28,31-36
+src/main/workbench/agent-model-connection/native-notices.ts
+  h_d0d195a8c70989 23,77
+src/main/workbench/agent-model-connection/native-target.ts
+  h_d0d195a8c70989 16,19-21,49-53
+src/main/workbench/agent-model-connection/native-transaction.ts
+  h_d0d195a8c70989 24-31,73,92-94,244,274-276,288-296,327-328,330-336,350-352,379-381,398-400
+src/main/workbench/agent-model-connection/opencode.ts
+  h_d0d195a8c70989 51
+src/main/workbench/agent-model-connection/provider-import-parsers.ts
+  h_d0d195a8c70989 1-221
+src/main/workbench/agent-model-connection/provider-import-sources.ts
+  h_d0d195a8c70989 1-266
+src/main/workbench/agent-model-connection/provider-import.ts
+  h_d0d195a8c70989 1-269
+src/main/workbench/agent-model-connection/provider-store.ts
+  h_d0d195a8c70989 11,68-90,177-223,226,237
+src/main/workbench/agent-model-connection/resolve-target.ts
+  h_d0d195a8c70989 28,130-132
+src/main/workbench/agent-model-connection/review-revisions.ts
+  h_d0d195a8c70989 1-60
+src/main/workbench/metrics-runtime.ts
+  h_d0d195a8c70989 1,163-174
+src/main/workbench/milestone-document.ts
+  h_d0d195a8c70989 2,57
+src/main/workbench/milestone-runtime.ts
+  h_d0d195a8c70989 47,100,296
+src/main/workbench/milestone-snapshot.ts
+  h_d0d195a8c70989 1,17,22-44,49-50,63-68,77,121-123,128-131,152,174,206-214
+src/main/workbench/milestone-write-files.test.ts
+  h_d0d195a8c70989 165-177
+src/main/workbench/team-collaboration/project-issues.ts
+  h_d0d195a8c70989 1-133
+src/main/workbench/team-collaboration/project-material-files.ts
+  h_d0d195a8c70989 1-247
+src/main/workbench/team-collaboration/project-material-git.ts
+  h_d0d195a8c70989 1-276
+src/main/workbench/team-collaboration/project-material-sync.ts
+  h_d0d195a8c70989 1-340
+src/main/workbench/team-collaboration/project-material.ts
+  h_d0d195a8c70989 1-377
+src/main/workbench/team-collaboration/project-service.ts
+  h_d0d195a8c70989 1-407
+src/main/workbench/team-collaboration/publish-project-documents.ts
+  h_d0d195a8c70989 1-148
+src/main/workbench/version-document-path.ts
+  h_d0d195a8c70989 3-8,37-52,54-56,68-79,88,116-119
+src/main/workbench/version-document-store.ts
+  h_d0d195a8c70989 28-50,185,208,217
+src/main/workbench/version-material-runtime.ts
+  h_d0d195a8c70989 10-21,25-26
+src/main/workbench/version-material-workspace.ts
+  h_d0d195a8c70989 55-76,80-81,104,152,158,167
+src/main/workbench/version-workspace-prepare.ts
+  h_d0d195a8c70989 202-203,208
+src/preload/api-types.ts
+  h_d0d195a8c70989 40,205
+src/preload/api/agent-model-connection-bridge.ts
+  h_d0d195a8c70989 21-22,57-62,70-71,73
+src/preload/api/document-preview/presentation-bridge.ts
+  h_d0d195a8c70989 1-22
+src/preload/api/team-collaboration-api.ts
+  h_d0d195a8c70989 1-8,16-17,19-21
+src/preload/api/team-collaboration-bridge.ts
+  h_d0d195a8c70989 6-11
+src/preload/index.ts
+  h_d0d195a8c70989 86,223
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  h_d0d195a8c70989 82
+src/renderer/src/app-shell/use-w3-account-bootstrap.ts
+  h_d0d195a8c70989 2,37-41,54-58,83-91
+src/renderer/src/components/agent/launch-settings/AgentChoiceMenu.tsx
+  h_d0d195a8c70989 28,38,93
+src/renderer/src/components/editor/editor-lazy-views.ts
+  h_d0d195a8c70989 21
+src/renderer/src/components/editor/panel/EditorEditFileSurface.tsx
+  h_d0d195a8c70989 2,16-17,19,123-125,210-231
+src/renderer/src/components/editor/presentation/PresentationAnnotationDrawer.tsx
+  h_d0d195a8c70989 1-200
+src/renderer/src/components/editor/presentation/PresentationAnnotationPopover.tsx
+  h_d0d195a8c70989 1-210
+src/renderer/src/components/editor/presentation/PresentationSlideStage.tsx
+  h_d0d195a8c70989 1-351
+src/renderer/src/components/editor/presentation/PresentationThumbnailRail.tsx
+  h_d0d195a8c70989 1-78
+src/renderer/src/components/editor/presentation/PresentationViewer.tsx
+  h_d0d195a8c70989 1-638
+src/renderer/src/components/editor/presentation/SlidePdfLayer.test.tsx
+  h_d0d195a8c70989 1-148
+src/renderer/src/components/editor/presentation/SlidePdfLayer.tsx
+  h_d0d195a8c70989 1-138
+src/renderer/src/components/editor/presentation/SlideSvgCanvas.tsx
+  h_d0d195a8c70989 1-231
+src/renderer/src/components/github-item-dialog/load-item-details/use-github-task-refresh.ts
+  h_d0d195a8c70989 1,52
+src/renderer/src/components/onboarding/CodeHubRow.tsx
+  h_d0d195a8c70989 6,43-45,53,125,127-134,148,164,167-169,179-186,188
+src/renderer/src/components/onboarding/IntegrationsStep.tsx
+  h_d0d195a8c70989 9,32-34,36,44,99-100,103-107,121,124,126-128,134-141,275-277,284-311
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  h_d0d195a8c70989 39-40,56,63,71,75-85,116-122,144-145,167-170,280-282,287,295-298,304-305,307,318-321,339-349,363,380-382,403-407,409,413,422
+src/renderer/src/components/onboarding/OnboardingFooter.tsx
+  h_d0d195a8c70989 5,19,40
+src/renderer/src/components/onboarding/OnboardingInlineCommandTerminal.tsx
+  h_d0d195a8c70989 26,46,73-74,76-80,89,128,131-132,143-144,158,160,175,195,206,238,296,321
+src/renderer/src/components/onboarding/OnboardingSkipConfirmationDialog.tsx
+  h_d0d195a8c70989 34,39-49,58-59,63,66
+src/renderer/src/components/onboarding/WeLinkRow.tsx
+  h_d0d195a8c70989 6,25,42-44,52,130,132-139,153,169-170,172-174,184-191,193
+src/renderer/src/components/onboarding/use-login-terminal.ts
+  h_d0d195a8c70989 1-18
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  h_d0d195a8c70989 37-38,66
+src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx
+  h_d0d195a8c70989 35,401
+src/renderer/src/components/settings/editor/PresentationSettingsSection.test.tsx
+  h_d0d195a8c70989 1-57
+src/renderer/src/components/settings/editor/PresentationSettingsSection.tsx
+  h_d0d195a8c70989 1-229
+src/renderer/src/components/settings/editor/general-editor-search.ts
+  h_d0d195a8c70989 258-318
+src/renderer/src/components/settings/general/general-setting-anchors.ts
+  h_d0d195a8c70989 36-40,86-89
+src/renderer/src/components/settings/navigation/settings-navigation-w3-account.test.ts
+  h_d0d195a8c70989 38-42
+src/renderer/src/components/settings/page/settings-page-renderer.tsx
+  h_d0d195a8c70989 2-4,225-232,237
+src/renderer/src/components/settings/repository/project/ProjectMembersSection.tsx
+  h_d0d195a8c70989 22,81-91,98-110,114,117,119,153,157-160,193-201,211,226-228
+src/renderer/src/components/sidebar/project-admission/dialog/NonGitFolderDialog.tsx
+  h_d0d195a8c70989 95,97-111,113-121,123-155,157-158,161-169,184,188,218,221
+src/renderer/src/components/task-page/codehub/CodeHubTaskPage.tsx
+  h_d0d195a8c70989 6,255-268,290-291
+src/renderer/src/components/task-page/github/listing/use-task-page-github-workbench-scope.ts
+  h_d0d195a8c70989 128-130,279,291-296
+src/renderer/src/components/task-page/github/mutations/useTaskPageGitHubWorkItemMutation.ts
+  h_d0d195a8c70989 1,130-131,133
+src/renderer/src/components/task-page/use-task-page-repo-selection.ts
+  h_d0d195a8c70989 1,51-54,57,63,105,116-119,131
+src/renderer/src/components/task-page/use-task-page-store-bindings.ts
+  h_d0d195a8c70989 4-5,29,34
+src/renderer/src/components/task-page/use-task-page-workspace-actions.ts
+  h_d0d195a8c70989 9,42-50,62-63
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 17100-17119,20807-20851,23336-23349,36074-36075,36166-36167
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 15962-15981,19669-19713,24721-24734,35919-35920,36011-36012
+src/renderer/src/lib/codehub-api.ts
+  h_d0d195a8c70989 6,38,132-134,138-141,151-153
+src/renderer/src/lib/work-items/github/github-task-target.ts
+  h_d0d195a8c70989 1,83
+src/renderer/src/store/github/sources/source-collections-sync.ts
+  h_d0d195a8c70989 1,44-45,50
+src/renderer/src/store/github/sources/source-preference-ownership.ts
+  h_d0d195a8c70989 1,153-155,173
+src/renderer/src/store/github/task-records/task-record-cache.ts
+  h_d0d195a8c70989 1,239-240,245
+src/renderer/src/store/github/task-records/task-record-owners.ts
+  h_d0d195a8c70989 1,140,291
+src/renderer/src/store/github/work-items/work-item-aggregate-actions.ts
+  h_d0d195a8c70989 48-49,149
+src/renderer/src/store/github/work-items/work-item-routing.ts
+  h_d0d195a8c70989 1,96,102-108
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  h_d0d195a8c70989 6-14
+src/renderer/src/workbench/LiveProjectWallCard.tsx
+  h_d0d195a8c70989 10,24-25
+src/renderer/src/workbench/ManagedProjectContext.tsx
+  h_d0d195a8c70989 1-35
+src/renderer/src/workbench/ManagedVersionPage.tsx
+  h_d0d195a8c70989 1-172
+src/renderer/src/workbench/NewVersionDialog.tsx
+  h_d0d195a8c70989 1-3,52-53,61,92-103,224-225,281,305-341
+src/renderer/src/workbench/OverviewPage.tsx
+  h_d0d195a8c70989 1-7,54,60,68-94,136-137,139-140,145,159-161,163-165,268,276,297,329-334,338,343-359,361,369-380,383,385,398,405-409,421-434,448,451,453
+src/renderer/src/workbench/ProjectPageSource.tsx
+  h_d0d195a8c70989 1-71
+src/renderer/src/workbench/ProjectRepositoriesDialog.tsx
+  h_d0d195a8c70989 1-128
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  h_d0d195a8c70989 22-24,53-65,82-83,102,110-112,153-183,195,222-265,275-300
+src/renderer/src/workbench/ProjectWallCard.tsx
+  h_d0d195a8c70989 17-19,28,30,49-56,87,92-98,104,110,113,130-138,141-142,145,149-187,192,201-206,214-218,221-235,239,241,250,286,322,344-348,351-353,359-361,439-441
+src/renderer/src/workbench/ProjectWallPage.tsx
+  h_d0d195a8c70989 1-2,39-45,63,74,76-85,87-112,116-124,135-136,152-153,155-158,160-185,196-239,305,313,316,339-395,398-421,425,435,458,461,464,467-478,481-526,534,541
+src/renderer/src/workbench/SharedProjectCard.tsx
+  h_d0d195a8c70989 1-233
+src/renderer/src/workbench/SharedProjectTasks.tsx
+  h_d0d195a8c70989 1-115
+src/renderer/src/workbench/SharedVersionNav.tsx
+  h_d0d195a8c70989 1-218
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 1,35,105,149,242,272,426-442,491,537,539-541
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 1-2,137-139,155-157,169-171,204-205,222-227,234,246-250,276-315
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  h_d0d195a8c70989 1-13,54-55,119,135-209,211-216,222-229,265-272,274-286,293-313,320,325,327
+src/renderer/src/workbench/agent-model-connection/AgentConnectionDetails.tsx
+  h_d0d195a8c70989 2,6-13,15-16,18-43,47,50-69,71,76,79-80,84-85,88,91-92,97,99,102-139,141-188
+src/renderer/src/workbench/agent-model-connection/AgentModelConnection.tsx
+  h_d0d195a8c70989 2,4-5,13,15-16,30,39,44-45,48-49,94-100,108-122,124,172,175-176,183-209,219,223,262-274,276-279,282-283,291-292,330-356,367-368,416-421,439-446,450-454,457,460-461,466,470-472,492-502,516
+src/renderer/src/workbench/agent-model-connection/ConnectionModelList.tsx
+  h_d0d195a8c70989 1-80
+src/renderer/src/workbench/agent-model-connection/ModelConnectionDiffView.tsx
+  h_d0d195a8c70989 1-34
+src/renderer/src/workbench/agent-model-connection/ModelConnectionPreviewDialog.tsx
+  h_d0d195a8c70989 13,138
+src/renderer/src/workbench/agent-model-connection/ModelConnectionReviewDialog.tsx
+  h_d0d195a8c70989 1-139
+src/renderer/src/workbench/agent-model-connection/ModelProviderEditor.tsx
+  h_d0d195a8c70989 112,128,144,147,150,192,249,267,275,279,283,295,483,584
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  h_d0d195a8c70989 31,137,157,173-182,202,206-207,244,246,251,255,297,334,337-338
+src/renderer/src/workbench/agent-model-connection/ProviderAddSelect.tsx
+  h_d0d195a8c70989 2,12,29,34,37,44,54-66,92,94
+src/renderer/src/workbench/agent-model-connection/ProviderImportCandidate.tsx
+  h_d0d195a8c70989 1-197
+src/renderer/src/workbench/agent-model-connection/ProviderImportDialog.tsx
+  h_d0d195a8c70989 1-200
+src/renderer/src/workbench/agent-model-connection/ProviderImportSelect.tsx
+  h_d0d195a8c70989 1-194
+src/renderer/src/workbench/agent-model-connection/ProviderImportSourceIcon.tsx
+  h_d0d195a8c70989 1-19
+src/renderer/src/workbench/agent-model-connection/agent-connection-draft.ts
+  h_d0d195a8c70989 8
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  h_d0d195a8c70989 1,26,37,45-47,58-60,62,64,66-69,73-81,83,85-86,93,95-100
+src/renderer/src/workbench/agent-model-connection/provider-import-copy.ts
+  h_d0d195a8c70989 1-48
+src/renderer/src/workbench/agent-model-connection/provider-list-toasts.ts
+  h_d0d195a8c70989 7
+src/renderer/src/workbench/agent-model-connection/use-model-provider-editor.ts
+  h_d0d195a8c70989 1-2,138-145
+src/renderer/src/workbench/annotations/types.ts
+  h_d0d195a8c70989 13,28,34,43,59,69
+src/renderer/src/workbench/annotations/use-board-annotations.ts
+  h_d0d195a8c70989 2,185,196-202
+src/renderer/src/workbench/continue-project-work.ts
+  h_d0d195a8c70989 10-31
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  h_d0d195a8c70989 1-10,12-14,33,62-63,67,69-70,74,76-93,97-100,108-111,113-118,121-122,125-126,131-139,155,157-158,161-173,175-256,258-282,284-295
+src/renderer/src/workbench/first-launch/Projects.tsx
+  h_d0d195a8c70989 1-2,4-5,17-48,50-56,58-60,62-64,66-69,73-86,91-118
+src/renderer/src/workbench/first-launch/Team.tsx
+  h_d0d195a8c70989 1-6,15-16,21,25-27,29-30,34,36-96,98-99,104-105,122-123,126,128-131,133-135,137-141,143-153,155-190
+src/renderer/src/workbench/first-launch/Workspace.tsx
+  h_d0d195a8c70989 20-102,227,233
+src/renderer/src/workbench/first-launch/first-launch.css
+  h_d0d195a8c70989 379-392
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  h_d0d195a8c70989 3,7-25,28-29,31-34,37,39,56-79,84,88-100,102-104,107-109,112,115-116,119-120,123,126,128,137,139-141,146-149,154,157,159-172
+src/renderer/src/workbench/internal-accounts/InternalAccountsSettings.tsx
+  h_d0d195a8c70989 2-3,23-24
+src/renderer/src/workbench/internal-accounts/W3Login.tsx
+  h_d0d195a8c70989 1-138
+src/renderer/src/workbench/internal-accounts/internal-account-settings.ts
+  h_d0d195a8c70989 5,12-21
+src/renderer/src/workbench/internal-accounts/use-internal-account-link.ts
+  h_d0d195a8c70989 1,6-33,68-69
+src/renderer/src/workbench/issue-start-action.ts
+  h_d0d195a8c70989 1-6,42,53-63,66,72-100,118,126
+src/renderer/src/workbench/managed-material-feedback.ts
+  h_d0d195a8c70989 1-51
+src/renderer/src/workbench/managed-metrics.ts
+  h_d0d195a8c70989 1-122
+src/renderer/src/workbench/managed-milestone-actions.ts
+  h_d0d195a8c70989 1-65
+src/renderer/src/workbench/managed-milestones.ts
+  h_d0d195a8c70989 1-134
+src/renderer/src/workbench/managed-overview-actions.tsx
+  h_d0d195a8c70989 1-92
+src/renderer/src/workbench/managed-project-copy.ts
+  h_d0d195a8c70989 1-130
+src/renderer/src/workbench/managed-task-port.ts
+  h_d0d195a8c70989 1-44
+src/renderer/src/workbench/milestone-fact-readers.tsx
+  h_d0d195a8c70989 17-18,168-225,228-240,300-304,306-318
+src/renderer/src/workbench/milestone-planning-session.ts
+  h_d0d195a8c70989 12,118-124,131,134-141,169-176,192-194,200-203,205,215-219
+src/renderer/src/workbench/milestone-review-button.tsx
+  h_d0d195a8c70989 1-2,15,31,72-93
+src/renderer/src/workbench/native-task-port.ts
+  h_d0d195a8c70989 1,15
+src/renderer/src/workbench/open-managed-workflow.ts
+  h_d0d195a8c70989 1-109
+src/renderer/src/workbench/overview-scoreboard.tsx
+  h_d0d195a8c70989 104,118,124,138,351-361,376-397,420-422
+src/renderer/src/workbench/post-create-version-binding.ts
+  h_d0d195a8c70989 1,44-52,68
+src/renderer/src/workbench/project-destination.ts
+  h_d0d195a8c70989 1-184
+src/renderer/src/workbench/project-material-edit.ts
+  h_d0d195a8c70989 1-223
+src/renderer/src/workbench/project-material-session.ts
+  h_d0d195a8c70989 1-145
+src/renderer/src/workbench/project-milestones.tsx
+  h_d0d195a8c70989 22-24,46,50,54-55,76,100,136-138,157-159,264-266,282-286,387,399-403,412,429-437
+src/renderer/src/workbench/project-page-location.ts
+  h_d0d195a8c70989 16-22,27-31
+src/renderer/src/workbench/project-page-state.ts
+  h_d0d195a8c70989 24
+src/renderer/src/workbench/project-source-resolution.test.ts
+  h_d0d195a8c70989 1-5,8-13,290-455
+src/renderer/src/workbench/project-task-sources.ts
+  h_d0d195a8c70989 1-73
+src/renderer/src/workbench/project-version-catalog-merge.ts
+  h_d0d195a8c70989 139
+src/renderer/src/workbench/project-version-catalog.tsx
+  h_d0d195a8c70989 144-146
+src/renderer/src/workbench/save-managed-material.ts
+  h_d0d195a8c70989 1-79
+src/renderer/src/workbench/scoped-task-workspace.ts
+  h_d0d195a8c70989 1-3,49,200-202,211-214,231,241,250-289
+src/renderer/src/workbench/settings/CodexRequestOptimizationSetting.tsx
+  h_d0d195a8c70989 1,19,96-103
+src/renderer/src/workbench/settings/CodexRequestSharing.tsx
+  h_d0d195a8c70989 11,100-110
+src/renderer/src/workbench/settings/CodexSecurityWarning.tsx
+  h_d0d195a8c70989 1-25
+src/renderer/src/workbench/share-managed-material.ts
+  h_d0d195a8c70989 1-40
+src/renderer/src/workbench/shared-project-data.ts
+  h_d0d195a8c70989 1-98
+src/renderer/src/workbench/shared-project-issue-return.ts
+  h_d0d195a8c70989 1-251
+src/renderer/src/workbench/shared-project-issues.ts
+  h_d0d195a8c70989 1-208
+src/renderer/src/workbench/shared-project-versions.ts
+  h_d0d195a8c70989 1-437
+src/renderer/src/workbench/shared-task-selection.ts
+  h_d0d195a8c70989 1-56
+src/renderer/src/workbench/sync-project-materials.ts
+  h_d0d195a8c70989 1-42
+src/renderer/src/workbench/task-port.ts
+  h_d0d195a8c70989 16,76,79,160
+src/renderer/src/workbench/task-reference-repo.ts
+  h_d0d195a8c70989 1,25-27,138,155-156,159-165,189-190,192,195-198,203
+src/renderer/src/workbench/task-scope-load.ts
+  h_d0d195a8c70989 1,49-51,108-111,120-124,130,133,142-144,160,190
+src/renderer/src/workbench/team-hosts.ts
+  h_d0d195a8c70989 59-65
+src/renderer/src/workbench/team-project-registration.ts
+  h_d0d195a8c70989 1-2,34-36,44,64-67,69-85,88-96,98,100,104-109
+src/renderer/src/workbench/team-project-sharing.ts
+  h_d0d195a8c70989 1-94
+src/renderer/src/workbench/use-managed-charter.ts
+  h_d0d195a8c70989 1-2,4,6-13,15-27,29-31,34-36,38-41,43-58,60-74,76,78-87
+src/renderer/src/workbench/use-managed-project.ts
+  h_d0d195a8c70989 1-191
+src/renderer/src/workbench/use-milestone-planning.ts
+  h_d0d195a8c70989 3-4,28,38,44-51,73-77,82,87-103,122,138,140,160,177,223,226,230,235,241,243-251,256,304-305,307-308,318-330,340-346,367,379-386,411-413,466-467,471,481-495,498-500,509
+src/renderer/src/workbench/use-project-settings.ts
+  h_d0d195a8c70989 1-2,41-51,53-56,60-68,73-79,165-167,169-170,181,186-189,196,309,412-413,415,419
+src/renderer/src/workbench/use-team-project-registration.ts
+  h_d0d195a8c70989 1-161
+src/renderer/src/workbench/use-tree-binding-options.tsx
+  h_d0d195a8c70989 1-135
+src/renderer/src/workbench/use-wall-project-links.ts
+  h_d0d195a8c70989 1-146
+src/renderer/src/workbench/use-wall-projects.ts
+  h_d0d195a8c70989 6,8,10,29-30,32,34-35,37-38,40-62,80
+src/renderer/src/workbench/version-acceptance/AcceptanceBoardContent.tsx
+  h_d0d195a8c70989 1-2,48,97,223-227,247-251,359-384
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalTasks.tsx
+  h_d0d195a8c70989 8,77,95-96,102,112,126-130,159-166
+src/renderer/src/workbench/version-acceptance/AcceptanceMinutesSection.tsx
+  h_d0d195a8c70989 1,192,422-423
+src/renderer/src/workbench/version-acceptance/AcceptancePage.tsx
+  h_d0d195a8c70989 1-3,34-67
+src/renderer/src/workbench/version-acceptance/AcceptancePrepareSection.tsx
+  h_d0d195a8c70989 1,57,87,98,142,147-148,201,204-205,226
+src/renderer/src/workbench/version-acceptance/AcceptanceSections.tsx
+  h_d0d195a8c70989 1,31,59,61-63,85,100-101
+src/renderer/src/workbench/version-cycle/CycleWorkspaceProvider.tsx
+  h_d0d195a8c70989 1,63
+src/renderer/src/workbench/version-cycle/CycleWorkspaceShell.tsx
+  h_d0d195a8c70989 1-2,14-16,20-35,78
+src/renderer/src/workbench/version-cycle/ManagedArchive.tsx
+  h_d0d195a8c70989 1-214
+src/renderer/src/workbench/version-cycle/ManagedCycle.tsx
+  h_d0d195a8c70989 1-87
+src/renderer/src/workbench/version-cycle/ReadonlyMaterialSections.tsx
+  h_d0d195a8c70989 2,41,45-48,51-54,83,86,88-90,116,179-193,266,269-270,315-328,339-340,342,358-362,367-368
+src/renderer/src/workbench/version-cycle/cycle-context.ts
+  h_d0d195a8c70989 28-29
+src/renderer/src/workbench/version-cycle/cycle-prompt.ts
+  h_d0d195a8c70989 1,54-58
+src/renderer/src/workbench/version-cycle/use-version-membership.ts
+  h_d0d195a8c70989 2-4,10,26-29,31-32,34-38,41-49,51-54,56-71,74-79
+src/renderer/src/workbench/version-cycle/version-membership.ts
+  h_d0d195a8c70989 22,138-161,164,167-169,176-193,202
+src/renderer/src/workbench/version-nav-group.tsx
+  h_d0d195a8c70989 33-34,63-64,126-134,157,160-164,195-207,214-229,242-245,254-255,260-271
+src/renderer/src/workbench/version-nav-rows.tsx
+  h_d0d195a8c70989 73,90,114-120,148,174,239-244
+src/renderer/src/workbench/version-overview-page.tsx
+  h_d0d195a8c70989 5-7,43-44,48,51-63,182,205-375,388,392-407,410-412,416-423,425-427,429-431,433-451,455,469-470,488-489,491-504,506-542,544-553,555-586
+src/renderer/src/workbench/version-planning/PlanningBoard.tsx
+  h_d0d195a8c70989 1-2,75,114,306-310,410-429
+src/renderer/src/workbench/version-planning/PlanningGoalTasks.tsx
+  h_d0d195a8c70989 1,12-13,66,78-79,85,95,107-111,123,125-145,147-148,154-197
+src/renderer/src/workbench/version-planning/PlanningMinutesSection.tsx
+  h_d0d195a8c70989 1,134,278-279
+src/renderer/src/workbench/version-planning/PlanningSections.tsx
+  h_d0d195a8c70989 1,45,77,79-81,130,149-150
+src/renderer/src/workbench/version-planning/use-planning-prior-review.ts
+  h_d0d195a8c70989 1-5,50-59,61,63
+src/renderer/src/workbench/version-planning/use-prior-live-open.ts
+  h_d0d195a8c70989 60-62,67,72
+src/renderer/src/workbench/version-planning/version-planning.css
+  h_d0d195a8c70989 859-862
+src/renderer/src/workbench/version-tree-bind-dialog.tsx
+  h_d0d195a8c70989 1-6,30,45-49,58-62,93-95,98-100,109-116,119-123,137,189,211-212,216,231-232,330-342,353,365,408,448-450,598,601-602,609
+src/renderer/src/workbench/version-tree-bind-mode.ts
+  h_d0d195a8c70989 1-3,75,134-170
+src/renderer/src/workbench/version-tree-binding-state.ts
+  h_d0d195a8c70989 4-14,18-22
+src/renderer/src/workbench/wall-card-readings.ts
+  h_d0d195a8c70989 6,18,21-24
+src/renderer/src/workbench/workbench-navigation.css
+  h_d0d195a8c70989 2-3,11,73-74,82-86,104-105,109-110,118
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  h_d0d195a8c70989 7-8,157-169
+src/renderer/src/workbench/workbench-wall-projects.ts
+  h_d0d195a8c70989 1-2,18-35,124,150,194-203,206-208
+src/shared/agent-icons/cc-switch.svg
+  h_d0d195a8c70989 1-27
+src/shared/agent-icons/magpie.svg
+  h_d0d195a8c70989 1
+src/shared/presentation/pptx-annotation-prompt.ts
+  h_d0d195a8c70989 1-77
+src/shared/presentation/pptx-hit-test-and-prompt.test.ts
+  h_d0d195a8c70989 1-113
+src/shared/presentation/pptx-hit-test.ts
+  h_d0d195a8c70989 1-120
+src/shared/presentation/pptx-ooxml-extractors.ts
+  h_d0d195a8c70989 1-356
+src/shared/presentation/pptx-ooxml-parser.test.ts
+  h_d0d195a8c70989 1-270
+src/shared/presentation/pptx-ooxml-parser.ts
+  h_d0d195a8c70989 1-468
+src/shared/presentation/pptx-xml-parser.ts
+  h_d0d195a8c70989 1-245
+src/shared/presentation/pptx-zip-archive.ts
+  h_d0d195a8c70989 1-148
+src/shared/presentation/presentation-types.ts
+  h_d0d195a8c70989 1-214
+src/shared/repository/repo-types.ts
+  h_d0d195a8c70989 50-51
+src/shared/settings/default-global-settings.ts
+  h_d0d195a8c70989 272-274
+src/shared/settings/global-settings-types.ts
+  h_d0d195a8c70989 421-426,470-471
+src/shared/workbench/agent-model-connection.ts
+  h_d0d195a8c70989 3,5-11,20,238-242,250-253,264-265,270-321,334-342,401,446,467,470-471,486-492,497-500,504
+src/shared/workbench/bot-skill-digests.json
+  h_d0d195a8c70989 23-24
+src/shared/workbench/creation-context.ts
+  h_d0d195a8c70989 17,50
+src/shared/workbench/improvement-skill-package.json
+  h_d0d195a8c70989 4-7,9
+src/shared/workbench/internal-account-link.ts
+  h_d0d195a8c70989 4
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-7,9
+src/shared/workbench/project-issues.ts
+  h_d0d195a8c70989 1-15
+src/shared/workbench/project-material.ts
+  h_d0d195a8c70989 1-41
+src/shared/workbench/provider-import.ts
+  h_d0d195a8c70989 1-65
+src/shared/workbench/task-scope.ts
+  h_d0d195a8c70989 36,43,161
+src/shared/workbench/team-project.ts
+  h_d0d195a8c70989 1-138
+src/shared/workbench/version-binding.ts
+  h_d0d195a8c70989 32-33,51,56,130
+src/shared/workbench/version-catalog.ts
+  h_d0d195a8c70989 176
+src/shared/workbench/version-workspace-match.ts
+  h_d0d195a8c70989 17,29,81-86,107,151,164
+standard/skills/welink-push/SKILL.md
+  h_d0d195a8c70989 5,19,21,56
+tests/e2e/app-fixtures/workbench-app.ts
+  h_d0d195a8c70989 193
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  h_d0d195a8c70989 87-91,97-102
+tests/e2e/workbench/journeys/w02-cycle-main.spec.ts
+  h_d0d195a8c70989 145
+tests/monica-e2e/README.md
+  h_d0d195a8c70989 1-45
+tests/monica-e2e/cases/browser/project-links.spec.ts
+  h_d0d195a8c70989 1-70
+tests/monica-e2e/cases/workspaces/card-title.spec.ts
+  h_d0d195a8c70989 1-40
+tests/monica-e2e/cases/workspaces/quick-delete.spec.ts
+  h_d0d195a8c70989 1-50
+tests/monica-e2e/cases/workspaces/sleep.spec.ts
+  h_d0d195a8c70989 1-57
+tests/monica-e2e/inventory.mjs
+  h_d0d195a8c70989 1-59
+tests/monica-e2e/playwright.config.ts
+  h_d0d195a8c70989 1-30
+tests/monica-e2e/reporters/review.css
+  h_d0d195a8c70989 1-169
+tests/monica-e2e/reporters/review.ts
+  h_d0d195a8c70989 1-136
+tests/monica-e2e/run-windows.py
+  h_d0d195a8c70989 1-76
+tests/monica-e2e/support/card.ts
+  h_d0d195a8c70989 1-114
+tests/monica-e2e/support/evidence.ts
+  h_d0d195a8c70989 1-43
+tests/monica-e2e/support/project-links.ts
+  h_d0d195a8c70989 1-149
+tests/monica-e2e/support/sleep.ts
+  h_d0d195a8c70989 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "5b08e7accf8b939cf620416acb29799f914af86f",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

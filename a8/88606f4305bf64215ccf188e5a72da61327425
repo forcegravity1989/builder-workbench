@@ -1,0 +1,42 @@
+src/renderer/src/components/browser-pane/assemble-chrome/client-hosted/client-hosted-browser-page-toolbar.tsx
+  s_001d0a21a3f48a::t_c3a45a30b70935 91
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-tool-button.tsx
+  s_001d0a21a3f48a::t_c3a45a30b70935 119,122,128,154,162-165,168,216
+src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx
+  s_001d0a21a3f48a::t_c3a45a30b70935 156
+src/renderer/src/workbench/explore/DeliveryBrowserDemo.tsx
+  s_001d0a21a3f48a::t_c3a45a30b70935 58
+src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-chrome-toolbar.tsx
+  s_001d0a21a3f48a::t_c3a45a30b70935 19,41,63-64,110
+src/renderer/src/components/browser-pane/stream-remote/remote-browser-page-toolbar.tsx
+  s_001d0a21a3f48a::t_c3a45a30b70935 125
+ref/upstream.md
+  h_1dcaf127381c33 193
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 92
+ref/orca-customizations/README.md
+  h_1dcaf127381c33 19-81
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 445-446,449-450,454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "a888606f4305bf64215ccf188e5a72da61327425",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_001d0a21a3f48a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263d6-7f54-7531-8902-c8bc9dd43813",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

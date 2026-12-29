@@ -1,0 +1,29 @@
+tests/w-evaluation/playwright.config.ts
+  s_11bd526f79f89b::t_48ee64dc346e03 13
+config/scripts/ci/unit-selection/check-test-file-runners.mjs
+  s_81bbbcb25ee98d::t_2a25a5d2c10f91 21-24,31-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "5ec5ab3aa58feff2e2463fba554876a01fb6c043",
+  "prompts": {},
+  "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_81bbbcb25ee98d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28726-4deb-76e2-a4d0-3140d831b9a2",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

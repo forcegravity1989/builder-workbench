@@ -1,0 +1,19 @@
+.bw/planning/v1.2/acceptance.json
+  s_954cf47f86f19b::t_b18d379dbcc913 1-1830
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "16f85387ad84086cf90157c8d3a202c535f2914c",
+  "prompts": {},
+  "sessions": {
+    "s_954cf47f86f19b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2f32477f-8a11-4e6f-89ad-9986f91b3902",
+        "model": "grok-4.7"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

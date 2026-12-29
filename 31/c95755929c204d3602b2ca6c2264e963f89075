@@ -1,0 +1,102 @@
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_00715f513786f5::t_31f6cb55e1e83e 196
+src/main/rate-limits/providers/claude/axodendron-upstream-quota-adapter.test.ts
+  s_00715f513786f5::t_7e75c0955f7076 1-119
+src/main/rate-limits/providers/claude/claude-upstream-quota.test.ts
+  s_00715f513786f5::t_c49c69521631c1 1-173
+src/main/rate-limits/providers/claude/claude-upstream-quota.ts
+  s_00715f513786f5::t_bad1e29dd20a76 1-199
+src/main/workbench/agent-model-connection/axodendron-upstream-quota.ts
+  s_00715f513786f5::t_c95f566d6bfd76 1-92
+src/renderer/src/components/status-bar/usage/StatusBarProviderSegment.tsx
+  s_00715f513786f5::t_0b66aabffd9834 39,300-326
+src/renderer/src/components/status-bar/usage/UpstreamQuotaChip.tsx
+  s_00715f513786f5::t_cf2524044b109e 1-82
+src/renderer/src/components/status-bar/usage/UpstreamQuotaDetails.tsx
+  s_00715f513786f5::t_7ab8b0fb0511a2 1-75
+src/renderer/src/components/status-bar/usage/provider-usage-panel.tsx
+  s_00715f513786f5::t_9fb976926b34f7 42-44,243,300-308,384-395,417-428,438,440-442
+src/renderer/src/components/status-bar/usage/upstream-quota-format.ts
+  s_00715f513786f5::t_1741a283cca3fb 1-68
+src/renderer/src/components/status-bar/usage/usage-roster-row-state.ts
+  s_00715f513786f5::t_b70e788446a57a 86-89
+src/shared/agent-usage/status-copy/usage-error-copy.ts
+  s_00715f513786f5::t_b7448ca4c4b0ad 26-82,167-179,263-265,289-292
+src/shared/agent-usage/upstream-quota/upstream-quota-format.ts
+  s_00715f513786f5::t_d4196c97052f2e 1-33
+src/main/rate-limits/providers/claude/claude-active-usage-fetch.ts
+  h_d0d195a8c70989 26-31,85-102
+src/main/rate-limits/providers/claude/claude-managed-account-usage.ts
+  h_d0d195a8c70989 100-101
+src/main/rate-limits/providers/claude/claude-non-subscription-auth.ts
+  h_d0d195a8c70989 18-27,48-58,60,62,65,80-84
+src/main/rate-limits/providers/claude/claude-usage-fetch-options.ts
+  h_d0d195a8c70989 4,20-21,32
+src/main/rate-limits/service/rate-limit-service.ts
+  h_d0d195a8c70989 2,81-85
+src/main/rate-limits/service/service-full-cycle-fetchers.ts
+  h_d0d195a8c70989 8,106,242
+src/main/rate-limits/service/service-full-cycle-preparation.ts
+  h_d0d195a8c70989 230
+src/main/rate-limits/service/service-inactive-accounts.ts
+  h_d0d195a8c70989 49,294-295
+src/main/rate-limits/service/service-inactive-claude-fetch.ts
+  h_d0d195a8c70989 5,23,216
+src/main/rate-limits/service/service-provider-cycles.ts
+  h_d0d195a8c70989 184
+src/main/rate-limits/service/service-result-policy.ts
+  h_d0d195a8c70989 49-50,257-261,267-268
+src/main/rate-limits/service/service-state.ts
+  h_d0d195a8c70989 34,164
+src/main/rate-limits/service/service-switch-account-check.ts
+  h_d0d195a8c70989 7,42
+src/main/rate-limits/service/service-target-usage-read.ts
+  h_d0d195a8c70989 213
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  h_d0d195a8c70989 21-24,67-77,99,153,162,169-173
+src/main/workbench/agent-model-connection/axodendron-provider-keys.ts
+  h_d0d195a8c70989 66-71
+src/main/workbench/agent-model-connection/built-in-providers.ts
+  h_d0d195a8c70989 12,46-63,68
+src/renderer/src/components/status-bar/accounts/AccountUsageGauge.tsx
+  h_d0d195a8c70989 30-35,118-144
+src/renderer/src/components/status-bar/usage/UsageRosterPanel.tsx
+  h_d0d195a8c70989 32-36,66,206-219
+src/renderer/src/components/status-bar/usage/UsageRosterRowSummary.tsx
+  h_d0d195a8c70989 21-25,67-77
+src/renderer/src/components/status-bar/usage/format-compact-extra-usage.ts
+  h_d0d195a8c70989 9,39-45
+src/renderer/src/components/status-bar/usage/usage-format-template.ts
+  h_d0d195a8c70989 15,138-142
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 8009-8030
+src/renderer/src/i18n/locales/zh-Hant.json
+  h_d0d195a8c70989 7872-7893
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 6878-6899
+src/shared/agent-usage/display/usage-provider-windows.ts
+  h_d0d195a8c70989 9-10,24,65-66
+src/shared/agent-usage/rate-limits/rate-limit-types.ts
+  h_d0d195a8c70989 125-126,134-161,201-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "31c95755929c204d3602b2ca6c2264e963f89075",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_00715f513786f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1cc6bcb9-1a00-47bd-9ff0-e696e428a892",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

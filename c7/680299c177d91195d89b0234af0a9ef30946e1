@@ -1,0 +1,19 @@
+src/main/antigravity/antigravity-cli-settings.test.ts
+  s_b049bca5587d8f::t_a2b8c51e383abc 194,231-234,242-248,255,272-273,293-300,315-316,327,339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c7680299c177d91195d89b0234af0a9ef30946e1",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

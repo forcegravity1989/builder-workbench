@@ -1,0 +1,23 @@
+docs/05-features/version-workspace/spec.md
+  s_54241c1c203181::t_8ba84a251ddfa8 60
+src/shared/workbench/version-catalog.test.ts
+  s_54241c1c203181::t_4ffcca01fbd606 269-297,300-307,311-315
+src/shared/workbench/version-catalog.ts
+  s_54241c1c203181::t_2a38f453ced6a8 98,131-134,136-143,148,191-195,197-198,207-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "28275af320c642c3e91e4f2cc553cbb98e51da8b",
+  "prompts": {},
+  "sessions": {
+    "s_54241c1c203181": {
+      "agent_id": {
+        "tool": "codeagentcli",
+        "id": "c91b9026-7b31-4b15-8b8d-b03082fa87e9",
+        "model": "DeepSeek-V4.1-Flash-1017-CodeAgent"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+src/shared/bots/bot-name-disambiguation.ts
+  s_53f7e232f83e1d::t_118ef7f12e9794 1-45
+src/renderer/src/components/bots/BotRow.tsx
+  s_53f7e232f83e1d::t_e1243e381c9938 97
+  s_53f7e232f83e1d::t_5e59f291d20c37 62-63
+  s_53f7e232f83e1d::t_22d4cc44ac00b5 51-52
+src/renderer/src/components/bots/BotNameDisambiguation.fixture.tsx
+  s_53f7e232f83e1d::t_8d34d9a9a07ebe 1-73
+src/renderer/src/components/bots/SidebarBotsSection.tsx
+  s_53f7e232f83e1d::t_31e2d26310bc3e 163-174
+  s_53f7e232f83e1d::t_13199e48823a6e 460
+  s_53f7e232f83e1d::t_de49a16ebf0d3e 50
+src/shared/bots/bot-name-disambiguation.test.ts
+  s_53f7e232f83e1d::t_c766b9ea67a33d 1-57
+src/renderer/src/components/bots/BotSidebarRow.tsx
+  s_53f7e232f83e1d::t_0e42d6510cc76d 160-171
+  s_53f7e232f83e1d::t_a11cbaab0f547a 68
+  s_53f7e232f83e1d::t_0e52a54444901c 31-32
+src/renderer/src/components/bots/BotSidebarEntry.tsx
+  s_53f7e232f83e1d::t_bd70cfb3088e62 63-64
+  s_53f7e232f83e1d::t_6abed1c6060400 72-73
+  s_53f7e232f83e1d::t_39abfe1821b63b 149
+src/renderer/src/i18n/locales/en.json
+  s_caa482dfb249df::t_242eadc7bb2612 27675-27676
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.5",
+  "base_commit_sha": "253b9f946b041c6d0769e65a169acccbddc38b73",
+  "prompts": {},
+  "sessions": {
+    "s_53f7e232f83e1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebc76173-3e62-440a-a32a-54aec15267fd",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_caa482dfb249df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aca3a087-8aee-40a8-9d90-6fb861add6cf",
+        "model": "external_deepseek-v4.1-flash"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

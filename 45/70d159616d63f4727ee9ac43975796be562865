@@ -1,0 +1,28 @@
+src/main/rate-limits/providers/cursor/cursor-fetcher.ts
+  s_b049bca5587d8f::t_583ad793784ae5 28,174
+src/main/rate-limits/service/service-provider-refresh-races.test.ts
+  s_b049bca5587d8f::t_9d093f5fbb0ab1 15,125-145,177-178,231,248-290,696
+src/main/rate-limits/service/service-disabled-provider-usage.test.ts
+  s_b049bca5587d8f::t_6bc4c8d09bbbf2 17,19,136-149,185,657,663-664,672
+  s_b049bca5587d8f::t_d218a8bfead26c 181-184
+src/main/rate-limits/providers/cursor/cursor-request-session.ts
+  s_b049bca5587d8f::t_9d093f5fbb0ab1 12,16-17,201-230
+src/main/rate-limits/service/service-explicit-provider-cycles.ts
+  s_b049bca5587d8f::t_ec3a85539f2b4c 3-7,28-29,34,46,49,63-72,75-87,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4570d159616d63f4727ee9ac43975796be562865",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+src/renderer/src/web/preload-api/web-team-collaboration-api.ts
+  s_6251b143d95854::t_42bc1245892be1 9
+src/preload/api/team-collaboration-api.ts
+  s_6251b143d95854::t_0a9c5ecfe4dd4c 10
+src/renderer/src/workbench/TeamSettingsMembers.tsx
+  s_6251b143d95854::t_f6ee6e99b46dc7 1,57-87,131-134,139
+src/main/ipc/team-collaboration.ts
+  s_6251b143d95854::t_f6ee6e99b46dc7 15-18,304-306
+src/preload/api/team-collaboration-bridge.ts
+  s_6251b143d95854::t_0a9c5ecfe4dd4c 8-9
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_6251b143d95854::t_83efd3b5d4837b 249-252
+  s_6251b143d95854::t_f6ee6e99b46dc7 186-229,253-257
+docs/05-features/team-collaboration/design.md
+  s_6251b143d95854::t_f6ee6e99b46dc7 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "57e1993a9d79deeb63df727ac75a4c794cfc4595",
+  "prompts": {},
+  "sessions": {
+    "s_6251b143d95854": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29863-d566-78a1-901e-ee2c933a878c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

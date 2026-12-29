@@ -1,0 +1,45 @@
+docs/05-features/version-workspace/STATUS.md
+  s_7329119b17aa98::t_2720f550713f09 50
+docs/04-design-system/guidance.md
+  s_7329119b17aa98::t_2720f550713f09 108
+docs/05-features/version-workspace/design.md
+  s_7329119b17aa98::t_2720f550713f09 13
+src/renderer/src/workbench/workbench-navigation.css
+  s_7329119b17aa98::t_d706a999dcc219 2-3,11,73-74,82-86,104-105,109-110,118
+src/main/persistence/existing-profile-navigation-defaults.test.ts
+  s_7329119b17aa98::t_d27ed7b47c7cdb 40-43,45-47,50,52,57,65-68
+  s_7329119b17aa98::t_083cf7e6bc5671 44
+  s_7329119b17aa98::t_aab9673fd97eca 51,53-56,58-64
+ref/upstream.md
+  s_7329119b17aa98::t_2720f550713f09 186
+docs/04-design-system/guidelines.md
+  s_7329119b17aa98::t_2720f550713f09 104
+docs/05-features/version-workspace/spec.md
+  s_7329119b17aa98::t_2720f550713f09 49,58-59,73
+src/main/persistence/loading-store/profile-loading/loaded-cohort-migrations.ts
+  s_7329119b17aa98::t_d27ed7b47c7cdb 178-192,206-207
+ref/orca-customizations/behaviors.js
+  s_7329119b17aa98::t_2720f550713f09 235,1077,1189
+src/shared/settings/global-settings-types.ts
+  s_7329119b17aa98::t_d27ed7b47c7cdb 464-465
+ref/orca-customizations/paths.tsv
+  s_7329119b17aa98::t_2720f550713f09 339
+ref/orca-customizations/README.md
+  s_7329119b17aa98::t_2720f550713f09 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "7ef156d1abf2d3a104861bbf6a5815830418435b",
+  "prompts": {},
+  "sessions": {
+    "s_7329119b17aa98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6ea-da19-7d72-abdc-2473037041fa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

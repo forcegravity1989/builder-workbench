@@ -1,0 +1,33 @@
+docs/05-features/pr-review-notify/spec.md
+  s_474ae207a2034f::t_3b2e7246e08131 12,57
+ref/orca-customizations/behaviors.js
+  s_4cecdd33c6e218::t_63dbf49e94c3aa 929,1175
+ref/orca-customizations/paths.tsv
+  s_4cecdd33c6e218::t_4c0603eacb8e6c 1237
+ref/upstream.md
+  s_4cecdd33c6e218::t_1e481f2b47f39e 202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "fc326843ad3a9c32bcf1a08a309afbb74de57ec4",
+  "prompts": {},
+  "sessions": {
+    "s_474ae207a2034f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28317-8ecb-7330-8688-3d2d33ef8a49",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4cecdd33c6e218": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ad02-967d-7e72-8c6d-92cd33977a6f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

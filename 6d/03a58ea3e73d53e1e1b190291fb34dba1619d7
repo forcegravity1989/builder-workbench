@@ -1,0 +1,27 @@
+docs/05-features/team-collaboration/spec.md
+  s_ed216214db1b25::t_79cd00d79279f0 149-160,188
+src/renderer/src/workbench/use-wall-projects.ts
+  s_ed216214db1b25::t_79cd00d79279f0 7,9,29-32,35,38,40-60,78
+  s_ed216214db1b25::t_5be6fc0326d883 33,36,39
+ref/orca-customizations/behaviors.js
+  s_ed216214db1b25::t_5be6fc0326d883 1238
+  s_ed216214db1b25::t_79cd00d79279f0 793
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_ed216214db1b25::t_79cd00d79279f0 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6d03a58ea3e73d53e1e1b190291fb34dba1619d7",
+  "prompts": {},
+  "sessions": {
+    "s_ed216214db1b25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2962b-58a8-7700-9866-7f8ad9ca9a32",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

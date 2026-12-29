@@ -1,0 +1,14 @@
+.bw/planning/v1/data.json
+  h_8a1f84f1a45859 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "966b2533b9b070502c6f3de4a7eca5bccaceccd4",
+  "prompts": {},
+  "humans": {
+    "h_8a1f84f1a45859": {
+      "author": "Test <test@example.invalid>"
+    }
+  }
+}

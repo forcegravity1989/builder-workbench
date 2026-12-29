@@ -1,0 +1,14 @@
+metrics-snapshot-delivery-report.html
+  h_d0d195a8c70989 80-91,99-100,118,135-136,142-144,146-153,243,275,324,342,359-404,407-412
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "21b52f9138563085a11f228b6d71112877ae8267",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

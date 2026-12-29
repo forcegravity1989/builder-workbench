@@ -1,0 +1,69 @@
+docs/04-design-system/guidance.md
+  s_3551d8d14312d7::t_894dd19c7786fc 127-128
+docs/05-features/first-launch/intent.md
+  s_3551d8d14312d7::t_41b42b28b88f7b 5
+docs/05-features/first-launch/spec.md
+  s_3551d8d14312d7::t_018e1a8dc0c9c1 28-29
+ref/upstream.md
+  s_3551d8d14312d7::t_d93fb9b90ebef4 246
+src/renderer/src/assets/main.css
+  s_3551d8d14312d7::t_af97a39b1499a6 6208-6213
+src/renderer/src/components/bots/SidebarBotsEmptyState.tsx
+  s_3551d8d14312d7::t_17cd3e23c75d12 48
+src/renderer/src/components/contextual-tours/ContextualTourOverlaySurface.tsx
+  s_3551d8d14312d7::t_63219514165506 1,134-135,143-147,187,207,209-219,230,232-234
+src/renderer/src/components/contextual-tours/contextual-tour-step-actions.ts
+  s_3551d8d14312d7::t_f47060896680f5 46-51
+src/renderer/src/components/contextual-tours/use-contextual-tour.ts
+  s_3551d8d14312d7::t_fa8ff5680421bb 22
+src/renderer/src/components/right-sidebar/activity-bar/activity-bar-buttons.tsx
+  s_3551d8d14312d7::t_454726c42913ee 139
+src/renderer/src/components/sidebar/chrome/sidebar-header-actions.tsx
+  s_3551d8d14312d7::t_c2de186102fe92 129,169
+src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
+  s_3551d8d14312d7::t_94d988389743a1 339
+src/renderer/src/workbench/WorkbenchScreenGuide.tsx
+  s_3551d8d14312d7::t_f480fdad576d17 39,169-177
+src/renderer/src/workbench/explore/BwExploreLayout.tsx
+  s_3551d8d14312d7::t_0bbb76a3083007 23
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_3551d8d14312d7::t_b456598c9b8960 2,128-133
+src/renderer/src/workbench/use-workspace-guide.ts
+  s_3551d8d14312d7::t_401d7825ad8864 1-32
+src/shared/feature-education/contextual-tours/contextual-tours.ts
+  s_3551d8d14312d7::t_44b552ffa942e4 23,36
+src/shared/feature-education/contextual-tours/workbench-contextual-tours.ts
+  s_3551d8d14312d7::t_9e957440be6c2e 4-36
+src/shared/feature-education/feature-education-telemetry.ts
+  s_3551d8d14312d7::t_66b3ca71a043c3 21,45
+src/shared/feature-education/interactions/feature-interaction-catalog.ts
+  s_3551d8d14312d7::t_b1180b19f04b11 5,82
+src/shared/feature-education/interactions/feature-interaction-categories.ts
+  s_3551d8d14312d7::t_b6062c63522f70 26
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_892b08e7c04fbb::t_64e79da7cceb9e 110-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "37ba7572be1d2bbdad62e447d4786b8e3b439ca6",
+  "prompts": {},
+  "sessions": {
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_892b08e7c04fbb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc3f-2029-7130-ba32-ac6c00fbfb75",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

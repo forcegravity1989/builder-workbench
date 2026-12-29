@@ -1,0 +1,21 @@
+src/main/pty/environment/windows-persisted-environment.test.ts
+  s_4230b33333e8f6::t_4e1a58347184f0 1-50
+src/main/pty/environment/windows-persisted-environment.ts
+  s_4230b33333e8f6::t_c4d8b81f53d0ae 2,14,16-32,34-37,39,42-55,59-89,107,112-113,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b24c921dafedd356b9738f52e0e197d6b836ff75",
+  "prompts": {},
+  "sessions": {
+    "s_4230b33333e8f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262a6-cb63-71b1-99d4-a5e231f71b13",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

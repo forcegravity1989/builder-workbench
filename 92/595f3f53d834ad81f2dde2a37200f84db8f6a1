@@ -1,0 +1,23 @@
+src/main/native-chat/structured-chat-naming.test.ts
+  s_b049bca5587d8f::t_3d6c097c53ea2c 121,223-232
+  s_b049bca5587d8f::t_a033cbb5bad471 153
+src/shared/agent-session/conversation-context/agent-session-continuation.ts
+  s_b049bca5587d8f::t_3d6c097c53ea2c 1,51-56,187
+  s_b049bca5587d8f::t_6335c26c747ccb 39,43,45-50,111-112,130-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "92595f3f53d834ad81f2dde2a37200f84db8f6a1",
+  "prompts": {},
+  "sessions": {
+    "s_b049bca5587d8f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2876a-884e-7e80-ab45-623098fa220c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

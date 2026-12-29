@@ -1,0 +1,55 @@
+resources/workbench/codex-request-optimizer/request_diagnostics.py
+  s_9c77f83b3ca0b0::t_ef889ac44ff62d 74-78,81-82
+  s_9c77f83b3ca0b0::t_e93ff9917359fb 90-91
+skill-guides/bw.md
+  s_9c77f83b3ca0b0::t_e0908fd78ac2d6 5,39-52
+  s_9c77f83b3ca0b0::t_a0be0106e9cc86 53
+resources/workbench/codex-request-optimizer/README.md
+  s_9c77f83b3ca0b0::t_f66fce5980eaf8 18-19
+resources/workbench/codex-request-optimizer/smoke.py
+  s_9c77f83b3ca0b0::t_c619e0a6b56348 89-98,163,169,172,184,299,301-302,324-325,331,333-341,350
+  s_9c77f83b3ca0b0::t_6763fa6ced0501 29-30,195,265,296-298,300,326-327,329-330,332,342-349,351-352,365
+docs/04-design-system/guidance.md
+  h_1dcaf127381c33 87,90
+docs/05-features/codex-request-optimization/spec.md
+  h_1dcaf127381c33 31-32
+docs/06-module/会话与执行.md
+  h_1dcaf127381c33 19-20
+ref/orca-customizations/paths.tsv
+  h_1dcaf127381c33 120,494,769,778
+ref/upstream.md
+  h_1dcaf127381c33 211-213
+resources/workbench/codex-request-optimizer/upstream.patch
+  h_1dcaf127381c33 110-173,176-191,206,215,224-232
+src/cli/skills/bundled-skill-guides.ts
+  h_1dcaf127381c33 22,56-70,5644
+src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts
+  h_1dcaf127381c33 1,166-170,173-174
+src/renderer/src/i18n/locales/en.json
+  h_1dcaf127381c33 63-65
+src/renderer/src/i18n/locales/zh.json
+  h_1dcaf127381c33 63-65
+src/renderer/src/workbench/use-codex-retry-notice.ts
+  h_1dcaf127381c33 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "9dda78bb31888eae2794448c72ac2af43a9e8904",
+  "prompts": {},
+  "humans": {
+    "h_1dcaf127381c33": {
+      "author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_9c77f83b3ca0b0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27782-b6f0-7f60-9d3c-4209de3b2a9a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

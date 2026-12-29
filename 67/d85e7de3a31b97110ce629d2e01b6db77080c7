@@ -1,0 +1,45 @@
+ref/upstream.md
+  s_50adf077434849::t_539ffd94fc946f 163
+  s_50adf077434849::t_760aff579dfc7d 173
+src/main/runtime/repositories/default-create-project-parent.ts
+  s_50adf077434849::t_8674f6ff920ffc 2,5,8,15,31,34-36,38-45,47
+  s_50adf077434849::t_5e8eec7ff3bc5c 32-33,49-52
+src/main/runtime/repositories/install-dir-project-location.ts
+  s_50adf077434849::t_5e8eec7ff3bc5c 72
+  s_50adf077434849::t_8674f6ff920ffc 10,66-71
+ref/orca-customizations/README.md
+  s_50adf077434849::t_760aff579dfc7d 47,74
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  s_50adf077434849::t_8674f6ff920ffc 14,18,228-231
+src/renderer/src/components/sidebar/project-admission/dialog/useAddRepoCloneFlow.ts
+  s_50adf077434849::t_3d6bcbf22625e1 1-2,18-21,73-84,98-106,117-142,146
+ref/orca-customizations/behaviors.js
+  s_50adf077434849::t_760aff579dfc7d 241,246,255,389,1030-1031,1033,1065
+ref/orca-customizations/paths.tsv
+  s_50adf077434849::t_539ffd94fc946f 339,393,837
+docs/05-features/project-intake/spec.md
+  s_50adf077434849::t_760aff579dfc7d 27-31
+src/main/startup/workbench-product.ts
+  s_50adf077434849::t_a9b399bca7a8e9 23
+src/main/runtime/repositories/install-dir-project-location.test.ts
+  s_50adf077434849::t_8674f6ff920ffc 23,42,54,63-64,66,70,78,82,87,89-92,96-97,99,101,108,112-113,115-118
+  s_50adf077434849::t_5e8eec7ff3bc5c 72
+src/main/persistence-workspace-default.test.ts
+  s_50adf077434849::t_6fa5725567cb74 85,88,92,100,104,108-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "67d85e7de3a31b97110ce629d2e01b6db77080c7",
+  "prompts": {},
+  "sessions": {
+    "s_50adf077434849": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d0c-4dd9-7da0-bc7e-b59c6b2d48e0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

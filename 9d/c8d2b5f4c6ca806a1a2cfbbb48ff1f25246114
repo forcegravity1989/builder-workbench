@@ -1,0 +1,23 @@
+.claude/skills/orca-sync-eval/SKILL.md
+  s_a6febf42476c26::t_1ab2f6c8202235 178,182-207
+.claude/skills/orca-sync-eval/verdict.mjs
+  s_a6febf42476c26::t_1ab2f6c8202235 1-63
+.claude/skills/orca-sync-eval/seal.mjs
+  s_a6febf42476c26::t_1ab2f6c8202235 42-44,49-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9dc8d2b5f4c6ca806a1a2cfbbb48ff1f25246114",
+  "prompts": {},
+  "sessions": {
+    "s_a6febf42476c26": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281bd-8970-7253-b4bf-21ae4425f129",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+src/renderer/src/workbench/local-skills/Favorite.tsx
+  s_a3573b97731986::t_a066124ff9ef5c 1-28
+src/main/workbench/local-skill-ipc.ts
+  s_a3573b97731986::t_a066124ff9ef5c 1-8,12-19,23-25
+  s_a3573b97731986::t_4c0affb7d7fe7f 9-11,20-22
+src/main/bots/bot-new-record.ts
+  s_a3573b97731986::t_180f581282e58c 26
+src/main/runtime/rpc/methods/bots-caller-gates.ts
+  s_a3573b97731986::t_093f420b17b8e9 13-38
+src/preload/index.ts
+  s_a3573b97731986::t_a066124ff9ef5c 156-160
+docs/04-design-system/guidance.md
+  s_a3573b97731986::t_c0c291d387cd80 50-62
+src/renderer/src/components/skills/catalog/SkillsList.tsx
+  s_a3573b97731986::t_a066124ff9ef5c 1,38,54,171
+src/renderer/src/workbench/local-skills/can-pick-bot-local-skills.ts
+  s_a3573b97731986::t_cfb57c8a926e8d 1-15
+src/renderer/src/components/settings/bots/BotSkillsSection.tsx
+  s_a3573b97731986::t_d398bcfd2b6495 2-5,328,331-332,336,339,355,383-416
+src/preload/api-types.ts
+  s_a3573b97731986::t_cdb2cc62add74f 1,135-138
+src/shared/workbench/local-skills.ts
+  s_a3573b97731986::t_4008d40242a3eb 11
+  s_a3573b97731986::t_5114510118fe2b 1-10,12
+src/main/workbench/local-skills.ts
+  s_a3573b97731986::t_54e8399dddfc6c 1-233
+src/main/runtime/rpc/methods/bots-create.ts
+  s_a3573b97731986::t_33dec0cc911f75 7-8,29-31,62-64
+src/shared/bots/bot-record-schemas.ts
+  s_a3573b97731986::t_093f420b17b8e9 133-139,203
+src/shared/bots/bot-local-skills.ts
+  s_a3573b97731986::t_093f420b17b8e9 2-5
+  s_a3573b97731986::t_c195faff5a36fd 1,6-19
+src/renderer/src/components/bots/settings-view/BotSettingsSubpage.tsx
+  s_a3573b97731986::t_6534703c884c8a 87-91
+src/main/native-chat/native-chat-skill-roots.ts
+  s_a3573b97731986::t_093f420b17b8e9 20,23,39,80-87,89-90,93-102
+src/main/bots/bot-turn-linked-skills.ts
+  s_a3573b97731986::t_c195faff5a36fd 4,8,10,16-18,37-47,75
+docs/05-features/local-skills/prototype/app.jsx
+  s_a3573b97731986::t_cdb2cc62add74f 1-812
+docs/05-features/README.md
+  s_a3573b97731986::t_c0c291d387cd80 42-46
+src/renderer/src/components/settings/bots/use-bot-skill-projects.ts
+  s_a3573b97731986::t_7cbc75664269cc 4-5,82,84,91-93
+src/renderer/src/workbench/local-skills/LocalSkillPicker.tsx
+  s_a3573b97731986::t_aa2a87ef09ebb1 1-39
+src/main/bots/bot-session-instructions.ts
+  s_a3573b97731986::t_c195faff5a36fd 35,54
+src/renderer/src/components/skills/SkillsPage.tsx
+  s_a3573b97731986::t_a066124ff9ef5c 1-3,215-218,220-228,362-388,413,441-446
+src/renderer/src/workbench/local-skills/SkillChooser.tsx
+  s_a3573b97731986::t_aa2a87ef09ebb1 1-301
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_a3573b97731986::t_a066124ff9ef5c 27,136
+docs/05-features/local-skills/prototype/index.html
+  s_a3573b97731986::t_4ac9724074ee2b 1-6
+docs/05-features/local-skills/prototype/mock.js
+  s_a3573b97731986::t_c0c291d387cd80 1-13
+docs/05-features/local-skills/spec.md
+  s_a3573b97731986::t_54e8399dddfc6c 7
+  s_a3573b97731986::t_bda6b2999a6a8c 1-6,8-19
+src/main/runtime/orca-runtime-bots.ts
+  s_a3573b97731986::t_093f420b17b8e9 243-245
+src/shared/rpc-contract/bots-lifecycle-params.ts
+  s_a3573b97731986::t_180f581282e58c 10,52,165
+src/main/runtime/rpc/methods/bots.ts
+  s_a3573b97731986::t_093f420b17b8e9 28,57-59,61-65
+docs/05-features/local-skills/prototype/style.css
+  s_a3573b97731986::t_c0c291d387cd80 1-395
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_a3573b97731986::t_7cbc75664269cc 23-24,183-186,189-194,207,263,316-317,444-455
+docs/05-features/local-skills/prototype/vite.config.mjs
+  s_a3573b97731986::t_c0c291d387cd80 1-18
+ref/upstream.md
+  s_a3573b97731986::t_c0c291d387cd80 97-107
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_a3573b97731986::t_6534703c884c8a 194
+src/main/bots/bot-structured-session-wiring.ts
+  s_a3573b97731986::t_093f420b17b8e9 30,101-105,125,134,244
+src/main/bots/bot-skill-projects.ts
+  s_a3573b97731986::t_bc36e91283e392 6,32-35,191-235,237,239,241,243-245,248-253,258,261-262,275,281,289-290,299
+docs/05-features/local-skills/intent.md
+  s_a3573b97731986::t_bda6b2999a6a8c 1-7
+src/main/workbench/local-skills-copy.ts
+  s_a3573b97731986::t_4008d40242a3eb 9,11,13,15-20
+  s_a3573b97731986::t_7cbc75664269cc 1-2,7-8,10,26-27,34,36-38,40-42,60,62,64
+  s_a3573b97731986::t_20bf422b9e05af 3-6,12,21-22,28-29,33,35,39,43-53,57-59,61,63,65-69
+  s_a3573b97731986::t_9c338654bb0514 14
+  s_a3573b97731986::t_90d6edf849b9d0 23-25,30-32,54-56
+src/renderer/src/components/skills/catalog/SkillRow.tsx
+  s_a3573b97731986::t_a066124ff9ef5c 1-2,53,73,253
+src/renderer/src/workbench/local-skills/catalog.ts
+  s_a3573b97731986::t_4c0affb7d7fe7f 39-41,60-62,71-73,76-78,82-84
+  s_a3573b97731986::t_a066124ff9ef5c 1-38,42-59,63-70,74-75,79-81,85-91
+src/shared/bot-types.ts
+  s_a3573b97731986::t_180f581282e58c 29-30
+src/main/bots/bot-home.ts
+  s_a3573b97731986::t_180f581282e58c 185-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "11513479b2e33dfdc1e457e44f1b698a8efae2f9",
+  "prompts": {},
+  "sessions": {
+    "s_a3573b97731986": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27789-e6fa-7521-b606-ab60c352dc23",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+docs/05-features/first-launch/prototype/W3PreviewCards.tsx
+  s_4f4e448de1a112::t_c206702aaee662 4-15
+docs/05-features/first-launch/prototype/optimized.jsx
+  s_4f4e448de1a112::t_9da740e00a03c6 4,8-11
+src/renderer/src/components/onboarding/use-login-terminal.ts
+  s_4611261b0d64a4::t_c671f3ccfd5f6e 1,9-11
+src/renderer/src/i18n/locales/en.json
+  s_4f4e448de1a112::t_4989665d4ddf29 23271-23284
+src/renderer/src/i18n/locales/zh.json
+  s_4f4e448de1a112::t_e74bb9b8497b07 24656-24669
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_4f4e448de1a112::t_03cc8c1b9c51fc 1,33,35,40,53-54
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_4f4e448de1a112::t_711138b328edb1 24,74
+src/renderer/src/components/onboarding/CodeHubRow.tsx
+  h_d0d195a8c70989 128
+src/renderer/src/components/onboarding/IntegrationsStep.tsx
+  h_d0d195a8c70989 104,290,292,300-302,305-307
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  h_d0d195a8c70989 78-79,81-82,403-407
+src/renderer/src/components/onboarding/OnboardingSkipConfirmationDialog.tsx
+  h_d0d195a8c70989 41-47
+src/renderer/src/components/onboarding/WeLinkRow.tsx
+  h_d0d195a8c70989 133
+src/shared/workbench/improvement-skill-package.json
+  h_d0d195a8c70989 4-7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "aafdd9cf6d915e38df6ff938267f9efa260fe01d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_4611261b0d64a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a20e-5354-72b2-957a-7d692c7b10db",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_4f4e448de1a112": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0cf-dc6f-7082-82b3-ac6f2a97c7bc",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

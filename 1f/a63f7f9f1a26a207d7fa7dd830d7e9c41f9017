@@ -1,0 +1,52 @@
+tests/monica-e2e/cases/workspaces/branch-display.spec.ts
+  s_11bd526f79f89b::t_6c0cab8bea92d9 1-2,8
+tests/monica-e2e/cases/browser/project-links.spec.ts
+  s_11bd526f79f89b::t_020859499c269d 1-8,19-24,58-62
+  s_11bd526f79f89b::t_572cba76cccb00 9-18,25-57
+tests/monica-e2e/playwright.config.ts
+  s_11bd526f79f89b::t_6c0cab8bea92d9 5,7,10,26
+  s_11bd526f79f89b::t_bed6b4861a13ba 16
+tests/monica-e2e/run-windows.py
+  s_11bd526f79f89b::t_ad6158fc5fd92b 27
+  s_11bd526f79f89b::t_dd1432d25702d0 5-6,35-36,38-45
+  s_11bd526f79f89b::t_bed6b4861a13ba 49
+  s_11bd526f79f89b::t_6c0cab8bea92d9 33
+tests/monica-e2e/support/card.ts
+  s_11bd526f79f89b::t_ad6158fc5fd92b 9,45-50
+config/scripts/ci/unit-selection/check-test-file-runners.mjs
+  s_11bd526f79f89b::t_6c0cab8bea92d9 32,34-35
+tests/monica-e2e/README.md
+  s_11bd526f79f89b::t_6c0cab8bea92d9 1,5,13-14,18-19,23,29,31
+  s_11bd526f79f89b::t_9d0116b340e2f4 17,33-38
+tests/monica-e2e/reporters/review.ts
+  s_11bd526f79f89b::t_a4f215ffe0e5a4 48,52,60-62,80-81,84
+tests/monica-e2e/inventory.mjs
+  s_11bd526f79f89b::t_c8d8e75b05d69e 20-22,26,29,38-42
+  s_11bd526f79f89b::t_a4f215ffe0e5a4 1-19,23-25,27-28,30-37
+tests/monica-e2e/support/project-links.ts
+  s_11bd526f79f89b::t_830dc76e3b47e4 1-149
+tests/monica-e2e/cases/workspaces/sleep.spec.ts
+  s_11bd526f79f89b::t_0fe81400b3ece5 1-9,14-19,32-36
+  s_11bd526f79f89b::t_572cba76cccb00 10-13,20-31
+tests/monica-e2e/support/sleep.ts
+  s_11bd526f79f89b::t_572cba76cccb00 18-20,23-39,50-60
+  s_11bd526f79f89b::t_0fe81400b3ece5 1-17,21-22,40-49,61-68
+.claude/skills/workbench-start/SKILL.md
+  s_11bd526f79f89b::t_bed6b4861a13ba 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "1fa63f7f9f1a26a207d7fa7dd830d7e9c41f9017",
+  "prompts": {},
+  "sessions": {
+    "s_11bd526f79f89b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a296af-ad94-77b3-8000-049d3ca233c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

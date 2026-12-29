@@ -1,0 +1,28 @@
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 1155
+ref/upstream.md
+  h_d0d195a8c70989 217
+src/main/antigravity/antigravity-gzip-relay.test.ts
+  h_d0d195a8c70989 9-10,353-437
+src/main/antigravity/antigravity-gzip-relay.ts
+  h_d0d195a8c70989 16-21,24-25,65,206-209,223-226,271,306-309,343-346,428-519
+src/main/antigravity/antigravity-image-payload-optimizer.test.ts
+  h_d0d195a8c70989 1-155
+src/main/antigravity/antigravity-image-payload-optimizer.ts
+  h_d0d195a8c70989 1-387
+src/main/host/electron-antigravity-image-transcoder.ts
+  h_d0d195a8c70989 1-34
+src/main/host/electron-native-services.ts
+  h_d0d195a8c70989 13-14,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3eab8127820cfb12078fcb765c9973e721728206",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

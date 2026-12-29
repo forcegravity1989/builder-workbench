@@ -1,0 +1,22 @@
+src/main/persistence/existing-profile-navigation-defaults.test.ts
+  s_7329119b17aa98::t_b81faae807ebb3 62-63,66-71
+  s_7329119b17aa98::t_e5d7e66ce1657a 72
+ref/orca-customizations/paths.tsv
+  s_7329119b17aa98::t_1b6836df31eec7 1212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "13623bf3e9e56bc8562e2b7948e5fb8d89afb0d1",
+  "prompts": {},
+  "sessions": {
+    "s_7329119b17aa98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6ea-da19-7d72-abdc-2473037041fa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

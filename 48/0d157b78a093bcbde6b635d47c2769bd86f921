@@ -1,0 +1,32 @@
+.claude/skills/orca-sync-eval/SKILL.md
+  s_b772b2afe86e5d::t_1842ff229be113 14,18,26-39,45-74
+  s_7df95e44d80ad6::t_d9ea4df8e3d269 89,91-92,127
+.claude/skills/orca-sync-eval/clone.mjs
+  s_7df95e44d80ad6::t_85cb61b3421b37 127,135,162,180-194,223-230,232
+.claude/skills/orca-sync-eval/run.mjs
+  s_7df95e44d80ad6::t_1f851e60c40a60 26-37,241,260,323-325
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "480d157b78a093bcbde6b635d47c2769bd86f921",
+  "prompts": {},
+  "sessions": {
+    "s_7df95e44d80ad6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2795e-7617-7681-9ad1-6701761bf5aa",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_b772b2afe86e5d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2789b-813e-78f1-8e94-320e807a6993",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

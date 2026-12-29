@@ -1,0 +1,139 @@
+.claude/skills/workbench-release/SKILL.md
+  s_df3ec6e1e89f17::t_ce5f2a96c59d05 42,55,73
+.github/workflows/bw-package.yml
+  s_df3ec6e1e89f17::t_c83ed66de60c53 111,114-115
+.github/workflows/bw-release.yml
+  s_df3ec6e1e89f17::t_e2d2fc6c51d2e5 143-144,164-165,168-170,172,177-179,181
+README.md
+  s_df3ec6e1e89f17::t_002a3c521a5a87 9,13-24,30,47,53-55,57-60,62
+config/electron-builder.config.cjs
+  s_df3ec6e1e89f17::t_6d9a6b9c2efb76 133-134,273,666
+config/scripts/build-win-workbench.mjs
+  s_df3ec6e1e89f17::t_62b4f2368b8ce0 54,63
+config/scripts/release-win-workbench.mjs
+  s_df3ec6e1e89f17::t_67df9b82d6d123 4,10-18,23,25-26,183-193,264,329-331,334-337,352,361,370-374,377
+config/scripts/skills/bundle-generation/generate-bundled-skill-guides.mjs
+  s_df3ec6e1e89f17::t_8231f303e082a3 197,213-238
+docs/04-design-system/guidance.md
+  s_df3ec6e1e89f17::t_a0dce2c7dbb3e6 1-171
+docs/05-features/bw-contribution/intent.md
+  s_df3ec6e1e89f17::t_4a94b95027d567 12-15
+docs/05-features/bw-contribution/spec.md
+  s_df3ec6e1e89f17::t_400f74eb967c6d 12-19,72-77,106-107
+docs/05-features/workbench-release/spec.md
+  s_df3ec6e1e89f17::t_015cca04d709ec 13,16-17
+docs/06-module/客户端更新.md
+  s_df3ec6e1e89f17::t_a25836dfb7bbe6 7
+ref/upstream.md
+  s_df3ec6e1e89f17::t_cd0d02637e060d 153,203
+skill-guides/bw.md
+  s_df3ec6e1e89f17::t_b59eb255f0d650 21-30
+src/cli/bots/bot-handler-groups.ts
+  s_df3ec6e1e89f17::t_208426a38ccffc 4-8
+src/cli/bots/maintenance-issues.ts
+  s_df3ec6e1e89f17::t_2fc9b84bb2b800 1-83
+src/cli/bots/maintenance-queue.ts
+  s_df3ec6e1e89f17::t_7a590a8db98e4e 1-56
+src/cli/bots/maintenance-result.ts
+  s_df3ec6e1e89f17::t_c6817436b6111e 1-79
+src/cli/bots/maintenance-tick.test.ts
+  s_df3ec6e1e89f17::t_c67c1f8b3ee4fc 1-121
+src/cli/bots/maintenance-tick.ts
+  s_df3ec6e1e89f17::t_f52bbb11d630c8 1-281
+src/cli/skills/bundled-skill-guides.ts
+  s_df3ec6e1e89f17::t_c3f5f5dc94e109 38-47,222-316,5556
+src/cli/specs/bot.ts
+  s_df3ec6e1e89f17::t_a6d9c9d1405cc2 202-208
+src/main/runtime/rpc/methods/rpc-method-registry.ts
+  s_df3ec6e1e89f17::t_e6c0887a496619 97,217
+src/main/runtime/rpc/methods/workbench-support.ts
+  s_df3ec6e1e89f17::t_2fff5133158fcb 1-114
+src/main/runtime/rpc/server/runtime-rpc-team-read-policy.ts
+  s_df3ec6e1e89f17::t_29947e96ef1e8c 237
+src/main/workbench/github-package-ops.ts
+  s_df3ec6e1e89f17::t_b16abfc2939d92 123,126-128
+src/renderer/src/app-shell/AppWorkspaceShell.tsx
+  s_df3ec6e1e89f17::t_4b0c09481e32a1 34,199
+src/renderer/src/components/bots/templates/BotTemplateDetail.tsx
+  s_df3ec6e1e89f17::t_9a6e562762cbb7 51-53,57-62
+src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+  s_df3ec6e1e89f17::t_5a74da552836e2 33,265
+src/renderer/src/components/native-chat/NativeChatSurface.tsx
+  s_df3ec6e1e89f17::t_927314b4cfc1d2 1-2,16,23,29-38,55
+src/renderer/src/components/sidebar/chrome/help-menu-controller.tsx
+  s_df3ec6e1e89f17::t_bdb849fa33410b 1-8,93-107,119,193-213
+src/renderer/src/i18n/en-runtime-required.json
+  s_df3ec6e1e89f17::t_f8415858a09727 2172-2187
+src/renderer/src/i18n/locales/en.json
+  s_df3ec6e1e89f17::t_6e113cca5d853a 29342-29357,31242-31243
+src/renderer/src/i18n/locales/zh.json
+  s_df3ec6e1e89f17::t_bdcd1e3925d546 27133-27148,30403-30404
+src/renderer/src/lib/bot-catalog.ts
+  s_df3ec6e1e89f17::t_2786a73814aae2 345-348,354-356
+src/renderer/src/store/slices/ui/ui-slice-contract-contextual.ts
+  s_df3ec6e1e89f17::t_6fb17c9bdd28de 54
+src/renderer/src/workbench/SYNC.md
+  s_df3ec6e1e89f17::t_1e4dc134235ede 68-74,78
+src/renderer/src/workbench/VersionSidebarPreview.tsx
+  s_df3ec6e1e89f17::t_7103465c53da36 33,47-52,98,112-117
+src/renderer/src/workbench/WorkbenchRail.tsx
+  s_df3ec6e1e89f17::t_d9ea40b1fd09c1 115
+src/renderer/src/workbench/WorkbenchScreenGuide.tsx
+  s_df3ec6e1e89f17::t_0795bc5e2d9fed 84-93
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_df3ec6e1e89f17::t_8c38652e551776 6,12,56,58-60
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  s_df3ec6e1e89f17::t_cf39be1be346f8 1,3-7,36-37,40-44,52,54,138-139,152,237-238,241,247,263-294,298,303,306,370,394,417-420,518-522,538-542,555,577-585
+src/renderer/src/workbench/explore/BwExploreLayout.tsx
+  s_df3ec6e1e89f17::t_21b2febb8940d0 3,52-70
+src/renderer/src/workbench/improvement/monica-chat-link.ts
+  s_df3ec6e1e89f17::t_e7e54b6dc24c7d 1-56
+src/renderer/src/workbench/improvement/open-monica-support.ts
+  s_df3ec6e1e89f17::t_94012c48519e1d 1-67
+src/renderer/src/workbench/navigation/MonicaNavigationDialog.tsx
+  s_df3ec6e1e89f17::t_4a84bedd5b4612 1-216
+src/renderer/src/workbench/navigation/open-monica-destination.ts
+  s_df3ec6e1e89f17::t_9b217e4aa29b53 1-220
+src/renderer/src/workbench/project-page-state.ts
+  s_df3ec6e1e89f17::t_ae06c302bf9fed 80,83
+src/renderer/src/workbench/project-version-catalog.tsx
+  s_df3ec6e1e89f17::t_256fac98feda2b 3,62-63,73-75,91
+src/renderer/src/workbench/version-nav-actions.ts
+  s_df3ec6e1e89f17::t_4c197e2a63820b 90,101,109-116,129
+src/renderer/src/workbench/version-nav-group.tsx
+  s_df3ec6e1e89f17::t_1fb8a46213e0a5 34,61,117-119,200
+src/renderer/src/workbench/version-nav-rows.tsx
+  s_df3ec6e1e89f17::t_b44497cb41da4e 73,90,131-133
+src/renderer/src/workbench/version-overview/open-version-overview.ts
+  s_df3ec6e1e89f17::t_e7ac122afcbbf5 1-51
+src/renderer/src/workbench/version-sidebar-state.ts
+  s_df3ec6e1e89f17::t_2afa4a46327311 2,26-88,114
+src/shared/bots/bot-template-catalog/coding.ts
+  s_df3ec6e1e89f17::t_230a73267c215a 4-29
+src/shared/rpc-contract/rpc-params-catalog.generated.ts
+  s_df3ec6e1e89f17::t_19e19c0c7a8b47 1116,2366
+src/shared/runtime-access-audit-labels.ts
+  s_df3ec6e1e89f17::t_2fecadbfd1c9db 36
+src/shared/workbench/monica-navigation.json
+  s_df3ec6e1e89f17::t_336ac7a3f69f11 1-99
+src/shared/workbench/monica-support-role.ts
+  s_df3ec6e1e89f17::t_8617fdc4bdb4ed 1
+src/shared/workbench/monica-support.ts
+  s_df3ec6e1e89f17::t_204dc4be72284d 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5+huawei.3",
+  "base_commit_sha": "222f8488a5bab47dca6dbae79dbad66bd5087f52",
+  "prompts": {},
+  "sessions": {
+    "s_df3ec6e1e89f17": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "s_df3ec6e1e89f17",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

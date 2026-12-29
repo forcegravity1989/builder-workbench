@@ -1,0 +1,22 @@
+src/renderer/src/workbench/metric-runtime-rpc.ts
+  h_d0d195a8c70989 58-60
+src/renderer/src/workbench/metrics-port.test.ts
+  h_d0d195a8c70989 6-10,127-194
+src/renderer/src/workbench/use-project-settings.ts
+  h_d0d195a8c70989 216,266
+src/renderer/src/workbench/version-material-port.test.ts
+  h_d0d195a8c70989 5,20-28,35-44
+src/renderer/src/workbench/version-material-port.ts
+  h_d0d195a8c70989 2-5,26-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "55091c053d45f9f807b1c2bb5b95c49f582c6b3d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

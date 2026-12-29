@@ -1,0 +1,27 @@
+src/main/ipc/welink-qr.ts
+  s_f1294dcc184842::t_e5847e151bba70 71-74
+src/renderer/src/components/bots/WelinkQr.tsx
+  s_f1294dcc184842::t_6f16c0d3e00bd5 20-28,92-95
+src/renderer/src/i18n/locales/en.json
+  s_f1294dcc184842::t_6f5f739d85bd07 31162
+src/renderer/src/i18n/locales/zh.json
+  s_f1294dcc184842::t_350bcab341b35f 31572
+src/shared/workbench/welink-project-bot.ts
+  s_f1294dcc184842::t_bb47a79a795fbb 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "f2de2e1e721b3ba830d61a29ac6297a0a8dd0e91",
+  "prompts": {},
+  "sessions": {
+    "s_f1294dcc184842": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bba8-e748-79f3-a706-010aa10ff11f",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

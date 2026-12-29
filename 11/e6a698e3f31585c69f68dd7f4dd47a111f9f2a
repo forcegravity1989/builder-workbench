@@ -1,0 +1,40 @@
+.github/workflows/pr.yml
+  h_d0d195a8c70989 239
+docs/05-features/w3-account/spec.md
+  h_d0d195a8c70989 9,38,76,107
+ref/orca-customizations/README.md
+  h_d0d195a8c70989 45
+src/main/w3-account/w3-session-bridge.ts
+  h_d0d195a8c70989 11,39
+src/renderer/src/lib/browser/navigation/browser-link-session.ts
+  h_d0d195a8c70989 42-43,45
+src/renderer/src/lib/browser/navigation/http-link-in-group-availability.ts
+  h_d0d195a8c70989 95
+src/renderer/src/lib/browser/profiles/browser-session-profile-label.ts
+  h_d0d195a8c70989 2,5,10-15
+src/renderer/src/lib/browser/workspace/workspace-browser-link-open.ts
+  h_d0d195a8c70989 73-74
+src/renderer/src/lib/browser/workspace/workspace-browser-tab-open.ts
+  h_d0d195a8c70989 100-101
+src/renderer/src/lib/w3-local-browser-default.ts
+  h_d0d195a8c70989 2-12
+src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.test.ts
+  h_d0d195a8c70989 1-254
+src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.ts
+  h_d0d195a8c70989 27,29,34-35,56-57
+src/renderer/src/store/slices/browser/tabs/browser-tab-actions.ts
+  h_d0d195a8c70989 89-90
+src/shared/w3-account.ts
+  h_d0d195a8c70989 68-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "11e6a698e3f31585c69f68dd7f4dd47a111f9f2a",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

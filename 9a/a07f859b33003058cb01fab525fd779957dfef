@@ -1,0 +1,32 @@
+docs/05-features/artifact-sharing/spec.md
+  s_cf1bef9d4eb22f::t_f0fe1e8218758c 38,75-76
+services/bw-share/src/bridge.js
+  s_cf1bef9d4eb22f::t_b59233c5351dd1 185,187-188,190,192-196,218-336,365,367-369,371,374
+services/bw-share/src/viewer.html
+  s_cf1bef9d4eb22f::t_952413a6d21f48 957,959,962
+ref/orca-customizations/behaviors.js
+  h_d0d195a8c70989 149
+ref/upstream.md
+  h_d0d195a8c70989 193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.3",
+  "base_commit_sha": "9aa07f859b33003058cb01fab525fd779957dfef",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_cf1bef9d4eb22f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27c71-468a-76d3-96d0-c9d1cd37cbb8",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
