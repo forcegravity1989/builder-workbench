@@ -1,3 +1,4 @@
+import { isWorkbenchProduct } from '../startup/workbench-product'
 import { join } from 'node:path'
 import type { StatsCollector } from '../stats/collector'
 import type { AgentHookServer } from '../agent-hooks/server/agent-hook-server'
@@ -145,8 +146,16 @@ export function configureSharedBotShareClient(
 ): void {
   const { userDataPath, isPackaged } = options
   runtime.setBotShareClient(
-    async () =>
-      (await import('../bots/sharing/bot-share-client')).BotShareClient.forProfile(userDataPath),
+    async () => {
+      const client = (await import('../bots/sharing/bot-share-client')).BotShareClient.forProfile(
+        userDataPath
+      )
+      if (isWorkbenchProduct()) {
+        const { HostedBotShares } = await import('../bots/sharing/hosted-bot-shares')
+        client.hosted = new HostedBotShares()
+      }
+      return client
+    },
     {
       temporaryRoot: join(userDataPath, 'bot-share-downloads'),
       allowedOrigins: skillPackageDownloadOrigins(!isPackaged),
