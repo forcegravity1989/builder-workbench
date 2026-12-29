@@ -1,0 +1,77 @@
+services/bw-share/README.md
+  s_a92368d2c6b68b::t_90f169e9cd59c8 57-63
+services/bw-share/src/bot-shares.mjs
+  s_70c6947a5b3040::t_e4787cfda0f447 1-153
+services/bw-share/src/http.mjs
+  s_a92368d2c6b68b::t_37e3e81e56f7df 1,67,126-141
+services/bw-share/test/bot-shares.test.mjs
+  s_cfc2b487ff5951::t_6b549d8631fd3f 1-42
+src/main/artifacts/self-hosted-share-config.ts
+  s_70c6947a5b3040::t_ce1e67366f0d0b 9
+src/main/artifacts/self-hosted-share-runtime.ts
+  s_70c6947a5b3040::t_702446683e99f1 12
+src/main/artifacts/self-hosted-share-service.ts
+  s_70c6947a5b3040::t_e8de1cd0fb491f 29,241
+src/main/backend/shared-runtime-construction.ts
+  s_70c6947a5b3040::t_271c8c30fb6164 1,149-158
+src/main/bots/sharing/bot-share-client.ts
+  s_a92368d2c6b68b::t_2c44ba0ae4d30d 1-2,42,55,108,130-135,272-274,293-306,322,346
+src/main/bots/sharing/bot-share-receive.ts
+  s_70c6947a5b3040::t_0baee2e862bba7 1,63-64
+src/main/bots/sharing/bot-share-service.test.ts
+  s_a92368d2c6b68b::t_752f9652ac4c77 66-125
+src/main/bots/sharing/bot-share-service.ts
+  s_70c6947a5b3040::t_30a158733e0fc9 177,243-249,277-283,342,348-352
+src/main/bots/sharing/hosted-bot-shares.ts
+  s_70c6947a5b3040::t_10208573864593 1-111
+src/main/runtime/rpc/methods/bots-share-receive.ts
+  s_cfc2b487ff5951::t_517071cd57bd77 1,17
+src/main/runtime/rpc/methods/bots-share.ts
+  s_70c6947a5b3040::t_9fef9d9ef65f6b 40
+src/renderer/src/components/bots/BotPanelHeader.tsx
+  s_70c6947a5b3040::t_83374085af6555 308-314
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_70c6947a5b3040::t_ac65382250fb4f 291,317-336
+src/renderer/src/components/bots/sharing/BotShareFlow.tsx
+  s_70c6947a5b3040::t_dc63571181abab 1,45
+src/renderer/src/components/bots/sharing/BotShareReceiveFlow.tsx
+  s_70c6947a5b3040::t_1d2d8a71433ac3 1-2,66-70
+src/renderer/src/components/bots/sharing/BotSharedLinksList.tsx
+  s_70c6947a5b3040::t_ce72711e1d5a80 15,157,163
+src/shared/skills/sharing/skill-share-link.ts
+  s_70c6947a5b3040::t_21866d58acbc4a 1,21-27
+src/shared/workbench/share-server.ts
+  s_70c6947a5b3040::t_4e4087e35dfa9d 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "c6a94ed0ff2144861e1dad82ad77aad82f93098d",
+  "prompts": {},
+  "sessions": {
+    "s_70c6947a5b3040": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf6c-8c2a-74b1-b96d-926b59187e94",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a92368d2c6b68b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf66-6494-75b1-bcb1-541080371687",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_cfc2b487ff5951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc67-85d8-7b22-b7e2-1f1be2277ef0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
