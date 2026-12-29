@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/skills/bundled-skill-guides.ts",
+  "scenes": ["Monica 使用助手与探索入口", "内网 Codex 排障"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/910 https://github.com/forcegravity1989/builder-workbench/pull/851 https://github.com/forcegravity1989/builder-workbench/pull/819 https://github.com/forcegravity1989/builder-workbench/issues/1079",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) 9a3047325dd [AI] 让验证报告展示用户结果，让反馈助手主动核查现场 (#910) | 35a1049491e Merge pull request #851 from forcegravity1989/kanadead/issue-827-share-inline-images | 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) | 8071d4e1ab2 feat(cli): ship version-matched BW usage guidance (#810) | v1.4.287 6c30443257fbbb39713e44fc8b0d23510f1fab93 → 17224797bf6 d8c9786109b6571332efb7520438b302138338d8",
+  "journey": "变更关联",
+  "reason": "原差异包含 从 Monica 答疑直达，关联同名场景。"
+}

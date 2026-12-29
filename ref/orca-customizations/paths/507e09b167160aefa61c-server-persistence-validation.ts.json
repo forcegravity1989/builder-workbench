@@ -1,0 +1,11 @@
+{
+  "path": "src/main/agent-hooks/server/server-persistence-validation.ts",
+  "scenes": ["CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 1e6f3408d2225605a1c404ebf4c36b745d448daf → 17224797bf6 4fed1892daa6fc2d81354e2356dc0c373fdf4206 | +import { usesClaudePromptTurns } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order' | -    source === 'claude' | +    source !== undefined && usesClaudePromptTurns(source)",
+  "journey": "变更关联",
+  "reason": "Claude 兼容 Agent 按 provider 判定 prompt turn；沿终端启动、事件持久化与远端回传核对同一会话。"
+}

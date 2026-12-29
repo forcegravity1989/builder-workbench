@@ -1,0 +1,11 @@
+{
+  "path": "src/main/browser/sessions/profiles/browser-session-registry.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Merge Workbench main and preserve W3 account on Orca v272 | https://github.com/forcegravity1989/builder-workbench/commit/44c765e56cc0e9710c41787f3969547c8d577f3a | -    owner?: BrowserSessionProfile['owner'] | -    const profile: BrowserSessionProfile = { id, scope, partition, label, source: null, owner } | -    if (!profile || profile.scope === 'default' || !forgetBrowserProfileOwnedStores(profileId)) { | +  BrowserSessionProfileCreateOptions, | +  listUserProfiles(): BrowserSessionProfile[] { | +    return this.listProfiles().filter((profile) => !profile.internal) | v1.4.287 f62aaa79535faa8015b0a61292b6acc00074ed3e → 17224797bf6 d42029378956e7c2b9780842fcd93e8ae44da343",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 BrowserSessionProfile['owner']。"
+}

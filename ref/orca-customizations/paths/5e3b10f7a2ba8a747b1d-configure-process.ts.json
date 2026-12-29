@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/configure-process.ts",
+  "scenes": ["桌面配置目录与首次工作区"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/77530a2fe2ce65dc71ad0670d63e1459054966ba https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (isWorkbenchProduct()) { | const directory = isWorkbenchProduct() ? WORKBENCH_DEV_USER_DATA_DIR_NAME : 'orca-dev' | v1.4.287 d496a3d2b1896e9c5725849274bc3ce07a61c73f → 17224797bf6 932e5bec06d34fc91f2c443007fcca34e88f09ef",
+  "journey": "已定位",
+  "reason": "77530a2fe2c 首次固定正式包的 WORKBENCH_USER_DATA_DIR_NAME，Windows 下为 %APPDATA%\\workbench，与 Orca 的 %APPDATA%\\orca 隔离。#785 同步时保留此目录。开发包另用 WORKBENCH_DEV_USER_DATA_DIR_NAME，正式包覆盖升级按 M002 复验。"
+}

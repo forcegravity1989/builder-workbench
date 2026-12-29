@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 import type { TeamDirectory } from '../../../shared/team-directory'
 import { teamDirectorySwrCache } from '../../../shared/team-settings-loading'
 import { patchTeamDirectoryHost } from '../../../shared/team-save-plan'
@@ -44,6 +45,14 @@ export function useTeamDirectoryDraft(
       { storage }
     )
   }
+  // Keep consecutive failures independently expandable until this dialog recovers.
+  const notices = useRef<string[]>([])
+  function notifyError(title: string, cause: unknown, description?: string) {
+    const id = crypto.randomUUID()
+    notices.current.push(id)
+    notifyWorkbenchError(title, cause, description, id)
+  }
+
   function adoptDirectory(
     next: TeamDirectory,
     fileId: string | null,
@@ -57,6 +66,10 @@ export function useTeamDirectoryDraft(
     setDirectory(next)
     setCurrentMemberId(memberId)
     setDirectoryBase(next)
+    for (const id of notices.current) {
+      toast.dismiss(id)
+    }
+    notices.current = []
     onAdopt()
   }
 
@@ -108,6 +121,7 @@ export function useTeamDirectoryDraft(
     editedLocallyRef,
     generatingHostId,
     writeDirectoryCache,
+    notifyError,
     adoptDirectory,
     syncHosts,
     generateHostAddress,

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/pull-requests/refresh/host-pr-cache-backfill.ts",
+  "scenes": ["fork 项目向主仓评审"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 d3d2343f653f694282539cced23b34bd08a05447 → 17224797bf6 b56bebc55aa3c27f336975c3cbb0189326af2f44 | -import { getWorktreeGitHubPRUrl } from '../../../../shared/worktree/github-linked-item-url' | +import { | +  getWorktreeGitHubPRUrl,",
+  "journey": "变更关联",
+  "reason": "从侧栏关联 PR 触发回填，使用仓库、宿主、编号共同识别，同号异仓 PR 不得串用缓存。"
+}

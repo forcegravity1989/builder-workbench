@@ -1,0 +1,30 @@
+{
+  "revision": "bfccd560af8c0e6b63cb251b741593a91cda4c9fc72f6fad7436c384d1f2a4b7",
+  "id": "M156",
+  "group": "安装与升级",
+  "title": "在 Monica 里升级到最新正式版",
+  "action": "准备两份相同的旧版 Monica，使用正式渠道，开启更新提醒，无更新延迟或团队限制。记下已有项目、设置和最新可下载的 Monica 正式版号。① 启动后等待更新提示。② 另一份主动点「检查更新」（Windows 左侧导航的帮助菜单，macOS 的 Monica 菜单）。两次都按提示完成下载和安装，重启后查看「关于」、项目和设置。",
+  "environment": "两份相同的旧安装版，已含 #1117，有更高正式版可用，产品与内核版号不同，无团队限制或延迟。",
+  "gap": "",
+  "sources": ["398", "693", "401", "1117"],
+  "scenes": ["应用更新入口与会话保存"],
+  "orca": "Orca 提供后台和手动更新。Monica 从自己的发布仓库按产品版本检查更新，Windows 读取 latest.yml。",
+  "feature": "正式版升级",
+  "intent": "我希望从更新提示或手动检查升级到最新 Monica，重启后能继续工作。",
+  "changes": {
+    "release": {
+      "label": "检查并安装最新正式版",
+      "type": "Orca 原生改造",
+      "origin": "沿用原生升级流程，指定 Monica 发布仓库和产品版本，Windows 查 latest.yml。",
+      "expected": "两种方式都从 Monica 发布仓库获取当前平台的最新正式版。「关于」显示的版本与 Monica 发布清单一致，项目和设置仍在。",
+      "source": "398",
+      "owner": "Monica",
+      "exit": "原生支持两种入口按产品渠道升级并保留配置时可接管。",
+      "conditions": {
+        "auto": "启动后等待后台提示",
+        "windows": "Windows 帮助菜单主动检查",
+        "mac": "macOS 的 Monica 菜单主动检查"
+      }
+    }
+  }
+}

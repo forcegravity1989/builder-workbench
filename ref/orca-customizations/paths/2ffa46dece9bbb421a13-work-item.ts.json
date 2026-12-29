@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/client/map/work-item.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/277",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | +    ...('mergedAt' in item || 'merged_at' in item | +      ? { | +          mergedAt: | v1.4.287 32331be6e3d7c5d19e4551170874dfd6b264763b → 17224797bf6 f9368c42e5e366a3abb37548b228f795ea54adc9",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 mergedAt:。"
+}

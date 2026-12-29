@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/main-process-ready-foundation.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 4a89a1b4615",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: initializeHomeWorkspace: !state.isServeMode && !isWorkbenchProduct(), | v1.4.287 c492cf0182dbf51fb5881e922e4be86d8278195e → 17224797bf6 4999d6f1766b846707ca214378080d354d83e4af",
+  "journey": "已定位",
+  "reason": "现行调用命中 initializeHomeWorkspace。结合原差异和同名场景核对。 M236 核对 Windows 安装标识、旧链接和窗口标题。"
+}

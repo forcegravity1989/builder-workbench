@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/workspaces/creation/runtime-managed-worktree-create-types.ts",
+  "scenes": ["跨主机复制并继续"],
+  "comparison": "相对 v1.4.287 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/995 https://github.com/forcegravity1989/builder-workbench/pull/1007",
+  "category": "confirmed_product_change",
+  "source": "创建目标树时写入副本后再通知目录；失败沿建树流程回滚。",
+  "journey": "已有场景",
+  "reason": "按「跨主机复制并继续」复验；创建目标树时写入副本后再通知目录；失败沿建树流程回滚。"
+}

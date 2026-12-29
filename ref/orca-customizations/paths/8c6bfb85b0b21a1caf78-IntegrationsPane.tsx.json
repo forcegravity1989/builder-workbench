@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/integrations/IntegrationsPane.tsx",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L101 https://github.com/forcegravity1989/builder-workbench/pull/863 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 5827bd81a0f fix(workbench): keep desktop integration credentials local (#863) 5827bd81a0f fix(workbench): keep desktop integration credentials local (#863)",
+  "journey": "变更关联",
+  "reason": "原差异所列 #863 的用户结果与场景一致，逐路径调用见原证据。"
+}

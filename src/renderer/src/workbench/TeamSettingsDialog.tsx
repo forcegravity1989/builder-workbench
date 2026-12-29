@@ -1,9 +1,11 @@
 import { useTeamSaveRecovery } from './use-team-save-recovery'
-import { useTeamProjectRegistration } from './use-team-project-registration'
+import {
+  confirmedRegistration,
+  type RegistrationContinuation,
+  useTeamProjectRegistration
+} from './use-team-project-registration'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { toast } from 'sonner'
-import type { TeamDirectoryProject } from '../../../shared/team-directory'
 import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import { useTeamDirectoryDraft } from './use-team-directory-draft'
 import type { WelinkOperation } from '../../../shared/team-settings-loading'
@@ -73,7 +75,7 @@ export function TeamSettingsDialog({
   const restoreSwitchFocus = useRef(false)
   const primary = rememberedTeamBinding()
   const openBoundTeam = pendingSelections.length === 1
-  const [verifiedProjects, setVerifiedProjects] = useState<TeamDirectoryProject[] | null>(null)
+  const [continuation, setContinuation] = useState<RegistrationContinuation | null>(null)
   const draft = useTeamDirectoryDraft(binding, clearErrors, () => {
     setSaveErrorNotice(null)
     justSavedNotice.clear()
@@ -100,7 +102,9 @@ export function TeamSettingsDialog({
       const remaining = goal?.remainingIds ?? []
       setSelectedProjectIds(remaining)
       setProjectRegisterOpen(remaining.length > 0)
-      setVerifiedProjects(remaining.length && goal ? goal.projects : null)
+      setContinuation(
+        remaining.length && goal ? confirmedRegistration(latest, goal.projects) : null
+      )
       if (remaining.length) {
         syncedNotice.flash('已核对群目录，请继续完成项目登记', 3_200)
         return
@@ -196,7 +200,6 @@ export function TeamSettingsDialog({
   function clearErrors() {
     setSaveErrorNotice(null)
     setSyncErrorNotice(null)
-    toast.dismiss(memberSessionId)
   }
 
   const refreshDirectory = (): void => {
@@ -204,7 +207,7 @@ export function TeamSettingsDialog({
       return
     }
     if (editedLocally) {
-      notifyWorkbenchError('团队目录未刷新', null, '先保存当前目录修改，再刷新。', memberSessionId)
+      draft.notifyError('团队目录未刷新', null, '先保存当前目录修改，再刷新。')
       return
     }
     void loadDirectory(
@@ -281,7 +284,7 @@ export function TeamSettingsDialog({
       }
       adoptDirectory(result.directory, result.fileId, result.currentMemberId, true)
       if (operation === 'switch') {
-        setVerifiedProjects(null)
+        setContinuation(null)
         setSelectedProjectIds([])
         setProjectRegisterOpen(false)
         cancelSwitch()
@@ -309,7 +312,7 @@ export function TeamSettingsDialog({
         const copy = formatTeamDirectoryRefreshError(cause)
         setSyncErrorNotice(copy.banner)
         if (operation === 'refresh') {
-          notifyWorkbenchError('WeLink 刷新失败', cause, copy.toast, memberSessionId)
+          draft.notifyError('WeLink 刷新失败', cause, copy.toast)
         }
         return null
       }
@@ -325,7 +328,7 @@ export function TeamSettingsDialog({
       if (operation === 'bind') {
         logWorkbenchError('团队绑定读取失败', cause)
       } else {
-        notifyWorkbenchError('团队目录读取失败', cause, primaryReason, memberSessionId)
+        draft.notifyError('团队目录读取失败', cause, primaryReason)
       }
       return null
     } finally {
@@ -361,11 +364,11 @@ export function TeamSettingsDialog({
       (confirmed, ids, options) => {
         adoptDirectory(confirmed.directory, confirmed.fileId, confirmed.currentMemberId)
         justSavedNotice.clear()
-        if (ids.length && !options?.suppressSuccessNotice) {
-          setVerifiedProjects(null)
+        if (!options?.unregistered) {
+          setContinuation(options?.continuation ?? null)
         }
         setSelectedProjectIds((previous) => previous.filter((id) => !ids.includes(id)))
-        if (!options?.fromSave && !options?.suppressSuccessNotice) {
+        if (!options?.fromSave && !options?.continuation) {
           syncedNotice.flash(
             ids.length > 0 ? '已登记团队项目并同步到群空间' : '已更新团队项目目录',
             2_600
@@ -377,8 +380,8 @@ export function TeamSettingsDialog({
       },
       () => setProjectRegisterOpen(false),
       recovery.failed,
-      verifiedProjects,
-      memberSessionId
+      continuation,
+      draft.notifyError
     )
 
   const savePlan = computeTeamSavePlan({
@@ -426,13 +429,12 @@ export function TeamSettingsDialog({
       } else if (result.outcome === 'failed' && result.errorBanner) {
         recovery.failed(result.cause, { type: 'host' })
         setSaveErrorNotice(result.errorBanner)
-        notifyWorkbenchError(
+        draft.notifyError(
           resolveTeamCollaborationError(result.cause).action === 'verify-save'
             ? '保存结果待核对'
             : 'WeLink 群空间写入失败',
           result.cause,
-          result.errorToast,
-          memberSessionId
+          result.errorToast
         )
       }
     } finally {
@@ -523,6 +525,7 @@ export function TeamSettingsDialog({
             canSave={canSave}
             retryLabel={recovery.pending ? recovery.label : undefined}
             busy={locked}
+            continuing={Boolean(continuation)}
             loadFailed={loadFailed}
             editedLocally={editedLocally}
             readWaitState={readWaitState}
@@ -532,7 +535,7 @@ export function TeamSettingsDialog({
             justSaved={justSavedNotice.value}
             pendingNotice={savePlan.pendingNotice}
             saveButtonLabel={
-              verifiedProjects && !editedLocally && savePlan.registerSelectedProjects
+              continuation && !editedLocally && savePlan.registerSelectedProjects
                 ? '完成项目登记'
                 : savePlan.saveButtonLabel
             }
@@ -551,19 +554,28 @@ export function TeamSettingsDialog({
             onUnregisterProject={(entry) => void unregisterProject(entry)}
             onOpenRegister={() => setProjectRegisterOpen(true)}
             onCancelRegister={() => {
-              setVerifiedProjects(null)
-              setSaveErrorNotice(null)
+              setContinuation(null)
+              clearErrors()
+              syncedNotice.clear()
               setSelectedProjectIds([])
               setProjectRegisterOpen(false)
             }}
             onToggleProject={(repoId, checked) => {
-              setVerifiedProjects(null)
+              setSaveErrorNotice(null)
               justSavedNotice.clear()
               setSelectedProjectIds((current) =>
                 checked ? [...current, repoId] : current.filter((id) => id !== repoId)
               )
             }}
-            onRegisterProjects={() => void registerProjects()}
+            onRegisterProjects={() => {
+              clearErrors()
+              syncedNotice.clear()
+              void registerProjects().then((result) => {
+                if (!result.ok && (result.confirmed || continuation)) {
+                  setSaveErrorNotice(result.reason ?? null)
+                }
+              })
+            }}
             onPreviewFile={() => setFilePreviewOpen(true)}
             onFilePreviewOpenChange={setFilePreviewOpen}
             onSave={() => void saveDirectory()}

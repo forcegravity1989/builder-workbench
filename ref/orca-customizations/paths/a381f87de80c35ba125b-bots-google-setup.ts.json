@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/bots-google-setup.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/822 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) | v1.4.287 d2fad6545c0c43626b5b3c543622aa4744612fda → 17224797bf6 fdc825dab320fd7ff189aa6f2799038af6fb0be3",
+  "journey": "变更关联",
+  "reason": "原差异所列 #822 的用户结果与场景一致，逐路径调用见原证据。"
+}

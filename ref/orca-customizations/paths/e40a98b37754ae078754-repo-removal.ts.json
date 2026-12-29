@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/repos/repo-removal.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/641 https://github.com/forcegravity1989/builder-workbench/pull/642",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | -          getKnownRepoWorktreeIds(get(), projectId, ownerHostId) | -            await removeRepoOnOwner(target, projectId, ownerHostId) | -          recordPendingRuntimeRepoRemoval(target.environmentId, projectId) | +import { repoMatchesRemovalRegistration } from './repo-removal-registration' | +        const expected = options.expectedRegistration | +        const currentRegistration = () =>",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 PendingRuntimeRepoRemoval。"
+}

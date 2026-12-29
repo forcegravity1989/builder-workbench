@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/navigation/worktree-sidebar-reveal.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "侧栏布局、列表和版本工作区定位 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -export function revealElementInScrollContainer( | -  behavior: ScrollBehavior, | -  // Notify guards to defer competing scrollTop writes until this smooth reveal finishes. | +function getElementRevealScrollTop( | +  bounds: SidebarRevealBounds | +): number | null { | v1.4.287 c09d0a898e41fc8c9278d7eda549780aa4c76552 → 17224797bf6 86db92996a54820776f95fbdb307f6350700ccdc",
+  "journey": "已定位",
+  "reason": "补丁明确说明 侧栏布局、列表和版本工作区定位。按同名场景检查仍生效的调用。"
+}

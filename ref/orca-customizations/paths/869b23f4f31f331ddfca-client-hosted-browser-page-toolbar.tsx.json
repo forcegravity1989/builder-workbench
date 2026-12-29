@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/client-hosted/client-hosted-browser-page-toolbar.tsx",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "增量差异见 #1049",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1049",
+  "category": "confirmed_product_change",
+  "source": "客户端承载网页显式启用批注默认入口。",
+  "journey": "已有场景",
+  "reason": "按网页批注场景复验右上角默认工具和菜单抓取入口。"
+}

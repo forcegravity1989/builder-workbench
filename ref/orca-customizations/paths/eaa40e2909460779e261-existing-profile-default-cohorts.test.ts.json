@@ -1,0 +1,11 @@
+{
+  "path": "src/main/persistence/existing-profile-default-cohorts.test.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "原生 Bots 与内外部连接 | #1117 旧档案的 Bot 主机范围升级后仍作用于列表、搜索和定位。",
+  "journey": "关联支撑",
+  "reason": "原生 Bots 与内外部连接"
+}

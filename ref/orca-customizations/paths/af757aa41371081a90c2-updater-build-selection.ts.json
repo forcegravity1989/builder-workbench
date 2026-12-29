@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/releases/updater-build-selection.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | -      updater.setFeedURL({ provider: 'generic', url: target.feedUrl }) | -      this.availableReleaseUrl = target.feedUrl | +import { setRecoverableReleaseFeed } from '../workbench-update-feed' | +      const pinned = await setRecoverableReleaseFeed(updater, target.feedUrl, () => | +        this.isActiveUpdateCheckAttempt(attemptId) | v1.4.287 d1314a1306c948be86f6691e8772ec8cb1b1f1aa → 17224797bf6 9d0424243cb26bcf0273e280bc4035cc24652646",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 ReleaseFeed。"
+}

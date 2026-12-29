@@ -6,7 +6,7 @@ import { writeSecureJsonFileAsync } from '../../shared/secure-file-async'
  * Deployment endpoint compiled into the client. Changing it requires a reviewed code change,
  * the same way the Workbench report group is fixed in code instead of user settings.
  */
-export const SHARE_SERVER_URL = 'https://ai.maas.gts.huawei.com/monica'
+export { SHARE_SERVER_URL } from '../../shared/workbench/share-server'
 
 /**
  * Must match `DEFAULT_ENROLL_KEY` on the service. It only keeps unrelated network clients from

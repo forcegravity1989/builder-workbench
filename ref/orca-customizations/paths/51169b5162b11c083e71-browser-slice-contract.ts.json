@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/browser/browser-slice-contract.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "增量差异见 #1162",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1162",
+  "category": "confirmed_product_change",
+  "source": "切换配置后通知导航方是否生效。",
+  "journey": "已有场景",
+  "reason": "按W3 登录与浏览器配置场景复验。"
+}

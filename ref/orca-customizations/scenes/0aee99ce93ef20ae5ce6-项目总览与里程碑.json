@@ -1,0 +1,6 @@
+{
+  "name": "项目总览与里程碑",
+  "scope": "W01 / W05",
+  "acceptance": "分清预排、评审与已合入状态，核对保存、撤销与读回。",
+  "references": "[当前依据](../../docs/05-features/project-intake/spec.md) · [主干改动 #706](https://github.com/forcegravity1989/builder-workbench/pull/706)"
+}

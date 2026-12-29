@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { AutomationHostCatalogEntry } from '../hosts/automation-host-catalog-types'
+import {
+  automationAuthorityCatalogKey,
+  type AutomationHostCatalogEntry
+} from '../hosts/automation-host-catalog-types'
+import { makeAutomation, makeAutomationListRow } from '../automations-page-fixtures'
+import { EMPTY_AUTOMATION_LIST_FILTER, filterAutomationListRows } from './automation-list-view'
 import { buildAutomationHostFilterGroups } from './automation-host-filter-groups'
 
 function entry(overrides: Partial<AutomationHostCatalogEntry>): AutomationHostCatalogEntry {
@@ -105,15 +110,54 @@ describe('buildAutomationHostFilterGroups', () => {
     expect(miss.groups).toHaveLength(0)
   })
 
-  it('marks a builder with a selected host so the folded row still shows the choice', () => {
-    const model = buildAutomationHostFilterGroups(
-      [runtimeSelf('env-a', '安迪'), runtimeOrphan('env-a', '安迪')],
-      { selectedKeys: ['host:runtime:env-a:orphan'], query: '' }
+  it('搜索后清空，两个授权方的同名主机和未分配旧任务各自只筛出本方记录', () => {
+    const hosts = ['env-a', 'env-b'].flatMap((env) => [
+      runtimeSelf(env, 'build-server'),
+      runtimeOrphan(env, 'build-server')
+    ])
+    const single = buildAutomationHostFilterGroups(hosts.slice(0, 2), {
+      selectedKeys: ['host:runtime:env-a:orphan'],
+      query: ''
+    })
+    expect(single.groups[0].hasSelection).toBe(true)
+    expect(
+      single.groups[0].rows.find((row) => row.id === 'host:runtime:env-a:orphan')?.checked
+    ).toBe(true)
+    const entries = [
+      ...hosts,
+      ...Array.from({ length: 51 }, (_, i) => desktopSsh(`t${i}`, `ssh-${i}`))
+    ]
+    const rows = hosts.map((host) =>
+      makeAutomationListRow({
+        catalogRef: host.stableRef,
+        hostLabel: host.label,
+        automation: makeAutomation({ id: host.kind, name: host.stableKey })
+      })
     )
-
-    expect(model.groups[0].hasSelection).toBe(true)
-    const orphanRow = model.groups[0].rows.find((row) => row.id === 'host:runtime:env-a:orphan')
-    expect(orphanRow?.checked).toBe(true)
+    const search = buildAutomationHostFilterGroups(entries, {
+      selectedKeys: [],
+      query: 'build-server'
+    })
+    expect(search.searchable).toBe(true)
+    expect(search.groups).toHaveLength(2)
+    for (const host of hosts) {
+      const match = search.groups
+        .flatMap((group) => group.rows)
+        .find((row) => row.id === host.stableKey)
+      expect(match?.label).toBe(host.label)
+      const selectedKeys = [host.stableKey]
+      const cleared = buildAutomationHostFilterGroups(entries, { selectedKeys, query: '' })
+      const selected = cleared.groups.filter((group) => group.hasSelection)
+      expect(selected).toHaveLength(1)
+      expect(selected[0].authorityKey).toBe(automationAuthorityCatalogKey(host.stableRef.authority))
+      const checked = selected[0].rows.filter((row) => row.checked).map((row) => row.id)
+      expect(checked).toEqual(selectedKeys)
+      const filtered = filterAutomationListRows(rows, {
+        ...EMPTY_AUTOMATION_LIST_FILTER,
+        hostStableKeys: checked
+      })
+      expect(filtered.map((row) => row.automation.name)).toEqual([host.stableKey])
+    }
   })
 
   it('bounds a single huge builder but keeps the selected host visible', () => {

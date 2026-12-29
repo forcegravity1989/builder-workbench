@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/github-item-dialog/inspect-pull-request/pr-files-combined-diff-body.tsx",
+  "scenes": ["评审讨论与来源宿主"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/409",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore renderer consumers and original workflow contracts | https://github.com/forcegravity1989/builder-workbench/commit/0b970dc34956b2d5bea3103d642fbcaa5e67baaa | -                    openSectionTitle={t( | -                      'auto.components.GitHubItemDialog.85a2b66f54', | -                      'Open files on GitHub' | +  openSectionLabel, | +  openSectionLabel?: string | +                    openSectionTitle={",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 openSectionLabel。从工作树、评审页或差异链接打开实际平台 PR/MR。依据来源标识读回评审、检查与外链，避免把 CodeHub 条目走 GitHub。"
+}

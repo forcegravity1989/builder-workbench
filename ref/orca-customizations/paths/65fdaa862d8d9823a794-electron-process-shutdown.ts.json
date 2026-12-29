@@ -1,0 +1,11 @@
+{
+  "path": "tests/e2e/desktop/electron-fixtures/electron-process-shutdown.ts",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "复用 Electron 用例的进程树清理方法，隔离真机测试退出后的残留进程。",
+  "journey": "关联支撑",
+  "reason": "研发门禁与验收入口"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/tab-group/TabGroupPanel.tsx",
+  "scenes": ["终端与工作区的分栏布局"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/592",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -  // A bot's page chrome sits in the top-right strip, the one that spacing flag marks, so splits show it once. | -  const bot = useBotForWorkspace(reserveClosedExplorerToggleSpace ? worktreeId : null) | +  hostsBotChrome, | +  hostsBotChrome: boolean | +  const bot = useBotForWorkspace(hostsBotChrome ? worktreeId : null) | v1.4.287 52df171f39a4d84410b68df8a6f3c735f4e34802 → 17224797bf6 d5470bd1ce121595debd38808726b405bd75f23d",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 hostsBotChrome。上游惰性挂载、Chat 停放、终端回收与 Monica 分栏控制同时核对。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/preflight/preflight-cli-recovery.test.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "命令行重新登录后刷新登录状态，核对缓存不会遮住新的结果。",
+  "journey": "关联支撑",
+  "reason": "GitHub、CodeHub 与内部集成凭据"
+}

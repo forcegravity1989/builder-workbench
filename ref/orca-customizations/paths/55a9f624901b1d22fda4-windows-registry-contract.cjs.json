@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/native-build/windows/windows-registry-contract.cjs",
+  "scenes": ["Windows 本机环境变量刷新"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "Windows 本机环境变量刷新 | #1117 Node 和 Electron 共用探测拒绝不支持缺键语义的旧模块。",
+  "journey": "关联支撑",
+  "reason": "Windows 本机环境变量刷新"
+}

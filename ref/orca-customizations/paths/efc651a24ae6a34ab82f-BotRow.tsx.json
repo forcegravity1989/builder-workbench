@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotRow.tsx",
+  "scenes": ["原生 Bots 与内外部连接", "同名 Bot 的显示身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/830 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/905",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 5b574bf0c84 Add host filtering to the Bots sidebar (#830) 5b574bf0c84 Add host filtering to the Bots sidebar (#830)；新增主干补丁 同名 Bot 的显示身份 https://github.com/forcegravity1989/builder-workbench/commit/0cf59020edcb253fbc41cf85fbae8819f1a61709 | v1.4.287 10f05a9d1eaebd1e4a0a48f20d5f9b531501c017 → 17224797bf6 6ef508b82cb0527b1be79666752dba40a9f4c718",
+  "journey": "变更关联",
+  "reason": "原差异所列 #830 的用户结果与场景一致，逐路径调用见原证据。；https://github.com/forcegravity1989/builder-workbench/pull/905；按对应主干用户场景复验。"
+}

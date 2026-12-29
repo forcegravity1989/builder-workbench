@@ -1,0 +1,33 @@
+{
+  "revision": "7651fc9878599c4f9e1a0c42e81f852429a54a05ecbe80c6f4f1b5da739ec58a",
+  "id": "M026",
+  "group": "项目接入与项目墙",
+  "title": "克隆到 100% 后的两段提示",
+  "action": "从 Monica 克隆可观察到收尾阶段的仓库，依次观察 Git 到 100%、导入提示与窗口关闭。",
+  "environment": "本机隔离仓，能观察最终检出、Git 退出和项目就绪的先后。",
+  "gap": "",
+  "sources": ["3ce1c405047", "c05af03d869"],
+  "scenes": ["项目纳入与本机克隆"],
+  "orca": "Orca 显示 Git 进度。Monica 在本机进度到 100% 后区分 Git 收尾和项目导入。",
+  "feature": "克隆进度",
+  "intent": "我想知道进度到 100% 后，还在等 Git 还是在导入项目。",
+  "changes": {
+    "phase": {
+      "label": "辨认克隆和导入阶段",
+      "type": "Orca 原生改造",
+      "origin": "Git 报完百分比还可能继续工作，不能提前表示导入完成。",
+      "expected": "100% 后 Git 仍在运行时显示「正在完成克隆…」，成功退出后显示「正在导入项目…」，项目就绪后才关闭窗口。",
+      "source": "3ce1c405047",
+      "owner": "Monica",
+      "exit": "原生能分别显示收尾、导入并等待项目就绪再关窗时可撤掉适配。",
+      "conditions": {
+        "finish": "进度到 100% 但 Git 尚未退出",
+        "import": "Git 成功退出后导入",
+        "ready": "项目就绪后关闭"
+      },
+      "dependencies": {
+        "repo-clone-lifecycle.ts": "Git 进程退出和项目登记完成是不同时间点。"
+      }
+    }
+  }
+}

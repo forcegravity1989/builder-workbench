@@ -1,0 +1,11 @@
+{
+  "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "Orca 基线等于共同祖先",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/311",
+  "category": "engineering",
+  "source": "C→O exact; C→P differs; unchanged P→S→M. Branding assets or repository intake template.",
+  "journey": "关联支撑",
+  "reason": "原 Git 对象证据明确属于产品资源或仓库模板。复验从对应包或模板入口读回。"
+}

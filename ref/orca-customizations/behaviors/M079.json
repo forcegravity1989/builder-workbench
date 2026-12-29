@@ -1,0 +1,58 @@
+{
+  "revision": "c7f2f3e9acc8d46c27456f25443f6f58889c3041b5df483ac113c76d18c855af",
+  "id": "M079",
+  "group": "评审与通知",
+  "title": "从个人仓向团队主仓提评审",
+  "action": "在本机项目设置选团队主仓和可写的个人派生仓，分别提普通 GitHub PR 和名片或里程碑评审，再点「更新代码」。另在同仓比较 Feature 和 feature，再试完全同名。",
+  "environment": "桌面",
+  "gap": "",
+  "sources": ["919", "1151"],
+  "scenes": ["fork 项目向主仓评审"],
+  "orca": "Orca 支持推送分支并创建评审。Monica 允许将个人派生仓与团队评审仓分开配置，更新代码时也按这两个角色取回分支。",
+  "feature": "从个人仓向团队主仓提评审",
+  "intent": "我想把分支推到有写权限的个人仓，请团队主仓评审。",
+  "changes": {
+    "route": {
+      "label": "分开选择推送仓和评审仓",
+      "type": "Orca 原生改造",
+      "origin": "我想把分支推到有写权限的个人仓，请团队主仓评审。",
+      "expected": "确认时能看清两端，分支推到个人仓，评审开在团队仓，跨仓同名也可提。CodeHub 可关联两端匹配的已有 MR。",
+      "source": "919",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「分开选择推送仓和评审仓」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "github": "普通 GitHub PR",
+        "card": "名片评审",
+        "milestone": "里程碑评审",
+        "existing": "CodeHub 关联已有 MR",
+        "fork": "跨仓同名分支"
+      }
+    },
+    "update": {
+      "label": "按仓库角色更新代码",
+      "type": "Monica 功能扩展",
+      "origin": "我想把分支推到有写权限的个人仓，请团队主仓评审。",
+      "expected": "更新从团队仓取代码，材料工作树还同步自己的发布分支。",
+      "source": "919",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「按仓库角色更新代码」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "normal": "普通工作树",
+        "material": "材料工作树"
+      }
+    },
+    "case": {
+      "label": "按完整分支名判断是否同枝",
+      "type": "Orca 原生改造",
+      "origin": "我想把分支推到有写权限的个人仓，请团队主仓评审。",
+      "expected": "同仓 Feature 和 feature 允许提评审，完全同名拒绝。",
+      "source": "1151",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「按完整分支名判断是否同枝」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "different": "同仓仅大小写不同",
+        "same": "同仓完全同名"
+      }
+    }
+  }
+}

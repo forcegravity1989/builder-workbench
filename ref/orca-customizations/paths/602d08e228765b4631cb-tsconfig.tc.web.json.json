@@ -1,0 +1,11 @@
+{
+  "path": "config/tsconfig.tc.web.json",
+  "scenes": ["链接和文件预览的侧边标签页", "Antigravity 请求优化"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程或夹具改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/917 https://github.com/forcegravity1989/builder-workbench/pull/1091",
+  "category": "engineering",
+  "source": "链接和文件预览的侧边标签页 https://github.com/forcegravity1989/builder-workbench/commit/acf4e26ddd3f02f0e0e53a4e9b5ed5dd24faf05a | v1.4.287 77bb56f41cce9abfafbf563f540b8a1fb98ac600 → 17224797bf6 22afe9a306daef195c6b1edf9bd6a8d2847ae36c | #1091 纳入本机请求优化设置的类型检查。",
+  "journey": "关联支撑",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/917；支撑场景，按对应用户入口复验。 同时核对「Antigravity 请求优化」。"
+}

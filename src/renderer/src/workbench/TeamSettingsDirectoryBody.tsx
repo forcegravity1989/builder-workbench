@@ -24,6 +24,7 @@ export type TeamSettingsDirectoryBodyProps = {
   canSave: boolean
   retryLabel?: string
   busy: boolean
+  continuing: boolean
   loadFailed: boolean
   editedLocally: boolean
   readWaitState: WelinkWaitState | null
@@ -66,6 +67,7 @@ export function TeamSettingsDirectoryBody({
   canSave,
   retryLabel,
   busy,
+  continuing,
   loadFailed,
   editedLocally,
   readWaitState,
@@ -117,8 +119,8 @@ export function TeamSettingsDirectoryBody({
           hosts={directory.hosts}
           currentMemberId={currentMemberId}
           loading={loading}
-          disabled={busy}
-          refreshDisabled={busy || !currentMemberId}
+          disabled={busy || continuing}
+          refreshDisabled={busy || continuing || !currentMemberId}
           refreshTooltip={
             loading
               ? (readWaitState?.message ?? '正在从 WeLink 同步团队目录…')
@@ -134,7 +136,8 @@ export function TeamSettingsDirectoryBody({
           availableProjects={availableProjects}
           manifests={manifests}
           currentMemberId={currentMemberId}
-          onUnregister={onUnregisterProject}
+          continuing={continuing}
+          onUnregister={continuing ? undefined : onUnregisterProject}
           selectedProjectIds={selectedProjectIds}
           projectRegisterOpen={projectRegisterOpen}
           busy={busy}

@@ -43,6 +43,32 @@ export function availableTeamProjects(
   )
 }
 
+export async function readRegistrationDirectory(
+  directory: TeamDirectory,
+  memberId: string,
+  verified?: Project[]
+) {
+  const target = {
+    groupId: directory.team_group_id,
+    spaceId: directory.team_space_id,
+    preview: true,
+    refresh: true
+  }
+  const latest = await window.api.teamCollaboration.readDirectory(target)
+  if (
+    latest.currentMemberId !== memberId ||
+    latest.directory.team_group_id !== target.groupId ||
+    latest.directory.team_space_id !== target.spaceId
+  ) {
+    throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
+  }
+  const current = latest.directory.projects
+  if (verified && (!latest.fileId || !includesProjectSources(current, verified))) {
+    throw new Error('登记来源已变化，请查看最新内容。')
+  }
+  return latest
+}
+
 export async function writeTeamProjectRegistrations(
   directory: TeamDirectory,
   memberId: string,
@@ -50,17 +76,11 @@ export async function writeTeamProjectRegistrations(
   options: {
     prepareShared?: (latest: TeamDirectory) => Promise<Project[]>
     remove?: Project
-    onWriting?: (targets: Project[]) => void
-    verified?: Project[] | null
+    onTargets?: (targets: Project[]) => void
+    verified?: Project[]
   }
 ) {
-  const { prepareShared, remove, onWriting, verified } = options
-  const target = {
-    groupId: directory.team_group_id,
-    spaceId: directory.team_space_id,
-    preview: true,
-    refresh: true
-  }
+  const { prepareShared, remove, onTargets, verified } = options
   const single = repos.flatMap((repo) => {
     const identity = repo.gitRemoteIdentity
     return identity
@@ -75,18 +95,8 @@ export async function writeTeamProjectRegistrations(
       : []
   })
   // Prepare against the same remote revision used for the write, not the cached dialog draft.
-  const latest = await window.api.teamCollaboration.readDirectory(target)
-  if (
-    latest.currentMemberId !== memberId ||
-    latest.directory.team_group_id !== target.groupId ||
-    latest.directory.team_space_id !== target.spaceId
-  ) {
-    throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
-  }
+  const latest = await readRegistrationDirectory(directory, memberId, verified)
   const current = latest.directory.projects
-  if (verified && (!latest.fileId || !includesProjectSources(current, verified))) {
-    throw new Error('登记来源已变化，请查看最新内容。')
-  }
   for (const project of single) {
     const matches = (row: Project) =>
       hasSource(row, memberId, project.source.local_repo_id) && !sharedProjectId(row.repo_id)
@@ -130,6 +140,8 @@ export async function writeTeamProjectRegistrations(
   ) {
     throw new Error('登记来源已变化，请刷新团队目录后重试。')
   }
+  // A selection that is already present still needs protection during local follow-up.
+  onTargets?.([...requiredProjects, ...missing])
   if (!missing.length && !current.some((row) => row.repo_id === remove?.repo_id)) {
     return latest
   }
@@ -144,7 +156,6 @@ export async function writeTeamProjectRegistrations(
           hasSource(entry, memberId, project.source.local_repo_id)
       )
   )
-  onWriting?.([...requiredProjects, ...missing])
   const written = await window.api.teamCollaboration.writeDirectory(
     { ...latest.directory, projects: [...retained, ...missing] },
     latest.fileId,

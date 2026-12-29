@@ -1,0 +1,11 @@
+{
+  "path": "src/main/claude/hooks/hook-settings.ts",
+  "scenes": ["CodeAgent 终端启动与历史恢复", "Windows Cursor 读取 Claude 共享钩子"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/964 https://github.com/forcegravity1989/builder-workbench/issues/973",
+  "category": "confirmed_product_change",
+  "source": "在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 90029a0c08c852ca6c143e9d5f172981efd4dcdb → 17224797bf6 4d05efd12f3c14469405bd3e9cac9c8904677290 | 6de36d201ea Claude 用户配置的完整 Windows 调用放入 command；Cursor 导入时只执行该字段。",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/964 · 按终端启动、会话历史与恢复入口复验。 Claude 用户配置的完整 Windows 调用放入 command；Cursor 导入时只执行该字段。"
+}

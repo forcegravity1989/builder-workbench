@@ -1,0 +1,6 @@
+{
+  "name": "Monica 壳的产品入口与服务出口",
+  "scope": "产品边界",
+  "acceptance": "检查设置、帮助、Bots、Skill 分享以及独立 BW 宿主。被停用的账号、公告和移动专用云通道不触发后台连接。现行主动导入、配对及内部集成仍能沿实际入口完成。",
+  "references": "[入口与接线](../../src/main/startup/cloud-startup/main-process-relay-startup.ts) · [实现或消费者](../../src/main/orca-profiles/cloud-auth/profile-cloud-auth-config.ts) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向)"
+}

@@ -57,6 +57,10 @@ jobs:
           src/main/browser/document-preview/doc-preview-grant-registry.test.ts
           src/shared/team-host-address.test.ts
           src/shared/team-host-refresh.test.ts
+          src/shared/team-save-plan.test.ts
+          src/shared/team-collaboration-error.test.ts
+          src/main/ipc/team-collaboration-write.test.ts
+          src/renderer/src/components/settings/integrations/team-settings-save-flow.test.tsx
           src/shared/remote-runtime/session-graph/session-tabs-tab-delta.test.ts
       - name: Test shared host recovery, launch and close contracts
         run: >-
@@ -187,7 +191,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           node .claude/skills/orca-sync/scripts/review.mjs matrix ${BASE_SHA:+"$BASE_SHA"}
-          node tests/monica-e2e/inventory.mjs
+          node tests/monica-e2e/inventory.mjs --matrix
+          node .claude/skills/orca-sync/scripts/check-parallel.mjs
 
       - name: Check generated declarative plugin bundles
         run: pnpm run generate:plugin-declarative-runtime --check

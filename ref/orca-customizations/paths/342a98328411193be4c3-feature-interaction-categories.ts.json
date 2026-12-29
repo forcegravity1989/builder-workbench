@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/feature-education/interactions/feature-interaction-categories.ts",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: 'workbench-wall': 'workspace', | 'workbench-overview': 'workspace', | 'workbench-milestones': 'workspace',",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 workbench-wall。探索 BW、跳过引导和完成源代码管理引导沿现行动作。共享目录、类别与埋点复用稳定编号，样例播放不能替代真实 W01–W05 旅程。"
+}

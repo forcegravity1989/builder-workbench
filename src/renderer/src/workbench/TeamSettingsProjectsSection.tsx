@@ -177,6 +177,7 @@ type TeamSettingsProjectsSectionProps = {
   selectedProjectIds: string[]
   projectRegisterOpen: boolean
   busy: boolean
+  continuing?: boolean
   saving: boolean
   editedLocally: boolean
   canRegister: boolean
@@ -196,6 +197,7 @@ export function TeamSettingsProjectsSection({
   selectedProjectIds,
   projectRegisterOpen,
   busy,
+  continuing,
   saving,
   editedLocally,
   canRegister,
@@ -267,10 +269,15 @@ export function TeamSettingsProjectsSection({
       {projectRegisterOpen && (
         <fieldset
           className="max-h-48 space-y-2 overflow-y-auto scrollbar-sleek rounded-md border p-3"
-          disabled={busy}
+          disabled={busy || continuing}
         >
           <legend className="px-1 text-sm">选择本机项目</legend>
 
+          {continuing && (
+            <p className="text-sm text-muted-foreground">
+              请先完成登记，或点「取消」后再修改。取消不会撤销群里已有的登记。
+            </p>
+          )}
           {availableProjects.length === 0 && (
             <p className="text-sm text-muted-foreground">没有可登记的本机 Git 项目。</p>
           )}
@@ -278,7 +285,7 @@ export function TeamSettingsProjectsSection({
             <label key={repo.id} className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={selectedProjectIds.includes(repo.id)}
-                disabled={busy}
+                disabled={busy || continuing}
                 onCheckedChange={(checked) => onToggleProject(repo.id, Boolean(checked))}
               />
               <span className="truncate">{repo.displayName}</span>

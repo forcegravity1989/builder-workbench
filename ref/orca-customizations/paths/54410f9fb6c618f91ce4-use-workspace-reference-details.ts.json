@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/review/use-workspace-reference-details.ts",
+  "scenes": ["评审讨论与来源宿主"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: knownProvider: review?.state && review.provider !== 'codehub' ? review.provider : undefined | v1.4.287 a3d59a968723b58e19080f84b40aafb922e859bc → 17224797bf6 b713617e524e0f9222618e68ec957f38d46b8ec2",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 knownProvider。评审来源判据不能将 CodeHub 当做 GitHub，附件缓存优化不改变来源。"
+}

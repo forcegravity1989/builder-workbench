@@ -1,0 +1,11 @@
+{
+  "path": "src/main/dsh/dsh-session-transcript.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "DSH 启动与 Windows 历史恢复 | #1117 旧记录中的模型选择和请求上下文用于历史模型显示，不转成消息。",
+  "journey": "关联支撑",
+  "reason": "DSH 启动与 Windows 历史恢复"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/maintenance/update-card/UpdateDownloadCardContent.tsx",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/401",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | -import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel' | -          : t('auto.components.UpdateCard.93794ea932', 'Orca v{{value0}} is downloading.', { | -              value0: version | +import { | +  getReleaseNotesUrlForVersion, | +  UPDATE_PRODUCT_NAME",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 UPDATE_PRODUCT_NAME。由更新卡或退出保护检查安装前保存行为。核对下载文案与实际产品名称，取消退出时继续保留会话，丢弃仅走显式确认。"
+}

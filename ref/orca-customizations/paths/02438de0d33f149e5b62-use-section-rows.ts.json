@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定", "工作区列表的主机分组与行展示", "侧栏显示偏好"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/523 https://github.com/forcegravity1989/builder-workbench/pull/455 https://github.com/forcegravity1989/builder-workbench/pull/921 https://github.com/forcegravity1989/builder-workbench/issues/1035",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: const sectioned = buildWorkbenchSectionRows({ | workbench: args.workbenchRepoIds !== undefined, | repoIds: args.workbenchRepoIds ?? [],；新增主干补丁 工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/4c465e3858f7d2e46e7f2ea9a0032b1f0d4ed6b3 | v1.4.287 2d1cd1cf6fac62176bc3298d4edbf0708b2222de → 17224797bf6 f32bab2ffe1238deefb466fe3225df2aee3c3e69",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 buildWorkbenchSectionRows。验证宿主分组与固定、版本、项目顺序，滚动或清筛选不丢版本入口。原生分组及虚拟化修复可并存。；https://github.com/forcegravity1989/builder-workbench/pull/921；按对应主干用户场景复验。；按当前筛选范围合并或分段显示主机。"
+}

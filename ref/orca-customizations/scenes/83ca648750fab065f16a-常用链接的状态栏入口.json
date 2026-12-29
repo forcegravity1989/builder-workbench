@@ -1,0 +1,6 @@
+{
+  "name": "常用链接的状态栏入口",
+  "scope": "W03 构建交付的任务跳转",
+  "acceptance": "从状态栏打开链接，切项目核对来源。隐藏常用链接，再重启确认显示选择仍生效。",
+  "references": "[入口与接线](../../src/renderer/src/components/status-bar/StatusBarSurface.tsx) · [实现或消费者](../../src/shared/status-bar/status-bar-defaults.ts) · [稳定依据](../../docs/05-features/quick-links/spec.md)"
+}

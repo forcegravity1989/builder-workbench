@@ -1,0 +1,6 @@
+{
+  "name": "HTTPS 站点证书确认",
+  "scope": "内置浏览器",
+  "acceptance": "用受控的非本地 HTTPS 站点触发可确认的证书告警，检查提示、取消和确认。使用正常证书访问时核对无需确认。",
+  "references": "[主干改动 #969](https://github.com/forcegravity1989/builder-workbench/pull/969)"
+}

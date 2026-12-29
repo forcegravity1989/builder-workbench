@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/skills/bundle-generation/generate-bundled-skill-guides.mjs",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/819 https://github.com/forcegravity1989/builder-workbench/pull/810 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "#810/#819 generate version-matched BW CLI-only guides with Monica navigation destinations. 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) | 8071d4e1ab2 feat(cli): ship version-matched BW usage guidance (#810)",
+  "journey": "关联支撑",
+  "reason": "原差异包含 BW CLI-only guides，关联同名场景。"
+}

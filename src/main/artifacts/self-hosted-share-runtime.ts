@@ -9,7 +9,7 @@ let service: ShareService | null = null
 const gatewayOrigin = 'https://ai.maas.gts.huawei.com'
 const gatewayAgent = new Agent({ connect: { rejectUnauthorized: false } })
 
-const fetchShare: typeof fetch = (input, init) => {
+export const fetchShare: typeof fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input.toString())
   if (url.origin !== gatewayOrigin) {
     return fetch(input, init)

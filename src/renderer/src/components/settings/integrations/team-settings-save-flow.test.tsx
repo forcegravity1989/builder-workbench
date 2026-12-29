@@ -72,7 +72,24 @@ function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'hos
     createdAt: 0,
     updatedAt: 0
   }
-  useAppStore.setState({ repos: [repo], projects: [project], projectHostSetups: [hostSetup] })
+  const single: Repo = {
+    ...repo,
+    kind: 'git',
+    id: `single-${key}`,
+    displayName: '单仓样例',
+    path: `/samples/single-${key}`,
+    projectVisibility: 'team',
+    gitRemoteIdentity: {
+      remoteName: 'origin',
+      remoteUrl: 'https://example.test/demo/book.git',
+      canonicalKey: 'example.test/demo/book'
+    }
+  }
+  useAppStore.setState({
+    repos: [single, repo],
+    projects: [project],
+    projectHostSetups: [hostSetup]
+  })
   rememberTeamBinding(binding.groupId, binding.spaceId, binding.name)
   const initialRevision = teamDirectoryRevision()
   let directory: TeamDirectory = {
@@ -179,6 +196,10 @@ function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'hos
   )
   return {
     binding,
+    existing: {
+      repo_id: 'example.test/demo/book',
+      source: { member_id: memberId, local_repo_id: single.id }
+    },
     readDirectory,
     writeDirectory,
     projectRequest,
@@ -206,10 +227,10 @@ function clickSave() {
   fireEvent.click(screen.getByRole('button', { name: '确认登记并保存到群空间' }))
 }
 
-async function expectSaved(fixture: ReturnType<typeof setup>, notifications = 1) {
+async function expectSaved(fixture: ReturnType<typeof setup>, notifications = 1, count = 1) {
   await screen.findByText('已登记团队项目并保存到 WeLink 群空间')
   expect(screen.queryByRole('checkbox')).toBeNull()
-  expect(fixture.remote().projects).toHaveLength(1)
+  expect(fixture.remote().projects).toHaveLength(count)
   await waitFor(() => expect(fixture.listHosts).toHaveBeenCalledTimes(notifications))
   expect(fixture.notifications()).toBe(notifications)
 }
@@ -242,13 +263,18 @@ it.each(['先改主机', '先勾项目'])('%s后点底部保存：登记、读�
 })
 
 it.each(['activate', 'markTeam'] as const)(
-  '首项 %s 失败采用已确认目录、保留选择并安全重试',
+  '目录确认后 %s 失败只续办原批次，另一端撤销则停止',
   async (failure) => {
     const fixture = setup(failure)
     if (failure === 'activate') {
       await editHost()
     }
     await selectProject()
+    if (failure === 'markTeam') {
+      fireEvent.click(screen.getByRole('checkbox', { name: /单仓样例/ }))
+      // A peer registered this exact source after the dialog opened.
+      fixture.remote().projects = [fixture.existing]
+    }
     clickSave()
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(
@@ -265,10 +291,48 @@ it.each(['activate', 'markTeam'] as const)(
     expect(fixture.syncHosts.mock.calls[0][0].preloadedDirectories?.[0].directory).toEqual(
       fixture.remote()
     )
-    const [entry] = fixture.remote().projects
-    clickSave()
-    await expectSaved(fixture, 2)
-    expect(fixture.remote().projects).toEqual([entry])
+    if (failure === 'activate') {
+      expect(screen.getByRole('checkbox', { name: /单仓样例/ }).hasAttribute('disabled')).toBe(true)
+    }
+    const entries = fixture.remote().projects
+    const entry = entries.at(-1)!
+    const requests = fixture.projectRequest.mock.calls.length
+    const updates = fixture.updateRepo.mock.calls.length
+    if (failure === 'markTeam') {
+      expect(entries).toEqual([fixture.existing, entry])
+      // Removing only the already completed row must also block the pending one.
+      fixture.remote().projects = [entry]
+      fireEvent.click(screen.getByRole('button', { name: '重试' }))
+      fireEvent.click(await screen.findByRole('button', { name: '查看最新内容' }))
+      expect(fixture.updateRepo).toHaveBeenCalledTimes(updates)
+      expect(fixture.projectRequest).toHaveBeenCalledTimes(requests)
+      expect(fixture.writeDirectory).toHaveBeenCalledTimes(1)
+      fireEvent.click(await screen.findByRole('button', { name: '返回编辑' }))
+    }
+    fixture.remote().projects = entries.filter((row) => row !== entry)
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: failure === 'markTeam' ? '完成项目登记' : '重试'
+      })
+    )
+    const review = await screen.findByRole('button', { name: '查看最新内容' })
+    expect(screen.getByRole('alert').textContent).toContain('登记来源已变化')
+    expect(screen.queryByText('已登记团队项目并保存到 WeLink 群空间')).toBeNull()
+    expect(fixture.remote().projects).not.toContainEqual(entry)
+    expect(fixture.writeDirectory).toHaveBeenCalledTimes(failure === 'activate' ? 2 : 1)
+    expect(fixture.projectRequest).toHaveBeenCalledTimes(requests)
+    expect(fixture.updateRepo).toHaveBeenCalledTimes(updates)
+    fireEvent.click(review)
+    fireEvent.click(await screen.findByRole('button', { name: '返回编辑' }))
+
+    // Only restoring the exact source lets the original operation finish.
+    fixture.remote().projects = entries
+    fireEvent.click(await screen.findByRole('button', { name: '完成项目登记' }))
+    await expectSaved(fixture, 2, entries.length)
+    expect(
+      fixture.projectRequest.mock.calls.filter(([req]) => req.action === 'activate')
+    ).toHaveLength(failure === 'activate' ? 2 : 1)
+    expect(fixture.remote().projects).toEqual(entries)
     expect(fixture.writeDirectory).toHaveBeenCalledTimes(failure === 'activate' ? 2 : 1)
     expect(new Set(fixture.projectRequest.mock.calls.map(([request]) => request.id)).size).toBe(1)
   }

@@ -1,0 +1,46 @@
+{
+  "revision": "b4708852625ba043c2241b31bf4acbb07294b8a4bb25ba766ac4482c1723ad67",
+  "id": "M028",
+  "group": "项目接入与项目墙",
+  "title": "按项目来源查看名片",
+  "action": "展开两台主机上内容不同的同仓名片，编辑后切换来源，再分别试未配置和读取失败。",
+  "environment": "双机配对，同仓不同内容，另备未配置和读取失败的来源。",
+  "gap": "",
+  "sources": [
+    "8c4cccd2ba9",
+    "841bcdc8e1b",
+    "b3dd97937a6",
+    "635a6dfb74f",
+    "229166f4d67",
+    "cb5808167bd"
+  ],
+  "scenes": ["项目墙与名片"],
+  "orca": "Orca 可从不同主机打开仓库。Monica 按所选主机的主检出读取项目名片，分开保存同仓不同来源的草稿。",
+  "feature": "项目名片",
+  "intent": "我想知道当前查看的是哪台电脑上的项目资料。",
+  "changes": {
+    "source": {
+      "label": "按来源读取名片",
+      "type": "Monica 独立新增",
+      "origin": "同一仓库的不同主检出可能保存不同项目资料。",
+      "expected": "方向、对标、群和仓库与各自主检出的 .bw/project.toml 一致。未配置和读取失败的提示不同。",
+      "source": "8c4cccd2ba9",
+      "owner": "Monica",
+      "exit": "不再使用主检出名片时可重审。",
+      "conditions": {
+        "host": "切换主机对照原文",
+        "empty": "没有配置名片",
+        "failed": "读取名片失败"
+      }
+    },
+    "draft": {
+      "label": "切换来源后找回草稿",
+      "type": "Monica 独立新增",
+      "origin": "切换主机不能串用未保存的修改。",
+      "expected": "同一进程内切回各来源时保留各自草稿。",
+      "source": "8c4cccd2ba9",
+      "owner": "Monica",
+      "exit": "不再支持名片草稿时可申请退出。"
+    }
+  }
+}

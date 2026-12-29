@@ -1,0 +1,11 @@
+{
+  "path": "tests/e2e/global-setup.ts",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L268 https://github.com/forcegravity1989/builder-workbench/pull/747 https://github.com/forcegravity1989/builder-workbench/pull/347",
+  "category": "engineering",
+  "source": "C→M changed Monica repo workflow, test harness or contributor instructions: } from './helpers/workbench-test-repo' | // Why the Workbench triple: this playwright config only serves the | // Workbench PR E2E lane, and the shell is build-time baked —",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}
