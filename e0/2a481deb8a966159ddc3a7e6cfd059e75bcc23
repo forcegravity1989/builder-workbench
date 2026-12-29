@@ -1,0 +1,19 @@
+tests/monica-e2e/cases/workspaces/main-session.spec.ts
+  s_0381a03654e432::t_c42b4398c5a22b 33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "e02a481deb8a966159ddc3a7e6cfd059e75bcc23",
+  "prompts": {},
+  "sessions": {
+    "s_0381a03654e432": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bcc4-f6f8-7f52-9478-824d0e91c665",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
