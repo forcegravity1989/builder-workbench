@@ -17,7 +17,9 @@ function cli(args) {
           ])
           .find(existsSync)
       : 'welink-cli'
-  if (!binary) throw new Error('未找到 welink-cli')
+  if (!binary) {
+    throw new Error('未找到 welink-cli')
+  }
   return execFileSync(binary, args, {
     encoding: 'utf8',
     windowsHide: true,
@@ -197,7 +199,7 @@ export async function forward(
         body: JSON.stringify({
           assistant,
           groupId: group,
-          text: caption + `/:um_begin{${raw}}/:um_end`,
+          text: `${caption}/:um_begin{${raw}}/:um_end`,
           ...(accounts.length ? { atAccountList: [...new Set(accounts)] } : {})
         })
       })
