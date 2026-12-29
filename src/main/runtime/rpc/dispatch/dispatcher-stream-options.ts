@@ -14,6 +14,7 @@ export type RpcDispatchStreamingOptions = Pick<
   | 'clientId'
   | 'pairedDeviceId'
   | 'pairedDeviceName'
+  | 'currentPairedAccess'
   | 'accessMode'
   | 'teamBinding'
   | 'pairedDeviceParentId'
@@ -77,6 +78,7 @@ export function rpcContextFromTransport(
     pairedDeviceId: options?.pairedDeviceId,
     pairedDeviceName: options?.pairedDeviceName,
     accessMode: options?.accessMode,
+    currentPairedAccess: options?.currentPairedAccess,
     teamBinding: options?.teamBinding,
     pairedDeviceParentId: options?.pairedDeviceParentId,
     caller: resolveRpcCallerIdentity(options),
