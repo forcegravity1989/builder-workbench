@@ -231,6 +231,13 @@ test.describe('BW first-run project handoff', () => {
     await workbenchPage.screenshot({
       path: testInfo.outputPath('bw-first-run-project-on-wall.png')
     })
+    // Auto can launch Claude on first entry. Its theme offer stays over the review button until answered.
+    const themeOffer = workbenchPage.locator('[data-sonner-toast]').filter({
+      hasText: /Match Claude Code to your Orca theme|让 Claude Code 匹配你的 Orca 主题/
+    })
+    await workbenchPage.addLocatorHandler(themeOffer, async (offer) => {
+      await offer.getByRole('button', { name: /^(No thanks|不用了)$/ }).click()
+    })
     await project.click()
     await expect(wall).toBeHidden()
     await expect
