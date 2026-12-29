@@ -1,8 +1,19 @@
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/app-fixtures/workbench-app'
+import { observePage, test } from './evidence'
 import { handleStatusNotice } from './status-notice'
 
 export async function selectMain(page: Page, repoName: string, environment: string | null) {
+  try {
+    return await selectRegisteredMain(page, repoName, environment)
+  } catch (error) {
+    // The paired fixture observes the guest last, even if setup failed on the host.
+    observePage(test.info(), page)
+    throw error
+  }
+}
+
+async function selectRegisteredMain(page: Page, repoName: string, environment: string | null) {
   await handleStatusNotice(page)
   const owner = environment ? (`runtime:${encodeURIComponent(environment)}` as const) : 'local'
   const label = `${environment ? '配对主机' : '本机'}的${repoName}`
@@ -34,6 +45,7 @@ export async function selectMain(page: Page, repoName: string, environment: stri
     throw new Error('未取得项目编号')
   }
   const repo = repoId
+  let readBack = false
   let tree: string | undefined
   await expect
     .poll(
@@ -56,6 +68,28 @@ export async function selectMain(page: Page, repoName: string, environment: stri
           },
           { repo, owner }
         )
+        // Read the host once on a miss. This diagnostic cannot satisfy the renderer assertion.
+        if (owner === 'local' && !snapshot.loaded && !readBack) {
+          readBack = true
+          const scan = await page
+            .evaluate(async (repoId) => {
+              const s = window.__store!.getState()
+              const result = await window.api.worktrees.listDetected({ repoId })
+              return {
+                source: result.source,
+                complete: result.authoritative,
+                kind: result.failureKind,
+                published: (s.worktreesByRepo[repoId] ?? []).length,
+                count: result.worktrees.length,
+                isMain: result.worktrees.some((tree) => tree.isMainWorktree),
+                known: s.repos.filter(
+                  (r) => r.id === repoId && (r.executionHostId ?? 'local') === 'local'
+                ).length
+              }
+            }, repo)
+            .catch(() => ({ source: 'unavailable' }))
+          console.warn('本机主树未加载，首次失败时核对项目登记、Git 与界面记录', scan)
+        }
         tree = snapshot.id
         return snapshot
       },
