@@ -148,7 +148,22 @@ export async function replyOverPeerMail(args: {
     })
     return recordReceiptBeforeNudge(
       args.recordMutationReceipt,
-      { message: { id, subject }, to: original.from_handle },
+      {
+        message: { id, subject },
+        to: original.from_handle,
+        ...(transfer.fileOffer
+          ? {
+              fileDelivery: 'pending',
+              warnings: [
+                {
+                  code: 'recipient_delivery_held',
+                  recipient: original.from_handle,
+                  message: '附件待接收，请等待对方电脑确认后再报告送达。'
+                }
+              ]
+            }
+          : {})
+      },
       () => notifyPeerMailQueued(db.db),
       { kind: 'messages', targets: [] }
     )

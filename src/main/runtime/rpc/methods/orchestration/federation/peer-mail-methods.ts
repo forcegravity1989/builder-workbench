@@ -1,4 +1,5 @@
 import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
+import { settleFileReplies } from '../../../../orchestration/federation/peer-mail/peer-file-receipts'
 import { downloadChunk } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
 import { prepareIncomingFiles } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
 import type { RpcContext } from '../../../core'
@@ -338,11 +339,18 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         if (conversation.role !== 'peer' && !asks) {
           continue
         }
-        db.acknowledgeFederationRelay({
-          dispatchId: ack.conversationId,
-          direction: asks ? 'to_worker' : 'to_home',
-          throughSequence: ack.throughSequence
-        })
+        const notices: ReturnType<typeof settleFileReplies> = []
+        db.acknowledgeFederationRelay(
+          {
+            dispatchId: ack.conversationId,
+            direction: asks ? 'to_worker' : 'to_home',
+            throughSequence: ack.throughSequence
+          },
+          asks ? undefined : () => notices.push(...settleFileReplies(db, ack))
+        )
+        for (const notice of notices) {
+          ctx.runtime.notifyMessageArrived(notice.to_handle, notice.type)
+        }
       }
       return { acknowledged: params.acknowledgments.length }
     }

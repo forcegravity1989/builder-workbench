@@ -244,6 +244,7 @@ export class PeerMailRelay {
       return
     }
     const through = new Map<string, number>()
+    const receipts = new Map<string, { messageId: string; received: boolean }[]>()
     const stuck = new Map<string, unknown>()
     // One clock for the batch, and a held conversation stays skipped to its end: none of its later
     // items is imported, so the ack never passes the item it is waiting to retry.
@@ -263,7 +264,7 @@ export class PeerMailRelay {
       try {
         const stored = (await asksLoop.importAsk(this.runtime, loop.db, loop.asks, item))
           ? undefined
-          : await this.importItem(loop.db, environmentId, item, {
+          : await this.importItem(loop.db, environmentId, item, receipts, {
               verifiedHostId: server.sharedHost
                 ? undefined
                 : (loop.asks?.serverInstallationId ??
@@ -295,10 +296,13 @@ export class PeerMailRelay {
         {
           acknowledgments: [...through].map(([conversationId, throughSequence]) => ({
             conversationId,
-            throughSequence
+            throughSequence,
+            ...(receipts.has(conversationId) ? { fileReceipts: receipts.get(conversationId) } : {})
           }))
         },
-        15_000
+        15_000,
+        undefined,
+        { expectedEnvironmentPairingRevision: server.pairingRevision }
       )
     }
     const [failure] = stuck.values()
@@ -334,6 +338,7 @@ export class PeerMailRelay {
     db: OrchestrationDb,
     environmentId: string,
     item: z.infer<typeof PulledPeerMail>['items'][number],
+    receipts: Map<string, { messageId: string; received: boolean }[]>,
     replyOptions?: { verifiedHostId?: string; stripBotIdentity?: boolean }
   ): Promise<{ to: string; type: MessageRow['type'] } | undefined> {
     if (remoteRunLinks.getRemoteRunLink(db, item.conversationId)) {
@@ -345,7 +350,8 @@ export class PeerMailRelay {
       })
     }
     const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
-    if (payload.success && payload.data.fileOffer && !db.getMessageById(item.messageId)) {
+    let fileReceived: boolean | undefined
+    if (payload.success && payload.data.fileOffer && !db.getPeerMailMessage(item.messageId)) {
       const conversation = db.getPeerMailConversation(item.conversationId)
       if (
         !conversation ||
@@ -367,13 +373,34 @@ export class PeerMailRelay {
             conversation.peer_fingerprint
         )
         payload.data.body += `\n${await claimReplyFiles(this.runtime, conversation.local_party, paths)}`
+        fileReceived = true
       } catch {
+        fileReceived = false
         payload.data.body = '附件传输失败，请重新请求文件。'
         delete payload.data.botAnswer
       }
       item = { ...item, payload: JSON.stringify(payload.data) }
     }
-    const stored = storePulledPeerReply(this.runtime, db, environmentId, item, replyOptions)
+    const stored = storePulledPeerReply(this.runtime, db, environmentId, item, {
+      ...replyOptions,
+      fileReceived
+    })
+    if (
+      payload.success &&
+      payload.data.fileOffer &&
+      db.getPeerMailMessage(item.messageId)?.conversation_id === item.conversationId
+    ) {
+      const row = stored ?? db.getMessageById(item.messageId)
+      const status = z
+        .object({ peerFileReceived: z.boolean() })
+        .safeParse(safeJson(row?.payload ?? ''))
+      const group = receipts.get(item.conversationId) ?? []
+      group.push({
+        messageId: item.messageId,
+        received: status.success && status.data.peerFileReceived
+      })
+      receipts.set(item.conversationId, group)
+    }
     return stored ? { to: stored.to_handle, type: stored.type } : undefined
   }
 }

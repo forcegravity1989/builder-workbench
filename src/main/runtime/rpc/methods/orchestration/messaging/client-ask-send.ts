@@ -215,6 +215,17 @@ export async function sendClientAsk(args: {
     {
       message: { id, to },
       client: client.name,
+      ...(fileOffer
+        ? {
+            warnings: [
+              {
+                code: 'recipient_delivery_held',
+                recipient: to,
+                message: '请求已排队，附件待接收。请以对方的接单和回复为准。'
+              }
+            ]
+          }
+        : {}),
       ...(parseBotAddress(to) !== null && sentRequestAwaitsWord(type.data)
         ? { next: BOT_REQUEST_UNREAD_NOTE_PAIRED }
         : {})

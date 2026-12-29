@@ -145,7 +145,11 @@ export const PeerMailAckParams = lazyZodSchema(() =>
       .array(
         z.object({
           conversationId: requiredString('Missing conversation ID'),
-          throughSequence: z.number().int().nonnegative()
+          throughSequence: z.number().int().nonnegative(),
+          fileReceipts: z
+            .array(z.object({ messageId: z.string().min(1).max(128), received: z.boolean() }))
+            .max(50)
+            .optional()
         })
       )
       .max(50)

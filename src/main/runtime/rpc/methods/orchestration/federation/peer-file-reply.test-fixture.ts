@@ -1,0 +1,122 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, vi } from 'vitest'
+import { agentSessionAttachmentStoreRoot } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-references'
+import { AgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store'
+import { setAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+import { clientAskPullStarted } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
+import { replyOverPeerMail } from '../messaging/peer-mail-reply'
+import {
+  ASKER,
+  DOCS_HOME,
+  sessionCaller,
+  type usePairedServerRig
+} from './paired-server-rig.test-fixture'
+
+export async function checkFileReply(
+  rig: ReturnType<typeof usePairedServerRig>,
+  scenario: 'received' | 'expired' | 'restarted'
+): Promise<void> {
+  const { server, computer } = rig
+  const dir = mkdtempSync(join(tmpdir(), 'peer-reply-'))
+  const path = join(dir, 'report.bin')
+  const bytes = Buffer.alloc(204801, 123)
+  writeFileSync(path, bytes)
+  const store = new AgentSessionAttachmentStore(agentSessionAttachmentStoreRoot(dir), {
+    hasSession: () => true
+  })
+  const saved = vi.spyOn(store, 'storeWith')
+  const claim = vi.fn(async () => {})
+  setAgentSessionAttachmentStore(store, claim)
+  try {
+    const fingerprint = rig.state.pairing
+    const { conversation_id: conversationId } = computer.db.openHomePeerMailConversation({
+      environmentId: 'env_s',
+      peerFingerprint: fingerprint,
+      localParty: DOCS_HOME,
+      localPaneKey: null
+    })
+    const original = server.db.insertPeerMailMessage({
+      conversationId,
+      peerFingerprint: fingerprint,
+      remoteParty: DOCS_HOME,
+      message: { id: 'msg_111111111111', subject: 'Report', from: 'Docs', to: ASKER }
+    }).message!
+    vi.spyOn(server.runtime, 'readPairedDeviceName').mockReturnValue('Computer')
+    clientAskPullStarted(
+      server.runtime,
+      { deviceId: 'device_a', fingerprint, full: () => true },
+      { installationId: 'install_a', session: 'session_a', name: 'Computer', acceptsFiles: true }
+    )
+    const mutation = {
+      callerFingerprint: 'local',
+      requestId: 'file-reply',
+      method: 'orchestration.reply',
+      payloadHash: 'reply'
+    }
+    server.db.beginMutationReceipt(mutation)
+    const receipt = () =>
+      JSON.parse(rig.server.db.getMutationReceipt('local', 'file-reply')?.receipt ?? 'null')
+    if (scenario === 'expired') {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    }
+    const pending = await replyOverPeerMail({
+      runtime: server.runtime,
+      original,
+      route: server.db.getPeerMailMessage(original.id)!,
+      params: { files: [path], body: 'Report ready' },
+      orchestrationCaller: sessionCaller(ASKER),
+      orchestrationMutation: mutation,
+      recordMutationReceipt: (value) => {
+        server.db.completeMutationReceipt({ ...mutation, receipt: JSON.stringify(value) })
+      }
+    })
+    expect(pending).toMatchObject({
+      fileDelivery: 'pending',
+      warnings: [{ code: 'recipient_delivery_held' }]
+    })
+    expect(receipt()).toMatchObject({ fileDelivery: 'pending' })
+    const id = String(receipt().message.id)
+    if (scenario === 'expired') {
+      vi.advanceTimersByTime(15 * 60_000)
+      vi.useRealTimers()
+    } else if (scenario === 'restarted') {
+      rig.restartServer()
+      vi.spyOn(rig.server.runtime, 'readPairedDeviceName').mockReturnValue('Computer')
+    } else {
+      // Lose the first ACK. The next pull must use the stored result, not the consumed token.
+      vi.spyOn(server.db, 'acknowledgeFederationRelay').mockImplementationOnce(() => {
+        throw new Error('lost ACK')
+      })
+    }
+    computer.runtime.ensureOrchestrationFederationRelay()
+    await vi.waitFor(
+      () => expect(receipt().fileDelivery).toBe(scenario === 'received' ? 'received' : 'failed'),
+      { timeout: 5000 }
+    )
+    const inbound = computer.db.getMessageById(id)!
+    const notices = rig.server.db.getUnreadMessages(ASKER).filter((row) => row.body.includes(id))
+    expect(notices).toHaveLength(1)
+    expect(rig.server.db.listPendingFederationRelay(conversationId, 'to_home')).toHaveLength(0)
+    if (scenario === 'received') {
+      expect(receipt().warnings).toBeUndefined()
+      expect(notices[0]?.subject).toBe('对方已接收附件')
+      expect(saved).toHaveBeenCalledOnce()
+      const stored = await saved.mock.results[0]!.value
+      expect(readFileSync(stored)).toEqual(bytes)
+      expect(inbound.body).toContain('Report ready')
+      expect(claim).toHaveBeenCalledWith(sessionCaller(DOCS_HOME).orcaSessionId, expect.anything())
+    } else {
+      expect(receipt().warnings[0].code).toBe('files_not_sent')
+      expect(notices[0]?.subject).toBe('附件未确认送达')
+      expect(inbound.body).toContain('附件传输失败')
+      expect(inbound.body).not.toContain('Report ready')
+      expect(claim).not.toHaveBeenCalled()
+    }
+  } finally {
+    vi.useRealTimers()
+    setAgentSessionAttachmentStore(null)
+    rmSync(dir, { recursive: true, force: true })
+  }
+}

@@ -218,9 +218,13 @@ export async function claimReplyFiles(
   if (uploaded) {
     await requireUploadSession(paths, sessionId)
   }
-  const { text } = await admitBotItemCommentAttachments(
+  const store = getAgentSessionAttachmentStore()
+  if (!store) {
+    refused()
+  }
+  const { text, claimed } = await admitBotItemCommentAttachments(
     {
-      store: getAgentSessionAttachmentStore(),
+      store,
       claim: getAgentSessionAttachmentClaimer(),
       local: false,
       chat: async () => ({ sessionId, title: null })
@@ -228,5 +232,15 @@ export async function claimReplyFiles(
     paths.map(formatNativeChatFileReference).join('\n'),
     []
   )
+  if (
+    !claimed ||
+    claimed.sessionId !== sessionId ||
+    paths.some((path) => {
+      const upload = parseAgentSessionAttachmentStorePath(store.rootDir, path)
+      return !upload || !claimed.uploadIds.has(upload.uploadId)
+    })
+  ) {
+    refused()
+  }
   return text
 }

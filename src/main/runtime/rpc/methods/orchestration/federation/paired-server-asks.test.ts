@@ -1,3 +1,4 @@
+import { checkFileReply } from './peer-file-reply.test-fixture'
 import { decidePairedServerAsk } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-decisions'
 import {
   downloadChunk,
@@ -540,6 +541,13 @@ describe('agents on a paired server messaging an agent on this computer', () => 
     expect(await send()).toMatchObject({ ok: true })
     expect(b.db.getUnreadMessages(DOCS_HOME)).toHaveLength(1)
   })
+
+  it.each(['received', 'expired', 'restarted'] as const)(
+    'settles a one-way file reply on both computers: %s',
+    async (scenario) => {
+      await checkFileReply(rig, scenario)
+    }
+  )
 
   it('binds a one-time file response to the requesting device, message and exact bytes', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'paired-file-'))
