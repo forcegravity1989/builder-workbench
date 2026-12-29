@@ -1,3 +1,4 @@
+import { createBotShares } from './bot-shares.mjs'
 import { createBodyBudget, readJsonBody } from './request-body.mjs'
 import { createProjectStore } from './project-store.mjs'
 import { serveUsageDashboard } from './usage-dashboard.mjs'
@@ -63,6 +64,7 @@ export function createRequestHandler({
   const allowWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const allowUsageWrite = createRateLimiter({ limit: config.rateLimitPerMinute, now })
   const bodyBudget = createBodyBudget(MAX_IN_FLIGHT_BODY_BYTES)
+  const bots = createBotShares(config.dataDir)
   const projects = config.projectDir ? createProjectStore(config.projectDir) : null
   const sso = createSsoRuntime({ sso: config.sso ?? { enabled: false }, log, now })
 
@@ -121,6 +123,22 @@ export function createRequestHandler({
         return
       }
 
+      if (pathname === '/api/bot-shares' || pathname.startsWith('/api/bot-shares/')) {
+        route = '/api/bot-shares/:id'
+        const token = headerValue(request.headers['x-upload-token'])
+        if (method !== 'GET' || pathname === '/api/bot-shares') {
+          if (clientTokens.isDegraded())
+            throw new ShareError(503, 'registry_unavailable', 'Device registry unavailable.')
+          if (!clientTokens.matches(token))
+            throw new ShareError(401, 'unauthorized', 'Device token required.')
+          if (method !== 'GET' && !allowWrite(clientIp(request, config)))
+            throw new ShareError(429, 'rate_limited', 'Retry later.')
+        }
+        const body =
+          // readJsonBody allows 6x plus JSON overhead, enough for 40 MiB as Base64.
+          method === 'POST' ? await readJsonBody(request, 9 * 1024 * 1024, bodyBudget) : undefined
+        return await bots({ request, response, url, token, body, sendJson })
+      }
       if (pathname.startsWith('/api/projects/')) {
         route = '/api/projects/:id'
         if (!projects) {

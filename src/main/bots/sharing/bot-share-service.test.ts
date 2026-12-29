@@ -63,3 +63,63 @@ it("never lets an older build's preview replace the newer one's", async () => {
     await candidates.dispose()
   }
 })
+
+import { vi } from 'vitest'
+import { HostedBotShares } from './hosted-bot-shares'
+import { parseBotShareId } from '../../../shared/skills/sharing/skill-share-link'
+import { SHARE_SERVER_URL } from '../../../shared/workbench/share-server'
+
+const gateway = vi.hoisted(() => ({ base: '', uploadToken: '' }))
+vi.mock('../../artifacts/self-hosted-share-runtime', () => ({
+  fetchShare: (input: string, init: RequestInit) =>
+    fetch(String(input).replace(SHARE_SERVER_URL, gateway.base), init),
+  nativeShareService: () => ({
+    botRequest: (send: (credentials: typeof gateway) => unknown) => send(gateway)
+  })
+}))
+
+it('publishes a reviewed bot to bw-share and reads the pinned archive without Orca auth', async () => {
+  const helpers = '../../../../services/bw-share/test/helpers.mjs'
+  const { startTestServer } = await import(helpers)
+  const server = await startTestServer()
+  const candidates = new BotShareCandidates(join(root, 'candidates'))
+  try {
+    gateway.base = server.base
+    gateway.uploadToken = (await server.clientTokens.issue()).token
+    const bot = makeTestBot({ id: '3f2b6c1e-8d4a-4b7e-9c1f-5a6d7e8f9a0b', name: 'Release notes' })
+    const home = join(root, 'home')
+    await mkdir(home)
+    await writeFile(join(home, 'SOUL.md'), '# Release notes\n')
+    const client = new BotShareClient({
+      auth: async () => {
+        throw new Error('unexpected Orca auth')
+      }
+    })
+    client.hosted = new HostedBotShares()
+    const service = new BotShareService({
+      client,
+      candidates,
+      readShareable: () => readBotShareable({ bot, home, automations: [] }),
+      download: { temporaryRoot: root, allowedOrigins: [], requireHttps: true }
+    })
+    const first = await service.prepare(bot, {})
+    const published = await service.publish(bot, first.candidate.candidateId, '')
+    if (published.status !== 'ok') throw new Error('publish failed')
+    const { share } = published.value
+    expect(parseBotShareId(share.url)).toBe(share.id)
+    expect(await service.review(share.id)).toBeTruthy()
+    const next = await service.prepare(bot, {})
+    const updated = await service.update(bot, next.candidate.candidateId, 'updated', {
+      shareId: share.id,
+      expectedVersionId: share.pinnedVersionId
+    })
+    expect(updated).toMatchObject({ status: 'ok', value: { share: { url: share.url } } })
+    expect(await service.review(share.id, share.pinnedVersionId)).toBeNull()
+    expect(await service.review(share.id)).toBeTruthy()
+    await service.stop(share.id, bot.id)
+    expect(await service.review(share.id)).toBeNull()
+  } finally {
+    await candidates.dispose()
+    await server.close()
+  }
+}, 30000)

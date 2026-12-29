@@ -1,3 +1,4 @@
+import { SHARE_SERVER_URL, isHostedBotId } from '../../workbench/share-server'
 const SHARE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const PRODUCTION_HOSTS = new Set(['app.orca.dev', 'share.orca.dev', 'share.onorca.dev'])
 
@@ -16,6 +17,13 @@ function parseShareId(value: string, kind: 'skills' | 'bots'): string | null {
   const path = new RegExp(`^/?${kind}/share/([A-Za-z0-9_-]{1,128})/?$`)
   if (url.protocol === 'orca:') {
     return `${url.host}${url.pathname}`.match(path)?.[1] ?? null
+  }
+  if (kind === 'bots' && url.href.startsWith(SHARE_SERVER_URL + '/bots/share/')) {
+    const id = url.pathname.split('/').filter(Boolean).at(-1) ?? ''
+    return isHostedBotId(id) &&
+      url.origin + url.pathname.replace(/\/$/, '') === SHARE_SERVER_URL + '/bots/share/' + id
+      ? id
+      : null
   }
   const developmentHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
   if (url.protocol !== 'https:' && !(developmentHost && url.protocol === 'http:')) {
