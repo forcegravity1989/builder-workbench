@@ -25,6 +25,13 @@ html[data-skin='ds'] .pane-title-bar[data-chromeless] {
   background: transparent !important;
 }
 
+/* Let the scaled SVG determine the width, leaving 6px between adjacent icons. */
+html[data-skin='ds'] .native-chat-pane-actions > .pane-title-split-trigger {
+  width: auto;
+  min-width: 0;
+  padding-inline: 3px;
+}
+
 html[data-skin='ds'] .pane-title-input {
   font-family: inherit;
   font-size: 12px;
