@@ -6,12 +6,8 @@
   "action": "发布、从链接创建、更新和撤回。",
   "environment": "桌面",
   "gap": "",
-  "sources": [
-    "c6a94ed0ff"
-  ],
-  "scenes": [
-    "Monica 壳的产品入口与服务出口"
-  ],
+  "sources": ["c6a94ed0ff"],
+  "scenes": ["Monica 壳的产品入口与服务出口"],
   "orca": "Orca 使用云端服务，Monica 通过自建工件服务分享。",
   "feature": "分享 Bot 副本",
   "intent": "通过自建服务分享可独立使用的 Bot 副本。",

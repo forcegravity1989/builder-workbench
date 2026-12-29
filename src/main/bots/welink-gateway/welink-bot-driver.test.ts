@@ -161,6 +161,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     const extParameters = {
       businessExtParam: {
         businessMessageId: 'mid',
+        quoteMessageId: '9876543210987654321',
         atList: ['dig_self'],
         chatHistory: [
           { chatContentType: 'TEXT_MSG', senderAccount: 'test@example.org', content: '计划推迟' }
@@ -174,6 +175,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     expect(sessionTexts[0]).toContain('groupId=123 assistantAccount=dig_self sender=dig_peer')
     expect(sessionTexts[0]).toContain('不要转派')
     expect(sessionTexts[0]).toContain('计划推迟')
+    expect(sessionTexts[0]).toContain('本群引用原消息 ID 9876543210987654321')
     expect(context(extParameters, null, '总结')).toEqual({ prefix: '', messageId: 'mid' })
     for (const question of [
       '你好',
@@ -189,7 +191,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         '123',
         '请总结刚才的讨论'
       ).prefix
-    ).not.toContain('计划推迟')
+    ).toBe('本条提及账号 ["dig_self"]\n本次消息\n')
     expect(await driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
     expect(await driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
     expect(await driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
@@ -370,13 +372,19 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     })
     const dirs: string[] = []
     try {
-      const body = await readAttachments(`${img}中间${file}${video}`, dirs, async (args) => {
-        expect(args.at(-1)).toBe('secret')
-        if (dirs.length !== 2) {
-          writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+      const verified = img.replace('expire:0', 'expire:0;md5:900150983CD24FB0D6963F7D28E17F72')
+      const corrupt = verified.replace('90015098', '00000000')
+      const body = await readAttachments(
+        `${verified}中间${file}${video}末尾${corrupt}`,
+        dirs,
+        async (args) => {
+          expect(args.at(-1)).toBe('secret')
+          if (dirs.length !== 2) {
+            writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+          }
         }
-      })
-      expect(body).toMatch(/sample.*中间.*校验失败.*sample/)
+      )
+      expect(body).toMatch(/sample.*中间.*校验失败.*sample.*末尾.*校验失败/)
       expect(body).not.toContain('secret')
     } finally {
       releaseAttachments(dirs)
@@ -482,10 +490,12 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   })
 
   it('主动推送仅投递已建立的目标群，拒绝网页、空群号和错误目标', async () => {
-    await driver.handleInvoke(chatInvoke('hello', 'group-9'))
+    await driver.handleInvoke(chatInvoke('hello', '12345#dig_self'))
     sent.length = 0
-    const server = createWelinkPushServer((_name, group, text, list) =>
-      driver.push(group, text, list)
+    const server = createWelinkPushServer(
+      (_name, group, text, list) => driver.push(group, text, list),
+      async (_assistant, id) =>
+        id === '12345' ? { ok: true, spaceId: '88' } : { ok: false, reason: 'GROUP_NOT_BOUND' }
     )
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     try {
@@ -493,6 +503,18 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       if (!address || typeof address === 'string') {
         throw new Error('Missing listener')
       }
+      const lookup = (groupId: unknown, extra = {}) =>
+        fetch(`http://127.0.0.1:${address.port}/group-space`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ assistant: 'bot', groupId, groupName: 'Alpha', ...extra })
+        })
+      expect(await (await lookup('12345')).json()).toEqual({ success: true, spaceId: '88' })
+      expect((await lookup('12345', { groupName: undefined })).status).toBe(200)
+      expect((await lookup('12345', { groupName: 42 })).status).toBe(400)
+      expect((await lookup('12346')).status).toBe(409)
+      expect((await lookup(12345)).status).toBe(400)
+      expect((await lookup('12345', { text: 'no' })).status).toBe(400)
       const probe = await fetch(`http://127.0.0.1:${address.port}/push`, { method: 'HEAD' })
       expect(probe.headers.get('X-Monica-Push')).toBe('1')
       const post = (groupId?: string, headers = {}, text = '通知', atAccountList?: unknown) =>
@@ -501,17 +523,23 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
           headers: { 'Content-Type': 'application/json', ...headers },
           body: JSON.stringify({ assistant: 'bot', groupId, text, atAccountList })
         })
-      expect((await post('group-9', { Origin: 'https://example.org' })).status).toBe(403)
+      expect((await post('12345', { Origin: 'https://example.org' })).status).toBe(403)
       expect((await post('')).status).toBe(400)
-      expect((await post('group-9', {}, 'x'.repeat(65536))).status).toBe(413)
+      expect((await post('12345', {}, 'x'.repeat(65536))).status).toBe(413)
       expect((await post()).status).toBe(409)
       expect((await post('other')).status).toBe(409)
       for (const bad of [[], [''], ['a b'], ['@foo'], [42], 'alice']) {
-        expect((await post('group-9', {}, 'hi', bad)).status).toBe(400)
+        expect((await post('12345', {}, 'hi', bad)).status).toBe(400)
       }
       expect((await post(undefined, {}, 'hi', ['a'])).status).toBe(400)
       expect(sent).toEqual([])
-      expect((await post('group-9', {}, 'hi', ['a', 'dig_demo', 'a'])).status).toBe(200)
+      // 群会话的普通回复仍在等待模型结束，独立的进度推送应立即到达且不点名。
+      const progress = '正在核对群空间，文件尚未发送。'
+      expect((await post('12345', {}, progress)).status).toBe(200)
+      expect(JSON.stringify(sent)).toContain(progress)
+      expect(JSON.stringify(sent)).not.toContain('atList')
+      sent.length = 0
+      expect((await post('12345', {}, 'hi', ['a', 'dig_demo', 'a'])).status).toBe(200)
       expect(sent[1]).toMatchObject({
         event: {
           type: 'text.done',
@@ -521,9 +549,60 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
           }
         }
       })
-      expect(await (await post('group-9')).json()).toEqual({ success: true })
+      expect(await (await post('12345')).json()).toEqual({ success: true })
       expect(replies()).toContain('通知')
       expect(replies()).toContain('tool-1')
+      const img =
+        '/:um_begin{https://clouddrive.huawei.com/f/demo|Img|3|a.png|0|1;1;|expire:0}/:um_end'
+      const video =
+        '/:um_begin{https://clouddrive.huawei.com/f/demo|Video|9|a.mp4|2|2;2;|expire:0|solidType:0|;;;}/:um_end'
+      const variant = img
+        .replace('clouddrive.huawei.com', 'CloudDrive.HUAWEI.com:443')
+        .replace('a.png', '预算{乙}📎.png')
+      expect(mediaType(variant)).toBe('PICTURE_MSG')
+      for (const bad of [
+        '/p/demo',
+        '/F/demo',
+        '/f/demo?x=1',
+        '/f/demo#x',
+        '/f/../demo',
+        '/f/demo/'
+      ]) {
+        expect(mediaType(img.replace('/f/demo', bad))).toBe('invalid')
+      }
+      for (const host of [
+        'clouddrive.huawei.com.evil',
+        'user@clouddrive.huawei.com',
+        'clouddrive.huawei.com:444',
+        'clouddrive.huawei.com/..'
+      ]) {
+        expect(mediaType(img.replace('clouddrive.huawei.com', host))).toBe('invalid')
+      }
+      for (const field of ['expire: 1', ' MD5:bad', 'objectId: abc']) {
+        expect(mediaType(img.replace('expire:0', field))).toBe('invalid')
+      }
+      const quoteMessageId = '9876543210987654321'
+      type ReplyBusiness = NonNullable<Parameters<typeof buildReplyFrames>[2]>
+      const frame = (content: string, businessExtParam: ReplyBusiness) => [
+        { event: { type: 'step.start' }, businessPushType: 'active_push' },
+        {
+          event: { type: 'text.done', properties: { content, extParameters: { businessExtParam } } }
+        },
+        { event: { type: 'step.done' } },
+        { type: 'tool_done' }
+      ]
+      sent.length = 0
+      expect(await (await post('12345', {}, `周五发布${img}`)).json()).toEqual({ success: true })
+      expect(sent).toMatchObject(frame(`周五发布${img}`, { messageType: 'IMAGESPAN_MSG' }))
+      expect(JSON.stringify(sent)).not.toMatch(/atList|quoteMessageId/)
+      sent.length = 0
+      deps.findAttachment = async () => quoteMessageId
+      expect(await (await post('12345', {}, video, ['a'])).json()).toEqual({ success: true })
+      expect(sent).toMatchObject([
+        ...frame(video, { messageType: 'VIDEO_MSG' }),
+        ...frame('@小张 请查看视频', { quoteMessageId, atList: ['a'] })
+      ])
+      expect(JSON.stringify(sent.slice(0, 4))).not.toMatch(/atList|quoteMessageId/)
       expect(sessionTexts).toHaveLength(1)
     } finally {
       server.close()

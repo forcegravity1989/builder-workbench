@@ -4,6 +4,9 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
+import { projectExecutionRepos, sharedProjectId } from '../../../shared/workbench/team-project'
+import { pairedProjectId } from './workbench-wall-projects'
+import type { SharedProjectVersions } from './shared-project-versions'
 import type { TeamDirectorySnapshot } from './use-team-directory-snapshots'
 
 export function teamProjectSourceKey(hostId: ExecutionHostId, repoId: string): string {
@@ -56,4 +59,70 @@ export function matchTeamProjectSources(
 
 export function repoTeamSourceKey(repo: Repo): string {
   return teamProjectSourceKey(getRepoExecutionHostId(repo), repo.id)
+}
+
+// A saved address survives removal of its folder. Only a live local project can replace a preview.
+export function linkedProjectSource(
+  id: string,
+  addresses: ReadonlyMap<string, string>,
+  repos: readonly Repo[]
+) {
+  const address = addresses.get(id)
+  const anchor = address
+    ? repos.find(
+        (row) =>
+          row.id === address &&
+          row.kind === 'folder' &&
+          !row.projectGroupId &&
+          getRepoExecutionHostId(row) === 'local'
+      )
+    : undefined
+  return { anchor, anchorId: anchor?.id ?? (address === `shared:${id}` ? address : undefined) }
+}
+
+// Directory membership scopes navigation only. It must not create a registration for a member repo.
+export function workspaceTeamScope(
+  team: TeamDirectorySnapshot | undefined,
+  repos: readonly Repo[],
+  projects: readonly Pick<SharedProjectVersions, 'id' | 'repositories' | 'validUntil'>[],
+  addresses: ReadonlyMap<string, string>,
+  folderSources: ReadonlyMap<string, string>
+) {
+  const singles = team ? matchTeamProjectSources(team, repos) : new Set<string>()
+  const sources = new Set(singles)
+  const projectIds = new Set<string>()
+  const anchors = new Set<string>()
+  for (const entry of team?.directory?.projects ?? []) {
+    const id = sharedProjectId(entry.repo_id)
+    if (!id) {
+      continue
+    }
+    projectIds.add(id)
+    const { anchorId } = linkedProjectSource(id, addresses, repos)
+    if (anchorId) {
+      anchors.add(anchorId)
+      projectIds.add(`local:${anchorId}`)
+    }
+  }
+  for (const row of repos) {
+    const remote = pairedProjectId(row)
+    if (remote && projectIds.has(remote)) {
+      sources.add(repoTeamSourceKey(row))
+    }
+    if (row.kind === 'folder' && !row.projectGroupId && getRepoExecutionHostId(row) === 'local') {
+      const alias = folderSources.get(row.id)
+      if (anchors.has(row.id) || (alias && projectIds.has(alias))) {
+        sources.add(repoTeamSourceKey(row))
+      }
+    }
+  }
+  for (const project of projects) {
+    if (!projectIds.has(project.id) || !(project.validUntil > Date.now())) {
+      continue
+    }
+    for (const member of projectExecutionRepos(project, repos)) {
+      sources.add(repoTeamSourceKey(member))
+    }
+  }
+  return { sources, projectIds, singles }
 }

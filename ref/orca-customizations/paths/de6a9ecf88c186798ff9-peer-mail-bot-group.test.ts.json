@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/orchestration/federation/peer-mail-bot-group.test.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "对照 Orca v1.4.310 的同路径文件",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/fc02cfdac414ec80030a535a7c9d733c32c80395",
+  "category": "confirmed_product_change",
+  "source": "配对主机的 Bot 可见范围。",
+  "journey": "关联支撑",
+  "reason": "跨机群按当前范围检查目标，团队助手的群内请求仍可处理。"
+}
