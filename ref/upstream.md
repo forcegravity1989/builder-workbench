@@ -135,6 +135,10 @@ git rev-parse 'v1.4.310^{commit}'
 
 [配对 Bot 协作](../docs/05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件)复用原生配对请求、附件库、审批卡片及设置。Monica 将接单检查延伸到只读成员直连，文件外发独立授权。反向传输沿既有配对拉取，只有附件描述进入队列。同步时核对两种授权互不继承、单向连接回传与本机 WeLink 主人提醒。
 
+[个人与团队 Bot](orca-customizations/behaviors/M527852586876898678815984845751.json)沿用原生 [Bot 记录](../src/shared/bots/bot-record-schemas.ts)和 [更新入口](../src/main/runtime/rpc/methods/bots-update.ts)，由 Monica 在[单个 Bot 的设置](../src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx)挂载范围选择。只认显式的 `teamVisibility: 'team'`。旧记录、无效值和新副本默认个人，恢复原 Bot 保留原选择。普通配对按 Bot 所在主机当前授予的访问等级判断，反向连接的授权不能代用。本人和完全访问者仍可见个人 Bot。原生单 Bot 邀请继续按其独立范围裁决。
+
+同步时一起核对 [桌面与命令行名单](../src/main/runtime/rpc/methods/bots.ts)、[反向名单](../src/main/runtime/orchestration/federation/paired-server-asks/paired-server-asks-loop.ts)、变更通知和实际投递。只读成员仅见团队 Bot 的协作名片和本次往来，限制随外部请求的执行回合延续到本机转派。按 [M189](orca-customizations/behaviors/M189.json)、[M206](orca-customizations/behaviors/M206.json) 复验群成员入口和撤回后的旧群。按 [M208](orca-customizations/behaviors/M208.json) 复验待办、排队和取件时收回范围，以及个人 Bot 主动联系后仅向原参与者开放的原消息回复。上游在两种连接方向均覆盖这些行为、旧数据及权限变化后再逐点评估接管。
+
 ### 2.1 已删除或迁移的上游内容
 
 - **Orca Mobile 产品已删除**：`mobile/` Expo 客户端、桌面 Mobile 产品页、Mobile 导航和对应 CI 不应在同步时恢复。

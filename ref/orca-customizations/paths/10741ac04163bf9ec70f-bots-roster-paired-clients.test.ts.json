@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/bots-roster-paired-clients.test.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "对照 Orca v1.4.310 的同路径文件",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/monica/issues/1385",
+  "category": "confirmed_product_change",
+  "source": "配对主机的 Bot 可见范围。",
+  "journey": "关联支撑",
+  "reason": "比对只读降级后的桌面名单和命令行名册，不返回主人内容。"
+}
