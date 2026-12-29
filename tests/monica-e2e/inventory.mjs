@@ -119,11 +119,15 @@ function visit(suite) {
     const points = annotations.filter((a) => a.type === '修改点').map((a) => a.description)
     assert(points.length, `${id} 缺少修改点`)
     assert(new Set(points).size === points.length, `${id} 重复关联修改点`)
+    assert(points[0]?.startsWith(`${match[1]}/`), `${id} 主修改点编号不符`)
     for (const point of points) {
-      assert(point?.startsWith(`${match[1]}/`), `${id} 修改点编号不符`)
-      const key = point.slice(match[1].length + 1)
-      assert(Object.hasOwn(behavior.changes, key), `${id} 修改点不存在 ${point}`)
-      const change = behavior.changes[key]
+      const [row, key, ...rest] = point.split('/')
+      const owner = behaviors.get(row)
+      assert(
+        owner?.verified && key && !rest.length && Object.hasOwn(owner.changes, key),
+        `${id} 修改点不存在或未核实 ${point}`
+      )
+      const change = owner.changes[key]
       const rules = annotations.filter((a) => a.type === `判据/${point}`)
       assert.equal(rules.length, 1, `${id} 缺少唯一判据 ${point}`)
       assert.equal(
@@ -143,7 +147,7 @@ function visit(suite) {
         path === [row, key, name].join('/') &&
           name &&
           points.includes(`${row}/${key}`) &&
-          Object.hasOwn(behavior.changes[key].conditions ?? {}, name),
+          Object.hasOwn(behaviors.get(row).changes[key].conditions ?? {}, name),
         `${id} 验收条件不存在 ${path}`
       )
       const steps = JSON.parse(description)
@@ -156,6 +160,14 @@ function visit(suite) {
         `${id} 重复或缺少操作 ${path}`
       )
       conditions[path] = steps
+    }
+    for (const point of points) {
+      if (!point.startsWith(`${match[1]}/`)) {
+        assert(
+          Object.keys(conditions).some((path) => path.startsWith(`${point}/`)),
+          `${id} 跨行为关联必须指向具体验收步骤 ${point}`
+        )
+      }
     }
     const entry = { id, title, file: spec.file, points, conditions }
     for (const key of ['模块', '改动类型', '场景', '改动依据', '环境', '前提', '范围']) {
@@ -257,7 +269,9 @@ if (mode === '--counts') {
   console.log(`采用 Orca ${release}。以下为登记范围，须读两边操作和断言，不能按编号判为等效。`)
   for (const id of selection.length ? new Set(selection) : behaviors.keys()) {
     const row = behaviors.get(id)
-    const linked = [...cases.values()].filter((c) => c.id.startsWith(`${id}-`))
+    const linked = [...cases.values()].filter((c) =>
+      c.points.some((point) => point.startsWith(`${id}/`))
+    )
     console.log(
       '\n',
       id,

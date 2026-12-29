@@ -1,8 +1,13 @@
+import type { CodeHubApi } from '../../../../src/shared/codehub-api'
+import { pointNotes } from '../../support/point-notes'
 import path from 'node:path'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { taskTest, taskSources, finishTaskSources } from '../../support/task-sources'
 import { git, notes } from '../../support/version-projects'
+
+const refresh = '只看 B 时刷新 CodeHub 议题'
+const detail = '打开 B 刷新后的第 31 号议题'
 
 const test = taskTest((root) => {
   const c = path.join(root, 'project-C')
@@ -12,19 +17,35 @@ const test = taskTest((root) => {
 })
 
 test(
-  'M218-01 · 从全局任务页改选父目录成员，浏览议题不增加项目',
-  notes(
-    'M218',
-    {
-      'scope/global': '展开全局任务的项目筛选',
-      'scope/manual': '从 A 改成只看 B',
-      'scope/browse': '核对浏览后的登记清单'
-    },
-    'A 已独立登记。仅把 B、C 随父目录导入，从 A 的任务页改选 B。',
-    '临时 Git 仓，原生多仓导入。隔离主进程为 A、B 返回同号议题。',
-    '只验全局筛选和浏览。未验卡片预选、开工登记、补加后的选择和真实服务。',
-    true
-  ),
+  'M218-01 · 从全局任务页改选父目录成员，刷新并打开同号议题不增加项目',
+  {
+    annotation: [
+      ...pointNotes(
+        'M218',
+        {
+          'scope/global': '展开全局任务的项目筛选',
+          'scope/manual': '从 A 改成只看 B',
+          'scope/browse': '核对浏览后的登记清单'
+        },
+        {
+          M068: { 'scope/duplicate': '展开全局任务的项目筛选' },
+          M223: { 'identity/codehub': ['从 A 改成只看 B', refresh, detail] }
+        }
+      ),
+      { type: '场景', description: '从 A 切换到成员 B，刷新列表并打开 B 的同号议题。' },
+      { type: '环境', description: '双项目' },
+      {
+        type: '前提',
+        description:
+          'A 独立登记且是父目录成员，B、C 仅随父目录导入。隔离主进程为 A、B 返回同号议题。'
+      },
+      {
+        type: '范围',
+        description:
+          '以 GitHub A 为同号对照，核对本机 CodeHub B 的列表仓库编号、详情仓库路径和远端。未验两份 CodeHub 缓存隔离、GitHub 成员、写回、移除、开工、卡片预选及真实服务。'
+      }
+    ]
+  },
   async ({ electronApp, workbenchPage: page, projects }, info) => {
     const parentPath = path.dirname(projects.B)
     const imported = await page.evaluate(
@@ -35,28 +56,42 @@ test(
           mode: 'project',
           runtimeEnvironmentId: null
         }),
-      { parentPath, projectPaths: [projects.B, path.join(parentPath, 'project-C')] }
+      { parentPath, projectPaths: [projects.A, projects.B, path.join(parentPath, 'project-C')] }
     )
     expect(imported).toMatchObject({ importedCount: 1, failedCount: 0 })
     const readCatalog = () =>
-      page.evaluate(async () => {
-        const store = window.__store!
-        await store.getState().fetchRepos({ runtimeEnvironmentId: null })
-        const state = store.getState()
-        const folder = state.repos.find(
-          (repo) => repo.kind === 'folder' && repo.displayName === 'Business'
-        )
-        const setup = state.projectHostSetups.find((row) => row.repoId === folder?.id)
-        const project = state.projects.find((row) => row.id === setup?.projectId)
-        const members = project?.members?.filter((row) => row.kind === 'git' && !row.repoId)
-        const b = members?.find((row) => row.displayName === 'project-B')
-        return {
-          A: state.repos.find((repo) => repo.displayName === 'project-A')?.id,
-          B: folder && b ? `member:${folder.id}:${b.id}` : undefined,
-          names: members?.map((row) => row.displayName).sort()
-        }
-      })
-    await expect.poll(readCatalog).toMatchObject({ names: ['project-B', 'project-C'] })
+      page.evaluate(
+        async (projectsA) => {
+          const store = window.__store!
+          await store.getState().fetchRepos({ runtimeEnvironmentId: null })
+          const state = store.getState()
+          const folder = state.repos.find(
+            (repo) => repo.kind === 'folder' && repo.displayName === 'Business'
+          )
+          const setup = state.projectHostSetups.find((row) => row.repoId === folder?.id)
+          const project = state.projects.find((row) => row.id === setup?.projectId)
+          const members = project?.members?.filter((row) => row.kind === 'git' && !row.repoId)
+          const b = members?.find((row) => row.displayName === 'project-B')
+          return {
+            A: state.repos.find((repo) => repo.displayName === 'project-A')?.id,
+            B: folder && b ? `member:${folder.id}:${b.id}` : undefined,
+            alsoMember: project?.members?.some(
+              (m) =>
+                m.kind === 'git' &&
+                m.displayName === 'project-A' &&
+                m.sourcePath?.replaceAll('\\', '/') === projectsA
+            ),
+            names: members
+              ?.filter((m) => m.displayName !== 'project-A')
+              .map((row) => row.displayName)
+              .sort()
+          }
+        },
+        projects.A.replaceAll('\\', '/')
+      )
+    await expect
+      .poll(readCatalog)
+      .toMatchObject({ alsoMember: true, names: ['project-B', 'project-C'] })
     const { A, B } = await readCatalog()
     if (!A || !B) {
       throw new Error('缺少独立仓 A 或父目录成员 B')
@@ -80,20 +115,20 @@ test(
     try {
       await proof.check(
         '展开全局任务的项目筛选',
-        '当前显示 A，项目列表中 B、C 各可选一次。',
+        '当前显示 A，兼为父目录成员的 A 只列一次，B、C 各可选一次。',
         menu,
         async () => {
           await page.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
           await expect(picker).toContainText('project-A')
           await expect(a).toBeVisible()
           await picker.click()
-          for (const name of [/project-B/, /project-C/]) {
+          for (const name of [/project-A/, /project-B/, /project-C/]) {
             await expect(menu.getByRole('button', { name })).toBeEnabled()
             await expect(menu.getByRole('button', { name })).toBeVisible()
           }
           return menu.innerText()
         },
-        ['M218/scope/global']
+        ['M218/scope/global', 'M068/scope/duplicate']
       )
       await proof.check(
         '从 A 改成只看 B',
@@ -118,7 +153,7 @@ test(
           await expect(page.getByRole('heading', { name: /^needle GitHub A/ })).toHaveCount(0)
           return `${await picker.innerText()}，${await b.innerText()}`
         },
-        ['M218/scope/manual']
+        ['M218/scope/manual', 'M223/identity/codehub']
       )
       await proof.check(
         '核对浏览后的登记清单',
@@ -138,6 +173,81 @@ test(
           return after.map((row) => row.displayName).join('、')
         },
         ['M218/scope/browse']
+      )
+      const latest = page.getByRole('heading', { name: 'needle CodeHub B Issue 2', exact: true })
+      await proof.check(
+        refresh,
+        'B 的第 31 号议题换成第二版，A 的同号议题仍不显示。',
+        latest,
+        async () => {
+          await service.evaluate((s) => {
+            s.revision = 2
+          })
+          await page.getByRole('button', { name: /^(刷新\s*CodeHub|Refresh CodeHub)$/i }).click()
+          await expect(latest).toBeVisible()
+          await expect(b).toHaveCount(0)
+          await expect(page.getByRole('heading', { name: /^needle GitHub A/ })).toHaveCount(0)
+          const requests = await service.jsonValue()
+          expect(requests.codehub.some((r) => r.revision === 2 && r.kind === 'issue')).toBe(true)
+          expect(requests.wrong).toEqual([])
+          return latest.innerText()
+        },
+        ['M223/identity/codehub']
+      )
+      const marker = '成员 B 第 31 号议题第二版正文'
+      const body = page.getByText(marker, { exact: true })
+      await proof.check(
+        detail,
+        '详情请求的成员编号、路径和远端均指向 B，第 31 号议题显示第二版正文。',
+        body,
+        async () => {
+          await electronApp.evaluate(
+            ({ ipcMain }, { B, marker, repoPath, remoteUrl }) => {
+              ipcMain.removeHandler('codehub:listComments')
+              ipcMain.handle('codehub:listComments', () => [])
+              ipcMain.removeHandler('codehub:viewTask')
+              ipcMain.handle(
+                'codehub:viewTask',
+                (_event, args: Parameters<CodeHubApi['viewTask']>[0]) => {
+                  if (
+                    args.repoId !== B ||
+                    args.repoPath.replaceAll('\\', '/') !== repoPath ||
+                    args.remoteUrl !== remoteUrl ||
+                    args.kind !== 'issue' ||
+                    args.iid !== 31
+                  ) {
+                    throw new Error('请求没有指向成员 B 的第 31 号议题')
+                  }
+                  return {
+                    iid: args.iid,
+                    title: 'needle CodeHub B Issue 2',
+                    description: marker,
+                    state: 'opened',
+                    url: 'https://codehub.example.invalid/fixture/project-B/issues/31',
+                    author: null,
+                    assignees: [],
+                    reviewers: [],
+                    labels: [],
+                    sourceBranch: null,
+                    targetBranch: null
+                  }
+                }
+              )
+            },
+            {
+              B,
+              marker,
+              repoPath: projects.B.replaceAll('\\', '/'),
+              remoteUrl: git(projects.B, 'remote', 'get-url', 'origin')
+            }
+          )
+          await latest.click()
+          await expect(body).toBeVisible()
+          expect(await registered()).toEqual(before)
+          await expect(page.getByRole('heading', { name: /^needle GitHub A/ })).toHaveCount(0)
+          return `请求的成员编号、路径和远端均与 B 一致，正文为「${await body.innerText()}」。`
+        },
+        ['M223/identity/codehub']
       )
     } finally {
       await proof.close()

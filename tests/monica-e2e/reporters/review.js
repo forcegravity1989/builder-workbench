@@ -12,6 +12,16 @@ const rows = [...document.querySelectorAll('article')].map((node) => ({
   ),
   points: new Map(JSON.parse(node.dataset.points))
 }))
+function values(node, name) {
+  const raw = node.dataset[name] ?? ''
+  if (name === 'module') {
+    return raw.split('　').filter(Boolean)
+  }
+  if (name === 'type') {
+    return raw.split(/[　、]/).filter(Boolean)
+  }
+  return raw ? [raw] : []
+}
 for (const field of filters) {
   const options = new Map()
   for (const { node, points } of rows) {
@@ -20,8 +30,7 @@ for (const field of filters) {
         options.set(id, `${label} · ${id.split('/')[0]}`)
       }
     } else {
-      const value = node.dataset[field.name]
-      if (value) {
+      for (const value of values(node, field.name)) {
         options.set(value, value)
       }
     }
@@ -41,13 +50,17 @@ function filter() {
   const query = search.value.trim().toLowerCase()
   let count = 0
   for (const { node, text, points, conditions } of rows) {
+    const keys = [...points.keys()].map((id) => id.toLowerCase())
+    const match = /^m\d+$/.test(query)
+      ? keys.some((key) => key.split('/')[0] === query)
+      : /^m\d+\//.test(query)
+        ? conditions.includes(query) || keys.includes(query)
+        : text.includes(query)
     node.hidden =
-      !(query.includes('/') && /^m\d+\//.test(query)
-        ? conditions.includes(query) || [...points.keys()].some((id) => id.toLowerCase() === query)
-        : text.includes(query)) ||
+      !match ||
       !filters.every(
         ({ name, value }) =>
-          !value || (name === 'points' ? points.has(value) : node.dataset[name] === value)
+          !value || (name === 'points' ? points.has(value) : values(node, name).includes(value))
       )
     if (!node.hidden) {
       count++

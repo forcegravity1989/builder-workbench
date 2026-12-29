@@ -70,6 +70,7 @@ for (const scenario of cases) {
   const save = scenario.key === 'off' || scenario.key === 'activity'
   const keepRail = scenario.key === 'activity'
   const saveKey = keepRail ? 'saveActivity' : 'saveRail'
+  const activityChoice = keepRail ? 'rail/activity' : 'rail/rail'
   const change = keepRail ? '在实验性设置中只关闭活动中心' : '在实验性设置中关闭应用栏'
   const open = '首次打开旧配置并查看左侧导航'
   const again = '退出后重启原配置并查看导航'
@@ -92,10 +93,19 @@ for (const scenario of cases) {
     `M036-${scenario.id} · 旧档${scenario.label}，升级后两项都开启${save ? (keepRail ? '，重启保留单独关闭活动中心的选择' : '，重启保留关闭应用栏的选择') : ''}`,
     {
       annotation: [
-        ...pointNotes('M036', {
-          [`upgrade/${scenario.key}`]: open,
-          ...(save ? { [`upgrade/${saveKey}`]: [open, change, again] } : {})
-        }),
+        ...pointNotes(
+          'M036',
+          {
+            [`upgrade/${scenario.key}`]: open,
+            ...(save ? { [`upgrade/${saveKey}`]: [open, change, again] } : {})
+          },
+          {
+            M151: {
+              'rail/migration': open,
+              ...(save ? { [activityChoice]: [open, change, again] } : {})
+            }
+          }
+        ),
         {
           type: '场景',
           description: save
@@ -120,14 +130,14 @@ for (const scenario of cases) {
       const page = shell.page
       await handleStatusNotice(page)
       const before = await evidence(page, info)
-      const saving = save ? [`M036/upgrade/${saveKey}`] : []
+      const saving = save ? [`M036/upgrade/${saveKey}`, `M151/${activityChoice}`] : []
       try {
         await before.check(
           open,
           '项目墙和活动入口都在左栏，两个开关开启，原主题保留。',
           page.locator('[data-workbench-rail]'),
           () => inspect(page, true, true),
-          [`M036/upgrade/${scenario.key}`, ...saving]
+          [`M036/upgrade/${scenario.key}`, 'M151/rail/migration', ...saving]
         )
         if (!save) {
           return

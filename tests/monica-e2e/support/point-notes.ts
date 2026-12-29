@@ -18,8 +18,38 @@ declare const monicaBehaviorDisplay: Record<
   { feature: string; changes: Record<string, Point> }
 >
 
-// Keep point IDs independent of test numbers. One gesture can check several actions.
-export function pointNotes(behavior: string, scope: string[] | Record<string, string | string[]>) {
+type Steps = Record<string, string | string[]>
+
+// Keep a single test number when one verified step protects multiple W rows.
+export function pointNotes(
+  behavior: string,
+  scope: string[] | Steps,
+  related: Record<string, Steps> = {}
+) {
+  const groups = [rowNotes(behavior, scope)]
+  for (const [id, steps] of Object.entries(related)) {
+    if (id === behavior) {
+      throw new Error(`同一行为请合并条件 ${id}`)
+    }
+    groups.push(rowNotes(id, steps))
+  }
+  if (groups.length === 1) {
+    return groups[0]
+  }
+  const notes = groups.flat()
+  const labels = new Set(['模块', '改动类型', '改动依据', '关联操作'])
+  return [
+    ...notes.filter((note) => !labels.has(note.type)),
+    ...Array.from(labels, (type) => ({
+      type,
+      description: [
+        ...new Set(notes.filter((n) => n.type === type).map((n) => n.description))
+      ].join('　')
+    }))
+  ]
+}
+
+function rowNotes(behavior: string, scope: string[] | Steps) {
   const bindings = Array.isArray(scope) ? [] : Object.entries(scope)
   const keys = Array.isArray(scope) ? scope : [...new Set(bindings.map(([id]) => id.split('/')[0]))]
   const row = monicaBehaviors.split('\n').find((line) => line.startsWith(`${behavior}\t`))

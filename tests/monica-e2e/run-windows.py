@@ -28,8 +28,9 @@ def select_cases(cases, selectors):
     """Only start multi-process or real-time expiry checks by exact ID."""
     selected = {} if selectors else dict.fromkeys(case["id"] for case in cases)
     for selector in selectors:
-        matches = [case["id"] for case in cases if selector in (
-            case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
+        matches = [case["id"] for case in cases
+                   if selector in (case["id"], Path(case["file"]).parts[0])
+                   or any(point.split("/")[0] == selector for point in case["points"])]
         if not matches:
             raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
         selected.update(dict.fromkeys(matches))

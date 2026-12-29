@@ -183,6 +183,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M037/visible": [
     "M037-01"
   ],
+  "M038/folders": [
+    "M038-02"
+  ],
+  "M038/folders/group": [
+    "M038-02"
+  ],
+  "M038/folders/restore": [
+    "M038-02"
+  ],
+  "M038/folders/unrelated": [
+    "M038-02"
+  ],
   "M038/keys": [
     "M038-01"
   ],
@@ -462,6 +474,16 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M048/stop/partial": [
     "M048-06"
   ],
+  "M068/scope": [
+    "M070-01",
+    "M218-01"
+  ],
+  "M068/scope/duplicate": [
+    "M218-01"
+  ],
+  "M068/scope/project": [
+    "M070-01"
+  ],
   "M068/settings": [
     "M068-01"
   ],
@@ -488,6 +510,36 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M072/mixed/issues": [
     "M072-01"
+  ],
+  "M076/direct": [
+    "M076-01"
+  ],
+  "M076/direct/codehub": [
+    "M076-01"
+  ],
+  "M076/menu": [
+    "M076-01"
+  ],
+  "M076/menu/newTab": [
+    "M076-01"
+  ],
+  "M076/menu/task": [
+    "M076-01"
+  ],
+  "M076/menu/web": [
+    "M076-01"
+  ],
+  "M077/context": [
+    "M077-01"
+  ],
+  "M077/context/codehub": [
+    "M077-01"
+  ],
+  "M077/title": [
+    "M077-01"
+  ],
+  "M077/title/codehub": [
+    "M077-01"
   ],
   "M078/cardReview": [
     "M078-01"
@@ -612,6 +664,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M091/live": [
     "M091-01"
   ],
+  "M091/live/initial": [
+    "M091-01"
+  ],
   "M091/live/offline": [
     "M091-01"
   ],
@@ -622,6 +677,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M091-01"
   ],
   "M091/members/count": [
+    "M091-01"
+  ],
+  "M091/revoke": [
+    "M091-01"
+  ],
+  "M091/revoke/device": [
     "M091-01"
   ],
   "M092/workspace": [
@@ -929,6 +990,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M102/toggle/disable": [
     "M102-01"
   ],
+  "M102/tools": [
+    "M102-01"
+  ],
+  "M102/tools/annotate": [
+    "M102-01"
+  ],
+  "M103/draft": [
+    "M102-01"
+  ],
+  "M103/draft/text": [
+    "M102-01"
+  ],
   "M104/agent": [
     "M104-01"
   ],
@@ -1002,6 +1075,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M127/template/skill": [
     "M127-01"
   ],
+  "M138/entry": [
+    "M124-01"
+  ],
+  "M138/entry/bot": [
+    "M124-01"
+  ],
   "M145/file-tab": [
     "M145-01"
   ],
@@ -1042,6 +1121,26 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M147/visibility": [
     "M147-04"
   ],
+  "M151/rail": [
+    "M036-05",
+    "M036-06",
+    "M036-07",
+    "M036-08",
+    "M036-09"
+  ],
+  "M151/rail/activity": [
+    "M036-07"
+  ],
+  "M151/rail/migration": [
+    "M036-05",
+    "M036-06",
+    "M036-07",
+    "M036-08",
+    "M036-09"
+  ],
+  "M151/rail/rail": [
+    "M036-06"
+  ],
   "M160/project": [
     "M160-01"
   ],
@@ -1062,6 +1161,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M171/open/unknown": [
     "M171-01"
+  ],
+  "M192/blank": [
+    "M192-01"
   ],
   "M193/edit": [
     "M193-01"
@@ -1211,6 +1313,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M219/single": [
     "M219-01"
+  ],
+  "M223/identity": [
+    "M218-01"
+  ],
+  "M223/identity/codehub": [
+    "M218-01"
   ],
   "M233/right": [
     "M233-01",

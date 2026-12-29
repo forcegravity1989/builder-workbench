@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { callEnvironment } from '../../../layout-owner-e2e/helpers/paired-host-terminal'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
@@ -8,6 +11,8 @@ import { test, label, hostName, type Pair } from '../../support/read-only-pair'
 
 const grant = '主人在线给甲完全访问'
 const restore = '主人把甲改回只读'
+const initial = '两人首次连入后查看只读权限和主机文件'
+const revoke = '在成员页只撤销甲的设备，再由乙读取主机新内容'
 const count = '对照甲乙的授权记录再查看链接页'
 const offline = '甲乙离线后查看乙的完全访问选项'
 const reduce = '离线时把甲改回只读再让两人重连'
@@ -129,7 +134,8 @@ const prerequisites = [
   },
   {
     type: '范围',
-    description: '只验临时成员记录和本机权限变化，不验旧版升级、真实群身份、物理双机或终端输入。'
+    description:
+      '只验同一回环链接下的临时成员。未验另一群、整条链接撤销、旧版升级、真实群身份、物理双机或终端输入。'
   }
 ]
 async function connection(page: Page, member: Member, connect: boolean) {
@@ -150,10 +156,12 @@ async function connection(page: Page, member: Member, connect: boolean) {
 }
 
 test(
-  'M091-01 · 两人共用一条链接，离线时不能升权但能恢复只读并在重连后生效',
+  'M091-01 · 两人首次连接均只读，离线只能降权，重连后撤销甲不影响乙',
   {
     annotation: [
       ...pointNotes('M091', {
+        'live/initial': initial,
+        'revoke/device': revoke,
         'members/count': count,
         'live/offline': offline,
         'live/reduce': reduce
@@ -162,7 +170,7 @@ test(
       {
         type: '场景',
         description:
-          '只给甲完全访问，核对两名成员和一条链接。两人断开后检查乙不能升权，给甲降权再重连。'
+          '只给甲完全访问，核对两名成员和一条链接。两人断开后检查乙不能升权，给甲降权再重连，最后撤销甲，乙继续读主机文件。'
       }
     ]
   },
@@ -188,6 +196,45 @@ test(
           )
         )
       }
+      const relativePath = 'member-check.txt'
+      const file = join(projects.A, relativePath)
+      const readMarker = async (page: Page, member: Member) => {
+        const result = await callEnvironment(page, member.target.environmentId, 'files.read', {
+          worktree: `id:${member.tree}`,
+          relativePath
+        })
+        expect(result).toMatchObject({ content: readFileSync(file, 'utf8') })
+      }
+      await proof.check(
+        initial,
+        '甲乙首次连入均只读，可以读取主机文件，尚未发生手动改权。',
+        list,
+        async () => {
+          writeFileSync(file, '首次接入', { flag: 'wx' })
+          expect(await saved(true, 'team-read')).toBe(true)
+          for (const [client, member] of [
+            [pair, a],
+            [other, b]
+          ] as const) {
+            await checkMode(client, member, 'team-read')
+            await expect(label(client.guest.page).getByRole('button')).toHaveText(read)
+            await expect(memberRow(list, member).getByText(read)).toHaveAttribute(
+              'data-state',
+              'on'
+            )
+            await readMarker(client.guest.page, member)
+          }
+          const edits = await host.evaluate(async () => {
+            const { entries } = await window.api.mobile.listRuntimeAccessAudit()
+            return entries.filter((e) =>
+              ['access.grant.full', 'access.restore.readonly'].includes(e.method)
+            ).length
+          })
+          expect(edits).toBe(0)
+          return '主机和两位访客均显示只读，甲乙都读到「首次接入」，改权记录为零。'
+        },
+        ['M091/live/initial']
+      )
       await proof.check(
         count,
         '只有甲获完全访问，甲乙属于同一条链接，链接页和弹窗都仅计一条。',
@@ -251,6 +298,57 @@ test(
           return '离线时已读回两份只读授权。原连接重连后两位访客和主机记录均确认只读。'
         },
         ['M091/live/reduce']
+      )
+      await proof.check(
+        revoke,
+        '甲断开且授权消失，原链接和乙的只读授权保留，乙未断开且能读到新内容。',
+        list,
+        async () => {
+          const watch = await other.guest.page.evaluateHandle((id) => {
+            const probe = {
+              interruptions: 0,
+              stop: window.api.runtimeEnvironments.onStatusChanged((s) => {
+                if (s.environmentId === id && (s.retired || s.transport !== 'ready')) {
+                  probe.interruptions++
+                }
+              })
+            }
+            return probe
+          }, b.target.environmentId)
+          try {
+            await list
+              .getByRole('button', { name: new RegExp(`^(撤销 |Revoke )${a.name}$`) })
+              .click()
+            await expect(first).toHaveCount(0)
+            await expect(second.getByText(read)).toHaveAttribute('data-state', 'on')
+            const aReady = () =>
+              pair.guest.page.evaluate(async (id) => {
+                const snapshots = await window.api.runtimeEnvironments.getStatusSnapshots()
+                return snapshots.some((s) => s.environmentId === id && s.transport === 'ready')
+              }, a.target.environmentId)
+            await expect.poll(aReady, { timeout: 30000 }).toBe(false)
+            await checkMode(other, b, 'team-read')
+            writeFileSync(file, '甲已撤销')
+            await readMarker(other.guest.page, b)
+            const records = await grants(host)
+            expect(records.length).toBe(2)
+            expect(records.some((r) => r.deviceId === a.parent)).toBe(true)
+            expect(records.some((r) => r.deviceId === a.target.deviceId)).toBe(false)
+            expect(records.find((r) => r.deviceId === b.target.deviceId)).toMatchObject({
+              parentDeviceId: a.parent,
+              connected: true,
+              accessMode: 'team-read',
+              teamBinding: { memberId: b.memberId }
+            })
+            expect(await aReady()).toBe(false)
+            expect(await watch.evaluate((w) => w.interruptions)).toBe(0)
+            return '甲的连接不再就绪，主机只剩原链接和乙，乙未掉线并读到「甲已撤销」。'
+          } finally {
+            await watch.evaluate((w) => w.stop())
+            await watch.dispose()
+          }
+        },
+        ['M091/revoke/device']
       )
     })
   }

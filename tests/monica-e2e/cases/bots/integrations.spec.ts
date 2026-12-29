@@ -3,6 +3,7 @@ import { evidence, test } from '../../support/evidence'
 import { withLocalBots } from '../../support/local-bots'
 import { pointNotes } from '../../support/point-notes'
 
+const shareAction = '查看文档助手设置首页的分享入口'
 const entries = [
   ['settings', 'connectors', '连接器'],
   ['empty', 'who-can-ask', '谁可以提问']
@@ -18,14 +19,16 @@ test(
         'M124',
         Object.fromEntries(
           entries.map(([key, , name]) => [`open/${key}`, [actionFor(name), jumpFor(name)]])
-        )
+        ),
+        { M138: { 'entry/bot': shareAction } }
       ),
       { type: '场景', description: '从同一助手的两个设置入口分别查看执行机说明和代码托管选项。' },
       { type: '环境', description: '本机工作树' },
       { type: '前提', description: '已打开本机「文档助手」的设置，助手未连接外部服务。' },
       {
         type: '范围',
-        description: '仅查看入口及目标页面，未登录、授权或连接外部服务。远端和只读权限另验。'
+        description:
+          '核对助手设置首页与集成设置。助手面板菜单、旧分享、实际授权、远端和只读权限另验。'
       }
     ]
   },
@@ -54,16 +57,18 @@ test(
             if (key === 'settings') {
               const root = page.locator('[data-bot-settings-root]:visible')
               await proof.check(
-                '查看文档助手设置首页的分享入口',
+                shareAction,
                 '文档助手和连接器入口可见，没有新建社区分享的按钮。',
                 root.locator(':scope > div').first(),
                 async () => {
                   await expect(owner).toHaveText(bot.name)
                   await expect(row).toContainText(/连接器|Connectors/i)
                   const share = root.getByRole('button', { name: /^(分享|Share)$/i })
+                  await expect(root.locator('[data-slot="bot-settings-actions"]')).toHaveCount(0)
                   await expect(share).toHaveCount(0)
                   return `当前助手「${await owner.innerText()}」，设置首页分享按钮 ${await share.count()} 个。`
-                }
+                },
+                ['M138/entry/bot']
               )
             }
             const screen = page.getByRole('region', {

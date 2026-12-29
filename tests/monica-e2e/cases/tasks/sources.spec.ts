@@ -276,7 +276,8 @@ test(
     '先在 A 保留 GitHub 搜索，再两次从墙卡项目名进入 B 的普通工作区，通过侧栏打开任务。',
     `${setup}默认任务来源为 GitHub，两个项目均没有版本材料。`,
     '只验普通工作区入口的来源恢复。未验重启、真实登录、版本筛选与远程主机。',
-    true
+    true,
+    { M068: { 'scope/project': '从项目墙进入 B 的工作区再打开任务' } }
   ),
   async ({ electronApp, workbenchPage: page, projects }, info) => {
     const ids = await register(page, projects)
@@ -375,7 +376,8 @@ test(
         async () => {
           await enterB(1)
           return read('Issue', 1)
-        }
+        },
+        ['M068/scope/project']
       )
       await proof.check(
         '重进 B 查议题',

@@ -11,10 +11,14 @@ type RefreshProbe = {
   read: () => Promise<string>
 }
 
-export async function withRefreshPage(page: Page, run: (probe: RefreshProbe) => Promise<void>) {
+export async function withRefreshPage(
+  page: Page,
+  run: (probe: RefreshProbe) => Promise<void>,
+  body = (n: number) => `文档 ${n}`
+) {
   return withBrowserDocument(
     '/document',
-    (n) => `<title>刷新测试</title><body style="height:95vh;font-size:40px">文档 ${n}</body>`,
+    (n) => `<title>刷新测试</title><body style="height:95vh;font-size:40px">${body(n)}</body>`,
     async (url, requests) => {
       const tab = await page.evaluate((target) => {
         const s = window.__store!.getState()

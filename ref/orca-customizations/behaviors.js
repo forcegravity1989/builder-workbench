@@ -6128,7 +6128,8 @@ globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
         "owner": "Monica",
         "exit": "原生支持停用新分享且保留技能库时可撤掉适配。",
         "conditions": {
-          "bot": "查看 Bot 分享入口",
+          "bot": "查看助手设置首页的分享按钮",
+          "panel": "查看助手面板更多菜单里的分享和发送副本入口",
           "skill": "查看技能分享入口",
           "library": "从技能页打开技能库"
         }

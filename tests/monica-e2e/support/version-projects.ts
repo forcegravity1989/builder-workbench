@@ -92,11 +92,12 @@ export function notes(
   scenario: string,
   setup: string,
   scope: string,
-  dual = false
+  dual = false,
+  related?: Parameters<typeof pointNotes>[2]
 ) {
   return {
     annotation: [
-      ...pointNotes(id, paths),
+      ...pointNotes(id, paths, related),
       { type: '场景', description: scenario },
       { type: '环境', description: dual ? '双项目' : '本机工作树' },
       { type: '前提', description: setup },
