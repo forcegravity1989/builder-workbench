@@ -65,7 +65,7 @@ function PasteLink({ onLink }: { onLink: (shareId: string) => void }): React.JSX
             value={value}
             placeholder={
               isWorkbenchShell()
-                ? SHARE_SERVER_URL + '/bots/share/…'
+                ? `${SHARE_SERVER_URL}/bots/share/…`
                 : t('bots.share.receive.linkPlaceholder', 'https://app.orca.dev/bots/share/…')
             }
             aria-label={t('bots.share.receive.link', 'Link')}

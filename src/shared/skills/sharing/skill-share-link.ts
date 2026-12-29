@@ -18,10 +18,10 @@ function parseShareId(value: string, kind: 'skills' | 'bots'): string | null {
   if (url.protocol === 'orca:') {
     return `${url.host}${url.pathname}`.match(path)?.[1] ?? null
   }
-  if (kind === 'bots' && url.href.startsWith(SHARE_SERVER_URL + '/bots/share/')) {
-    const id = url.pathname.split('/').filter(Boolean).at(-1) ?? ''
+  if (kind === 'bots' && url.href.startsWith(`${SHARE_SERVER_URL}/bots/share/`)) {
+    const id = url.pathname.split('/').findLast(Boolean) ?? ''
     return isHostedBotId(id) &&
-      url.origin + url.pathname.replace(/\/$/, '') === SHARE_SERVER_URL + '/bots/share/' + id
+      url.origin + url.pathname.replace(/\/$/, '') === `${SHARE_SERVER_URL}/bots/share/${id}`
       ? id
       : null
   }

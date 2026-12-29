@@ -127,12 +127,15 @@ export function createRequestHandler({
         route = '/api/bot-shares/:id'
         const token = headerValue(request.headers['x-upload-token'])
         if (method !== 'GET' || pathname === '/api/bot-shares') {
-          if (clientTokens.isDegraded())
+          if (clientTokens.isDegraded()) {
             throw new ShareError(503, 'registry_unavailable', 'Device registry unavailable.')
-          if (!clientTokens.matches(token))
+          }
+          if (!clientTokens.matches(token)) {
             throw new ShareError(401, 'unauthorized', 'Device token required.')
-          if (method !== 'GET' && !allowWrite(clientIp(request, config)))
+          }
+          if (method !== 'GET' && !allowWrite(clientIp(request, config))) {
             throw new ShareError(429, 'rate_limited', 'Retry later.')
+          }
         }
         const body =
           // readJsonBody allows 6x plus JSON overhead, enough for 40 MiB as Base64.

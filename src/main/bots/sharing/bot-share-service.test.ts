@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BOT_SHARE_ERRORS } from '../../../shared/bots/bot-share-errors'
 import { makeTestBot } from '../bot.test-fixture'
 import { useBotToolCredentialsRoot } from '../bot-tool-credentials'
@@ -64,7 +64,6 @@ it("never lets an older build's preview replace the newer one's", async () => {
   }
 })
 
-import { vi } from 'vitest'
 import { HostedBotShares } from './hosted-bot-shares'
 import { parseBotShareId } from '../../../shared/skills/sharing/skill-share-link'
 import { SHARE_SERVER_URL } from '../../../shared/workbench/share-server'
@@ -104,7 +103,9 @@ it('publishes a reviewed bot to bw-share and reads the pinned archive without Or
     })
     const first = await service.prepare(bot, {})
     const published = await service.publish(bot, first.candidate.candidateId, '')
-    if (published.status !== 'ok') throw new Error('publish failed')
+    if (published.status !== 'ok') {
+      throw new Error('publish failed')
+    }
     const { share } = published.value
     expect(parseBotShareId(share.url)).toBe(share.id)
     expect(await service.review(share.id)).toBeTruthy()

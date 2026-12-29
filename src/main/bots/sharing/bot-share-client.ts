@@ -128,11 +128,12 @@ export class BotShareClient {
 
   /** The owner's bot package with this name; null when there is none. */
   async findPackageId(name: string): Promise<SkillCloudOperation<string | null>> {
-    if (this.hosted)
+    if (this.hosted) {
       return {
         status: 'ok',
         value: (await this.hosted.list()).find((s) => s.name === name)?.packageId ?? null
       }
+    }
     return this.options.auth(async (token, apiUrl) => {
       const found = await this.request<{ package: { id: string } }>({
         apiUrl,
@@ -270,8 +271,9 @@ export class BotShareClient {
 
   /** False when the link was already stopped. */
   async revokeShare(shareId: string): Promise<SkillCloudOperation<boolean>> {
-    if (this.hosted && isHostedBotId(shareId))
+    if (this.hosted && isHostedBotId(shareId)) {
       return { status: 'ok', value: await this.hosted.revoke(shareId) }
+    }
     return this.options.auth(async (token, apiUrl) => {
       try {
         await this.request<void>({
@@ -292,11 +294,15 @@ export class BotShareClient {
 
   async listShares(includeLegacy = false): Promise<SkillCloudOperation<BotCloudOwnedShare[]>> {
     if (this.hosted) {
-      if (!includeLegacy) return { status: 'ok', value: await this.hosted.list() }
+      if (!includeLegacy) {
+        return { status: 'ok', value: await this.hosted.list() }
+      }
       const [current, old] = await Promise.allSettled([this.hosted.list(), this.legacyShares()])
       const legacy = old.status === 'fulfilled' && old.value.status === 'ok' ? old.value.value : []
       if (current.status === 'rejected') {
-        if (!legacy.length) throw current.reason
+        if (!legacy.length) {
+          throw current.reason
+        }
         return { status: 'ok', value: legacy }
       }
       return { status: 'ok', value: [...current.value, ...legacy] }
@@ -319,7 +325,9 @@ export class BotShareClient {
     shareId: string,
     versionId?: string
   ): Promise<BotSharedVersion | BotShareMoved | null> {
-    if (this.hosted && isHostedBotId(shareId)) return this.hosted.resolve(shareId, versionId)
+    if (this.hosted && isHostedBotId(shareId)) {
+      return this.hosted.resolve(shareId, versionId)
+    }
     const query = versionId ? `?versionId=${id(versionId)}` : ''
     try {
       const result = await this.request<{ share: { version: unknown } }>({
@@ -343,7 +351,9 @@ export class BotShareClient {
     shareId: string,
     versionId: string
   ): Promise<{ grant: unknown; version: BotSharedVersion } | BotShareMoved | null> {
-    if (this.hosted && isHostedBotId(shareId)) return this.hosted.download(shareId, versionId)
+    if (this.hosted && isHostedBotId(shareId)) {
+      return this.hosted.download(shareId, versionId)
+    }
     try {
       const result = await this.request<{ grant: unknown; version: unknown }>({
         apiUrl: resolveArtifactCloudApiUrl(this.options.apiUrl),
