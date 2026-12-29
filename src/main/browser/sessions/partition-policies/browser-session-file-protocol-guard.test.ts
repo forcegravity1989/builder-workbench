@@ -28,14 +28,33 @@ describe('browser-session-file-protocol-guard', () => {
     const indexPath = join(previewDir, 'index.html')
     const stylePath = join(nestedDir, 'style.css')
     const secretPath = join(secretDir, 'id_ed25519')
-    const escapingSymlinkPath = join(previewDir, 'leak.css')
+    const escapingSymlinkPath = join(previewDir, 'link', 'leak.css')
 
     await Promise.all([
       writeFile(indexPath, '<html></html>'),
       writeFile(stylePath, 'body {}'),
       writeFile(secretPath, 'PRIVATE KEY')
     ])
-    await symlink(secretPath, escapingSymlinkPath)
+    // Windows junctions exercise realpath without requiring developer mode.
+    const hiddenDir = join(secretDir, '.private')
+    await mkdir(hiddenDir)
+    await writeFile(join(hiddenDir, 'leak.css'), 'PRIVATE')
+    await symlink(
+      hiddenDir,
+      join(previewDir, 'link'),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    )
+    if (process.platform !== 'win32') {
+      const disguised = join(previewDir, 'disguised.css')
+      await symlink(secretPath, disguised)
+      expect(
+        await isAllowedBrowserFileRequest({
+          url: pathToFileURL(disguised).href,
+          resourceType: 'stylesheet',
+          pageUrl: pathToFileURL(indexPath).href
+        })
+      ).toBe(false)
+    }
 
     const indexUrl = pathToFileURL(indexPath).href
     const styleUrl = pathToFileURL(stylePath).href
@@ -95,7 +114,42 @@ describe('browser-session-file-protocol-guard', () => {
       })
     ).toBe(false)
 
-    // Cross-directory subresources/iframes and escaping symlinks are blocked.
+    // Only matching local HTML assets may leave the folder, including across worktrees.
+    for (const [resourceType, name] of [
+      ['stylesheet', 'tokens.css'],
+      ['script', 'app.js'],
+      ['image', 'logo.PNG'],
+      ['font', 'Geist.woff2'],
+      ['media', 'clip.mp4']
+    ]) {
+      const path = join(secretDir, name)
+      await writeFile(path, '')
+      const request = {
+        url: `${pathToFileURL(path).href}?v=1`,
+        resourceType,
+        pageUrl: indexUrl,
+        initiatorOrigin: 'file://'
+      }
+      expect(await isAllowedBrowserFileRequest(request)).toBe(true)
+      expect(
+        await isAllowedBrowserFileRequest({ ...request, initiatorOrigin: 'https://example.org' })
+      ).toBe(false)
+      expect(await isAllowedBrowserFileRequest({ ...request, resourceType: 'subFrame' })).toBe(
+        false
+      )
+      expect(await isAllowedBrowserFileRequest({ ...request, resourceType: 'xhr' })).toBe(false)
+    }
+    const hidden = join(secretDir, '.private.css')
+    await writeFile(hidden, '')
+    for (const path of [hidden, secretPath, join(secretDir, 'app.js')]) {
+      expect(
+        await isAllowedBrowserFileRequest({
+          url: pathToFileURL(path).href,
+          resourceType: 'stylesheet',
+          pageUrl: indexUrl
+        })
+      ).toBe(false)
+    }
     expect(
       await isAllowedBrowserFileRequest({
         url: secretUrl,
