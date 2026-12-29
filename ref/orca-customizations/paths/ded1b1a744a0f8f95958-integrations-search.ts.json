@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/integrations/integrations-search.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: 'CodeHub Integration' | 'WeLink Integration'",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 CodeHub Integration。任务页经预检、preload 或客户端 RPC 读来源宿主与仓库账户。明确本机任务账户时使用本机，批量查询和 Web 不支持返回保持不同。"
+}

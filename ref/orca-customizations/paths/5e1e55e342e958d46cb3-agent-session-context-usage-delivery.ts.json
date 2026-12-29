@@ -1,0 +1,11 @@
+{
+  "path": "src/main/native-chat/agent-session-wire/publication/subscribers/agent-session-context-usage-delivery.ts",
+  "scenes": ["Antigravity 请求优化"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1091",
+  "category": "confirmed_product_change",
+  "source": "把上下文占用传给自动压缩判断。",
+  "journey": "已有场景",
+  "reason": "按「Antigravity 请求优化」复验。把上下文占用传给自动压缩判断。"
+}

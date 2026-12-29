@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/new-workspace/source-search/smart-workspace-empty-hint.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: case 'codehub': | 'auto.components.new.workspace.SmartWorkspaceNameField.codehubEmptyStart', | 'Start typing to search CodeHub issues.'",
+  "journey": "已定位",
+  "reason": "原补丁核对 codehub。任务页面和创建器沿同一来源契约搜索、筛选、选择 CodeHub 及 GitHub。提交后检查所选仓、宿主与任务关联，标签变化和版本筛选不写错来源。"
+}

@@ -1,5 +1,12 @@
 import { dirname } from 'node:path'
 
+// Restart journeys also drive a backgrounded window through CDP.
+export const workbenchFrameFlags = [
+  '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding',
+  '--disable-background-timer-throttling'
+]
+
 export function getWorkbenchElectronLaunchArgs(mainPath: string, headful: boolean): string[] {
   // Launch through package.json so app version and resource paths match a packaged app.
   const appPath = dirname(dirname(dirname(mainPath)))
@@ -15,11 +22,7 @@ export function getWorkbenchElectronLaunchArgs(mainPath: string, headful: boolea
   // deterministically after reload — the earlier "Xvfb never needed these"
   // note was wrong; the fix is showing the window on virtual displays via
   // ORCA_E2E_HEADFUL=1 (see workbench-app.ts), not more flags.
-  const frameFlags = [
-    '--disable-backgrounding-occluded-windows',
-    '--disable-renderer-backgrounding',
-    '--disable-background-timer-throttling'
-  ]
+  const frameFlags = workbenchFrameFlags
   // Isolated macOS profiles must not invoke the system keychain UI. Without
   // these Chromium switches startup can block before the first renderer target.
   const keychainArgs =

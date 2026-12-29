@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/source-control/lazy-github-secondary-handlers.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 d88b7b3c79cfdfb5ea0354a9386f0a9e36b98669 → 17224797bf6 d7fa2fcb874ce83613b0ff61af4305537167f147 | +import { isWorkbenchProduct } from '../../startup/workbench-product' | -  'gh:checkOrcaStarred', | -  'gh:starOrca',",
+  "journey": "变更关联",
+  "reason": "从 BW 启动与账号 IPC 注册追踪，保留 GitHub 查询能力，并检查 Orca star 提醒未在 BW 注册或启动。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/feature-wall/setup/FeatureWallSetupChecklist.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | const workbenchShell = isWorkbenchShell() | v1.4.287 43f2c316bceee95670552b0d218f505efd9d54a6 → 17224797bf6 5a7879aff31412e83e68ddade40f337875f2c5ce",
+  "journey": "已定位",
+  "reason": "现行调用命中 isWorkbenchShell。结合原差异和同名场景核对。"
+}

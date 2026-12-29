@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/client/merge/merge-pr.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/641 https://github.com/forcegravity1989/builder-workbench/pull/642",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve local GitHub account routing and integration contracts | https://github.com/forcegravity1989/builder-workbench/commit/cd9109d8dc2102a4ecd70171a624ec51f201492f | +      localGitOptions.taskRepository ||",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 localGitOptions.taskRepository。"
+}

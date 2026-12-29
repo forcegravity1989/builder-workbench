@@ -1,0 +1,6 @@
+{
+  "name": "Claude 外部网关继续发送",
+  "scope": "W03 本机聊天、Bot 聊天和执行会话追加",
+  "acceptance": "对外部网关完成首轮后追加消息，分别核对同模型、切换有效模型和真实发送失败。正常后续轮不受额外校验阻挡。",
+  "references": "[会话选项](../../src/main/claude/structured/launch/claude-structured-options.ts) · [稳定依据](../upstream.md#27-同步差异与看护)"
+}

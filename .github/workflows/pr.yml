@@ -187,7 +187,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           node .claude/skills/orca-sync/scripts/review.mjs matrix ${BASE_SHA:+"$BASE_SHA"}
-          node tests/monica-e2e/inventory.mjs
+          node tests/monica-e2e/inventory.mjs --matrix
+          node .claude/skills/orca-sync/scripts/check-parallel.mjs
 
       - name: Check generated declarative plugin bundles
         run: pnpm run generate:plugin-declarative-runtime --check

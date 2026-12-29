@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/browser/element-grab/browser-grab-types.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve BW shared contracts across native runtime upgrade | https://github.com/forcegravity1989/builder-workbench/commit/c5cfedd2b14985d66ce5f36a9db94e7333757ed5 | -  payload: BrowserAnnotationPayload | -  /** Pasted images, saved on the worktree's host like a terminal image paste. */ | +  /** Pasted images saved on the worktree host, as for terminal image paste. */ | +  /** Who wrote a note a reviewer handed over; absent for notes made in this tab. */ | +  author?: string | v1.4.287 1fd37fb3619111117ae6489b210f5d74ee7243f7 → 17224797bf6 8088e65ec13f58665e142975c5b6c32288c1ad2c",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 BrowserAnnotation。"
+}

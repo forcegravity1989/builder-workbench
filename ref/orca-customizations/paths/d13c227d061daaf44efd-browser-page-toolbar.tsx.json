@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/browser-page-toolbar.tsx",
+  "scenes": ["Monica 使用助手与探索入口", "W3 登录与浏览器配置"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/772 https://github.com/forcegravity1989/builder-workbench/pull/669 https://github.com/forcegravity1989/builder-workbench/issues/1049 https://github.com/forcegravity1989/builder-workbench/pull/1162",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | v1.4.287 7f5b4b255883655e1fabb6eae08b059df8727776 → 17224797bf6 ac1c8336e343262a0461d080353a07d683c1b2e5",
+  "journey": "已定位",
+  "reason": "现行调用命中 Tour。结合原差异和同名场景核对。 本地网页显式启用批注默认入口。 工具栏建议项走 W3 地址栏入口。"
+}

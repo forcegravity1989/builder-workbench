@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/cloud-startup/main-process-push-startup.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L245 https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 02d585bf8a715665c4d5156eddbdd1f11fd92815 → 17224797bf6 83a150cdcdc34f2f9f01d99c2b81011ff8957e28",
+  "journey": "已定位",
+  "reason": "现行调用命中 isWorkbenchProduct。结合原差异和同名场景核对。"
+}

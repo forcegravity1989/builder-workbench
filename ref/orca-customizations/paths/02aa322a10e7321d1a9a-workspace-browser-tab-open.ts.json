@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/browser/workspace/workspace-browser-tab-open.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Merge Workbench main and preserve W3 account on Orca v272 | https://github.com/forcegravity1989/builder-workbench/commit/44c765e56cc0e9710c41787f3969547c8d577f3a | -      ...resolveNewBrowserTabProfile(state, request.workspaceId, hostId), | +      ...resolveNewBrowserTabProfile( | +        state, | +        request.workspaceId, | v1.4.287 bb26b3fbc2a8cfdbf20278dd72685467513708ab → 17224797bf6 2e220e21e163b84446d5320a3f2fda69f0bbcd94",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 resolveNewBrowserTabProfile。W3 专用本机会话与常规配置隔离。上游标签迁移、错误提示和新增浏览行为保持对应路由。"
+}

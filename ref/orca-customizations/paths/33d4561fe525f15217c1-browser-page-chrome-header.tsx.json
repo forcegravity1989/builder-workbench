@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/browser-page-chrome-header.tsx",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "增量差异见 #1162",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1162",
+  "category": "confirmed_product_change",
+  "source": "传递空白标签首次导航动作。",
+  "journey": "已有场景",
+  "reason": "按W3 登录与浏览器配置场景复验。"
+}

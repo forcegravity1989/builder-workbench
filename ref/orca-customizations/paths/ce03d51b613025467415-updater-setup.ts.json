@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/lifecycle/updater-setup.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | -import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel' | -        url: 'https://github.com/stablyai/orca/releases/latest/download' | +import { | +  MAIN_RELEASE_REPO, | +  type ReleaseBuild, | v1.4.287 ddf129ad9aa0af2d8e798492931c2f8e9870b801 → 17224797bf6 1a9253aab7a97af4e178a8df7c16e115d2475618 安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "已定位",
+  "reason": "接入 Monica 正式发布源和后台检查，按 M156 与菜单检查分别复验。"
+}

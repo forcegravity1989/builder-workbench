@@ -1,0 +1,33 @@
+{
+  "revision": "0b3965ffe7b541742cb8182dbcda93c3f1913895ac90ef244c0f85ca80b48595",
+  "id": "M212",
+  "group": "共享主机",
+  "title": "重启后保留配对主机的历史会话",
+  "action": "重启查看有效配对和历史，再移除测试配对并重启，复查布局、转发与云连接。",
+  "environment": "两台同版测试桌面已授权配对，Monica 停用 Orca Cloud。分别准备无旧云共享档案和有旧档案的专用配置，留下可区分的会话布局和转发。",
+  "gap": "",
+  "sources": ["693d89527c8"],
+  "scenes": ["团队配对、重连与访问等级", "原生 Bots 与内外部连接"],
+  "orca": "Orca 将配对和云共享主机合并判断去留。Monica 跳过云服务，有旧档案时保留无法判定的记录。",
+  "feature": "配对主机的历史记录",
+  "intent": "我想重启后找回原来的远端会话，也不误删归属不明的记录。",
+  "changes": {
+    "history": {
+      "label": "按可确认的主机清单保留历史",
+      "type": "Orca 同步回归修复",
+      "origin": "停用云共享后，空清单不能证明旧档里的主机已被移除。",
+      "expected": "有效配对重启后仍可用，原会话布局和转发保留。无旧档时按已知主机清理已移除项。有旧档时不连接云主机，暂缓依赖完整清单的清理。",
+      "source": "693d89527c8",
+      "owner": "Monica",
+      "exit": "上游能在停用云共享时区分没有旧档和主机归属未知，并安全保留会话和转发后可撤掉适配。",
+      "conditions": {
+        "active": "重启后查看有效配对的会话与转发",
+        "absent": "无旧档时移除配对再重启",
+        "legacy": "有旧档时移除配对再重启"
+      },
+      "dependencies": {
+        "readKnownRuntimeHostIds": "旧 shared-bot-hosts.json 存在时 keptEnvironmentIds 返回 null，避免据空表清理。"
+      }
+    }
+  }
+}

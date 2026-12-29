@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/releases/updater-release-feed-fetch.test.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "应用更新入口与会话保存 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "应用更新入口与会话保存"
+}

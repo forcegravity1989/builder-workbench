@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/status-bar/StatusBarSurface.tsx",
+  "scenes": ["常用链接的状态栏入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L168 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/681",
+  "category": "confirmed_product_change",
+  "source": "Quick links and SSH status entry placement; O→S adds conditional QuickLinks and SshStatusSegment. | v1.4.287 e1af7d43e1c6facfbb43774ee9739b6cd7180106 → 17224797bf6 1f9925ced5c5b096867cb8becca495bdbb455b7c",
+  "journey": "已定位",
+  "reason": "现行调用命中 QuickLinks。结合原差异和同名场景核对。"
+}

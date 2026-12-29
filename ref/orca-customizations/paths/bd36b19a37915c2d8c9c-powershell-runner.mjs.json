@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/powershell-runner.mjs",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "待补",
+  "category": "sync_delta",
+  "source": "v1.4.287 0f53f9a98b11b6368511ad6e91de70e0556680e4 → 17224797bf6 df2d1b38c31beaa02d39c1258c9945987ea3f7f8 | -// Run Win32 probes through guaranteed Windows PowerShell 5.1, whose JSON/single-item quirks the scripts handle. | +// Thin wrapper around Windows PowerShell 5.1 for the harness's Win32 probes. | +// Everything that inspects windows or processes goes through Windows PowerShell",
+  "journey": "变更关联",
+  "reason": "旧版包到新版包的验证工具差异；沿 Windows 更新测试运行入口核对命令、安装驱动、进程与读回探针，实测另见 PR。"
+}

@@ -1,0 +1,33 @@
+{
+  "revision": "2637c365206429e89ea4691acfd9d413c3cd40bf895034affeb80d70c2617377",
+  "id": "M181",
+  "group": "智能体与历史",
+  "title": "为新 Antigravity 聊天开关请求优化",
+  "action": "在本机设置 → 智能体 → 已安装 → Antigravity → 请求优化切换开关，重启后新建聊天并核对诊断。",
+  "environment": "本机已安装 Antigravity，另备显式环境变量、配对网页和远端目标。",
+  "gap": "",
+  "sources": ["1091"],
+  "scenes": ["Antigravity 请求优化"],
+  "orca": "Orca 可以启动 Antigravity 聊天。Monica 为本机新聊天增加请求优化开关，记住选择并尊重显式环境变量。",
+  "feature": "为新 Antigravity 聊天开关请求优化",
+  "intent": "我想自己决定新聊天是否使用请求优化。",
+  "changes": {
+    "toggle": {
+      "label": "选择新聊天使用的优化状态",
+      "type": "Monica 功能扩展",
+      "origin": "为本机聊天提供持久开关，启动时确定接入。",
+      "expected": "默认开启，关闭或重新开启后重启仍保留。显式环境变量优先。新聊天按生效状态发送，既有聊天沿用启动时的选择。配对网页和远端目标不显示本机配置项。",
+      "source": "1091",
+      "owner": "Monica",
+      "exit": "原生提供同样的本机开关、优先级和会话边界时可接管。",
+      "conditions": {
+        "default": "首次默认开启",
+        "persist": "关闭和重新开启后重启",
+        "override": "显式 MONICA_ANTIGRAVITY_GZIP_RELAY 覆盖设置",
+        "running": "切换开关后原聊天不改接入",
+        "web": "配对网页无本机项",
+        "remote": "远端目标无本机项"
+      }
+    }
+  }
+}

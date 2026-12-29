@@ -1,0 +1,11 @@
+{
+  "path": "src/main/browser/element-grab/grab-guest-react-script.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "网页批注的滚动锚点与草稿边界 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "网页批注的滚动锚点与草稿边界"
+}

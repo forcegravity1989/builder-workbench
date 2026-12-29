@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/appearance/appearance-search.ts",
+  "scenes": ["侧栏显示偏好"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "项目层级规格 docs/05-features/version-workspace/spec.md",
+  "category": "confirmed_product_change",
+  "source": "外观页搜索索引包含 Monica 桌面的「项目层级样式」。",
+  "journey": "已有场景",
+  "reason": "从设置搜索直接找到该选项。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "托管 Agent 运行时恢复",
+  "scope": "W03 构建交付的运行准备",
+  "acceptance": "从智能体设置安装，打断下载后续传。校验失败保留旧安装。Windows 发布锁解除后重试，并启动确认选中的运行版本。",
+  "references": "[入口与接线](../../src/main/network/resumable-artifact-download.ts) · [实现或消费者](../../src/main/node-runtime/managed-runtime-installation.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护)"
+}

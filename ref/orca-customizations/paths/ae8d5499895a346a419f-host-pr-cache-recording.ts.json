@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/pull-requests/refresh/host-pr-cache-recording.ts",
+  "scenes": ["fork 项目向主仓评审"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 0af9c63d82c0bb1c2428b0dd58ee9e3cfe304648 → 17224797bf6 3fff5d86c26f074d33f4f124216ae5a333667dc4 | +import { gitHubPullRequestUrlIdentity } from '../../../../shared/worktree/github-linked-item-url' | +  linkedPRUrl?: string | +  const exactPR = gitHubPullRequestUrlIdentity(request.linkedPRUrl, request.linkedPRNumber)",
+  "journey": "变更关联",
+  "reason": "从侧栏关联 PR 触发回填，使用仓库、宿主、编号共同识别，同号异仓 PR 不得串用缓存。"
+}

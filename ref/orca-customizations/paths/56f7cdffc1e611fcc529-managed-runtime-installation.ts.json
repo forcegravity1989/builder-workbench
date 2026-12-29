@@ -1,0 +1,11 @@
+{
+  "path": "src/main/node-runtime/managed-runtime-installation.ts",
+  "scenes": ["托管 Agent 运行时恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L200 https://github.com/forcegravity1989/builder-workbench/pull/942 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 2f10e9785a0 [AI] 托管智能体安装支持断点续传与发布重试 (#942) 2f10e9785a0 [AI] 托管智能体安装支持断点续传与发布重试 (#942) | v1.4.287 25ef2f4009bdd6e48891b50558e78f7ecb88dab4 → 17224797bf6 3fec3d86600f8ad31ce7ac82c342416e690af515",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

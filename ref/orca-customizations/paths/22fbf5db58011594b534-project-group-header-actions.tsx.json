@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/rows/project-group-header-actions.tsx",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/875 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 737cf6459dc [AI] 项目墙支持在当前项目组添加代码仓库 (#875) 737cf6459dc [AI] 项目墙支持在当前项目组添加代码仓库 (#875) | v1.4.287 7c215c993aea08ae008eef79e1a246aa992ff9e7 → 17224797bf6 9dd6e6926417ec0e2bb4dcb0aaa96df22fe8dd1c",
+  "journey": "变更关联",
+  "reason": "原差异所列 #875 的用户结果与场景一致，逐路径调用见原证据。"
+}

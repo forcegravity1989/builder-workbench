@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/installer-steps.mjs",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "待补",
+  "category": "sync_delta",
+  "source": "v1.4.287 c32175af18532752e5c6aea16765bb151b21c286 → 17224797bf6 03d484f1a1c7a3a227477afb8c16033a35e5d024 | -// Drive per-user oneClick NSIS /S install/update/uninstall. Discover Orca.exe under Programs with case tolerance; install directory casing varies. | +// Silent NSIS install / update / uninstall and installed-app discovery. | +// Orca ships a per-user oneClick NSIS installer (electron-builder defaults:",
+  "journey": "变更关联",
+  "reason": "旧版包到新版包的验证工具差异；沿 Windows 更新测试运行入口核对命令、安装驱动、进程与读回探针，实测另见 PR。"
+}

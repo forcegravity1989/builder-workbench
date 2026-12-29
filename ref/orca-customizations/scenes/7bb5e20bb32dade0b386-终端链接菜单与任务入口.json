@@ -1,0 +1,6 @@
+{
+  "name": "终端链接菜单与任务入口",
+  "scope": "W03 终端与任务导航",
+  "acceptance": "打开终端链接菜单并验证 Alt+Click 打开任务。确认 Chat 或看板打开链接沿实际工作区路由。",
+  "references": "[主干改动 #936](https://github.com/forcegravity1989/builder-workbench/pull/936)"
+}

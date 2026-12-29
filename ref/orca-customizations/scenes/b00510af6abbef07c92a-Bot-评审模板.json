@@ -1,0 +1,6 @@
+{
+  "name": "Bot 评审模板",
+  "scope": "W03 构建交付",
+  "acceptance": "从 Bot 目录创建评审 Bot，通过聊天提及和工作树移交提出评审。分别在 GitHub 和 CodeHub 读回评论。",
+  "references": "[目录](../../src/shared/bots/bot-template-catalog/coding.ts) · [评审技能](../../src/main/bots/bot-template-skills/workbench-pr-review.ts) · [规格](../../docs/05-features/reviewer-agent/spec.md)"
+}

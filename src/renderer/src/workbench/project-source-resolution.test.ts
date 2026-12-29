@@ -2,6 +2,8 @@ import { gitHubIdentityForTaskReference, resolveReferenceRepo } from './task-ref
 import { projectTaskRepos } from './shared-task-selection'
 import { expect, it, vi } from 'vitest'
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
+import { useAppStore } from '@/store'
+import { taskMemberWorkspaceTarget } from './scoped-task-workspace'
 import { taskSourceParent, taskSourceRepos } from './project-task-sources'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
@@ -313,6 +315,21 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     const sources = taskSourceRepos(catalog)
     expect(sources.map((row) => row.path)).toEqual([anchor.path, local.path, fork.path])
     expect(taskSourceParent(sources[2])).toBe(anchor)
+    const previous = useAppStore.getState().projectHostSetups
+    try {
+      useAppStore.setState({ projectHostSetups: catalog.projectHostSetups })
+      expect(taskMemberWorkspaceTarget(sources[2], undefined, 18, 'github')).toEqual({
+        initialRepoId: anchor.id,
+        initialWorkspaceTarget: {
+          projectId: project.id,
+          hostId: 'local',
+          projectHostSetupId: projection.setups[0].id
+        }
+      })
+      expect(taskMemberWorkspaceTarget(local, undefined, 18, 'github')).toEqual({})
+    } finally {
+      useAppStore.setState({ projectHostSetups: previous })
+    }
     expect(taskSourceRepos(catalog)).toBe(sources)
     expect(taskSourceRepos({ ...catalog, repos: [...catalog.repos, fork] })).toEqual([
       anchor,

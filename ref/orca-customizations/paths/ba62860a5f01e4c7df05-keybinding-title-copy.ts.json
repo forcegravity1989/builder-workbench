@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: 'workbench.annotate': () => 'Annotate Workbench', | 'workbench.toggleAnnotationMode': () => 'Toggle Board Annotation Mode', | v1.4.287 4819c662db915d37e91e601618a7a54178617cc9 → 17224797bf6 da698cd1bfc75a93409a90ad7d911f1d9b31db33",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbench.annotate。Monica 桌面批注快捷键仍可发起。通用浮窗缺省开关及 Web 支持按各自条件判断。"
+}

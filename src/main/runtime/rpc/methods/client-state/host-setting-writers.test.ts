@@ -127,6 +127,24 @@ it('lets only a person at a paired desktop app change the settings that limit ag
     })
   }
   expect(persisted()).toEqual(after)
+
+  const preferences = {
+    codexShareHistoryAcrossAccounts: false,
+    branchPrefix: 'custom',
+    branchPrefixCustom: 'paired-work/',
+    terminalScopeHistoryByWorktree: true
+  }
+  await expect(update(desktopPerson, preferences)).resolves.toMatchObject({
+    ok: true,
+    result: {
+      settings: {
+        ...preferences,
+        hostSettingWrites: expect.arrayContaining(Object.keys(preferences))
+      }
+    }
+  })
+  store.flushOrThrow()
+  expect(readPersistedState(dataFile).settings).toMatchObject(preferences)
 })
 
 it('lets an agent approve worker prompts only after a person at a paired desktop app allows it', async () => {

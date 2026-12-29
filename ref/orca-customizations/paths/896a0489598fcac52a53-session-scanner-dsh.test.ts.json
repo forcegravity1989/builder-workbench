@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ai-vault/scanners/dsh/session-scanner-dsh.test.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "sync_delta",
+  "source": "DSH 启动与 Windows 历史恢复 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "M152 超长日志保留会话身份和原目录 过滤标识或工作目录无效的本机历史并让缓存重建。"
+}

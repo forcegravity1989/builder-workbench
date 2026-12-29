@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/appearance/appearance-sidebar-search.ts",
+  "scenes": ["侧栏显示偏好"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "项目层级规格 docs/05-features/version-workspace/spec.md",
+  "category": "confirmed_product_change",
+  "source": "共用设置文案和可见条件，限定 Monica 桌面。",
+  "journey": "已有场景",
+  "reason": "核对 M205 行内说明及中英文设置搜索。"
+}

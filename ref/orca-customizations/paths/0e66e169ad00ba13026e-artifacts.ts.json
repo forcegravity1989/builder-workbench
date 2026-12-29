@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/artifacts/artifacts.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L134 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: 'workbench.share.publish', | 'workbench.share.list', | const response = await ctx.client.call<ShareResult<null>>('workbench.share.remove', { | v1.4.287 36546d684cbc59d2d1bb55006a3e582778553d8d → 17224797bf6 0d8d746b551f439cf890a54d5caac5057f39c890",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 workbench.share.。"
+}

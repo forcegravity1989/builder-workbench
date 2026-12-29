@@ -1,0 +1,11 @@
+{
+  "path": "src/main/automations/dispatch/automation-dispatch-request.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L184 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -  expectedTarget: AutomationRunTargetResult | -        return dispatcher({ ...request, target: latestTarget }) | +import { combineAutomationRunPrompt } from '../../../shared/automation-run-prompt' | +  expectedTarget: AutomationRunTargetResult, | +  oneShotPrompt?: string | v1.4.287 7564c703b8282ab477485a34ef4be2419dc21cba → 17224797bf6 23ac1f59951da61ca34b24de79414fbad1699346",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 oneShotPrompt。"
+}

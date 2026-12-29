@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotGroupPanelHeader.tsx",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "增量差异见 #1111 #1112",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1111 https://github.com/forcegravity1989/builder-workbench/issues/1112 https://github.com/forcegravity1989/builder-workbench/pull/1123",
+  "category": "confirmed_product_change",
+  "source": "将群组侧栏页头头像点击入口薄挂载为共享的 BotGroupMemberListPopover，统一展示完整群成员、主机/代理/状态信息与管理成员入口（#1111）；并对菜单项「删除群组…」接入 canDeleteBotGroup(group) 限制仅 Owner 主机可用（#1112）。",
+  "journey": "已有场景",
+  "reason": "点击群组侧栏页头叠放头像核对完整成员列表（M189），并在非 Owner 主机核对页头菜单「删除群组…」已禁用（M169）。"
+}

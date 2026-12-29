@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/README.md",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/347",
+  "category": "patch_traced",
+  "source": "ci: Workbench CI/E2E 与旧 Orca 矩阵隔离——pr.yml 重写为 verify+smoke，旧 workflow 降级为 dispatch-only 归档源 (#347) | https://github.com/forcegravity1989/builder-workbench/commit/cf86811b322dcbd221b6e270b241b4f11ba9fcbb | -Source checks alone cannot establish what an installed Windows update does to | -live terminals. This harness checks the packaged artifacts with independent | -instruments: | +It is the Phase 0 \"proof harness\" deliverable from | +[`docs/windows-terminal-update-survival-plan.md`](../../docs/windows-terminal-update-survival-plan.md). | +It exists specifically because the July 2026 attempt shipped four broken RCs | v1.4.287 214742af0b70db427159f048786899a9f48f4715 → 17224797bf6 16e6ae026ebfbb07a01dc6d63af9350ff2a68054",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

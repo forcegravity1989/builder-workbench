@@ -1,0 +1,6 @@
+{
+  "name": "原生自动化草稿与单次运行",
+  "scope": "自动化入口。计划或验收委派关联 W02/W04",
+  "acceptance": "在自动化页从已选宿主打开显式草稿，选工作树后保存。桌面「立即运行」使用已保存的提示。调用 `automation.runNow` 并传入 `oneShotPrompt` 时，核对本轮追加提示且原定义不变。",
+  "references": "[入口与接线](../../src/renderer/src/components/automations/authoring/AutomationEditorDialog.tsx) · [实现或消费者](../../src/main/runtime/rpc/methods/automations/automations.ts) · [稳定依据](../../docs/06-module/会话与执行.md)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/browser/certificate-trust/browser-certificate-trust-controller.ts",
+  "scenes": ["HTTPS 站点证书确认"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/969",
+  "category": "confirmed_product_change",
+  "source": "HTTPS 站点证书确认 https://github.com/forcegravity1989/builder-workbench/commit/12c47d49d279507516b5c3acf00c5324f67a0f8c",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/969 · 按对应用户场景复验。"
+}

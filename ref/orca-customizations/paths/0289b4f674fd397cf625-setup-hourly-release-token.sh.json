@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/release/operations/setup-hourly-release-token.sh",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 a57614671b36f91958bcc985ddbd352538836776 → 17224797bf6 3d58106c8951240dd4534001dcc5c913246d4374 | -# Provision the org-owned, non-expiring App key for hourly/adhoc releases; GITHUB_TOKEN cannot publish cross-repo. | -# setup-adhoc-release-repo.sh widens the installation. Read the key file directly into gh secret set’s stdin, | +# Provision the org-owned, non-expiring App key for hourly/adhoc/daily releases; GITHUB_TOKEN cannot publish cross-repo. | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "核对 mac 发布任务等待上限及 adhoc、hourly 工作流凭据脚本，沿用 Monica 自身发包入口。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/menu/register-app-menu.ts",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/606 https://github.com/forcegravity1989/builder-workbench/pull/610",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: isWorkbenchProduct() | ...(isWorkbenchProduct() ? [] : [helpMenu])",
+  "journey": "已定位",
+  "reason": "现行调用命中 reportCrash。结合原差异和同名场景核对。"
+}

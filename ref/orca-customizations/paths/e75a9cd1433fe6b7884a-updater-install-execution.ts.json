@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/lifecycle/updater-install-execution.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "本次新增定制",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1140 https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "patch_traced",
+  "source": "Monica 手动确认重启后显示安装进度，自动更新仍静默安装，保留 310 的服务端交接与会话释放。 安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "已有场景",
+  "reason": "按 M006 核对确认重启和保存失败，回归用例 UpdateCard.test.tsx。"
+}

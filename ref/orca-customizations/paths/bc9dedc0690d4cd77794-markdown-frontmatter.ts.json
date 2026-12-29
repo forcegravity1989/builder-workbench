@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/editor/markdown/source-scanning/markdown-frontmatter.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "链接和文件预览的侧边标签页 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "链接和文件预览的侧边标签页"
+}
