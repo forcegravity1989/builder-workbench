@@ -1,0 +1,23 @@
+docs/05-features/first-launch/spec.md
+  s_5fee8c9b324840::t_79c5e78d993b79 13
+src/main/workbench/agent-model-connection/claude.ts
+  s_5fee8c9b324840::t_39f7eb8b256de2 8,106-107,114
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  s_5fee8c9b324840::t_cad14879aa789f 12-14,16-17,93-111,116,118,185-187,207-210,212-228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "feb2b255c21a5375fd3393dccec31bc8043ece87",
+  "prompts": {},
+  "sessions": {
+    "s_5fee8c9b324840": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c114-a8ae-7062-bb1e-9f8fe2f6ac9c",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
