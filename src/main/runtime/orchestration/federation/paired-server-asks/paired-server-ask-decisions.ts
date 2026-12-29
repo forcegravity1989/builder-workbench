@@ -1,7 +1,10 @@
+import { removeOffers } from './peer-file-transfer'
+import { filePrompt, settleFiles, clearExpiredFiles } from './outgoing-files'
 // A person's choice about a paired server: Allow once delivers that one ask and leaves the switch
 // unchanged; Always allow (or turning the switch on) admits every waiting ask and all future ones;
 // Not now (or an older client's deny) declines that one ask and leaves the switch unchanged so
 // later asks prompt again. Turning the switch off in Settings switches back to asking each time.
+import { computerPaired, incomingDevice } from './incoming-computer'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { runLifecycleWriteTransaction } from '../../db/lifecycle-write-transaction-runner'
 import {
@@ -54,12 +57,18 @@ function applyAccess(
     }
     return true
   })
+  const device = incomingDevice(route.environmentId)
+  if (applied && !allowed && device && route.serverKey.startsWith('files:')) {
+    removeOffers(runtime, device)
+  }
   if (!applied) {
     return false
   }
   notifyPairedServerCardsChanged(runtime)
   // The loop runs so the server updates its bot roster, and answers go back when it can.
-  runtime.ensureOrchestrationPeerMailRelay(route.environmentId)
+  if (!incomingDevice(route.environmentId)) {
+    runtime.ensureOrchestrationPeerMailRelay(route.environmentId)
+  }
   if (allowed) {
     admitPairedServerAsksNow(runtime, route.environmentId)
   }
@@ -74,7 +83,7 @@ export async function setPairedServerAgentAccess(
 ): Promise<boolean> {
   // The last await: the write follows in the same step, and a removal drops the row after deleting
   // the pairing, so a write either lands before that drop or finds the pairing gone.
-  if (!(await runtime.isOrchestrationEnvironmentPaired(route.environmentId))) {
+  if (!(await computerPaired(runtime, route.environmentId))) {
     return false
   }
   return applyAccess(runtime, route, allowed)
@@ -87,12 +96,13 @@ export async function decidePairedServerAsk(
   decision: PairedServerDecision
 ): Promise<boolean> {
   const db = runtime.getOrchestrationDb()
+  clearExpiredFiles(runtime)
   const card = getPairedServerAsk(db, messageId)
   if (card?.state !== 'card') {
     return false
   }
   // The last await, as for the switch.
-  if (!(await runtime.isOrchestrationEnvironmentPaired(card.environment_id))) {
+  if (!(await computerPaired(runtime, card.environment_id))) {
     return false
   }
   if (decision === 'once') {
@@ -109,7 +119,9 @@ export async function decidePairedServerAsk(
     onceApproved.add(messageId)
     // The server's next waiting ask, if any, shows the prompt again.
     notifyPairedServerCardsChanged(runtime)
-    runtime.ensureOrchestrationPeerMailRelay(card.environment_id)
+    if (!incomingDevice(card.environment_id)) {
+      runtime.ensureOrchestrationPeerMailRelay(card.environment_id)
+    }
     admitPairedServerAsksNow(runtime, card.environment_id)
     return true
   }
@@ -120,14 +132,20 @@ export async function decidePairedServerAsk(
       if (waiting?.state !== 'card') {
         return false
       }
-      declineHeldPairedServerAsk(runtime, waiting, { kind: 'declined' })
+      if (filePrompt(waiting)) {
+        settleFiles(runtime, waiting, false)
+      } else {
+        declineHeldPairedServerAsk(runtime, waiting, { kind: 'declined' })
+      }
       return true
     })
     if (!declined) {
       return false
     }
     notifyPairedServerCardsChanged(runtime)
-    runtime.ensureOrchestrationPeerMailRelay(card.environment_id)
+    if (!incomingDevice(card.environment_id)) {
+      runtime.ensureOrchestrationPeerMailRelay(card.environment_id)
+    }
     return true
   }
   return applyAccess(

@@ -133,6 +133,8 @@ git rev-parse 'v1.4.310^{commit}'
 
 ## 2. BW 相对 Orca 的稳定边界记录
 
+[配对 Bot 协作](../docs/05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件)复用原生配对请求、附件库、审批卡片及设置。Monica 将接单检查延伸到只读成员直连，文件外发独立授权。反向传输沿既有配对拉取，只有附件描述进入队列。同步时核对两种授权互不继承、单向连接回传与本机 WeLink 主人提醒。
+
 ### 2.1 已删除或迁移的上游内容
 
 - **Orca Mobile 产品已删除**：`mobile/` Expo 客户端、桌面 Mobile 产品页、Mobile 导航和对应 CI 不应在同步时恢复。

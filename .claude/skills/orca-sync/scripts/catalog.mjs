@@ -59,55 +59,63 @@ function validate(item, id, refs) {
   }
 }
 
-// A merge can give two unrelated rows the same ID in the base. Resolve only
-// an unambiguous renumbering. The new matrix must already pass catalog().
-function resolveBaseCollisions(data, behaviors) {
-  const rows = data.match(/^M\d+\t.+$/gm) ?? []
-  const split = []
-  const groups = Map.groupBy(rows, (line) => line.split('\t')[0])
-  for (const [id, lines] of groups) {
-    if (lines.length === 1) {
-      continue
+// Concurrent merges can assign one ID to two unrelated behaviors on the base branch.
+// A repair may only renumber them: match the entire row and canonical detail block,
+// since their order in the two sections need not coincide. Never relax catalog().
+function reconcileBaseIds(previous, behaviors) {
+  const lines = previous.split('\n').filter((line) => /^M\d+\t/.test(line))
+  const ids = new Set()
+  const collisions = new Set()
+  for (const line of lines) {
+    const id = line.split('\t', 1)[0]
+    if (ids.has(id)) {
+      collisions.add(id)
     }
+    ids.add(id)
+  }
+  for (const id of collisions) {
     const assigned = new Set()
-    for (const line of lines) {
-      const [, group, title, , , , , refs] = line.split('\t')
+    const matchedDetails = new Set()
+    for (const line of lines.filter((value) => value.startsWith(`${id}\t`))) {
       const matches = [...behaviors.values()].filter(
         (row) =>
-          (row.id === id || !groups.has(row.id)) &&
-          row.group === group &&
-          row.title === title &&
-          row.sources.join(' ') === refs &&
-          row.verified
+          row.verified &&
+          [
+            id,
+            row.group,
+            row.title,
+            row.action,
+            '',
+            row.environment,
+            row.gap,
+            row.sources.join(' '),
+            row.scenes.join('；'),
+            row.orca
+          ].join('\t') === line
       )
-      assert.equal(matches.length, 1, `重号基线必须逐条保留原分组、标题和来源 ${id}`)
-      const row = matches[0]
-      assert(!assigned.has(row.id), `重号基线未分开 ${id}`)
-      assigned.add(row.id)
-      split.push(row)
-      const heading = `  "${id}": {\n    "feature": ${JSON.stringify(row.feature)},`
-      assert.equal(data.split(heading).length, 2, `重号基线功能无法唯一对应 ${id}`)
-      if (row.id !== id) {
-        data = data
-          .replace(heading, () => heading.replace(id, row.id))
-          .replace(line, () => row.id + line.slice(id.length))
-      }
+      assert(matches.length === 1, `基线重号 ${id} 的每条行为必须原样保留且唯一`)
+      const { id: next, feature, intent, changes } = matches[0]
+      assert(!assigned.has(next) && (next === id || !ids.has(next)), `重号映射冲突 ${id} → ${next}`)
+      assigned.add(next)
+      ids.add(next)
+      const entry = (key) =>
+        JSON.stringify({ [key]: { feature, intent, changes } }, null, 2).slice(2, -2)
+      const before = entry(id)
+      assert(
+        !matchedDetails.has(before) && previous.split(before).length === 2,
+        `基线重号 ${id} 的修改点必须原样保留且唯一`
+      )
+      matchedDetails.add(before)
+      previous = previous.replace(before, () => entry(next))
+      previous = previous.replace(line, () => `${next}${line.slice(id.length)}`)
     }
-    assert(assigned.has(id), `重号基线须保留原编号 ${id}`)
+    assert(assigned.has(id), `必须保留原行为编号 ${id}`)
   }
-  if (split.length) {
-    // Check the original point sources too. Swapping feature headings between
-    // the rows must not change which behavior each of them used to describe.
-    const before = details(data)
-    for (const row of split) {
-      validate(before[row.id], row.id, row.sources)
-    }
-  }
-  return data
+  return previous
 }
 
 export function checkTransition(previous, behaviors, retire = []) {
-  previous = resolveBaseCollisions(previous.replaceAll('\r', ''), behaviors)
+  previous = reconcileBaseIds(previous.replaceAll('\r', ''), behaviors)
   const old = new Map(
     previous
       .split('\n')
