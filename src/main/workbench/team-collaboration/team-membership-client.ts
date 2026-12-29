@@ -160,8 +160,12 @@ const AUTH_STATUS_TTL_MS = 10 * 60_000
 let authStatusCache: { memberId: string; expiresAt: number; wslDistro?: string } | null = null
 let authStatusEpoch = 0
 
-export async function queryCurrentMemberId(route: WelinkRoute): Promise<string | null> {
+export async function queryCurrentMemberId(
+  route: WelinkRoute,
+  fresh = false
+): Promise<string | null> {
   if (
+    !fresh &&
     authStatusCache &&
     authStatusCache.wslDistro === route.wslDistro &&
     authStatusCache.expiresAt > Date.now()

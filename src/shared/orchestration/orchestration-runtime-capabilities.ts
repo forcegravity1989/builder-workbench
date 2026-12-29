@@ -64,7 +64,7 @@ export const ORCHESTRATION_PEER_BOT_MAIL_RUNTIME_CAPABILITY =
   'orchestration.peer-bot-mail.v1' as const
 /** Peer mail about a bot's item also carries files uploaded here for that item's chat. */
 export const ORCHESTRATION_PEER_MAIL_FILES_RUNTIME_CAPABILITY =
-  'orchestration.peer-mail-files.v1' as const
+  'orchestration.peer-mail-files.v2' as const
 /** Runs the workers a paired Orca places here as its own, coordinated from that Orca (wire v1). */
 export const ORCHESTRATION_REMOTE_OWNED_WORKERS_RUNTIME_CAPABILITY =
   'orchestration.remote-owned-workers.v1' as const

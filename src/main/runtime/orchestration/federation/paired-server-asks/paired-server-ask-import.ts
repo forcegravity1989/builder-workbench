@@ -1,7 +1,9 @@
+import { filePrompt, settleFiles } from './outgoing-files'
 // What this computer does with an item a paired server queued for it, decided once at import, in
 // one write, so a slow admission never holds the pull: an ask from an always-allowed server is
 // admitted after the acknowledgment; one from any other server (unset or switch off) waits behind
 // that server's prompt; one for no active agent is declined.
+import { remindOwner } from './remind-owner'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { isGeneratedId } from '../../db/generated-id'
@@ -107,6 +109,10 @@ export function declineHeldPairedServerAsk(
   reason?: PairedServerDeclineReason
 ): void {
   const db = runtime.getOrchestrationDb()
+  if (filePrompt(row)) {
+    settleFiles(runtime, row, false)
+    return
+  }
   const ask = ClientAskPayload.safeParse(safeJson(row.payload))
   if (dropPairedServerAsk(db, row.message_id)) {
     declinePairedServerAsk(
@@ -159,7 +165,7 @@ function knownConversation(db: OrchestrationDb, asks: PairedServerAsks, conversa
 
 /** Whether the agent `to` names took part in the conversation: mail a person or an allowance admitted
  *  to it there. A decline, a withdraw or a held card names an agent without admitting anything. */
-function tookPart(db: OrchestrationDb, conversationId: string, to: string): boolean {
+export function tookPart(db: OrchestrationDb, conversationId: string, to: string): boolean {
   return (
     db.db
       .prepare(
@@ -224,6 +230,7 @@ function decideAsk(
   } else {
     // Unset or switch off ('dismissed'): ask each time, never decline silently.
     holdPairedServerAsk(db, { ...row, bot_id: bot.id, state: 'card' })
+    remindOwner(runtime, bot.id, item.messageId, 'task')
     // Only the server's first waiting ask shows a prompt; a later one joins its waiting list, which
     // the server chat's ask rows read on a chats notice.
     if (listPairedServerAsks(db, { state: 'card', serverKey: asks.serverKey }).length === 1) {

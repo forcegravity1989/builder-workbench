@@ -5,7 +5,7 @@ import { ORCHESTRATION_STATUS_RULE } from '../../shared/orchestration/mailbox/ag
 import { ORCHESTRATION_GATE_COMMAND_SPECS } from './orchestration-gate-specs'
 import { ORCHESTRATION_WORKER_COMMAND_SPECS } from './orchestration-worker-specs'
 
-const REPLY_FLAGS = ['id', 'body', 'body-file', 'run', 'from', 'on', 'retry-request']
+const REPLY_FLAGS = ['id', 'file', 'body', 'body-file', 'run', 'from', 'on', 'retry-request']
 
 export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -92,12 +92,13 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     path: ['orchestration', 'reply'],
     summary: 'Reply to a message',
     usage:
-      'orca orchestration reply --id <msg_id> (--body <text> | --body-file <path|->) [--run <run_id>] [--from <handle>] [--retry-request <id>] [--json]',
+      'orca orchestration reply --id <msg_id> [--file <path>]... (--body <text> | --body-file <path|->) [--run <run_id>] [--from <handle>] [--retry-request <id>] [--json]',
     // --on is accepted only to refuse it with the fix; a reply finds its server by itself.
     allowedFlags: [...GLOBAL_FLAGS, ...REPLY_FLAGS],
+    repeatableFlags: ['file'],
     identityFlagRoles: { from: 'caller' },
     notes: [
-      'A reply to mail from an agent on another server goes back to that server by itself; no flag is needed.'
+      'A reply to mail from an agent on another server goes back to that server by itself; use --file for attachments on the original paired Bot request. File access is separate from task access.'
     ]
   },
   {

@@ -20,10 +20,12 @@ export function listPendingFederationRelay(
 
 export function acknowledgeFederationRelay(
   this: OrchestrationDb,
-  params: FederationRelayAcknowledgment
+  params: FederationRelayAcknowledgment,
+  beforeAck?: () => void
 ): void {
   this.db.exec('BEGIN IMMEDIATE')
   try {
+    beforeAck?.()
     this.settleRemoteReportsInRelayAcknowledgment(params)
     if (params.direction === 'to_home') {
       // A pending snapshot's replacement has a newer sequence, so an older ACK leaves it queued.
