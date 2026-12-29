@@ -8,23 +8,35 @@ import { handleStatusNotice } from './status-notice'
 
 export const hostName = '研发协作组共享工作区只读访问演示专用长名称主机'
 export type Pair = { host: LocalDesktop; guest: LocalDesktop }
-export const test = projectTest.extend<{ pair: Pair }>({
-  pair: async ({ browserName }, provideFixture, info) => {
+export const test = projectTest.extend<{
+  pair: Pair
+  desktopBins: { host: string; guest: string } | undefined
+}>({
+  desktopBins: undefined,
+  pair: async ({ browserName, desktopBins }, provideFixture, info) => {
     test.skip(
       process.platform !== 'win32' || process.env.MONICA_E2E_PAIRED !== '1',
       '需显式选择 Windows 本机双进程用例'
     )
     expect(browserName).toBe('chromium')
-    await withLocalDesktop(info, async (host) => {
-      await withLocalDesktop(info, async (guest) => {
-        info.setTimeout(240000)
-        expect(host.pid).not.toBe(guest.pid)
-        expect(host.userDataDir === guest.userDataDir).toBe(false)
-        await verifyRuntimeListener(host.userDataDir, host.pid)
-        await verifyRuntimeListener(guest.userDataDir, guest.pid)
-        await provideFixture({ host, guest })
-      })
-    })
+    await withLocalDesktop(
+      info,
+      async (host) => {
+        await withLocalDesktop(
+          info,
+          async (guest) => {
+            info.setTimeout(240000)
+            expect(host.pid).not.toBe(guest.pid)
+            expect(host.userDataDir === guest.userDataDir).toBe(false)
+            await verifyRuntimeListener(host.userDataDir, host.pid)
+            await verifyRuntimeListener(guest.userDataDir, guest.pid)
+            await provideFixture({ host, guest })
+          },
+          desktopBins?.guest
+        )
+      },
+      desktopBins?.host
+    )
   },
   workbenchPage: async ({ pair }, provideFixture) => provideFixture(pair.guest.page)
 })

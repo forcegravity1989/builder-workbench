@@ -1,9 +1,15 @@
+import { waitForActivePanePtyId } from '../../../e2e/terminal/input/terminal'
+import { waitForActivePaneHookDescriptor } from '../../../e2e/terminal/input/terminal-active-pane'
+import {
+  getTerminalContentForPtyId,
+  waitForPtyShellEcho
+} from '../../../e2e/terminal/lifecycle/terminal-pty-readiness'
+import { blankTerminal, renameIssue, worktreeComposer } from '../../support/task-workspace'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
 import type { CodeHubApi } from '../../../../src/shared/codehub-api'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
-import { ensureTerminalVisible } from '../../../e2e/desktop/renderer-probes/store'
-import { waitForActivePaneHookDescriptor } from '../../../e2e/terminal/input/terminal-active-pane'
+import { terminalLinks } from '../../support/terminal-links'
 import { evidence } from '../../support/evidence'
 import { taskTest, taskSources, finishTaskSources } from '../../support/task-sources'
 import { projectLinks } from '../../support/project-links'
@@ -58,54 +64,6 @@ async function register(page: Page, projects: { A: string; B: string }) {
       B: repos.find((repo) => repo.path === projects.B)!.id
     }
   }, projects)
-}
-
-async function terminalLinks(page: Page, urls: string[]) {
-  await ensureTerminalVisible(page)
-  const { paneKey } = await waitForActivePaneHookDescriptor(page)
-  const [tab] = paneKey.split(':')
-  await page.evaluate(
-    async ({ tab, urls }) => {
-      await window.__store!.getState().updateSettingsOrThrow({
-        openLinksInApp: false,
-        terminalLinkClickBehavior: 'actions'
-      })
-      const term = window.__paneManagers!.get(tab)!.getActivePane()!.terminal
-      await new Promise<void>((resolve) => term.write(`\r\n${urls.join('\r\n')}\r\n`, resolve))
-    },
-    { tab, urls }
-  )
-  const click = async (url: string, alt = false) => {
-    const position = await page.evaluate(
-      ({ tab, url }) => {
-        const term = window.__paneManagers!.get(tab)!.getActivePane()!.terminal
-        const screen = term.element!.querySelector('.xterm-screen')!.getBoundingClientRect()
-        const buffer = term.buffer.active
-        for (let row = 0; row < term.rows; row++) {
-          if (buffer.getLine(buffer.viewportY + row)?.translateToString(true) === url) {
-            return {
-              x: screen.left + (screen.width * 10.5) / term.cols,
-              y: screen.top + (screen.height * (row + 0.5)) / term.rows
-            }
-          }
-        }
-        throw new Error('终端可见区域内缺少完整网址')
-      },
-      { tab, url }
-    )
-    if (alt) {
-      await page.keyboard.down('Alt')
-    }
-    try {
-      await page.mouse.click(position.x, position.y)
-    } finally {
-      if (alt) {
-        await page.keyboard.up('Alt')
-      }
-    }
-  }
-
-  return click
 }
 
 const plain = '单击终端中的文档链接'
@@ -193,113 +151,166 @@ test(
   }
 )
 
-const create = '从项目 B 的纯中文议题详情按默认值创建工作区'
-const check = '核对新工作区的侧栏标题和 Git 分支'
-test(
-  'M077-01 · 从 CodeHub 纯中文议题开工，工作区关联 B 的议题并保留完整标题',
-  notes(
-    'M077',
-    { 'context/codehub': create, 'title/codehub': check },
-    '从 A 的终端进入 B 的议题详情，按默认名称创建工作区。',
-    '双项目均为临时 Git 仓，无自定义议题命令，主进程提供第 31 号议题。',
-    '核对默认名称、分支短名和任务上下文，未验手填名称、GitHub、终端输入或真实服务。',
-    true
-  ),
-  async ({ electronApp, workbenchPage: page, projects }, info) => {
-    const ids = await register(page, projects)
-    const service = await taskSources(electronApp, ids)
-    const details = await installDetails(electronApp, ids.B)
-    const proof = await evidence(page, info)
-    try {
-      await page.evaluate(
-        async ({ id, base }) => {
-          await window.__store!.getState().updateRepo(id, {
-            externalWorktreeVisibility: 'show',
-            worktreeBasePath: base
-          })
-        },
-        { id: ids.B, base: path.join(path.dirname(projects.B), 'managed-B') }
-      )
-      const original = trees(projects.A)
-      expect(trees(projects.B)).toHaveLength(1)
-      const click = await terminalLinks(page, [issue])
-      await click(issue, true)
-      await expect(page.getByText('项目乙的议题正文', { exact: true })).toBeVisible()
-      await expect(page.getByRole('heading', { name: title })).toBeVisible()
-      const sidebar = page.locator('[data-worktree-sidebar]')
-      const active = () =>
-        page.evaluate(() => {
-          const state = window.__store!.getState()
-          const tree = state.allWorktrees().find((t) => t.id === state.activeWorktreeId)
-          return (
-            tree && {
-              id: tree.id,
-              repo: tree.repoId,
-              main: tree.isMainWorktree,
-              link: tree.linkedWorkItem,
-              source: tree.linkedTaskSourceContext
-            }
-          )
-        })
-      await proof.check(
-        create,
-        'B 新增工作区，关联 B 的第 31 号议题与任务来源，A 的工作树不变。',
-        sidebar,
-        async () => {
-          await page
-            .getByRole('button', { name: /从 Issue 启动工作区|Start workspace from issue/i })
-            .click()
-          const dialog = page
-            .getByRole('dialog')
-            .filter({ has: page.locator('[data-workspace-name-input]') })
-          await dialog.getByRole('button', { name: /创建工作区|Create workspace/i }).click()
-          await expect(dialog).toBeHidden({ timeout: 30000 })
-          await expect.poll(active, { timeout: 30000 }).toMatchObject({
-            repo: ids.B,
-            main: false,
-            link: {
-              provider: 'codehub',
-              repoId: ids.B,
-              number: 31,
-              type: 'issue',
-              title,
-              url: issue
-            },
-            source: {
-              provider: 'codehub',
-              hostId: 'local',
-              repoId: ids.B,
-              providerIdentity: {
-                provider: 'codehub',
-                host: 'codehub.example.invalid',
-                project: 'fixture/project-B'
+for (const manual of [false, true]) {
+  const create = manual
+    ? '从 B 议题详情开工，在高级设置中手填 issue-31 后创建'
+    : '从项目 B 的纯中文议题详情按默认值创建工作区'
+  const check = '核对新工作区的侧栏标题和 Git 分支'
+  const name = manual ? 'issue-31' : `#31 ${title}`
+  test(
+    manual
+      ? 'M077-02 · 在议题详情开工时手填 issue-31，侧栏保留手填名'
+      : 'M077-01 · 从 CodeHub 纯中文议题开工，侧栏保留完整标题，空白终端不执行议题文本',
+    notes(
+      'M077',
+      manual
+        ? { 'manual/codehub': [create, check] }
+        : {
+            'context/codehub': create,
+            'title/codehub': check,
+            command: '检查新工作区空白终端并执行回显探针'
+          },
+      manual
+        ? '从未关联过的 B 议题开工，先清空建议名称，再手填与默认短名相同的名称。'
+        : '从 A 的终端进入 B 的议题详情，保留建议名称创建工作树，查看新终端。',
+      '双项目均为临时 Git 仓，无自定义议题命令，主进程提供第 31 号议题。',
+      manual
+        ? '只验 CodeHub 手填名和分支，未验 GitHub 或真实服务。'
+        : '核对默认名称、分支、任务上下文和终端启动至探针回显期间的内容。未验 GitHub、配置命令或真实服务。',
+      true
+    ),
+    async ({ electronApp, workbenchPage: page, projects }, info) => {
+      const ids = await register(page, projects)
+      const service = await taskSources(electronApp, ids)
+      const details = await installDetails(electronApp, ids.B)
+      const proof = await evidence(page, info)
+      try {
+        await page.evaluate(
+          async ({ id, base }) => {
+            await window.__store!.getState().updateRepo(id, {
+              externalWorktreeVisibility: 'show',
+              worktreeBasePath: base
+            })
+          },
+          { id: ids.B, base: path.join(path.dirname(projects.B), 'managed-B') }
+        )
+        const command = await page.evaluate(
+          (repoId) => window.api.hooks.readIssueCommand({ repoId, hostId: 'local' }),
+          ids.B
+        )
+        expect(command.status).not.toBe('error')
+        expect(command).toMatchObject({ source: 'none', effectiveContent: null })
+        const original = trees(projects.A)
+        expect(trees(projects.B)).toHaveLength(1)
+        const click = await terminalLinks(page, [issue])
+        await click(issue, true)
+        await expect(page.getByText('项目乙的议题正文', { exact: true })).toBeVisible()
+        await expect(page.getByRole('heading', { name: title })).toBeVisible()
+        const sidebar = page.locator('[data-worktree-sidebar]')
+        const active = () =>
+          page.evaluate(() => {
+            const state = window.__store!.getState()
+            const tree = state.allWorktrees().find((t) => t.id === state.activeWorktreeId)
+            return (
+              tree && {
+                id: tree.id,
+                repo: tree.repoId,
+                main: tree.isMainWorktree,
+                link: tree.linkedWorkItem,
+                source: tree.linkedTaskSourceContext
               }
-            }
+            )
           })
-          expect(trees(projects.B)).toHaveLength(2)
-          expect(trees(projects.A)).toEqual(original)
-          return `A 工作树未变，B 新增一个工作区，来源为本机 CodeHub，关联 ${(await active())!.link!.url}`
-        },
-        ['M077/context/codehub']
-      )
-      const row = sidebar.locator(`[role=option][data-worktree-id="${(await active())!.id}"]`)
-      await proof.check(
-        check,
-        '侧栏显示编号和完整中文标题，Git 分支短名为 issue-31。',
-        row,
-        async () => {
-          const label = row.getByText(`#31 ${title}`, { exact: true })
-          await expect(label).toBeVisible()
-          const branch = trees(projects.B)[1].branch
-          expect(branch).toMatch(/(^|\/)issue-31$/)
-          return `${await label.innerText()}，分支短名 ${branch!.split('/').at(-1)}`
-        },
-        ['M077/title/codehub']
-      )
-    } finally {
-      await proof.close()
-      await details.dispose()
-      await finishTaskSources(service, info)
+        await proof.check(
+          create,
+          'B 新增工作区，关联 B 的第 31 号议题与任务来源，A 的工作树不变。',
+          sidebar,
+          async () => {
+            await page
+              .getByRole('button', { name: /从 Issue 启动工作区|Start workspace from issue/i })
+              .click()
+            const dialog = worktreeComposer(page)
+            await expect(dialog.locator('[data-workspace-source-pill]')).toContainText(title)
+            await blankTerminal(page, dialog)
+            if (manual) {
+              await renameIssue(dialog, name)
+            }
+            await dialog.getByRole('button', { name: /^(创建工作树|Create worktree)$/i }).click()
+            await expect(dialog).toBeHidden({ timeout: 30000 })
+            await expect.poll(active, { timeout: 30000 }).toMatchObject({
+              repo: ids.B,
+              main: false,
+              link: {
+                provider: 'codehub',
+                repoId: ids.B,
+                number: 31,
+                type: 'issue',
+                title,
+                url: issue
+              },
+              source: {
+                provider: 'codehub',
+                hostId: 'local',
+                repoId: ids.B,
+                providerIdentity: {
+                  provider: 'codehub',
+                  host: 'codehub.example.invalid',
+                  project: 'fixture/project-B'
+                }
+              }
+            })
+            expect(trees(projects.B)).toHaveLength(2)
+            expect(trees(projects.A)).toEqual(original)
+            return `A 工作树未变，B 新增一个工作区，来源为本机 CodeHub，关联 ${(await active())!.link!.url}`
+          },
+          manual ? ['M077/manual/codehub'] : ['M077/context/codehub']
+        )
+        const row = sidebar.locator(`[role=option][data-worktree-id="${(await active())!.id}"]`)
+        await proof.check(
+          check,
+          `侧栏显示「${name}」，Git 分支短名为 issue-31。`,
+          row,
+          async () => {
+            const label = row.locator('[data-worktree-title-inline-rename]')
+            await expect(label).toBeVisible()
+            await expect(label).toHaveText(name)
+            const branch = trees(projects.B)[1].branch
+            expect(branch).toMatch(/(^|\/)issue-31$/)
+            return `${await label.innerText()}，分支短名 ${branch!.split('/').at(-1)}`
+          },
+          [manual ? 'M077/manual/codehub' : 'M077/title/codehub']
+        )
+        if (!manual) {
+          const pane = page
+            .locator('[data-terminal-overlay-tab-id]:visible')
+            .locator('.xterm-screen:visible')
+          await proof.check(
+            '检查新工作区空白终端并执行回显探针',
+            '终端属于新工作区，能执行探针，启动到回显时未出现议题标题、正文或网址。',
+            pane,
+            async () => {
+              const descriptor = await waitForActivePaneHookDescriptor(page)
+              expect(descriptor.worktreeId).toBe((await active())!.id)
+              const pty = await waitForActivePanePtyId(page)
+              const read = () => getTerminalContentForPtyId(page, pty, 100000)
+              const before = await read()
+              await waitForPtyShellEcho(page, pty, 30000)
+              const output = await read()
+              expect(output.length).toBeGreaterThan(0)
+              expect(await waitForActivePanePtyId(page)).toBe(pty)
+              for (const token of [title, '项目乙的议题正文', issue]) {
+                expect((before + output).includes(token), '终端不应收到议题内容').toBe(false)
+              }
+              return '主进程读回无议题命令。新工作区同一终端执行了回显探针，未检出议题标题、正文和网址。'
+            },
+            ['M077/command']
+          )
+        }
+      } finally {
+        await proof.close()
+        await details.dispose()
+        await finishTaskSources(service, info)
+      }
     }
-  }
-)
+  )
+}

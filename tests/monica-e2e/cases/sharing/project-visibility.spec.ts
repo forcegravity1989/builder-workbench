@@ -32,7 +32,7 @@ test(
       {
         type: '前提',
         description:
-          '隔离主机有五个图标各异的项目，A、B、E 为团队，C 为个人，D 未设类型。访客没有本机项目。'
+          'C、E 是各含两仓的父目录。隔离主机有五个图标各异的项目，A、B、E 为团队，C 为个人，D 未设类型。访客没有本机项目。'
       },
       {
         type: '场景',
@@ -42,16 +42,32 @@ test(
       {
         type: '范围',
         description:
-          '查本机配对的项目列表响应、图标索引与可选项目。未验双机、群目录移除、实际图像下载或文件权限。'
+          '查本机配对的项目列表响应、图标索引与可选项目。不打开墙卡或通用区，不验发布、真实版本、双机、群目录移除、实际图像下载或文件权限。'
       }
     ]
   },
   async ({ pair, projects }, info) => {
     const root = path.dirname(projects.A)
-    for (const name of all.slice(2)) {
-      const folder = path.join(root, name)
+    const folders = [all[2], all[4]].map((groupName) => {
+      const parentPath = path.join(root, groupName)
+      const projectPaths = ['ui', 'core'].map((part) => path.join(parentPath, part))
+      return { groupName, parentPath, projectPaths }
+    })
+    for (const folder of [path.join(root, all[3]), ...folders.flatMap((s) => s.projectPaths)]) {
       git(root, 'init', '--initial-branch=main', folder)
-      git(folder, 'commit', '--allow-empty', '-m', `Seed ${name}`)
+      git(folder, 'commit', '--allow-empty', '-m', 'Seed temporary repository')
+    }
+    for (const { parentPath, projectPaths, groupName } of folders) {
+      const imported = await pair.host.page.evaluate(
+        (args) =>
+          window.__store!.getState().importNestedRepos({
+            ...args,
+            mode: 'project',
+            runtimeEnvironmentId: null
+          }),
+        { parentPath, projectPaths, groupName }
+      )
+      expect(imported).toMatchObject({ importedCount: 1, failedCount: 0 })
     }
     await withMembers(pair, projects.A, async ({ first, list }) => {
       const page = pair.guest.page
@@ -61,12 +77,24 @@ test(
       const ids = await host.evaluate(
         async (paths) => {
           const api = window.api.repos
-          const [a] = await api.list()
+          const existing = await api.list()
+          const a = existing.find((r) => r.displayName === 'project-A')
           if (a?.displayName !== 'project-A') {
             throw new Error('主机缺少团队项目 A')
           }
           const ids = [a.id]
           for (const path of paths) {
+            const folder = existing.find(
+              (r) =>
+                r.kind === 'folder' && r.path.replaceAll('\\', '/') === path.replaceAll('\\', '/')
+            )
+            if (ids.length === 2 || ids.length === 4) {
+              if (!folder) {
+                throw new Error('主机缺少已导入的多仓父目录')
+              }
+              ids.push(folder.id)
+              continue
+            }
             const result = await api.add({ path })
             if ('error' in result) {
               throw new Error('未能登记对照项目')

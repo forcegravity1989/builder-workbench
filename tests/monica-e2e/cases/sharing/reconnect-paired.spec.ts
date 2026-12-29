@@ -101,7 +101,7 @@ async function servers(page: Page) {
 }
 
 const disconnect = '在远程服务器原行的更多操作中点断开连接'
-const held = '重启客户端后查看原服务器'
+const held = '重启后打开设置，从实验性切到远程服务器'
 const reconnect = '在原行点连接或重试，读取远程文件'
 const resumed = '再次重启客户端并核对自动连接和文件'
 
@@ -126,7 +126,7 @@ test(
       {
         type: '范围',
         description:
-          '主机连续记录接入，客户端从原工作树读回文件。未验编辑器展示、双机、网页、重新配对和旧版升级。'
+          '主机连续记录接入，客户端从原工作树读回文件。计时从打开设置开始，未核对权限命令与操作重叠。未验编辑器展示、双机、网页、重新配对和旧版升级。'
       }
     ]
   },
@@ -247,14 +247,28 @@ test(
     try {
       await after.check(
         held,
-        '原主机仍离线，断开选择已保存。主动连接前，主机没有收到短暂连接。',
+        '设置可切换，原主机仍离线，断开选择已保存。主动连接前，主机没有收到短暂连接。',
         row(second),
         async () => {
-          await servers(second)
+          await handleStatusNotice(second)
+          const start = Date.now()
+          await second.getByRole('button', { name: /^(设置|Settings)$/i }).click()
+          const sidebar = second.locator('[data-settings-sidebar]')
+          await sidebar.getByText(/^(实验性|Experimental)$/i).click()
+          await expect(
+            second.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
+          ).toBeVisible()
+          await sidebar
+            .getByText(/^(远程 (Orca|Monica) 服务器|Remote (Orca|Monica) Servers)$/i)
+            .click()
+          await expect(row(second)).toBeVisible()
+          const elapsed = Date.now() - start
           await offline(second)
           const now = await counts()
           expect(now.accepted).toBe(initial.accepted)
-          return `原行显示「${await row(second)
+          return `从打开设置经过实验性页到远程服务器用时 ${elapsed} 毫秒。原行显示「${await row(
+            second
+          )
             .getByText(/^(已断开连接|Disconnected|无法访问|Unreachable)$/)
             .innerText()}」，可点「${await connect(second).innerText()}」。主机累计接入 ${initial.accepted} → ${now.accepted} 次。`
         },

@@ -20,22 +20,158 @@ const full = /^(完全访问|Full access)$/i
 const read = /^(只读|Read-only)$/i
 const memberRow = (list: Locator, member: Member) => list.getByLabel(member.name, { exact: true })
 
+const stages = ['首次只读', '在线升权后', '在线收权后']
+const addActions = stages.map((stage) => `${stage}从项目墙添加项目，查看可用主机`)
+const cloneActions = stages.map((stage) => `${stage}选择从 URL 克隆，核对目标主机`)
+
+const accountActions = stages.map((stage) => `${stage}在设置中查看 AI 提供商账户的主机`)
+
+async function checkAdmission(
+  page: Page,
+  proof: Awaited<ReturnType<typeof evidence>>,
+  stage: number
+) {
+  const fullAccess = stage === 1
+  const open = page.locator('[data-workbench-onboard]')
+  const add = page.getByRole('dialog', { name: /^(添加项目|Add a project)$/i })
+  const selector = add.getByRole('combobox')
+  const local = /^(本地 Windows|此计算机|本机|此电脑|Local Windows|This computer)$/i
+  const option = page.getByRole('option').filter({ has: page.getByText(hostName, { exact: true }) })
+  const startClone = add.getByRole('button', { name: /从 URL 克隆|Clone from URL/i })
+  const clone = page
+    .getByRole('dialog')
+    .filter({ has: page.getByPlaceholder('https://github.com/user/repo.git') })
+  await proof.check(
+    addActions[stage],
+    fullAccess
+      ? '本机仍可选，切到原共享主机后显示它的名称。'
+      : '能选本机，主机列表中没有只读远端。',
+    add,
+    async () => {
+      await page.getByRole('button', { name: '项目墙', exact: true }).click()
+      await open.click()
+      await expect(selector).toBeEnabled()
+      await selector.click()
+      const here = page.getByRole('option').filter({ has: page.getByText(local) })
+      await expect(here).toBeEnabled()
+      if (fullAccess) {
+        await expect(option).toBeEnabled()
+        await option.click()
+        await expect(selector).toContainText(hostName)
+      } else {
+        await expect(option).toHaveCount(0)
+        await here.click()
+        await expect(selector.getByText(local)).toBeVisible()
+      }
+      await expect(startClone).toBeEnabled()
+      return `添加项目的当前主机为${await selector.innerText()}`
+    },
+    ['M091/picker/add']
+  )
+  await proof.check(
+    cloneActions[stage],
+    fullAccess
+      ? '远端名称出现在克隆说明中，未预填本机路径。'
+      : '克隆使用本机推荐目录，不指向只读主机。',
+    clone,
+    async () => {
+      await startClone.click()
+      const parent = clone.getByRole('textbox', { name: /^(父文件夹|Parent folder)$/i })
+      await expect(parent).toBeVisible()
+      if (fullAccess) {
+        await expect(clone).toContainText(hostName)
+        await expect(parent).toHaveValue('')
+        return '克隆窗口显示原共享主机，父文件夹为空。'
+      }
+      const localParent = await page.evaluate(() =>
+        window.api.repos.getDefaultCreateProjectParent()
+      )
+      expect(localParent).toBeTruthy()
+      await expect(parent).toHaveValue(localParent)
+      await expect(clone).not.toContainText(hostName)
+      return '克隆父目录与访客本机的推荐目录相同，窗口未指向只读主机。'
+    },
+    ['M091/picker/clone']
+  )
+  await page.keyboard.press('Escape')
+  await expect(clone).toBeHidden()
+  if (await add.isVisible()) {
+    await page.keyboard.press('Escape')
+  }
+  await expect(add).toBeHidden()
+  await page.getByRole('button', { name: '关闭项目墙', exact: true }).click()
+  await expect(open).toBeHidden()
+  const sidebar = page.locator('[data-settings-sidebar]')
+  const accounts = sidebar.getByText(/^(AI 提供商账户|AI Provider Accounts)$/i)
+  const picker = page.getByRole('combobox', { name: /^(主机|Host)$/i })
+  await proof.check(
+    accountActions[stage],
+    fullAccess
+      ? '可以从本机切到原共享主机。'
+      : '其他设置仍能看到远端，账户页只剩本机，不显示主机选择器。',
+    fullAccess ? picker : accounts,
+    async () => {
+      await page
+        .getByRole('navigation', { name: 'Monica 导航' })
+        .getByRole('button', { name: /^(设置|Settings)$/i })
+        .click()
+      await sidebar.getByText(/^(实验性|Experimental)$/i).click()
+      await expect(
+        page.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
+      ).toBeVisible()
+      await picker.click()
+      await expect(option).toBeEnabled()
+      await page.keyboard.press('Escape')
+      await expect(option).toBeHidden()
+      await accounts.click()
+      await expect(page.locator('[data-settings-section="accounts"]')).toBeVisible()
+      if (!fullAccess) {
+        await expect(picker).toHaveCount(0)
+        return '同一远端在实验性设置可选，账户页没有主机切换入口。'
+      }
+      await picker.click()
+      await expect(page.getByRole('option').filter({ has: page.getByText(local) })).toBeEnabled()
+      await option.click()
+      await expect(picker).toContainText(hostName)
+      return `账户页已选中${await picker.innerText()}`
+    },
+    ['M091/picker/account']
+  )
+  await sidebar.getByRole('button', { name: /^(返回应用|Back to app)$/i }).click()
+  await expect(sidebar).toBeHidden()
+}
+
 test.use({ trace: 'off' })
 test(
-  'M089-02 · 在线授予完全访问再收回，原工作区只读标识消失后恢复',
+  'M089-02 · 在线升降权后，只读标识与添加、克隆和账户页的可选主机同步变化',
   {
     annotation: [
-      ...pointNotes('M089', { 'status/grant': grant, 'status/revoke': restore }),
+      ...pointNotes(
+        'M089',
+        { 'status/grant': grant, 'status/revoke': restore },
+        {
+          M091: {
+            'picker/add': addActions,
+            'picker/clone': cloneActions,
+            'picker/account': accountActions
+          }
+        }
+      ),
       { type: '环境', description: '本机双进程' },
       {
         type: '前提',
         description:
           'Windows 隔离主机、访客各一份临时配置。访客加载本机测试成员名并通过回环链接打开团队工作区。'
       },
-      { type: '场景', description: '主人从共享此电脑修改在线成员权限，成员停留在原工作区看底栏。' },
+      {
+        type: '场景',
+        description:
+          '主人从共享此电脑修改在线成员权限，成员核对原工作区底栏，再查看添加、克隆和账户管理的可选主机。'
+      },
       {
         type: '范围',
-        description: '只验本机成员授权和原工作区标识，不验真实群目录、终端输入或跨机传输。'
+        description:
+          '仅核对本机回环配对、底栏和目标选择，不修改账户，不提交添加或克隆，不验真实群目录和跨机传输。'
       }
     ]
   },
@@ -56,6 +192,8 @@ test(
         return state
       }, first.target.environmentId)
       try {
+        await checkMode(pair, first, 'team-read')
+        await checkAdmission(page, proof, 0)
         for (const enabled of [true, false]) {
           await proof.check(
             enabled ? grant : restore,
@@ -82,6 +220,8 @@ test(
             },
             [enabled ? 'M089/status/grant' : 'M089/status/revoke']
           )
+          await checkAdmission(page, proof, enabled ? 1 : 2)
+          expect(await watch.evaluate((w) => w.interruptions)).toBe(0)
         }
       } finally {
         await watch.evaluate((w) => w.stop())

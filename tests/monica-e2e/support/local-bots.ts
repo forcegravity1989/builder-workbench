@@ -5,10 +5,13 @@ import { handleStatusNotice } from './status-notice'
 type LocalBot = { id: string; name: string; createdAt: number }
 
 export async function withLocalBots(
-  page: Page,
+  source: Page | (() => Page),
   names: string[],
   run: (bots: LocalBot[]) => Promise<void>
 ) {
+  // A restarted desktop has a new renderer when the fixture removes its bots.
+  const currentPage = () => (typeof source === 'function' ? source() : source)
+  const page = currentPage()
   await handleStatusNotice(page)
   const bots: LocalBot[] = []
   const errors: unknown[] = []
@@ -50,7 +53,7 @@ export async function withLocalBots(
   }
   for (const { id } of bots.toReversed()) {
     try {
-      const deleted = await page.evaluate(async (botId) => {
+      const deleted = await currentPage().evaluate(async (botId) => {
         const reply = await window.api.runtime.call({
           method: 'bots.delete',
           params: { botId, deleteFolder: true }

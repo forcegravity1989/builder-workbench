@@ -32,6 +32,7 @@ const test = revealTest.extend<{ shell: RestartShell }>({
 const hide = '在主窗口关闭版本目录'
 const reopen = '重启后查看主窗口的两个项目'
 const separate = '在独立项目窗口查看季度计划'
+const dock = '在主窗口关闭应用栏，再查看独立项目窗口'
 const options = '展开独立窗口的工作区选项'
 const back = '关闭项目窗口，回到主窗口'
 const control = /^(工作区选项|Workspace options)/i
@@ -42,12 +43,16 @@ test(
   'M041-03 · 隐藏版本目录后重启，季度计划只在独立项目窗口可见',
   {
     annotation: [
-      ...pointNotes('M041', {
-        'persist/off': [hide, reopen],
-        'project/scope': [reopen, separate],
-        'project/menu': options,
-        'project/return': back
-      }),
+      ...pointNotes(
+        'M041',
+        {
+          'persist/off': [hide, reopen],
+          'project/scope': [reopen, separate],
+          'project/menu': options,
+          'project/return': back
+        },
+        { M036: { 'windows/project': [separate, dock] } }
+      ),
       { type: '场景', description: '主窗口隐藏未固定的季度计划，在单独打开的项目里找到它。' },
       { type: '环境', description: '本机重启' },
       {
@@ -131,9 +136,11 @@ test(
       try {
         await view.check(
           separate,
-          '只列项目 A，主工作树和季度计划各一张，项目 B 不出现。',
+          '导航在左侧，只列项目 A，主工作树和季度计划各一张，项目 B 不出现。',
           scope,
           async () => {
+            await expect(child.locator('[data-workbench-rail]')).toBeInViewport()
+            await expect(child.locator('.workbench-footer-viewport')).toHaveCount(0)
             await expect(scope.locator(card(main))).toBeInViewport()
             await expect(scope.locator(card(plan))).toBeInViewport()
             await expect(scope.locator(card(plan))).toContainText('季度计划')
@@ -141,7 +148,7 @@ test(
             await expect(scope.locator('[data-workbench-version-section]')).toHaveCount(0)
             return '已找到项目 A 的主工作树和季度计划，未显示项目 B 和版本目录。'
           },
-          ['M041/project/scope']
+          ['M041/project/scope', 'M036/windows/project']
         )
         const menu = child.getByRole('menu').filter({ hasText: /分组依据|Group by/i })
         await view.check(
@@ -157,6 +164,32 @@ test(
           ['M041/project/menu']
         )
         await child.keyboard.press('Escape')
+        const footer = child.locator('.workbench-footer-viewport')
+        await view.check(
+          dock,
+          '独立窗口的导航移到列表底部，仍只见项目 A 的主工作树和季度计划。',
+          child.locator('[data-app-left-column]'),
+          async () => {
+            await page
+              .locator('[data-workbench-rail]')
+              .getByRole('button', { name: /^(设置|Settings)$/i })
+              .click()
+            const settings = page.locator('[data-settings-sidebar]')
+            await settings.getByText(/^(实验性|Experimental)$/i).click()
+            const rail = page.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
+            await expect(rail).toBeChecked()
+            await rail.click()
+            await expect(rail).not.toBeChecked()
+            await settings.getByRole('button', { name: /^(返回应用|Back to app)$/i }).click()
+            await expect(footer).toBeInViewport()
+            await expect(child.locator('[data-workbench-rail]')).toHaveCount(0)
+            await expect(scope.locator(card(main))).toBeInViewport()
+            await expect(scope.locator(card(plan))).toContainText('季度计划')
+            await expect(scope.locator(card(other))).toHaveCount(0)
+            return '独立窗口显示底部导航，项目 A 的主工作树和季度计划仍在，项目 B 没有出现。'
+          },
+          ['M036/windows/project']
+        )
       } finally {
         await view.close()
       }

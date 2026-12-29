@@ -143,11 +143,13 @@ function visit(suite) {
       }
       const path = type.slice('验收条件/'.length)
       const [row, key, name] = path.split('/')
+      const point = `${row}/${key}`
+      const criteria = behaviors.get(row)?.changes[key]?.conditions
       assert(
-        path === [row, key, name].join('/') &&
-          name &&
-          points.includes(`${row}/${key}`) &&
-          Object.hasOwn(behaviors.get(row).changes[key].conditions ?? {}, name),
+        points.includes(point) &&
+          (criteria
+            ? path === [row, key, name].join('/') && name && Object.hasOwn(criteria, name)
+            : path === point),
         `${id} 验收条件不存在 ${path}`
       )
       const steps = JSON.parse(description)
@@ -164,7 +166,7 @@ function visit(suite) {
     for (const point of points) {
       if (!point.startsWith(`${match[1]}/`)) {
         assert(
-          Object.keys(conditions).some((path) => path.startsWith(`${point}/`)),
+          Object.keys(conditions).some((path) => path === point || path.startsWith(`${point}/`)),
           `${id} 跨行为关联必须指向具体验收步骤 ${point}`
         )
       }
@@ -196,7 +198,7 @@ visit(discovery)
 assert(cases.size, '未发现用例')
 const index = new Map()
 for (const { id, points, conditions } of cases.values()) {
-  for (const point of [...points, ...Object.keys(conditions)]) {
+  for (const point of new Set([...points, ...Object.keys(conditions)])) {
     if (!index.has(point)) {
       index.set(point, [])
     }
@@ -294,7 +296,15 @@ if (mode === '--counts') {
         '· 退出条件',
         point.exit,
         '·',
-        index.get(tag)?.join(' ') ?? assisted.get(tag)?.join('、') ?? '未关联专项用例'
+        index
+          .get(tag)
+          ?.map((key) => {
+            const actions = cases.get(key).conditions[tag]
+            return actions ? [key, actions.join(' → ')].join(' · ') : key
+          })
+          .join('、') ??
+          assisted.get(tag)?.join('、') ??
+          '未关联专项用例'
       )
       for (const [symbol, reason] of Object.entries(point.dependencies ?? {})) {
         console.log('  依赖', symbol, reason)

@@ -10,6 +10,7 @@ import { withRestart, type RestartShell } from '../../support/restart'
 import { handleStatusNotice } from '../../support/status-notice'
 
 type Flags = {
+  workspaceDir?: string
   experimentalAppRail?: boolean
   experimentalActivityCenter?: boolean
   workbenchLeftNavigationMigrated?: boolean
@@ -19,10 +20,11 @@ function profile(file: string): { settings: Flags } {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
-function legacy(file: string, rail?: boolean, activity?: boolean) {
+function legacy(file: string, rail?: boolean, activity?: boolean, workspaceDir?: string) {
   const seed = profile(file)
   expect(seed.settings.workbenchLeftNavigationMigrated).toBeUndefined()
   Object.assign(seed.settings, {
+    ...(workspaceDir ? { workspaceDir } : {}),
     theme: 'dark',
     experimentalAppRail: rail,
     experimentalActivityCenter: activity
@@ -67,6 +69,8 @@ const cases = [
 ]
 
 for (const scenario of cases) {
+  const safeDirectory = scenario.key === 'off'
+  const savedDirectory = '重启后核对原工作区位置'
   const save = scenario.key === 'off' || scenario.key === 'activity'
   const keepRail = scenario.key === 'activity'
   const saveKey = keepRail ? 'saveActivity' : 'saveRail'
@@ -83,7 +87,12 @@ for (const scenario of cases) {
         async (shell) => provideFixture({ shell, file }),
         (dir) => {
           file = path.join(dir, 'orca-data.json')
-          legacy(file, scenario.rail, scenario.activity)
+          legacy(
+            file,
+            scenario.rail,
+            scenario.activity,
+            safeDirectory ? path.join(dir, 'original-workspaces') : undefined
+          )
         }
       )
     },
@@ -100,6 +109,7 @@ for (const scenario of cases) {
             ...(save ? { [`upgrade/${saveKey}`]: [open, change, again] } : {})
           },
           {
+            ...(safeDirectory ? { M003: { 'protect/safe': [open, savedDirectory] } } : {}),
             M151: {
               'rail/migration': open,
               ...(save ? { [activityChoice]: [open, change, again] } : {})
@@ -136,8 +146,23 @@ for (const scenario of cases) {
           open,
           '项目墙和活动入口都在左栏，两个开关开启，原主题保留。',
           page.locator('[data-workbench-rail]'),
-          () => inspect(page, true, true),
-          [`M036/upgrade/${scenario.key}`, 'M151/rail/migration', ...saving]
+          async () => {
+            const summary = await inspect(page, true, true)
+            if (!safeDirectory) {
+              return summary
+            }
+            const initial = await page.evaluate(
+              async () => (await window.api.settings.get()).workspaceDir
+            )
+            expect(initial).toBe(path.join(path.dirname(file), 'original-workspaces'))
+            return `${summary} 自选目录仍是 original-workspaces。`
+          },
+          [
+            `M036/upgrade/${scenario.key}`,
+            'M151/rail/migration',
+            ...saving,
+            ...(safeDirectory ? ['M003/protect/safe'] : [])
+          ]
         )
         if (!save) {
           return
@@ -180,6 +205,9 @@ for (const scenario of cases) {
       }
       const next = await shell.restart(() => {
         const saved = profile(file).settings
+        if (safeDirectory) {
+          expect(saved.workspaceDir).toBe(path.join(path.dirname(file), 'original-workspaces'))
+        }
         expect(saved).toMatchObject(flags(keepRail, false))
         return {
           rail: saved.experimentalAppRail,
@@ -189,6 +217,21 @@ for (const scenario of cases) {
       })
       const after = await evidence(next, info)
       try {
+        if (safeDirectory) {
+          await after.check(
+            savedDirectory,
+            '旧档自选的安全工作区位置在退出时写回，重启仍为原目录。',
+            next.locator('.workbench-footer-viewport'),
+            async () => {
+              const current = await next.evaluate(
+                async () => (await window.api.settings.get()).workspaceDir
+              )
+              expect(current).toBe(path.join(path.dirname(file), 'original-workspaces'))
+              return '退出时的配置和重启读回值一致，仍为 original-workspaces。未验安装目录冲突。'
+            },
+            ['M003/protect/safe']
+          )
+        }
         await after.check(
           again,
           keepRail

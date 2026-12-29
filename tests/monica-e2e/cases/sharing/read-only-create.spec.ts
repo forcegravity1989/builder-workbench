@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { callEnvironment } from '../../../layout-owner-e2e/helpers/paired-host-terminal'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
@@ -24,7 +27,9 @@ test(
   'M092-01 · 收回完全访问后，从原窗口创建工作树，原处提示只读且两端未新增工作树',
   {
     annotation: [
-      ...pointNotes('M092', ['workspace']),
+      ...pointNotes('M092', ['workspace'], {
+        M091: { 'enforce/create': '两端核实已收权后，从原创建窗口提交具名工作树' }
+      }),
       { type: '环境', description: '本机双进程' },
       {
         type: '场景',
@@ -72,11 +77,22 @@ test(
       const original = await dialog.elementHandle()
       await member.getByText(/^(只读|Read-only)$/i).click()
       await checkMode(pair, first, 'team-read')
+      const relativePath = 'shared-create-check.txt'
+      const file = join(projects.A, relativePath)
+      const readShared = async () => {
+        const result = await callEnvironment(page, first.target.environmentId, 'files.read', {
+          worktree: `id:${first.tree}`,
+          relativePath
+        })
+        expect(result).toMatchObject({ content: readFileSync(file, 'utf8') })
+      }
+      writeFileSync(file, '提交前', { flag: 'wx' })
+      await readShared()
       const proof = await evidence(page, info)
       try {
         await proof.check(
           '两端核实已收权后，从原创建窗口提交具名工作树',
-          '主机审计显示当前访客因只读被拒，创建窗口原处显示简短说明，两端 Git 清单不变。',
+          '主机审计显示当前访客因只读被拒，创建窗口原处显示简短说明，两端 Git 清单不变，仍能读取主机文件。',
           dialog,
           async () => {
             expect(await dialog.evaluate((node, old) => node === old, original)).toBe(true)
@@ -112,8 +128,11 @@ test(
             expect(await dialog.evaluate((node, old) => node === old, original)).toBe(true)
             expect([trees(projects.A), trees(projects.B)]).toEqual(baseline)
             expect(await page.evaluate(async () => (await window.api.repos.list()).length)).toBe(0)
-            return `原窗口提示「${await message.innerText()}」，主机只读拒绝一次，两端没有新增 ${name}。`
-          }
+            writeFileSync(file, '拒绝后')
+            await readShared()
+            return `原窗口提示「${await message.innerText()}」，拒绝后仍读到主机新内容，主机只读拒绝一次，两端没有新增 ${name}。`
+          },
+          ['M091/enforce/create']
         )
       } finally {
         await proof.close()

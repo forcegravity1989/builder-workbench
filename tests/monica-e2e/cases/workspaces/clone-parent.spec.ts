@@ -16,7 +16,9 @@ projectTest(
     { 'parent/url': [create, clone], 'edit/clear': [clone, clear] },
     '对照新建项目预览和本机链接克隆的父文件夹，再清空并修改地址。',
     '隔离配置的工作区目录为临时目录下的 team/workspaces。项目墙已有一个本机项目。',
-    '只验自定义 workspaces 路径和清空行为，未提交克隆，未验实际落盘、其他预设、主机覆盖或远端墙卡。'
+    '只验自定义 workspaces 路径和清空行为，未提交克隆，未验实际落盘、其他预设、主机覆盖或远端墙卡。',
+    false,
+    { M003: { 'project/sibling': create } }
   ),
   async ({ workbenchPage: page, projects }, info) => {
     await handleStatusNotice(page)
@@ -55,7 +57,7 @@ projectTest(
             .toBe(path.join(parent, 'preview-repo'))
           return '预览路径为 team/projects/preview-repo。'
         },
-        ['M025/parent/url']
+        ['M025/parent/url', 'M003/project/sibling']
       )
       await proof.check(
         clone,

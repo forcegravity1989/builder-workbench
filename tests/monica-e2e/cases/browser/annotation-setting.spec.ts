@@ -110,6 +110,8 @@ test(
                 )
                 await web.click({ position: { x: 35 * zoom, y: y * zoom } })
                 await expect(input).toBeVisible()
+                const target = y === 30 ? '文档 1' : '对照段落'
+                await expect(card.getByText(target, { exact: true })).toBeVisible()
               }
               const note = '请再核对这段正文'
               const toolIds = ['M102/tools/annotate']

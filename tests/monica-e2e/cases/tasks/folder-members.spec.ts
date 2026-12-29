@@ -6,6 +6,7 @@ import { evidence } from '../../support/evidence'
 import { taskTest, taskSources, finishTaskSources } from '../../support/task-sources'
 import { git, notes } from '../../support/version-projects'
 
+const ordinary = '从 B 的普通议题打开创建器并核对父项目'
 const refresh = '只看 B 时刷新 CodeHub 议题'
 const detail = '打开 B 刷新后的第 31 号议题'
 
@@ -17,7 +18,7 @@ const test = taskTest((root) => {
 })
 
 test(
-  'M218-01 · 从全局任务页改选父目录成员，刷新并打开同号议题不增加项目',
+  'M218-01 · 从全局任务页改选父目录成员，从同号议题开工预选父项目且不增加项目',
   {
     annotation: [
       ...pointNotes(
@@ -29,10 +30,11 @@ test(
         },
         {
           M068: { 'scope/duplicate': '展开全局任务的项目筛选' },
+          M224: { 'start/ordinary': ordinary },
           M223: { 'identity/codehub': ['从 A 改成只看 B', refresh, detail] }
         }
       ),
-      { type: '场景', description: '从 A 切换到成员 B，刷新列表并打开 B 的同号议题。' },
+      { type: '场景', description: '从 A 切换到成员 B，刷新列表并从 B 的普通议题打开创建器。' },
       { type: '环境', description: '双项目' },
       {
         type: '前提',
@@ -42,7 +44,7 @@ test(
       {
         type: '范围',
         description:
-          '以 GitHub A 为同号对照，核对本机 CodeHub B 的列表仓库编号、详情仓库路径和远端。未验两份 CodeHub 缓存隔离、GitHub 成员、写回、移除、开工、卡片预选及真实服务。'
+          '以 GitHub A 为同号对照，核对本机 CodeHub B 的列表仓库编号、详情仓库路径和远端。未验两份 CodeHub 缓存隔离、GitHub 成员、写回、移除、提交创建、目标绑定、卡片预选及真实服务。'
       }
     ]
   },
@@ -248,6 +250,48 @@ test(
           return `请求的成员编号、路径和远端均与 B 一致，正文为「${await body.innerText()}」。`
         },
         ['M223/identity/codehub']
+      )
+      const composer = page
+        .getByRole('dialog')
+        .filter({ has: page.locator('div[data-project-combobox-root]') })
+      await proof.check(
+        ordinary,
+        '创建器显示父项目 Business，仍关联 B 的议题，未要求补加仓库。',
+        composer,
+        async () => {
+          await page
+            .getByRole('button', { name: /从 Issue 启动工作区|Start workspace from issue/i })
+            .click()
+          await expect(composer.locator('div[data-project-combobox-root]')).toContainText(
+            'Business'
+          )
+          await expect(composer.locator('[data-workspace-source-pill]')).toContainText(
+            'needle CodeHub B Issue 2'
+          )
+          const parent = before.find((row) => row.displayName === 'Business')!.id
+          const target = await page.evaluate(() => {
+            const { activeModal, modalData } = window.__store!.getState()
+            return { activeModal, modalData }
+          })
+          expect(target).toMatchObject({
+            activeModal: 'new-workspace-composer',
+            modalData: {
+              initialRepoId: parent,
+              initialWorkspaceTarget: { hostId: 'local' },
+              linkedWorkItem: {
+                provider: 'codehub',
+                repoId: B,
+                number: 31,
+                type: 'issue',
+                url: 'https://codehub.example.invalid/fixture/project-B/issues/31'
+              }
+            }
+          })
+          expect(target.modalData).not.toHaveProperty('workbenchCreation.projectCycleId')
+          expect(await registered()).toEqual(before)
+          return '创建目标为已登记的本机父项目 Business，来源是成员 B 的第 31 号议题，登记清单未变。'
+        },
+        ['M224/start/ordinary']
       )
     } finally {
       await proof.close()

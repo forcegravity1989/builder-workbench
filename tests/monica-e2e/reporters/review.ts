@@ -121,12 +121,15 @@ type Point = { id: string; label: string; expected: string; conditions: Record<s
 function scopeOf(test: TestCase, point: Point, steps: Step[], passed: boolean) {
   const names = Object.entries(point.conditions)
   if (!names.length) {
-    return ''
+    if (!test.annotations.some((a) => a.type === `验收条件/${point.id}`)) {
+      return ''
+    }
+    names.push(['', '本项操作'])
   }
   const rows: string[] = []
   const rest: string[] = []
   for (const [key, label] of names) {
-    const id = `${point.id}/${key}`
+    const id = key ? `${point.id}/${key}` : point.id
     const note = test.annotations.find((a) => a.type === `验收条件/${id}`)
     if (!note?.description) {
       rest.push(html(label))

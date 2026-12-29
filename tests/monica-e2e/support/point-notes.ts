@@ -82,11 +82,13 @@ function rowNotes(behavior: string, scope: string[] | Steps) {
   })
   const conditions = bindings.map(([path, action]) => {
     const [key, name] = path.split('/')
+    const criteria = item.changes[key].conditions
+    const valid = criteria
+      ? path === `${key}/${name}` && name && Object.hasOwn(criteria, name)
+      : path === key
     const steps = Array.isArray(action) ? action : [action]
     if (
-      path !== `${key}/${name}` ||
-      !name ||
-      !Object.hasOwn(item.changes[key].conditions ?? {}, name) ||
+      !valid ||
       !steps.length ||
       !steps.every((s) => s.trim()) ||
       new Set(steps).size !== steps.length

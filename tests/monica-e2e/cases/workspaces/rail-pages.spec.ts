@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expectListOnRailPage, prepareRailPages } from '../../support/rail-visibility'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
@@ -15,6 +16,7 @@ const destinations = [
 
 for (const rail of [true, false]) {
   const layout = rail ? 'Rail' : 'Footer'
+  const versions = '在通用设置的更新卡上对照产品版本和社区版本'
   const source = rail ? '左侧应用栏' : '列表底部'
   const openSettings = `从${source}打开设置`
   const routes = destinations.map((item) => ({
@@ -32,10 +34,14 @@ for (const rail of [true, false]) {
       : 'M036-03 · 从底栏进入全局页后收放列表仍留在原页，进入设置后列表隐藏',
     {
       annotation: [
-        ...pointNotes('M036', {
-          ...Object.fromEntries(routes.map((item) => [item.condition, item.actions])),
-          [`pages/settings${layout}`]: openSettings
-        }),
+        ...pointNotes(
+          'M036',
+          {
+            ...Object.fromEntries(routes.map((item) => [item.condition, item.actions])),
+            [`pages/settings${layout}`]: openSettings
+          },
+          rail ? { M004: { 'identity/updates': versions } } : {}
+        ),
         {
           type: '场景',
           description: `从${source}逐页查看项目墙、项目总览、全部任务、自动化、知识库和设置。`
@@ -47,7 +53,9 @@ for (const rail of [true, false]) {
         },
         {
           type: '范围',
-          description: '仅查主窗页面与列表的联动，未验各页数据、历史记录和独立窗口。'
+          description: rail
+            ? '核对开发壳的页面、列表和更新卡片，对照本次构建的版本配置。系统关于、安装版和下载另验。'
+            : '仅查主窗页面与列表的联动，未验各页数据、历史记录和独立窗口。'
         }
       ]
     },
@@ -163,6 +171,48 @@ for (const rail of [true, false]) {
           },
           [`M036/pages/settings${layout}`]
         )
+        if (rail) {
+          const card = page.locator('[class~="@container/about-status"]')
+          await proof.check(
+            versions,
+            'Monica 产品版与 Orca 基线分两处显示，版本分别与正在运行的桌面程序一致。',
+            card,
+            async () => {
+              await settings.getByText(/^(通用|General)$/i).click()
+              const info = await page.evaluate(() => window.api.updater.getVersionInfo())
+              const version = (file: string): string =>
+                JSON.parse(readFileSync(file, 'utf8')).version
+              const adhoc = process.env.ORCA_WIN_ADHOC === '1' || process.env.ORCA_MAC_ADHOC === '1'
+              const productVersion =
+                process.env.WORKBENCH_RELEASE_VERSION?.trim() ||
+                (adhoc && process.env.ORCA_ADHOC_BUILD_VERSION?.trim()) ||
+                version('config/workbench-release-baseline.json')
+              expect(info).toMatchObject({
+                product: 'monica',
+                productVersion,
+                upstreamVersion: version('package.json')
+              })
+              if (
+                !info.productVersion ||
+                !info.upstreamVersion ||
+                info.productVersion === info.upstreamVersion
+              ) {
+                throw new Error('需要产品版和社区版可区分的工作台，不能用同一个版本号判断来源')
+              }
+              const product = card.getByText(`Monica ${info.productVersion.split('-')[0]}`, {
+                exact: true
+              })
+              await expect(product).toBeVisible()
+              await expect
+                .poll(() => product.locator('..').textContent())
+                .toBe(`Monica ${info.productVersion}`)
+              const upstream = card.getByText(`Orca ${info.upstreamVersion}`, { exact: true })
+              await expect(upstream).toBeVisible()
+              return `显示 Monica ${info.productVersion} 和 ${await upstream.innerText()}。`
+            },
+            ['M004/identity/updates']
+          )
+        }
       } finally {
         await proof.close()
       }

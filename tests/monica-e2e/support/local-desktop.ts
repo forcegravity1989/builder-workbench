@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { reserveFreeLoopbackPort } from '../../e2e/app-fixtures/headless-paired-runtime-host'
 import path from 'node:path'
@@ -26,13 +27,38 @@ export type LocalDesktop = {
 // after startup so Windows protects the throwaway grant with its real credential store.
 export async function withLocalDesktop(
   info: TestInfo,
-  provideDesktop: (s: LocalDesktop) => Promise<void>
+  provideDesktop: (s: LocalDesktop) => Promise<void>,
+  fixtureBin?: string
 ) {
   info.setTimeout(180000)
   const port = await reserveFreeLoopbackPort()
   const { userDataDir } = createRestartSession(info)
   const { ELECTRON_RUN_AS_NODE: unused, ...inheritedEnv } = process.env
   void unused
+  if (fixtureBin) {
+    // Keep the offline CLI directory and the two desktops' account homes separate across restarts.
+    const key = Object.keys(inheritedEnv).find((name) => name.toLowerCase() === 'path') ?? 'Path'
+    // The native detector can fall through a failed version probe to another copy on PATH.
+    const commands = ['gh', 'codehub-cli', 'welink-cli', 'cb']
+    const remaining = (inheritedEnv[key] ?? '')
+      .split(path.delimiter)
+      .filter(
+        (dir) =>
+          path.isAbsolute(dir) &&
+          !commands.some((name) =>
+            ['', '.cmd', '.exe', '.bat', '.com', '.ps1'].some((ext) =>
+              existsSync(path.join(dir, name + ext))
+            )
+          )
+      )
+    inheritedEnv[key] = [fixtureBin, ...remaining].join(path.delimiter)
+    inheritedEnv.GH_CONFIG_DIR = path.join(userDataDir, 'gh')
+    inheritedEnv.GH_TOKEN = ''
+    inheritedEnv.GITHUB_TOKEN = ''
+    inheritedEnv.HTTP_PROXY = 'http://127.0.0.1:1'
+    inheritedEnv.HTTPS_PROXY = 'http://127.0.0.1:1'
+    inheritedEnv.NO_PROXY = 'localhost,127.0.0.1'
+  }
   const { env } = createElectronHomeIsolation({
     inheritedEnv,
     userDataDir,
