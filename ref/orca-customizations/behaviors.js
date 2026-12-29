@@ -2,6 +2,30 @@
 globalThis.monicaOrcaBaseline = 'v1.4.310'
 globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
 {
+  "M242": {
+    "feature": "WeLink 聊天插问",
+    "intent": "主任务运行中或空闲时，借用已有回答临时提问，随后继续原任务。",
+    "changes": {
+      "fork": {
+        "label": "在原聊天插问",
+        "type": "Monica 功能扩展",
+        "origin": "Orca 聊天已有 /btw 和会话分叉。Monica 复用命令解析，让 WeLink 从最近可分叉的已完成回答启动独立会话。",
+        "expected": "回答回到原群或私聊。串行群共享上下文，并行群只取发送者自己的回答。主任务继续运行，/cancel 和下一条普通消息仍指向主会话。",
+        "source": "3dd782afdf",
+        "owner": "Monica",
+        "exit": "Orca 支持从 WeLink 按相同会话边界插问并保持主任务、续聊和取消目标。"
+      },
+      "reject": {
+        "label": "无法插问时查看提示",
+        "type": "Monica 功能扩展",
+        "origin": "Orca 桌面分叉不处理 WeLink 聊天映射和请求限额，Monica 在原聊天说明无法启动的原因。",
+        "expected": "没有可用回答、模型不支持分叉或额度已满时收到提示，插问不排队，也不会作为普通消息发给主任务。",
+        "source": "3dd782afdf",
+        "owner": "Monica",
+        "exit": "Orca 的 WeLink 入口在相同失败条件下立即提示且不转为主任务或排队。"
+      }
+    }
+  },
   "M241": {
     "feature": "本机 HTML 预览",
     "intent": "直接打开本机页面就能看到跨目录样式和字体。",
@@ -622,6 +646,7 @@ M214	Bots 与自动化	启动助手会话时更新未改过的内置技能					1
 M187	Bots 与自动化	用指定 WeLink 助手主动发消息					1100 1222 1328	本机 Bot 接入 WeLink
 M126	Bots 与自动化	多个 Bot 分别收发 WeLink 消息					944 971 1055 1222	本机 Bot 接入 WeLink
 M154	Bots 与自动化	在窄窗配置 WeLink 并看连接状态					1078	本机 Bot 接入 WeLink
+M242	Bots 与自动化	在 WeLink 插问并继续主任务	在群里 @ 助手发送 /btw 问题，私聊发送 /side 问题。主任务忙时插问后发 /cancel，空闲时插问后继续普通对话。在并行群换无历史账号或占满额度再试。		已连接本机 Bot 的 WeLink 私聊、串行群及并行群，分别使用支持和不支持分叉的模型。		3dd782afdf	本机 Bot 接入 WeLink	Orca 桌面支持插问，Bot 自动化启动入口缺少 WeLink 插问所需的分叉来源。
 M186	Bots 与自动化	WeLink 群聊按发送者并行					1030 1222 5211ea88a1 1294	本机 Bot 接入 WeLink
 M127	Bots 与自动化	让 Bot 评审 GitHub PR 和 CodeHub MR					1029	Bot 评审模板
 M128	Bots 与自动化	Monica Fix 定时逐单维护项目					820	原生 Bots 与内外部连接
