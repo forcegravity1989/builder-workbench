@@ -1,4 +1,5 @@
 import type {
+  WelinkQrResult,
   WelinkBindProjectArgs,
   WelinkCredentialsView,
   WelinkGatewayStatus,
@@ -6,6 +7,7 @@ import type {
 } from '../../shared/workbench/welink-project-bot'
 
 export type WelinkProjectBotApi = {
+  qr: (action: 'start' | 'poll' | 'stop', id: string) => Promise<WelinkQrResult>
   /** An empty `sk` keeps the sealed one; only a whole new SK replaces it. */
   setCredentials: (args: { botId: string; ak: string; sk?: string }) => Promise<WelinkGatewayStatus>
   credentials: (args: { botId: string }) => Promise<WelinkCredentialsView | null>

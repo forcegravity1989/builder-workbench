@@ -46,7 +46,7 @@ function touches(left: string[], right: string[]): boolean {
     .every((key, index) => key === right[index])
 }
 
-function assertUnowned(
+export function assertUnowned(
   state: ConnectionJournal,
   summary: ModelConnectionSummary,
   patches: NativeField[]
@@ -448,6 +448,8 @@ export async function planConnection(
     captured.missingParents,
     !current && previous?.createdConfig === true,
     current?.summary.agent === 'claude'
+      ? captured.fields.map(({ path, after }) => ({ path, value: after }))
+      : undefined
   )
   if (contents !== null && Buffer.byteLength(contents) > MAX_NATIVE_CONFIG_BYTES) {
     throw new ModelConnectionFailure('unknown', { path })

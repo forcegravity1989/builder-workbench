@@ -1236,6 +1236,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M237/backToChat": [
     "M237-01"
+  ],
+  "M238/saveIcon": [
+    "M238-01"
   ]
 }
 `)

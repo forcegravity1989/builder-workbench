@@ -1176,7 +1176,11 @@
     "bots.new.useChatDefaults",
     "bots.new.usingChatDefault",
     "bots.new.validation.addName",
+    "bots.new.welink.createdUnsaved",
     "bots.settingsView.thisComputerDetail",
+    "bots.settingsView.welink.credentialsSaved",
+    "bots.settingsView.welink.retryCredentials",
+    "bots.settingsView.welink.savingCredentials",
     "bots.setup.copyHowToAsk",
     "bots.share.automations",
     "bots.share.binaryFile",
@@ -2486,7 +2490,5 @@
     "wslMove.orchestrator.removeNotFoundBody",
     "wslMove.orchestrator.removeNotFoundTitle"
   ],
-  "prefixes": [
-    "bots.access."
-  ]
+  "prefixes": ["bots.access."]
 }
