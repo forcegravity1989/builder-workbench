@@ -1,0 +1,38 @@
+src/main/bots/sharing/hosted-bot-shares.ts
+  s_70c6947a5b3040::t_30f9fe120f7266 5-9,19
+src/renderer/src/components/bots/sharing/BotShareReceiveFlow.tsx
+  s_a92368d2c6b68b::t_d7e72dbdc71873 2,68
+src/shared/workbench/share-server.ts
+  s_70c6947a5b3040::t_6dd591d04521da 3-5
+src/shared/skills/sharing/skill-share-link.ts
+  h_d0d195a8c70989 1,21,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "6a27f6ea503deb02773eb46f30c9ad59e3ee1e6a",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_70c6947a5b3040": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf6c-8c2a-74b1-b96d-926b59187e94",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a92368d2c6b68b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf66-6494-75b1-bcb1-541080371687",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
