@@ -254,7 +254,7 @@ export function restoreProjectPreview(id: string) {
   return request
 }
 
-async function loadPreview(id: string) {
+async function loadPreview(id: string, options?: { preserveOnError?: boolean }) {
   const token = Symbol()
   pending.set(id, token)
   try {
@@ -278,7 +278,10 @@ async function loadPreview(id: string) {
       plans: data.plans,
       repositories: data.manifest.repositories
     })
-  } catch {
+  } catch (error) {
+    if (options?.preserveOnError) {
+      throw error
+    }
     if (pending.get(id) === token) {
       forgetSharedProjectVersions(id)
     }
@@ -301,6 +304,78 @@ export function publishLocalProject(data: Loaded, anchorId: string, virtual?: Re
   })
 }
 
+export async function refreshWorkspaceVersionTargets(
+  ids: readonly string[],
+  options?: { throwOnError?: boolean; isActive?: () => boolean }
+): Promise<{ errors: string[] }> {
+  const addresses = (addressIndex ??= projectAddresses())
+  const anchors = new Set<string>()
+  const previewIds: string[] = []
+  for (const id of ids) {
+    const anchor = id.startsWith('local:') ? id.slice(6) : addresses.get(id)
+    if (anchor) {
+      anchors.add(anchor)
+    } else {
+      previewIds.push(id)
+    }
+  }
+  const errors: string[] = []
+  const isActive = options?.isActive ?? (() => true)
+  const previewTasks = previewIds.map(async (id) => {
+    try {
+      await (options?.throwOnError
+        ? loadPreview(id, { preserveOnError: true })
+        : restoreProjectPreview(id))
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error))
+    }
+  })
+  const anchorTask = anchors.size
+    ? import('./managed-project-copy').then(
+        async ({ refreshPublishedVersions, readManagedCopy }) => {
+          await Promise.all(
+            [...anchors].map(async (anchor) => {
+              if (!isActive()) {
+                return
+              }
+              try {
+                const synced = await refreshPublishedVersions(anchor, {
+                  throwOnError: options?.throwOnError
+                })
+                if (!isActive()) {
+                  return
+                }
+                if (!options?.throwOnError && !synced) {
+                  return
+                }
+                const state = useAppStore.getState()
+                const folder = state.repos.find(
+                  (repo) => repo.id === anchor && getRepoExecutionHostId(repo) === 'local'
+                )
+                const projection = getProjectHostSetupProjectionFromState(state)
+                const manifest =
+                  folder &&
+                  nativeProjectManifest(folder, state.repos, projection.projects, projection.setups)
+                const { record, virtual } = await readManagedCopy(anchor, manifest ?? undefined)
+                const { decode } = await import('./shared-project-data')
+                if (isActive()) {
+                  publishLocalProject(decode(record), anchor, virtual)
+                }
+              } catch (error) {
+                if (options?.throwOnError) {
+                  errors.push(error instanceof Error ? error.message : String(error))
+                }
+                // Preserve the last usable catalog if the local copy became unavailable.
+              }
+            })
+          )
+        }
+      )
+    : Promise.resolve()
+  await Promise.all([...previewTasks, anchorTask])
+  return { errors: [...new Set(errors.filter(Boolean))] }
+}
+
 export function useRefreshWorkspaceVersions(workspace?: string) {
   const addresses = useProjectAddresses()
   useEffect(() => {
@@ -308,42 +383,8 @@ export function useRefreshWorkspaceVersions(workspace?: string) {
       return
     }
     const ids: string[] = JSON.parse(workspace)
-    const anchors = new Set<string>()
-    for (const id of ids) {
-      const anchor = id.startsWith('local:') ? id.slice(6) : addresses.get(id)
-      if (anchor) {
-        anchors.add(anchor)
-      } else {
-        void restoreProjectPreview(id)
-      }
-    }
     let active = true
-    void import('./managed-project-copy').then(
-      async ({ refreshPublishedVersions, readManagedCopy }) => {
-        for (const anchor of anchors) {
-          if (!active || !(await refreshPublishedVersions(anchor)) || !active) {
-            continue
-          }
-          const state = useAppStore.getState()
-          const folder = state.repos.find(
-            (repo) => repo.id === anchor && getRepoExecutionHostId(repo) === 'local'
-          )
-          const projection = getProjectHostSetupProjectionFromState(state)
-          const manifest =
-            folder &&
-            nativeProjectManifest(folder, state.repos, projection.projects, projection.setups)
-          try {
-            const { record, virtual } = await readManagedCopy(anchor, manifest ?? undefined)
-            const { decode } = await import('./shared-project-data')
-            if (active) {
-              publishLocalProject(decode(record), anchor, virtual)
-            }
-          } catch {
-            // Preserve the last usable catalog if the local copy became unavailable.
-          }
-        }
-      }
-    )
+    void refreshWorkspaceVersionTargets(ids, { isActive: () => active })
     return () => {
       active = false
     }
