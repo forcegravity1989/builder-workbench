@@ -1,3 +1,4 @@
+import { mainWorkspaceSurface } from '@/workbench/first-main-workspace'
 import { isWorktreeRetiredByRemoval } from '../../../../../shared/worktree/removal/removal-visibility'
 import { signalWorkspaceActivation } from './workspace-activation-signal'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../ownership/worktree-runtime-owner'
@@ -67,7 +68,9 @@ export function activateAndRevealWorktreeWithOutcome(
     opts?.startup || opts?.setup || opts?.defaultTabs || opts?.issueCommand
   )
   const providesInitialSurface = activationProvidesInitialSurface(opts)
-  const seedUserDefaultSurface = activationSeedsUserDefaultSurface(opts)
+  const seedUserDefaultSurface =
+    activationSeedsUserDefaultSurface(opts) &&
+    (!hasActivationWork && !opts?.worktreeCreationId ? mainWorkspaceSurface(wt) : true)
   // Why: a plain reselect should still reveal the sidebar row but must not restamp focus recency or wake persistence.
   const isPlainAlreadyActiveTerminal =
     !hasActivationWork &&
@@ -141,7 +144,7 @@ export function activateAndRevealWorktreeWithOutcome(
             ...(opts?.backendStartupTerminalSpawned ? { backendStartupTerminalSpawned: true } : {}),
             ...(opts?.createNewTerminalForStartup ? { createNewTerminalForStartup: true } : {}),
             ...(providesInitialSurface ? { callerProvidesSurface: true } : {}),
-            ...(seedUserDefaultSurface ? { seedUserDefaultSurface: true } : {}),
+            ...(seedUserDefaultSurface ? { seedUserDefaultSurface } : {}),
             ...(opts?.initialCwd ? { initialCwd: opts.initialCwd } : {}),
             ...(opts?.executionHostId ? { executionHostId: opts.executionHostId } : {}),
             reseedEmptiedWorkspace: !providesInitialSurface
