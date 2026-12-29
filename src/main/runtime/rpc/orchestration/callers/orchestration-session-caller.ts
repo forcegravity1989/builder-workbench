@@ -69,6 +69,10 @@ const SESSION_CALLER_METHODS: ReadonlySet<string> = new Set([
   'automation.create',
   'automation.update',
   ...BOT_ITEM_WRITE_METHOD_NAMES,
+  'bots.list',
+  'bots.roster',
+  'bots.chats',
+  'bots.chats.open',
   ...BOT_ITEM_READ_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])

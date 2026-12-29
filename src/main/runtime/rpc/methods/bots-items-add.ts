@@ -1,3 +1,4 @@
+import { teamDirectoryOnly } from './orchestration/messaging/team-bot-turn'
 // `bots.items.add`: an item in the caller's chat, or (`--for`, `--chat`) for another bot or another of
 // its own chats. The second goes as ordinary bot request mail from the calling chat; the item is made
 // in the chat the request landed in, right after it is stored and before that chat is woken. A crash
@@ -41,7 +42,12 @@ export async function addItem(
   const { startedIn, actsFor } = await turnStart(context, writer)
   const links = uniqueBotItemLinks(startedIn ? withOrigin(typed, startedIn) : typed)
   const target = params.forBot
-    ? botNamed(params.forBot, writer.bot, runtime.bots.list())
+    ? botNamed(
+        params.forBot,
+        writer.bot,
+        runtime.bots.list(),
+        await teamDirectoryOnly(context, writer.sessionId)
+      )
     : writer.bot
   const fields = {
     title: params.title,

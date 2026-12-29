@@ -218,13 +218,16 @@ export async function createBot(
 /** Shown at once, so a second change made before the first lands builds on it. */
 export async function updateBot(target: BotRef, updates: BotUpdateParams['updates']): Promise<Bot> {
   const { hostId } = target
-  publish(
-    readHostBots(hostId).map((entry) =>
-      entry.id === target.id ? applyBotUpdates(entry, updates) : entry
-    ),
-    undefined,
-    hostId
-  )
+  // Publishing or withdrawing access is visible only after the host confirms the change.
+  if (updates.teamVisibility === undefined) {
+    publish(
+      readHostBots(hostId).map((entry) =>
+        entry.id === target.id ? applyBotUpdates(entry, updates) : entry
+      ),
+      undefined,
+      hostId
+    )
+  }
   const endUpdate = beginBotHostUpdate(hostId)
   try {
     const { bot } = await callBotRpc<{ bot: Bot }>(target, 'bots.update', {

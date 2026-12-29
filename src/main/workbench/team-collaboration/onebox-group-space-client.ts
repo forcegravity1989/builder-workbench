@@ -18,8 +18,8 @@
 // - `teamSpaceList` has no server-side name filter (`name`, `keyword`,
 //   `searchValue`, `query` are all ignored), so the whole list is fetched once
 //   and matched in the renderer;
-// - the list carries no group-chat id, so `openGetTeamInfo` is called only for
-//   the single space the user picked.
+// - the list carries no group-chat id, so `openGetTeamInfo` resolves
+//   a selected space or verifies candidates for an exact group-id lookup.
 
 import type {
   TeamGroupSpaceListFailure,
@@ -104,6 +104,15 @@ function resolveDeps(deps: OneboxGroupSpaceDeps): ResolvedDeps {
   }
 }
 
+// Preserve unquoted long IDs before rounding could change the group binding.
+function parseTeamPayload(body: string): unknown {
+  return JSON.parse(body, (key, value, ctx?: { source?: string }) =>
+    (key === 'id' || key === 'value') && typeof value === 'number' && !Number.isSafeInteger(value)
+      ? ctx?.source
+      : value
+  )
+}
+
 function toNumericId(value: unknown): string | null {
   if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
     return String(value)
@@ -134,7 +143,7 @@ export function isMeetingSpaceName(name: string): boolean {
 export function parseTeamSpacePage(body: string): TeamSpacePage | null {
   let payload: unknown
   try {
-    payload = JSON.parse(body)
+    payload = parseTeamPayload(body)
   } catch {
     return null
   }
@@ -175,7 +184,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseTeamGroupId(body: string): TeamGroupIdParse {
   let payload: unknown
   try {
-    payload = JSON.parse(body)
+    payload = parseTeamPayload(body)
   } catch {
     return { kind: 'invalid' }
   }
@@ -363,4 +372,41 @@ export async function resolveTeamGroupId(
     groupId: parsed.groupId,
     ...(parsed.name ? { name: parsed.name } : {})
   }
+}
+
+// Only return the ID confirmed by OneBox. A name alone never authorizes a space.
+export async function findGroupSpace(
+  oneboxDeps: OneboxGroupSpaceDeps,
+  groupId: string,
+  groupName: string
+) {
+  const listed = await listTeamGroupSpaces(oneboxDeps)
+  if (!listed.ok) {
+    return listed
+  }
+  const { sleep } = resolveDeps(oneboxDeps)
+  const candidates = listed.spaces.sort(
+    (a, b) => Number(b.name === groupName) - Number(a.name === groupName)
+  )
+  let incomplete = listed.truncated
+  for (const [index, { spaceId }] of candidates.entries()) {
+    if (index > 0) {
+      await sleep(350)
+    }
+    const result = await resolveTeamGroupId(oneboxDeps, spaceId)
+    if (!result.ok) {
+      if (result.reason === 'not-a-group-space') {
+        continue
+      }
+      if (result.reason === 'parse-failed') {
+        incomplete = true
+        continue
+      }
+      return result
+    }
+    if (result.groupId === groupId && result.spaceId === spaceId) {
+      return { ok: true, spaceId } as const
+    }
+  }
+  return { ok: false, reason: incomplete ? 'SPACE_INCOMPLETE' : 'SPACE_NOT_VISIBLE' } as const
 }

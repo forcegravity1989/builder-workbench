@@ -1,3 +1,4 @@
+import { privateTab } from '../../server/team-bot-home'
 import { projectSessionTabsForInventoryStream } from './session-tabs-client-projection'
 export { projectSessionTabsForClient } from './session-tabs-client-projection'
 import {
@@ -159,6 +160,9 @@ export async function subscribeSessionTabsInventory(
         return
       }
       const snapshot = runtimeSnapshot as SessionTabsChange
+      if (privateTab(context, snapshot.worktree)) {
+        return
+      }
       const contentRevision = captureContentRevision(snapshot)
       if (!initialized) {
         censusBuffer.add(snapshot, changeSequence, contentRevision, delivery)

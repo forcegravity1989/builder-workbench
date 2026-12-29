@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../bots/team-bot-visibility'
 // What every `bots.items.*` write shares: the item a number names, its links as typed refs, and the
 // item it answers with.
 import { botOfAddress, parseBotAddress } from '../../../../shared/bot-roster'
@@ -138,11 +139,14 @@ export async function writeResult(
 }
 
 /** A bot named the way mail names it, or `me`: the caller's own bot. */
-export function botNamed(value: string, writer: Bot, bots: readonly Bot[]): Bot {
+export function botNamed(value: string, writer: Bot, bots: readonly Bot[], teamOnly = false): Bot {
   const name = parseBotAddress(value) ?? value
   const bot = name.toLowerCase() === 'me' ? writer : botOfAddress(bots, name)
-  if (!bot) {
-    throw new BotItemError('invalid_argument', botNotFound(name, bots).message)
+  if (!bot || (teamOnly && !isTeamBot(bot))) {
+    throw new BotItemError(
+      'invalid_argument',
+      botNotFound(name, teamOnly ? bots.filter(isTeamBot) : bots).message
+    )
   }
   return bot
 }

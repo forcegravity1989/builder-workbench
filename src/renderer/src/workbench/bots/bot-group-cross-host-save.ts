@@ -15,6 +15,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import {
+  groupChatTarget,
   groupMemberKeys,
   mixable,
   remoteRoster,
@@ -177,7 +178,7 @@ export function buildOwnerRemoteRoster({
         return []
       }
       if (route?.kind === 'owner-remote') {
-        const chatSessionId = bot.chatSessionId ?? kept?.chatSessionId
+        const chatSessionId = groupChatTarget(bot) ?? kept?.chatSessionId
         if (!chatSessionId) {
           throw new Error(
             translate(
