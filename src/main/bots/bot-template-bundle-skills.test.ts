@@ -117,12 +117,14 @@ describe('bots made from Workbench templates', () => {
       resultCode: 0,
       respData: {
         chatInfo: [
-          { groupId: group, msgId: group, content },
+          { groupId: group, msgId: group, sender: 'human', atAccountList: ['target'], content },
           { groupId: '42', msgId: '1', content: 'other' }
         ]
       }
     }).replaceAll(`"${group}"`, group)
-    expect(query([group], () => raw).messages).toEqual([{ msgId: group, text: '[附件1 a.txt]' }])
+    expect(query([group], () => raw).messages).toEqual([
+      { msgId: group, sender: 'human', atAccountList: ['target'], text: '[附件1 a.txt]' }
+    ])
     const args = [group, 'latest', group, '1']
     const submitted: string[] = []
     const request = async (_url: string, init: RequestInit) => {
