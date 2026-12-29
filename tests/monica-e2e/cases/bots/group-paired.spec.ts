@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { Page } from '@playwright/test'
 import { BotGroupSchema } from '../../../../src/shared/bots/bot-group-record-schema'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
@@ -81,7 +82,8 @@ test(
       },
       {
         type: '前提',
-        description: '两份空白 Windows 配置，仅回环配对，助手延后问候，不发送消息。'
+        description:
+          '两份空白 Windows 配置，仅回环配对，助手延后问候。协作机先打开一次校对助手的空白会话，不发送消息。'
       },
       {
         type: '范围',
@@ -97,6 +99,27 @@ test(
       ['本机起草助手', '本机复核助手'],
       async ([local, extra]) => {
         await withLocalBots(host.page, ['远端校对助手'], async ([remote]) => {
+          // Group membership on another host requires an existing chat identity.
+          const home = await host.page.evaluate(async (botId) => {
+            const created = await window.api.runtime.call({
+              method: 'bots.chat.open',
+              params: { botId }
+            })
+            if (!created.ok) {
+              throw new Error('远端助手尚未建立会话')
+            }
+            const list = await window.api.runtime.call({ method: 'bots.list' })
+            if (!list.ok) {
+              throw new Error('无法读取远端助手清单')
+            }
+            return { open: created.result, list: list.result }
+          }, remote.id)
+          const { sessionId } = z.object({ sessionId: z.string().min(1) }).parse(home.open)
+          expect(home.list).toMatchObject({
+            bots: expect.arrayContaining([
+              expect.objectContaining({ id: remote.id, chatSessionId: sessionId })
+            ])
+          })
           const pairing = await fullDesktopPair(pair, remoteHost)
           let id = ''
           try {

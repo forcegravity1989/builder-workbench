@@ -1,4 +1,5 @@
 import { toRuntimeExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
+import { z } from 'zod'
 import type { Page } from '@playwright/test'
 import { folderWorkspaceKey } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
@@ -10,6 +11,11 @@ import { handleStatusNotice } from '../../support/status-notice'
 
 const list = '访客查询配对工作区的智能体，和主人在本机查询的清单对照'
 const models = '访客查询该工作区的 Codex 模型，主人在本机核对停用原因'
+
+const detected = z.object({
+  agents: z.array(z.string()),
+  settings: z.object({ disabledTuiAgents: z.array(z.string()).optional() })
+})
 
 function probe(page: Page, worktreeId: string, worktreeHostId: string) {
   // A direct runtimeEnvironments.call would skip local host discovery and forwarding.
@@ -32,10 +38,7 @@ function probe(page: Page, worktreeId: string, worktreeHostId: string) {
       if (!reply.ok) {
         throw new Error(`智能体查询失败，${reply.error.code}`)
       }
-      const { agents, settings } = reply.result as {
-        agents: string[]
-        settings: { disabledTuiAgents?: string[] }
-      }
+      const { agents, settings } = detected.parse(reply.result)
       return { agents: agents.sort(), disabled: (settings.disabledTuiAgents ?? []).sort() }
     },
     refusal: async () => {
@@ -146,10 +149,7 @@ test(
             if (!local.ok) {
               throw new Error('无法取得访客本机对照')
             }
-            const control = local.result as {
-              agents: string[]
-              settings: { disabledTuiAgents?: string[] }
-            }
+            const control = detected.parse(local.result)
             expect(control.agents).not.toContain('aider')
             expect(control.settings.disabledTuiAgents ?? []).not.toContain('codex')
             const expected = await direct.agents()
