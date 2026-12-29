@@ -275,15 +275,6 @@ export async function verifyWallProjectGroupAdmission(
     await openPicker('远程目标组')
     await page.getByRole('menuitem', { name: /bridge-repo.*远程来源组/ }).click()
     await page.getByRole('menuitem', { name: '移入 远程目标组', exact: true }).click()
-    const mergedCard = wall.locator('[data-workbench-project-key]').filter({
-      has: page.getByRole('button', { name: '同仓项目组', exact: true })
-    })
-    await expect(mergedCard.getByRole('button', { name: '成员', exact: true })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    )
-    await expect(members.getByRole('button', { name: 'remote-anchor', exact: true })).toBeVisible()
-    await expect(search).toHaveValue('远程目标组')
     await expect
       .poll(async () => {
         const { result } = await host.client.call<{ repo: { projectGroupId?: string } }>(
@@ -294,10 +285,45 @@ export async function verifyWallProjectGroupAdmission(
       })
       .toBe(destination.groupId)
     await expect.poll(() => membership(fixture.peerId)).toBe(fixture.representativeId)
+
+    // Orca keeps the shared checkout with its local representative. Moving the other
+    // registration changes remote membership without joining the two groups.
+    const targetMembers = wall
+      .locator('[data-workbench-project-key]')
+      .filter({ has: page.getByRole('button', { name: '远程目标组', exact: true }) })
+      .getByRole('button', { name: '成员', exact: true })
+    const member = (name: string) => members.getByRole('button', { name, exact: true })
+    await expect(search).toHaveValue('远程目标组')
+    await expect(wall.locator('[data-workbench-project-key]')).toHaveCount(1)
+    await expect(targetMembers).toHaveAttribute('aria-expanded', 'false')
+    await targetMembers.click()
+    await expect(member('remote-anchor')).toBeVisible()
+    await expect(member('bridge-repo')).toHaveCount(0)
+    await expect(member('peer-repo')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    const location = wall.getByRole('group', { name: '项目来源', exact: true })
+    await location.getByRole('button', { name: '远程', exact: true }).click()
+    await expect(targetMembers).toHaveAttribute('aria-expanded', 'false')
+    await targetMembers.click()
+    await expect(member('remote-anchor')).toBeVisible()
+    await expect(member('bridge-repo')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await location.getByRole('button', { name: '全部', exact: true }).click()
+    await search.fill('同仓项目组')
+    const localGroup = wall.locator('[data-workbench-project-key]').filter({
+      has: page.getByRole('button', { name: '同仓项目组', exact: true })
+    })
+    await expect(localGroup.locator('.pcard-avatar-trigger')).toHaveCount(2)
+    await localGroup.getByRole('button', { name: '成员', exact: true }).click()
+    await expect(member('peer-repo')).toBeVisible()
+    await expect(member('remote-anchor')).toHaveCount(0)
     await page.screenshot({
       animations: 'disabled',
       path: info.outputPath('bw-wall-group-merged-card.jpg')
     })
+    await page.keyboard.press('Escape')
 
     cloneOrigin = await serveCloneFixture(paths[6])
     const cloneUrl = cloneOrigin.url

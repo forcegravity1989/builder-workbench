@@ -30,6 +30,7 @@ import {
 } from './browser-page-deferred-attach'
 import { createBrowserPageWebviewLoadingHandlers } from './browser-page-webview-loading-handlers'
 import { createBrowserPageWebviewNavigationHandlers } from './browser-page-webview-navigation-handlers'
+import { isHttpOrHttpsUrl, isScriptBlankNavigationUrl } from './browser-page-script-blank-close'
 
 export function bindBrowserPageWebviewListeners({
   container,
@@ -130,6 +131,7 @@ export function bindBrowserPageWebviewListeners({
     handleDidRedirectNavigation,
     handleFullDidNavigate,
     handleDidNavigateInPage,
+    handleDomReadyNavigationSettlement,
     handleTitleUpdate,
     handleFaviconUpdate,
     handleAnnotationViewportMessage
@@ -169,9 +171,14 @@ export function bindBrowserPageWebviewListeners({
   const attachedNavigationReady = (): void => {
     delete webview.dataset.orcaAttachPending
   }
+  const handleDomReadyWithAttachSettlement = (): void => {
+    delete webview.dataset.orcaAttachPending
+    handleDomReadyNavigationSettlement()
+    handleDomReady()
+  }
   webview.addEventListener('did-finish-load', attachedNavigationReady)
   webview.addEventListener('did-fail-load', attachedNavigationReady)
-  webview.addEventListener('dom-ready', handleDomReady)
+  webview.addEventListener('dom-ready', handleDomReadyWithAttachSettlement)
   webview.addEventListener('render-process-gone', guestRecovery.recoverRenderer)
   webview.addEventListener('destroyed', handleGuestDestroyed)
   webview.addEventListener(BROWSER_GUEST_LOST_DURING_DISCARD, guestRecovery.recoverRenderer)
@@ -219,6 +226,14 @@ export function bindBrowserPageWebviewListeners({
       !metadata.hasCertificateFailure &&
       !browserGuestPreservesRequestedDocument(webview, url, page.url)
     if (kind === 'navigation') {
+      if (handleFullDidNavigate({ url })) {
+        return
+      }
+    } else if (
+      (kind === 'stop' || kind === 'snapshot') &&
+      isScriptBlankNavigationUrl(url) &&
+      isHttpOrHttpsUrl(lastKnownWebviewUrlRef.current)
+    ) {
       if (handleFullDidNavigate({ url })) {
         return
       }
@@ -289,7 +304,7 @@ export function bindBrowserPageWebviewListeners({
     }
     unsubscribeMetadata()
     webview.removeEventListener('did-attach', handleDidAttach)
-    webview.removeEventListener('dom-ready', handleDomReady)
+    webview.removeEventListener('dom-ready', handleDomReadyWithAttachSettlement)
     webview.removeEventListener('render-process-gone', guestRecovery.recoverRenderer)
     webview.removeEventListener('destroyed', handleGuestDestroyed)
     webview.removeEventListener(BROWSER_GUEST_LOST_DURING_DISCARD, guestRecovery.recoverRenderer)

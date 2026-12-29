@@ -10,14 +10,14 @@ import {
   projectExecutionRepos
 } from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
-import {
-  isProjectMaterialRepo,
-  projectMaterialRepoId
-} from '../../../shared/workbench/project-material'
+import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
 import { Layers, Plus, CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectVersionKey } from './project-remote-key'
+import { getVisibleSidebarHostIds } from '../../../shared/sidebar-list/hosts/host-filtering'
+import { useWorkspaceTeamSources } from './workspace-team-filter'
+import { repoTeamSourceKey } from './team-project-sources'
 import { isWallRowVisible, pairedProjectId } from './workbench-wall-projects'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { replayWorkbenchGuide } from './WorkbenchScreenGuide'
@@ -42,6 +42,7 @@ import {
   withoutHiddenFilterRepoIds
 } from '../../../shared/project/catalog/hidden-projects'
 import {
+  getRepoExecutionHostId,
   getSettingsFocusedExecutionHostId,
   toRuntimeExecutionHostId
 } from '../../../shared/execution-host/execution-host'
@@ -113,16 +114,29 @@ export function WorkbenchSidebarVersions({
     () => withoutHiddenFilterRepoIds(selectedIds, indexHiddenProjects(repos, defaultHostId)),
     [selectedIds, repos, defaultHostId]
   )
+  const { projectIds, singles: registeredSingles } = useWorkspaceTeamSources(repos)
+  const visibleHosts = getVisibleSidebarHostIds(
+    useAppStore((state) => state.visibleWorkspaceHostIds),
+    useAppStore((state) => state.workspaceHostScope)
+  )
+  const includeLocal = !visibleHosts || visibleHosts.includes('local')
+  const visible = useMemo(
+    () =>
+      visibleRepos.filter(
+        (row) =>
+          !isRepoHidden(row) &&
+          isWallRowVisible(row) &&
+          (!filterIds.length || filterIds.includes(row.id))
+      ),
+    [visibleRepos, filterIds]
+  )
   const projects = useMemo(() => {
     const byIdentity = new Map<string, Repo>()
     const currentRowKey = versionRepo && getRepoRowIdentity(versionRepo)
-    for (const repo of visibleRepos) {
+    for (const repo of visible) {
       if (
         repo.kind === 'folder' ||
-        isProjectMaterialRepo(repo) ||
-        isRepoHidden(repo) ||
-        !isWallRowVisible(repo) ||
-        (filterIds.length && !filterIds.includes(repo.id))
+        (registeredSingles && !registeredSingles.has(repoTeamSourceKey(repo)))
       ) {
         continue
       }
@@ -133,44 +147,58 @@ export function WorkbenchSidebarVersions({
       }
     }
     return byIdentity
-  }, [visibleRepos, filterIds, versionRepo])
+  }, [visible, versionRepo, registeredSingles])
   const options = useMemo(() => [...projects.values()], [projects])
   const { projects: nativeProjects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
   // A linked repository may have other copies or be hidden by the current filter.
   // Keep its existing catalog, but create new versions only on the owning project.
   const managedKeys = new Set<string>()
   const filteredProjects = new Set<string>()
-  const paired = new Set<string>()
-  for (const repo of repos) {
+  const inTeam = (id: string) => !projectIds || projectIds.has(id)
+  const targets = new Set<string>()
+  for (const repo of visible) {
     const id = pairedProjectId(repo)
-    if (id && (!filterIds.length || filterIds.includes(repo.id))) {
-      paired.add(id)
+    if (id && inTeam(id)) {
+      targets.add(id)
       filteredProjects.add(id)
       filteredProjects.add(editableProjectId(id))
     }
-  }
-  if (page?.kind === 'project-overview' && page.managed) {
-    filteredProjects.add(page.managed.id)
-  }
-  for (const [anchorId, id] of folderSources) {
-    if (filterIds.includes(anchorId)) {
-      filteredProjects.add(id)
+    if (repo.kind === 'folder' && getRepoExecutionHostId(repo) === 'local') {
+      filteredProjects.add(folderSources.get(repo.id) ?? `local:${repo.id}`)
     }
   }
+  const visibleMembers = new Set(visible.map(getRepoRowIdentity))
   for (const project of shared) {
-    if (project.anchorId && filterIds.includes(projectMaterialRepoId(project.anchorId))) {
-      filteredProjects.add(project.id)
-    }
     for (const member of projectExecutionRepos(project, repos)) {
       const key = projectRepositoryKey(member)
       if (key) {
         managedKeys.add(key)
       }
-      if (filterIds.includes(member.id)) {
+      if (visibleMembers.has(getRepoRowIdentity(member))) {
         filteredProjects.add(project.id)
       }
     }
+    if (!inTeam(project.id)) {
+      continue
+    }
+    if (
+      (!visibleHosts && !filterIds.length) ||
+      (includeLocal &&
+        project.anchorId &&
+        filterIds.includes(projectMaterialRepoId(project.anchorId))) ||
+      (includeLocal &&
+        project.virtual &&
+        (!filterIds.length || filterIds.includes(project.virtual.id)))
+    ) {
+      filteredProjects.add(project.id)
+    }
+    if (filteredProjects.has(project.id)) {
+      targets.add(project.id)
+    }
   }
+  const scopedProjects = shared.filter(
+    (project) => inTeam(project.id) && filteredProjects.has(project.id)
+  )
   const folders = visibleRepos.flatMap((repo) => {
     if (
       repo.kind !== 'folder' ||
@@ -191,13 +219,13 @@ export function WorkbenchSidebarVersions({
     if (folderSources.has(repo.id)) {
       return []
     }
-    if (filterIds.length && !filterIds.includes(repo.id) && !filteredProjects.has(id)) {
+    if (!inTeam(id) || !filteredProjects.has(id)) {
       return []
     }
     return [{ repo, id, repositories: manifest.repositories }]
   })
-  for (const project of shared) {
-    if (project.virtual && (!filterIds.length || filteredProjects.has(project.id))) {
+  for (const project of scopedProjects) {
+    if (includeLocal && project.virtual) {
       folders.push({
         id: project.id,
         repo: project.virtual,
@@ -206,16 +234,6 @@ export function WorkbenchSidebarVersions({
     }
   }
   const workspace = useAppStore((state) => state.activeView === 'terminal')
-  const targets = new Set(paired)
-  for (const row of shared) {
-    if (
-      !filterIds.length ||
-      filteredProjects.has(row.id) ||
-      (row.anchorId && filterIds.includes(row.anchorId))
-    ) {
-      targets.add(row.id)
-    }
-  }
   useRefreshWorkspaceVersions(workspace ? JSON.stringify([...targets].sort()) : undefined)
   const singles = options.filter((repo) => {
     const key = projectRepositoryKey(repo)
@@ -243,13 +261,7 @@ export function WorkbenchSidebarVersions({
   const [versionName, setVersionName] = useState('')
   const expandSection = useCallback(() => setClosed(false), [])
   const display = useMemo(() => ({ visibleWorktrees }), [visibleWorktrees])
-  const available = shared.filter(
-    (row) =>
-      (row.plans.length || row.anchorId) &&
-      (!filterIds.length ||
-        (row.anchorId && filterIds.includes(row.anchorId)) ||
-        filteredProjects.has(row.id))
-  )
+  const available = scopedProjects.filter((row) => row.plans.length || row.anchorId)
   if (!options.length && !createDefault && !available.length) {
     return null
   }
@@ -318,6 +330,7 @@ export function WorkbenchSidebarVersions({
           <SharedVersionNav
             key={project.id + project.associationKey}
             project={project}
+            includeLocal={includeLocal}
             display={display}
           />
         ))}
