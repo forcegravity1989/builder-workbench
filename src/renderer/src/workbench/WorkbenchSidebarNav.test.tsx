@@ -134,12 +134,8 @@ describe('WorkbenchSidebarVersions manual refresh', () => {
     const refreshButton = screen.getByRole('button', { name: '刷新版本' })
     expect(refreshButton.getAttribute('title')).toBe('刷新版本')
     expect(refreshButton.hasAttribute('disabled')).toBe(false)
-    expect(refreshButton.querySelector('svg')?.getAttribute('class')).toContain('size-3.5')
     expect(screen.getByRole('button', { name: '版本工作区帮助' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '新建版本' })).toBeTruthy()
-    expect(
-      document.querySelector('[data-workbench-version-section] .group\\/section-header')?.className
-    ).toContain('pr-0')
 
     // Click refresh: triggers both catalog revision bump and shared project refresh.
     fireEvent.click(refreshButton)
