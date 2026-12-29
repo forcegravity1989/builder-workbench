@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/project/host-setup/project-host-setup-projection.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "GitHub 仓与执行账户路由 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -  repo: string | -  if (!isGitHubRemoteHost(normalizedHost)) { | -function parseGitHubRemoteUrl(remoteUrl: string | undefined): ProjectProviderIdentity | null { | +  repo: string, | +  allowUnclassifiedHost = false | +  if (!allowUnclassifiedHost && !isGitHubRemoteHost(normalizedHost)) {",
+  "journey": "已定位",
+  "reason": "补丁明确说明 GitHub 仓与执行账户路由。按同名场景检查仍生效的调用。"
+}

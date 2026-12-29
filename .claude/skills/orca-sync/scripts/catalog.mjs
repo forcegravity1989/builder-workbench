@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-
-const folder = 'ref/orca-customizations/'
+import { freshId, recordId, hash, root } from '../../../../ref/orca-customizations/w.mjs'
+import { filesAt, workingFiles, decode } from './sources.mjs'
+import { decodeLegacy } from './legacy.mjs'
 const types = new Set([
   'Orca 原生改造',
   'Orca 同步回归修复',
@@ -11,19 +10,6 @@ const types = new Set([
   'Monica 独立新增'
 ])
 const required = (v) => typeof v === 'string' && v.trim().length > 0
-
-// Never execute code from a matrix revision supplied by another worktree.
-function details(data) {
-  const json = data.match(
-    /^globalThis\.monicaBehaviorDisplay = JSON\.parse\(String\.raw`\n([\s\S]*?)\n`\)$/m
-  )?.[1]
-  assert(json && !json.includes('${') && !json.includes('`'), '矩阵修改点必须使用静态 JSON')
-  const display = JSON.parse(json)
-  // Canonical round-trip catches duplicate keys silently overwritten by JSON.parse.
-  assert(JSON.stringify(display, null, 2) === json, '修改点 JSON 必须唯一，使用两空格缩进')
-  assert(display && typeof display === 'object' && !Array.isArray(display), '修改点索引格式无效')
-  return display
-}
 
 function validate(item, id, refs) {
   assert(required(item?.feature) && required(item?.intent), `缺少功能与意图 ${id}`)
@@ -59,89 +45,23 @@ function validate(item, id, refs) {
   }
 }
 
-// Concurrent merges can assign one ID to two unrelated behaviors on the base branch.
-// A repair may only renumber them: match the entire row and canonical detail block,
-// since their order in the two sections need not coincide. Never relax catalog().
-function reconcileBaseIds(previous, behaviors) {
-  const lines = previous.split('\n').filter((line) => /^M\d+\t/.test(line))
-  const ids = new Set()
-  const collisions = new Set()
-  for (const line of lines) {
-    const id = line.split('\t', 1)[0]
-    if (ids.has(id)) {
-      collisions.add(id)
-    }
-    ids.add(id)
-  }
-  for (const id of collisions) {
-    const assigned = new Set()
-    const matchedDetails = new Set()
-    for (const line of lines.filter((value) => value.startsWith(`${id}\t`))) {
-      const matches = [...behaviors.values()].filter(
-        (row) =>
-          row.verified &&
-          [
-            id,
-            row.group,
-            row.title,
-            row.action,
-            '',
-            row.environment,
-            row.gap,
-            row.sources.join(' '),
-            row.scenes.join('；'),
-            row.orca
-          ].join('\t') === line
-      )
-      assert(matches.length === 1, `基线重号 ${id} 的每条行为必须原样保留且唯一`)
-      const { id: next, feature, intent, changes } = matches[0]
-      assert(!assigned.has(next) && (next === id || !ids.has(next)), `重号映射冲突 ${id} → ${next}`)
-      assigned.add(next)
-      ids.add(next)
-      const entry = (key) =>
-        JSON.stringify({ [key]: { feature, intent, changes } }, null, 2).slice(2, -2)
-      const before = entry(id)
-      assert(
-        !matchedDetails.has(before) && previous.split(before).length === 2,
-        `基线重号 ${id} 的修改点必须原样保留且唯一`
-      )
-      matchedDetails.add(before)
-      previous = previous.replace(before, () => entry(next))
-      previous = previous.replace(line, () => `${next}${line.slice(id.length)}`)
-    }
-    assert(assigned.has(id), `必须保留原行为编号 ${id}`)
-  }
-  return previous
-}
-
 export function checkTransition(previous, behaviors, retire = []) {
-  previous = reconcileBaseIds(previous.replaceAll('\r', ''), behaviors)
-  const old = new Map(
-    previous
-      .split('\n')
-      .filter((line) => /^M\d+\t/.test(line))
-      .map((line) => {
-        const row = line.split('\t')
-        return [row[0], row]
-      })
-  )
-  assert(old.size, '未找到基线行为')
-  const verified = previous.includes('monicaBehaviorDisplay = JSON.parse(') ? details(previous) : {}
+  assert(previous.size, '未找到基线行为')
   const missing = []
-  for (const id of old.keys()) {
-    if (!behaviors.has(id)) {
+  for (const [id, before] of previous) {
+    const row = behaviors.get(id)
+    if (!row) {
       missing.push(id)
       continue
     }
-    for (const key of Object.keys(verified[id]?.changes ?? {})) {
-      if (!Object.hasOwn(behaviors.get(id).changes ?? {}, key)) {
+    for (const [key, point] of Object.entries(before.changes ?? {})) {
+      if (!Object.hasOwn(row.changes ?? {}, key)) {
         missing.push(`${id}/${key}`)
         continue
       }
-      const current = behaviors.get(id).changes[key].conditions ?? {}
-      for (const name of Object.keys(verified[id].changes[key].conditions ?? {})) {
-        if (!Object.hasOwn(current, name)) {
-          missing.push(`${id}/${key}/${name}`)
+      for (const name of Object.keys(point.conditions ?? {})) {
+        if (!Object.hasOwn(row.changes[key].conditions ?? {}, name)) {
+          missing.push([id, key, name].join('/'))
         }
       }
     }
@@ -152,114 +72,153 @@ export function checkTransition(previous, behaviors, retire = []) {
     '行为、修改点或验收条件移除清单不符。先向人说明影响并逐项确认，按矩阵维护说明复核。'
   )
   for (const row of behaviors.values()) {
-    if (row.verified) {
-      continue
+    if (!previous.has(row.id)) {
+      assert(freshId.test(row.id), `新增行为请使用 node ${root}w.mjs new 分配永久编号 ${row.id}`)
     }
-    const before = old.get(row.id)
-    assert(before && !verified[row.id], `不得新增待梳理项或降级 ${row.id}`)
-    assert.deepEqual(
-      [row.group, row.title, row.gap, row.sources.join(' '), row.scenes.join('；')],
-      [before[1], before[2], before[6], before[7], before[8]],
-      `改动历史行需先核实 ${row.id}`
-    )
+    if (!row.verified) {
+      assert.deepEqual(row, previous.get(row.id), `不得新增待梳理项、降级或更改未核实行 ${row.id}`)
+    }
   }
 }
 
-export function catalog(load = (path) => readFileSync(path, 'utf8')) {
-  const hash = createHash('sha256')
-  function read(name) {
-    const text = load(folder + name)
-      .replace(/^\uFEFF/, '')
-      .replaceAll('\r\n', '\n')
-    hash.update(text)
-    return text
-  }
-  const data = read('behaviors.js')
-  const index = read('README.md')
-  const paths = read('paths.tsv')
-  const release = data.match(/^globalThis\.monicaOrcaBaseline = '(v[\d.]+)'$/m)?.[1]
-  const body = data.match(/^globalThis\.monicaBehaviors = `\n([^`]+)\n`\s*$/m)?.[1]
+function build({ release, since, paths, scenes, behaviors: records }) {
   assert(
-    release && body && !body.includes('${') && !body.includes('\\'),
-    '矩阵必须使用原样文本行，不支持插值或转义'
+    /^v\d+\.\d+\.\d+$/.test(release) && /^[a-f0-9]{40}$/.test(since),
+    '缺少采用版本或增量核对起点'
   )
-  const display = details(data)
-  const scenes = new Set(
-    index
-      .split('\n')
-      .filter((line) => line.startsWith('|'))
-      .slice(2)
-      .map((line) => line.split('|')[1].trim())
-  )
-  const behaviors = new Map()
-  for (const line of body.split('\n')) {
-    const fields = line.split('\t')
-    const [id, group, title, action, reserved, environment, gap, sources, scene, orca] = fields
+  assert(paths.size && records.size && scenes.size, '空索引或矩阵')
+  const behaviors = new Map(),
+    links = new Map()
+  const checkScenes = (names, key, allowEmpty = false) => {
     assert(
-      fields.length === (Object.hasOwn(display, id) ? 10 : 9) &&
-        !reserved &&
-        [group, title, sources, scene].every(required),
-      `矩阵缺列或内容为空 ${id}`
+      Array.isArray(names) &&
+        (allowEmpty || names.length) &&
+        new Set(names).size === names.length &&
+        names.every((n) => scenes.has(n)),
+      `场景引用缺失、重复或无效 ${key}`
     )
-    assert(/^M\d{3,}$/.test(id) && !behaviors.has(id), `编号重复或无效 ${id}`)
-    assert(!gap || gap === '待恢复', `未知缺口标记 ${id}`)
-    const refs = sources.split(' ')
+  }
+  for (const [name, scene] of scenes) {
     assert(
-      refs.every((ref) => /^(?:[1-9]\d{0,5}|[a-f0-9]{7,40})$/.test(ref)),
+      [name, scene.scope, scene.acceptance, scene.references].every(required),
+      `缺少场景范围、复验入口或依据 ${name}`
+    )
+  }
+  for (const [path, row] of paths) {
+    assert(
+      [
+        path,
+        row.comparison,
+        row.status,
+        row.evidence,
+        row.category,
+        row.source,
+        row.journey,
+        row.reason
+      ].every(required),
+      `路径记录缺列 ${path}`
+    )
+    checkScenes(
+      row.scenes,
+      path,
+      row.category === 'older_upstream_object' && row.journey === '旧上游对象'
+    )
+    links.set(path, row.scenes)
+  }
+  for (const [id, row] of records) {
+    const { group, title, action, environment, gap, sources, orca } = row
+    assert(recordId.test(id) && [group, title].every(required), `行为编号或标题无效 ${id}`)
+    assert(gap === '' || gap === '待恢复', `未知缺口标记 ${id}`)
+    assert(
+      Array.isArray(sources) &&
+        sources.length &&
+        sources.every((s) => typeof s === 'string' && /^(?:[1-9]\d{0,5}|[a-f0-9]{7,40})$/.test(s)),
       `来源不合法 ${id}`
     )
-    const links = scene.split('；')
+    checkScenes(row.scenes, id)
     assert(
-      links.every((name) => scenes.has(name)),
-      `矩阵引用不存在的场景 ${id}`
+      [group, title, action, environment, orca ?? '', ...row.scenes].every(
+        (s) => typeof s === 'string' && !/[\t\r\n]/.test(s)
+      ),
+      `索引字段须为单行 ${id}`
     )
-    const item = display[id]
-    const verified = Object.hasOwn(display, id)
+    const verified = Object.hasOwn(row, 'changes')
     if (verified) {
       assert([action, environment, orca].every(required), `缺操作、环境或 Orca 对照 ${id}`)
-      validate(item, id, refs)
+      validate(row, id, sources)
     } else {
       assert(!action && !environment && !orca, `待梳理项仅留索引 ${id}`)
     }
+    const expected = Object.values(row.changes ?? {})
+      .map((p) => p.expected)
+      .join('；')
     behaviors.set(id, {
+      ...row,
       verified,
-      ...(verified
-        ? { feature: item.feature, intent: item.intent, changes: item.changes, orca }
-        : { history: 'd0637de407a:ref/orca-customizations/behaviors.js' }),
-      id,
-      group,
-      title,
-      action,
-      expected: verified
-        ? Object.values(item.changes)
-            .map((point) => point.expected)
-            .join('；')
-        : '',
-      environment,
-      gap,
-      sources: refs,
-      scenes: links
+      expected,
+      ...(verified ? {} : { history: 'd0637de407a:ref/orca-customizations/behaviors.js' })
     })
   }
-  for (const id of Object.keys(display)) {
-    assert(behaviors.has(id), `修改点无对应行为 ${id}`)
+  const ordered = (map) => [...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  const digest = hash(
+    JSON.stringify([release, since, ordered(records), ordered(scenes), ordered(paths)])
+  )
+  return { release, since, behaviors, links, scenes, paths, digest }
+}
+
+export function catalog(cwd = process.cwd()) {
+  return build(decode(workingFiles(cwd)))
+}
+
+export function catalogAt(ref, cwd = process.cwd(), replacement) {
+  const files = filesAt(ref, cwd, root.slice(0, -1))
+  if (files.has(`${root}baseline.json`)) {
+    return build(decode(files))
   }
-  const links = new Map()
-  for (const line of paths.trimEnd().split('\n').slice(1)) {
-    const fields = line.split('\t')
-    const [path, scene] = fields
-    assert(fields.length === 9 && path && !links.has(path), `索引重复或缺列 ${path}`)
-    const names = scene ? scene.split(/\s*[；·]\s*/) : []
-    assert(
-      names.length || (fields[5] === 'older_upstream_object' && fields[7] === '旧上游对象'),
-      `缺少场景 ${path}`
+  const data = build(decodeLegacy(files, replacement))
+  // A frozen pre-split checklist uses the original byte order and normalized newlines.
+  data.digest = hash(
+    ['behaviors.js', 'README.md', 'paths.tsv']
+      .map((name) =>
+        files
+          .get(root + name)
+          .replace(/^\uFEFF/, '')
+          .replaceAll('\r\n', '\n')
+      )
+      .join('')
+  )
+  return data
+}
+
+// No raw repository text is interpreted as executable JS in the offline report.
+export function behaviorScript(view) {
+  const display = Object.create(null),
+    rows = []
+  for (const b of view.behaviors.values()) {
+    if (b.verified) {
+      display[b.id] = { feature: b.feature, intent: b.intent, changes: b.changes }
+    }
+    rows.push(
+      [
+        b.id,
+        b.group,
+        b.title,
+        b.action,
+        '',
+        b.environment,
+        b.gap,
+        b.sources.join(' '),
+        b.scenes.join('；'),
+        b.orca ?? ''
+      ].join('\t')
     )
-    assert(
-      names.every((name) => scenes.has(name)),
-      `索引引用不存在的场景 ${path}`
-    )
-    links.set(path, names)
   }
-  assert(links.size && behaviors.size, '空索引或矩阵')
-  return { release, behaviors, links, digest: hash.digest('hex') }
+  const json = (value) => JSON.stringify(JSON.stringify(value)).replaceAll('<', '\\u003c')
+  return Object.entries({
+    monicaOrcaBaseline: view.release,
+    monicaBehaviorDisplay: display,
+    monicaBehaviors: rows.join('\n')
+  })
+    .map(([key, value]) => `globalThis.${key} = JSON.parse(${json(value)})`)
+    .join(';\n')
 }

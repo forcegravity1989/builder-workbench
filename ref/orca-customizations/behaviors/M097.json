@@ -1,0 +1,62 @@
+{
+  "revision": "f014ba783dd0b906cc26d8881d69ddec64d211635d037babe84e9abf2546141b",
+  "id": "M097",
+  "group": "内置浏览器",
+  "title": "聊天里的 HTML 和 Markdown 在哪打开",
+  "action": "从聊天依次点击本地 HTML 与 Markdown，切换展示方式后重试。再在文件打开过程中切到另一工作树点击新文件。",
+  "environment": "桌面原生聊天，本地工作树，内置浏览器可用。准备同名但正文不同的文件。",
+  "gap": "",
+  "sources": ["1014", "1128", "1198"],
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "orca": "Orca 按通用链接偏好打开 HTML，文件默认在旁边打开。Monica 聊天优先在应用内看 HTML，文件跟随展示设置。",
+  "feature": "聊天中的文件链接",
+  "intent": "从聊天打开本地文件，既能留在原窗格，也能把文件放到旁边对照。",
+  "changes": {
+    "html": {
+      "label": "选择合适的打开方式",
+      "type": "Orca 原生改造",
+      "origin": "聊天中的本地 HTML 报告应能在应用内直接查看，保留文件类型对应的打开方式。",
+      "expected": "本地 HTML 在可用时首选内置浏览器，Markdown 进入编辑器。正文对应所点文件，同名文件不串页。",
+      "source": "1014",
+      "owner": "Monica",
+      "exit": "上游聊天的 HTML 和 Markdown 均按预期打开，且不改变终端链接和远端文件的处理方式时，移除本地偏好。",
+      "conditions": {
+        "browser": "本地 HTML 优先内置浏览器，另有同名旧稿",
+        "editor": "本地 Markdown 优先编辑器，另有同名旧稿",
+        "switch": "文件尚未打开时切换工作树再点同名文件"
+      }
+    },
+    "current": {
+      "label": "在聊天所在窗格查看",
+      "type": "Orca 原生改造",
+      "origin": "聊天文件链接跟随展示偏好，默认不替用户切分工作区。",
+      "expected": "默认或选择当前窗格时，文件在发起点击的聊天窗格打开，原聊天仍可返回。",
+      "source": "1014",
+      "owner": "Monica",
+      "exit": "上游默认及手动选择都能在聊天所在窗格打开，跨工作树点击不会串页时，可撤掉本地落点偏好。",
+      "conditions": {
+        "browser": "手动选当前窗格后打开 HTML",
+        "editor": "手动选当前窗格后打开 Markdown",
+        "initialHtml": "未调整展示位置时打开 HTML",
+        "initialMarkdown": "未调整展示位置时打开 Markdown"
+      }
+    },
+    "split": {
+      "label": "与聊天并排查看",
+      "type": "Orca 原生改造",
+      "origin": "聊天和预览共用展示选择，便于对照原对话。",
+      "expected": "选择分屏后，聊天留在原窗格。有邻窗时复用，没有时在右侧打开文件。",
+      "source": "1198",
+      "owner": "Monica",
+      "exit": "上游聊天直接遵循同一展示设置，新建和复用邻窗均保留源对话后，可移除分屏适配。",
+      "conditions": {
+        "browser": "单窗格打开 HTML",
+        "editor": "单窗格打开 Markdown",
+        "neighbor": "聊天旁已有可用窗格"
+      },
+      "dependencies": {
+        "openLinksInAppPlacement": "与 openLinksAndPreviewsInSideTab 共同影响文件落点，手动设置两者不能证明新配置初值。"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/annotate/browser-guest-annotate-overlays.tsx",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/772 https://github.com/forcegravity1989/builder-workbench/pull/579",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | -    handleUpdateBrowserAnnotation | +    handleUpdateBrowserAnnotation, | +    submitToHost | +          submitToHost={submitToHost} | v1.4.287 e75012b1f0e11efba50d2de09e7af7c756eb86b4 → 17224797bf6 beaecda680651d31136474ed456332355a09b240",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 BrowserAnnotation。"
+}

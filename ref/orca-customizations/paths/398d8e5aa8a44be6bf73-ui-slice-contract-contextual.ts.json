@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/ui/ui-slice-contract-contextual.ts",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/819 https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 c2e1eafbefdb5e37250fbe723926eea6560da9ef → 17224797bf6 0b15f4c85ff9ed5067c5eab981c54ce57e01f519",
+  "journey": "变更关联",
+  "reason": "原差异包含 从 Monica 答疑直达，关联同名场景。"
+}

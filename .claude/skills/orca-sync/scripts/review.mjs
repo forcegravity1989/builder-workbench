@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { catalog, checkTransition } from './catalog.mjs'
+import { catalog, catalogAt, checkTransition } from './catalog.mjs'
 
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -32,7 +32,7 @@ if (mode === 'matrix') {
   )
   if (mainRef) {
     checkTransition(
-      git('show', `${commit(mainRef)}:ref/orca-customizations/behaviors.js`),
+      catalogAt(commit(mainRef), process.cwd(), behaviors).behaviors,
       behaviors,
       retire
     )
@@ -59,12 +59,10 @@ assert(
 
 const main = commit(mainRef)
 const target = commit(targetRef)
-const index = git('show', `${main}:ref/orca-customizations/README.md`)
-const since = index.match(/^增量核对起点：`([0-9a-f]{40})`/m)?.[1]
-assert(since, '主干缺少增量核对起点，不能推断本轮范围')
-const before = catalog((path) => git('show', `${main}:${path}`))
+const before = catalogAt(main)
+const since = before.since
 assert.equal(before.release, release, '在切换上游基线前核对本轮增量')
-checkTransition(git('show', `${main}:ref/orca-customizations/behaviors.js`), behaviors)
+checkTransition(before.behaviors, behaviors)
 const upstream = git('show', `${main}:ref/upstream.md`).match(
   /^\| 源码锚点\s*\|\s*([a-f0-9]{40})\s*\|/m
 )?.[1]

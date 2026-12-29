@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/repositories/default-create-project-parent.ts",
+  "scenes": ["项目纳入与本机克隆", "桌面配置目录与首次工作区"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/623 https://github.com/forcegravity1989/builder-workbench/pull/1255",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: isWorkbenchProduct() &&",
+  "journey": "已定位",
+  "reason": "W01 按 M003、M025 复验本机覆盖、同级 projects、自选目录和安装冲突。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/preflight/preflight-command-exec.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L211 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | -  command: string | -  const commandPromise = runPreflightCommandInWsl(target, command, PREFLIGHT_COMMAND_TIMEOUT_MS) | -  return withPreflightTimeout('wsl command', commandPromise) | +  command: string, | +  timeoutMs = PREFLIGHT_COMMAND_TIMEOUT_MS | +  const commandPromise = runPreflightCommandInWsl(target, command, timeoutMs) | v1.4.287 48db1e75aa970d34fae36f753cea644b7a8334b5 → 17224797bf6 e461aa6586295cfcd1c3362e2043f48a456d581e",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 timeoutMs = PREFLIGHT_COMMAND_TIMEOUT_MS。预检执行保留宿主和有界超时。新版 HTTP 代理传递给实际 gh 进程。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/status-bar/status-bar-defaults.ts",
+  "scenes": ["常用链接的状态栏入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L216 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: ['_quickLinksStatusBarDefaultAdded', 'quick-links'], | v1.4.287 511310358c61e83653fbf8dc65f932a186ff351a → 17224797bf6 a03bf02d6e55eeae2e9f44b652f8f93f897d4878",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/bot-group-stop-returns-queued.test.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "增量差异见 #1151",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "群组停止用例释放编排数据库。",
+  "journey": "已有场景",
+  "reason": "按原生 Bots 与内外部连接场景复验。"
+}

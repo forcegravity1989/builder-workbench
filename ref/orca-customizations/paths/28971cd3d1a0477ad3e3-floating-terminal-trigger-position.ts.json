@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/floating-terminal/trigger/floating-terminal-trigger-position.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore renderer consumers and original workflow contracts | https://github.com/forcegravity1989/builder-workbench/commit/0b970dc34956b2d5bea3103d642fbcaa5e67baaa | -export function readPersistedFloatingTerminalTriggerPosition(): FloatingTerminalTriggerCommittedPosition | null { | -    return parseFloatingTerminalTriggerPosition( | -      getWindowStorage()?.getItem(FLOATING_TERMINAL_TRIGGER_POSITION_STORAGE_KEY) ?? null | +export function readPersistedFloatingTerminalTriggerPosition( | +  storageKey = FLOATING_TERMINAL_TRIGGER_POSITION_STORAGE_KEY | +): FloatingTerminalTriggerCommittedPosition | null {",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 readPersistedFloatingTerminalTriggerPosition。打开浮窗后沿现有草稿接线与终端就绪事件交接批注。关闭重开检查位置；本机与远端分别读回收件会话、同行作者和未发送草稿。"
+}

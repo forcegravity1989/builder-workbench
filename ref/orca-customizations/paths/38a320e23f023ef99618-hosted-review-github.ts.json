@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/source-control/hosted-review/hosted-review-github.ts",
+  "scenes": ["工作树发送评审"],
+  "comparison": "相对 v1.4.287 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/979",
+  "category": "confirmed_product_change",
+  "source": "保留卡片上的 PR 来源和目标分支，供发送评审直接使用。",
+  "journey": "已有场景",
+  "reason": "按「工作树发送评审」复验；保留卡片上的 PR 来源和目标分支，供发送评审直接使用。"
+}

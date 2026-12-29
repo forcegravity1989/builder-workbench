@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/lifecycle/updater-ipc-handlers.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957 https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "v1.4.287 ce0ed764aa337a6ac60f12744188b5e17d2fab32 → 17224797bf6 56165279eb0826c24219e9fd7adf8eae9638f883 | +import { getAppVersionInfo } from './app-version-info' | +  'updater:getVersionInfo', | +  ipcMain.handle('updater:getVersionInfo', () => getAppVersionInfo()) 安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "变更关联",
+  "reason": "从维护卡、设置与状态栏读取当前包版本和发布渠道，对照 Monica 发布仓及候选版本显示。"
+}

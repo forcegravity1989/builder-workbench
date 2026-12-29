@@ -4,17 +4,23 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { catalog } from '../../.claude/skills/orca-sync/scripts/catalog.mjs'
 
+import { caseIndexAt, snapshotIdentity, snapshotText } from './case-index.mjs'
+import { matrixPage } from './matrix.mjs'
 import { reviewCounts } from './review-counts.mjs'
 
 const [mode, ...args] = process.argv.slice(2)
-const selection = mode === '--counts' ? [] : args
+const selection = mode === '--review' ? args : []
 assert(
   mode === '--review' ||
-    (mode === '--counts' && args.length === 1) ||
-    ((!mode || mode === '--write') && !selection.length),
-  '用法 inventory.mjs [--write | --review [M039 ...] | --counts <PR基线提交>]'
+    (mode === '--counts' && [1, 2].includes(args.length)) ||
+    (mode === '--snapshot' && args.length === 1) ||
+    (mode === '--matrix' && (!args.length || (args.length === 1 && args[0] === '-'))) ||
+    (!mode && !args.length),
+  '用法 inventory.mjs [--matrix | --review [M039 ...] | --counts <PR基线提交> [清单文件] | --snapshot <文件>]'
 )
-const { release, behaviors } = catalog()
+const start = mode === '--snapshot' ? snapshotIdentity() : null
+const view = catalog()
+const { release, behaviors } = view
 for (const id of selection) {
   assert(behaviors.has(id), `未知行为 ${id}`)
 }
@@ -206,6 +212,8 @@ for (const { id, points, conditions } of cases.values()) {
   }
 }
 const entries = [...index.keys()].sort().map((point) => [point, index.get(point).sort()])
+const bindings = Object.fromEntries(entries)
+const dir = '.bw/runtime/verification/monica-e2e'
 const focus = selection.length ? new Set(selection) : behaviors.keys()
 const counts = { auto: 0, guided: 0, missing: 0 }
 const byType = new Map()
@@ -230,26 +238,30 @@ for (const id of focus) {
     }
   }
 }
-console.log(
-  `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 自动脚本 ${counts.auto} · 仅分步复验 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
-)
-const target = 'ref/orca-customizations/case-index.js'
-const content = `globalThis.monicaCaseIndex = JSON.parse(String.raw\`
-${JSON.stringify(Object.fromEntries(entries), null, 2)}
-\`)
-`
-if (mode === '--write') {
-  writeFileSync(target, content)
-} else {
-  assert(
-    readFileSync(target, 'utf8').replaceAll('\r\n', '\n') === content,
-    '用例索引与发现结果不符，请运行 node tests/monica-e2e/inventory.mjs --write'
+if (args[0] !== '-') {
+  console.log(
+    `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 自动脚本 ${counts.auto} · 仅分步复验 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
   )
 }
-
-const dir = '.bw/runtime/verification/monica-e2e'
-if (mode === '--counts') {
-  reviewCounts(args[0], target, entries, behaviors)
+if (mode === '--snapshot') {
+  assert.deepEqual(snapshotIdentity(), start, '发现用例期间版本已变化')
+  const output = snapshotText(start, bindings)
+  if (args[0] === '-') {
+    process.stdout.write(output)
+  } else {
+    writeFileSync(args[0], output)
+  }
+} else if (mode === '--matrix') {
+  const page = matrixPage(view, bindings)
+  if (args[0] === '-') {
+    process.stdout.write(page)
+  } else {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(`${dir}/matrix.html`, page)
+    console.log(`${dir}/matrix.html`)
+  }
+} else if (mode === '--counts') {
+  reviewCounts(caseIndexAt(args[0], args[1], bindings), bindings, behaviors)
 } else if (mode === '--review') {
   const total = counts.auto + counts.guided + counts.missing
   console.log(
@@ -333,9 +345,6 @@ if (mode === '--counts') {
     console.log(c.id, c.模块, c.改动类型, c.title, '·', c.环境, '·', c.file)
   }
 }
-console.log(
-  '已发现',
-  cases.size,
-  '例，未启动真机。',
-  mode === '--review' || mode === '--counts' ? '' : `${dir}/inventory.json`
-)
+if (args[0] !== '-') {
+  console.log('已发现', cases.size, '例，未启动真机。', mode ? '' : `${dir}/inventory.json`)
+}

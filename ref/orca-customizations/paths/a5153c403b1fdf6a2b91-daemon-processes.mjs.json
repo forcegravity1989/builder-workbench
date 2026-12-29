@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/daemon-processes.mjs",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "待补",
+  "category": "sync_delta",
+  "source": "v1.4.287 237bb2a0f461a9fb7d58888539de9cfbf61e2a50 → 17224797bf6 272508167440a1b97d1f90c25cfe1e2dec176284 | -// Identify run-as-node daemons by daemon-entry.js/--socket/--token, never Orca.exe image name. | -// Versioned PID files carry startedAtMs/entryPath/appVersion for cold-restore versus same-process survival evidence. | +// Identify and inspect the Orca terminal daemon on Windows.",
+  "journey": "变更关联",
+  "reason": "旧版包到新版包的验证工具差异；沿 Windows 更新测试运行入口核对命令、安装驱动、进程与读回探针，实测另见 PR。"
+}

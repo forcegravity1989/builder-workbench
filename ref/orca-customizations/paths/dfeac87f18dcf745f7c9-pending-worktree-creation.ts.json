@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/workspace/creation/pending-worktree-creation.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: workbenchVersionBinding?: WorkbenchVersionBinding",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 workbenchVersionBinding。"
+}

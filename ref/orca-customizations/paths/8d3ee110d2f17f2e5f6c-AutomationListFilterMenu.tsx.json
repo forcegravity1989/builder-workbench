@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/automations/listing/AutomationListFilterMenu.tsx",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/890 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: dc81ab68ca3 Merge pull request #890 from forcegravity1989/worktree-fix-automation-host-grouping dc81ab68ca3 Merge pull request #890 from forcegravity1989/worktree-fix-automation-host-grouping | v1.4.287 b8d410952c51dd1ea7f6d3803306eef28398cfed → 17224797bf6 a006ab73895163e4dd040b945d8f502fbd31e228",
+  "journey": "已定位",
+  "reason": "现行调用命中 AutomationListFilterMenu。结合原差异和同名场景核对。"
+}

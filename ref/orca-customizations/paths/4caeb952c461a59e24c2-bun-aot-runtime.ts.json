@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/bun-aot-runtime.ts",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "桌面构建、包身份与签名 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "桌面构建、包身份与签名"
+}

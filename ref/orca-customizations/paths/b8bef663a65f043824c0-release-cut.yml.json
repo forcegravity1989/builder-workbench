@@ -1,0 +1,11 @@
+{
+  "path": ".github/workflows/release-cut.yml",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L269 https://github.com/forcegravity1989/builder-workbench/pull/613 https://github.com/forcegravity1989/builder-workbench/pull/347",
+  "category": "patch_traced",
+  "source": "[AI] feat(workbench): 固定 BW 用户群上报，复用反馈、崩溃与诊断入口 (#613) | https://github.com/forcegravity1989/builder-workbench/commit/2051cd81a5ad828ef71be6c4d6240f853596b3c5 | -# Resolve ref/latest stable, compute next kind, reject stable version regression, commit/tag detached and build/publish from tag. Fast-forward main’s version only when source was  | -    # Limit version/tag mutations to canonical repo; fork schedules must not diverge their main and conflict upstream. | -      ships_orcad_template: ${{ steps.orcad-template-support.outputs.ships }} | +# Why: single entry point for manually cutting releases. | +# Replaces the old local `pnpm release:*` scripts and the standalone scheduled | +# RC workflow so releases are always reproducible from CI and can never be",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 Resolve `ref` to a SHA。从发布工作流或 build:win:workbench 读回触发条件和构建产物。旧 Orca 计划发布依靠仓库门控，Windows 启动器用实际产品名定位安装包旁的 exe。"
+}

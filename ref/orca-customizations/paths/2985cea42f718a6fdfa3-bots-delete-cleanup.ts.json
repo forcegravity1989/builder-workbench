@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/bots-delete-cleanup.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "原生 Bots 与内外部连接 | #1117 删除本机 Bot 时跳过未启用的外部连接器，保留本机清理。",
+  "journey": "关联支撑",
+  "reason": "原生 Bots 与内外部连接"
+}

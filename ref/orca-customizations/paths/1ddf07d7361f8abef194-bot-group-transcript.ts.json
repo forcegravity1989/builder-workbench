@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/bots/bot-group-transcript.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "增量差异见 #1112",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1112 https://github.com/forcegravity1989/builder-workbench/pull/1123",
+  "category": "confirmed_product_change",
+  "source": "在 reduceBotGroupTranscript 的 sent 分支增加已有消息 ID 防回退保护，避免远端 bots.groups.send 晚到响应覆盖已落盘的较新 remoteAsks 投递状态。",
+  "journey": "已有场景",
+  "reason": "跨主机群内发消息并触发远端 peer-mail 投递后，确认界面状态保持「已在目标主机上提问」不回退（M169）。"
+}

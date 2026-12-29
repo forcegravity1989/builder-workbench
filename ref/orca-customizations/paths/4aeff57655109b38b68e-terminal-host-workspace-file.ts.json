@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/terminal-pane/host-files/terminal-host-workspace-file.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "本次调整原生同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/c5ee753274779bbc7379168501645e6bfa04f564",
+  "category": "confirmed_product_change",
+  "source": "按配对主机返回的真实路径识别当前工作树文件，保留主机授权边界",
+  "journey": "已有场景",
+  "reason": "ref/upstream.md 配对协作；M204。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/runtime/hosts/observations/use-integration-provider-status-refresh.test.tsx",
+  "scenes": ["设置的宿主作用域"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "设置切换到其他主机后，集成状态与重新检查仍来自本机。",
+  "journey": "关联支撑",
+  "reason": "设置的宿主作用域"
+}

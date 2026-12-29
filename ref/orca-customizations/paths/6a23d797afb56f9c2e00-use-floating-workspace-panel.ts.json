@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/floating-terminal/workspace/use-floating-workspace-panel.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Merge Workbench main and preserve annotation handoff and task launch | https://github.com/forcegravity1989/builder-workbench/commit/0989592f679e6eabc64d96a53ec077546ae9cdbd | -    return () => window.removeEventListener(TOGGLE_FLOATING_TERMINAL_EVENT, toggleFloatingTerminal) | +  OPEN_FLOATING_WORKSPACE_EVENT, | +    const openFloating = (): void => { | +      setOpenWithFocus(true)",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 OPEN_FLOATING_WORKSPACE_EVENT。打开浮窗后沿现有草稿接线与终端就绪事件交接批注。关闭重开检查位置；本机与远端分别读回收件会话、同行作者和未发送草稿。"
+}

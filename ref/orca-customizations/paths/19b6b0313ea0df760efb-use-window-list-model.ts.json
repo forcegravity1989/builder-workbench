@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定", "侧栏显示偏好", "团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/issues/1035 https://github.com/forcegravity1989/builder-workbench/pull/1119 https://github.com/forcegravity1989/builder-workbench/issues/1134 https://github.com/forcegravity1989/builder-workbench/pull/1147",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: useWorkbenchSidebarScope | const { workbenchProject, workbenchScope } = useWorkbenchSidebarScope() | workbenchProject, | #1119 工作区按团队筛选及其设置入口或文案。",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 useWorkbenchSidebarScope。版本侧栏按工作区和宿主定位真实工作树。版本绑定、终端启动、文件操作和找不到工作区时各自读回，不把查询异常当成工作区消失。；版本目录关闭时，绑定工作区随目录隐藏（按有效绑定现算，固定树保留），定位经确认重开目录（#1134）。"
+}

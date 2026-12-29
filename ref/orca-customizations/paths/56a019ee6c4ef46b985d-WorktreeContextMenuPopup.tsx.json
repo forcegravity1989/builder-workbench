@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenuPopup.tsx",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 398abeb4e7e11eb5d6458538e8998cd882139be9 → 17224797bf6 59524603d30b5a32d8884d75a2653d440f9231ef | +import { WorkbenchSendReviewMenuItems } from '@/workbench/WorkbenchSendReviewMenuItems' | +import { WorkbenchVersionBindingMenuItems } from '@/workbench/WorkbenchVersionBindingMenuItems' | -            <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />",
+  "journey": "变更关联",
+  "reason": "从工作树右键菜单检查送审及绑定版本操作。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/app-rail/AppRail.tsx",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "#811 removes help.dialog from the original AppRail surface. 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 a23d9a0a1fcd1c960149e3d0c03cc4f90658ea5d → 17224797bf6 ff3251c6c26586e43c8ec4256dc6b4521660ae18",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

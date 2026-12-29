@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/automations/use-automations-page-local-state.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/270",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | +  const [createHostStableKey, setCreateHostStableKey] = useState<string | null>(null) | +    createHostStableKey, | +    setCreateHostStableKey, | v1.4.287 e070b31387c367b8c26ca4d41a139ce258b53d32 → 17224797bf6 f401b20c070550bcf813d50849fb3d7d702c700a",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 createHostStableKey。保留显式草稿与执行宿主。新版 Bot 过滤、查询状态和编辑器导航保持独立。"
+}

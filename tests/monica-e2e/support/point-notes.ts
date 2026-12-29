@@ -1,4 +1,5 @@
-import '../../../ref/orca-customizations/behaviors.js'
+import path from 'node:path'
+import { readFileSync } from 'node:fs'
 
 type Point = {
   label: string
@@ -11,12 +12,32 @@ type Point = {
   conditions?: Record<string, string>
 }
 
-// behaviors.js supplies the same two globals to the HTML matrix and Playwright.
-declare const monicaBehaviors: string
-declare const monicaBehaviorDisplay: Record<
-  string,
-  { feature: string; changes: Record<string, Point> }
->
+type Row = {
+  id: string
+  group: string
+  sources: string[]
+  feature?: string
+  changes?: Record<string, Point>
+}
+
+// Inventory validates the whole catalog. Workers only need rows used by their specs.
+const rows = new Map<string, Row>()
+function readRow(id: string) {
+  if (!/^M(?:\d{3}|\d{30})$/.test(id)) {
+    throw new Error(`行为编号无效 ${id}`)
+  }
+  const cached = rows.get(id)
+  if (cached) {
+    return cached
+  }
+  const file = path.resolve(__dirname, '../../../ref/orca-customizations/behaviors', `${id}.json`)
+  const row: Row = JSON.parse(readFileSync(file, 'utf8'))
+  if (row.id !== id) {
+    throw new Error(`行为编号与文件不符 ${id}`)
+  }
+  rows.set(id, row)
+  return row
+}
 
 type Steps = Record<string, string | string[]>
 
@@ -52,21 +73,13 @@ export function pointNotes(
 function rowNotes(behavior: string, scope: string[] | Steps) {
   const bindings = Array.isArray(scope) ? [] : Object.entries(scope)
   const keys = Array.isArray(scope) ? scope : [...new Set(bindings.map(([id]) => id.split('/')[0]))]
-  const row = monicaBehaviors.split('\n').find((line) => line.startsWith(`${behavior}\t`))
-  const item = monicaBehaviorDisplay[behavior]
-  if (
-    !row ||
-    !item?.feature ||
-    !item.changes ||
-    !keys.length ||
-    new Set(keys).size !== keys.length
-  ) {
+  const item = readRow(behavior)
+  if (!item?.feature || !item.changes || !keys.length || new Set(keys).size !== keys.length) {
     throw new Error(`修改点关联无效 ${behavior}`)
   }
-  const fields = row.split('\t')
-  const sources = fields[7].split(' ')
+  const { changes, sources } = item
   const points = keys.map((id) => {
-    const point = item.changes[id]
+    const point = changes[id]
     if (
       !point?.label ||
       !point.type ||
@@ -82,7 +95,7 @@ function rowNotes(behavior: string, scope: string[] | Steps) {
   })
   const conditions = bindings.map(([path, action]) => {
     const [key, name] = path.split('/')
-    const criteria = item.changes[key].conditions
+    const criteria = changes[key].conditions
     const valid = criteria
       ? path === `${key}/${name}` && name && Object.hasOwn(criteria, name)
       : path === key
@@ -99,7 +112,7 @@ function rowNotes(behavior: string, scope: string[] | Steps) {
   })
   return [
     ...conditions,
-    { type: '模块', description: `${fields[1]} / ${item.feature}` },
+    { type: '模块', description: `${item.group} / ${item.feature}` },
     { type: '改动类型', description: [...new Set(points.map((p) => p.type))].join('、') },
     {
       type: '改动依据',

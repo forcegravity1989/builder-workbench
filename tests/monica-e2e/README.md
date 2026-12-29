@@ -1,6 +1,6 @@
 # Monica 工作台真机测试
 
-> 给编写、执行和审阅同步前后对照的同事与 agent。这里只维护本目录的入口、证据和扩展约定，脚本或报告结构变化时同步更新。判据查[行为矩阵](../../ref/orca-customizations/behaviors.js)，测试分类和交付要求查[开发规范](../../docs/development.md)。
+> 给编写、执行和审阅同步前后对照的同事与 agent。这里只维护本目录的入口、证据和扩展约定，脚本或报告结构变化时同步更新。判据查[行为矩阵](../../ref/orca-customizations/README.md#怎样使用)，测试分类和交付要求查[开发规范](../../docs/development.md)。
 
 编写和检视按[真机测试 Skill](../../.claude/skills/monica-e2e/SKILL.md)执行。从仓根使用以下命令。
 
@@ -26,7 +26,7 @@ M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node c
 
 ## 如何看结果
 
-按终端「中文报告」打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。按编号、结果或属性筛选，查看本轮范围、执行耗时和通过数。展开后默认展示最后一步，点步骤看前提、预期、实测和截图。右上角可打开同轮导出的全量 [W](../../ref/orca-customizations/matrix.html)。在 W 中搜完整条件（如 `M039/pin/hover`），可从本轮用例跳回对应截图。筛选和统计按匹配的验收要求计算，「整项行为无自动脚本」看整行。脚本状态只代表该用例，未执行、未登记均不推算为通过。两个离线页面放在同一目录，分享前逐图检查脱敏。
+按终端「中文报告」打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。按编号、结果或属性筛选，查看本轮范围、执行耗时和通过数。展开后默认展示最后一步，点步骤看前提、预期、实测和截图。右上角可打开同轮导出的全量 W。在 W 中搜完整条件（如 `M039/pin/hover`），可从本轮用例跳回对应截图。筛选和统计按匹配的验收要求计算，「整项行为无自动脚本」看整行。脚本状态只代表该用例，未执行、未登记均不推算为通过。两个离线页面放在同一目录，分享前逐图检查脱敏。
 
 - **先看整轮**。核对进程退出码、上级目录的 `last-run.json` 和本轮 `revision.json` 的起止提交、工作树状态与指纹。未提交或未跟踪的文件需核实影响，不能仅凭提交号认定与 PR 一致。运行中版本或输入变化须复跑。构建和应用产物由启动器独立核对。
 - **再看单例**。通过仅证明实际断言。弹窗取图前等短动画结束，全屏和局部来自同一帧。嵌入的网页可能由独立进程绘制，标为「内置网页单独取图」的原图由网页直接提供，不用它判断遮挡。标记「截图待复核」时先看原图，目标移动、被遮挡或无法辨认就重新取证。自动检测只采样命中区域，分享前仍须逐图打开核对。沿用 Orca 失败时保留 trace 的设置。失败图和 trace 仅留本机。核对 `playwright-report/index.html`、`results.json` 和 `results/`，缺图时写明。原生日志可能含本机路径。
@@ -37,9 +37,11 @@ M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node c
 
 运行 `node tests/monica-e2e/inventory.mjs --review M039 M096`，按需替换编号，省略编号列出全量。该模式只读，列出提及编号的评测文件供查找，不更新本地清单。核对上游基线、逐点退出条件、已关联脚本与未覆盖范围。另查[同步评测注册表](../../.claude/skills/orca-sync-eval/cases.mjs)、[执行路径](../../.claude/skills/orca-sync-eval/routes.md)及同一入口的其他编号。重叠提示只按行为编号匹配。例如两边都提到 M096，需分开核对编辑器、文件树、验收报告和常用链接的实际布局与返回原标签的断言。保留独有覆盖，共用结果只计一次。
 
-用 `node tests/monica-e2e/inventory.mjs --counts <PR基线提交>` 对比实际发现的专项用例和基线索引。传入本地已有的完整或简写提交哈希。按[数量控制](../../docs/development.md#数量控制与存量维护)复核多例、条件重叠与换绑。清单只读，遇到过期索引先按下文重新生成。例，悬停一次可核对三个按钮，单独改名时按钮隐藏需要不同前提。编号相同也要核对断言，缺专项关联时先查独立评测。
+用 `node tests/monica-e2e/inventory.mjs --counts <PR基线提交>` 对比当前发现的专项用例与基线。传入本地已有的完整或简写提交哈希。按[数量控制](../../docs/development.md#数量控制与存量维护)复核多例、条件重叠与换绑。例，悬停一次可核对三个按钮，单独改名时按钮隐藏需要不同前提。编号相同也要核对断言，缺专项关联时先查独立评测。
 
-新增、移除、改号或调整引用后，运行 `node tests/monica-e2e/inventory.mjs --write`，提交生成的[用例索引](../../ref/orca-customizations/case-index.js)。再去掉 `--write` 复核。默认和 `--review` 都会拒绝过期索引。矩阵核对和退役见[修改点维护](../../ref/orca-customizations/README.md#维护行为与修改点)。
+用例输入树相同时可复用当前发现结果，旧版有同版索引时可直接读取。若提示需要清单，在可信、干净的基线工作树执行 `node tests/monica-e2e/inventory.mjs --snapshot <仓外文件>`，导出带提交号和输入树指纹的 JSON。回到当前工作树执行 `node tests/monica-e2e/inventory.mjs --counts <PR基线提交> <仓外文件>`。提交或指纹不符时先核实版本，不能拿当前清单补作基线。
+
+调整用例或关联后，运行 `node tests/monica-e2e/inventory.mjs` 校验并更新本地清单，无需提交生成物。查看离线矩阵、维护修改点和复核退役见[矩阵说明](../../ref/orca-customizations/README.md#怎样使用)。
 
 ## 如何加一条
 

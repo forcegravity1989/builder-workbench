@@ -9,10 +9,11 @@ description: 在内部 Windows 机器独立评测 Monica 整版同步，盲查�
 
 ## 固定版本与环境
 
-1. 从最新 main 的干净独立工具树执行，试跑评测 PR 时用该 PR。读取目标 AGENTS、[开发规范](../../../docs/development.md)、目标特性 STATUS、[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，工具树不需要另装。独立评测脚本使用 dev CDP，W 专项使用被测树的隔离 Electron，两者均不改 CI 白名单。
+1. 从最新 main 的干净独立工具树执行，试跑评测 PR 时用该 PR。读取目标 AGENTS、[开发规范](../../../docs/development.md)、目标特性 STATUS、[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，专项用例发现另按[专项说明](../../../tests/monica-e2e/README.md#从仓根运行)准备依赖。独立评测脚本使用 dev CDP，W 专项使用被测树的隔离 Electron，两者均不改 CI 白名单。
 2. 只收到同步 PR 号就直接开跑。用 `gh pr view <号> --json state,baseRefName,headRefOid,body,comments,mergeCommit` 和 `git fetch origin main refs/pull/<号>/head` 获取版本及验证记录。核实 PR head 与本地对象一致。对未合入的同步 PR，用 `git merge-base origin/main <head>` 找同步前基线 B，和最近一次合入主干的父提交交叉核对。已合入时从合入前的主干历史核查 B，不能把已含同步结果的 main 当基线。按实际历史区分修补前 F 和修复后 R，当前修复版以核实的 PR head 为准。缺少对应首次提交时不推测。
-3. 优先用与 B 对应的同步前补齐目录 K。若只在 PR 里留有该轮合入后的目录，以该目录的 Git 提交单独冻结本次独立评测，对照 B、旧矩阵和增量逐项还原同步前预期，标记改号、删项与判据变化。无法还原的项留待核实，不能按候选的新预期判通过。记录目录来源，不冒充同步方原始清单。使用 `git show` 读取 K 的 ref/orca-customizations/{behaviors.js,matrix.html,README.md,paths.tsv}，一并核对同版 `case-index.js`。复评迁移前的旧矩阵时，使用原评测记录中锁定的工具提交和对应 Skill，禁止用当前矩阵替换旧证据。配置 catalog 和 report 都用 K。工具、B、K、F、R 均锁完整 SHA，分别建独立被测树。试跑未发生同步时 B 与 K 均取选定的 main 提交。
-4. 单机评测优先使用专用 Windows 测试账户。人明确授权使用本机当前 Windows 登录时，可在该登录下使用合成项目与专用隔离 profile。缺少该授权时只能使用已获准的专用测试账户，否则记录阻断。M091 两种部署都须另行取得临时完全访问授权。先核对 git rev-parse HEAD、工作树和进程来源。仅复用匹配且无未加载变更的实例，否则按 workbench-start 启动，记录实际进程、CDP 监听 PID、renderer origin、主进程构建和 profile。将 ORCA_DEV_USER_DATA_PATH 指向专用目录，启动前核实隔离。下例在被测树单独终端执行。
+3. 优先用与 B 对应的同步前补齐目录 K。若只在 PR 里留有该轮合入后的目录，以该目录的 Git 提交单独冻结本次独立评测，对照 B、旧矩阵和增量逐项还原同步前预期，标记改号、删项与判据变化。无法还原的项留待核实，不能按候选的新预期判通过。记录目录来源，不冒充同步方原始清单。用 `git ls-tree -r K -- ref/orca-customizations/` 核对 K 的完整目录，按 `git show K:路径` 读取同版基线、行为、场景与原生路径。复评迁移前的旧矩阵时，使用原评测记录中锁定的工具提交和对应 Skill，禁止用当前矩阵替换旧证据。配置 catalog 和 report 都用 K。工具、B、K、F、R 均锁完整 SHA，分别建独立被测树。试跑未发生同步时 B 与 K 均取选定的 main 提交。
+4. `report.mjs` 按 K 核对专项用例。输入树一致时复用当前发现结果，旧版可读取匹配的同版索引。若提示需要清单，在 K 的干净工作树按[专项说明](../../../tests/monica-e2e/README.md#用修改点查用例)导出快照。后续每次运行 `report.mjs` 时在位置参数后加 `--case-snapshot <快照文件>`，冻结时放在 `--freeze` 前。
+5. 单机评测优先使用专用 Windows 测试账户。人明确授权使用本机当前 Windows 登录时，可在该登录下使用合成项目与专用隔离 profile。缺少该授权时只能使用已获准的专用测试账户，否则记录阻断。M091 两种部署都须另行取得临时完全访问授权。先核对 git rev-parse HEAD、工作树和进程来源。仅复用匹配且无未加载变更的实例，否则按 workbench-start 启动，记录实际进程、CDP 监听 PID、renderer origin、主进程构建和 profile。将 ORCA_DEV_USER_DATA_PATH 指向专用目录，启动前核实隔离。下例在被测树单独终端执行。
 
 ```powershell
 $target = (git rev-parse --show-toplevel).Trim()
@@ -25,9 +26,9 @@ node .claude/skills/workbench-start/scripts/run-bw-verification.mjs dev --root $
 主 Agent 使用同一工具提交，按「盲查增量 → 对照矩阵 → 真机与补充检视 → 冻结 → 留前台」执行。同步团队每次改变 B 或 K 就另起一轮，先前 F 只跟自己的 B、K 比。若只有已修复候选，版本文件只填 base 和 repair，首次未知。环境、脚本受阻继续其他项。耗时、重试与授权清理从开工开始记。
 
 1. 从实际合入历史核对上一次整版同步合入点 P，独立于同步 Skill 自选的盘点起点。用完整 SHA 执行 `node .claude/skills/orca-sync-eval/inventory.mjs <output> <P> <B>`。缺历史先补齐。读取 reviews/inventory-plan.json，每批最多 8 笔，大改缩小或单列。合并按第一父提交对比，包含压缩合并和直接提交。prHint 只是线索，按关联 PR、提交和真实 diff 核对，未查明记在 reason。
-2. 并行开 3–4 个独立只读 Sol subagent，按可用槽位逐批补充，每批新上下文。第一遍只给该批提交、产品源码、PR 与差异，不给同步结论、矩阵或清单。逐笔从入口、调用、默认值、异常恢复和有意退役提取用户行为。保留原始盲查输出。再对照 K、用例和同步清单，核实同编号语义，改号按行为来源映射，不能将旧号直接套到新 K。
+2. 并行开 3–4 个独立只读 Sol subagent，按可用槽位逐批补充，每批新上下文。第一遍只给该批提交、产品源码、PR 与差异，不给同步结论、矩阵或清单。逐笔从入口、调用、默认值、异常恢复和有意退役提取用户行为。保留原始盲查输出。再对照 K、用例和同步清单，核实同编号语义，历史改号按行为来源映射，不能将旧号直接套到新 K。
 3. 主 Agent 将核实后的记录写到 reviews/inventory-results.json。格式为 `{"fingerprint":"计划指纹","catalog":"K完整SHA","items":[{"commit":"本笔完整SHA","reason":"判断及PR依据","evidence":"变更文件完整相对路径及行号","changes":[{"behavior":"实际行为","id":"M096"},{"behavior":"未登记行为","gap":"缺口与影响"}]}]}`。空提交以完整 SHA 作证据。无行为影响填空 changes 和理由。已登记但不完整可同时填 id 和 gap。未查的不填，逐笔对账，矩阵外漏项也须分配补查并记录依据，交回矩阵维护者，不自编号。同步清单只供交叉验证和排序。
-4. 在仓外建立 versions.json，键为 base、first、repair，值为该阶段完整 SHA，省略缺失阶段。若已有与 B、K 匹配的同步方原始 checklist.json，将它放在 output 根。连 README 变更也会影响目录摘要。缺原件时直接按独立盘点执行，清单漏项记未知。清单不匹配则保留原件另开无清单轮，禁止改摘要或重造原始清单。
+4. 在仓外建立 versions.json，键为 base、first、repair，值为该阶段完整 SHA，省略缺失阶段。若已有与 B、K 匹配的同步方原始 checklist.json，将它放在 output 根。核对清单中的目录摘要。缺原件时直接按独立盘点执行，清单漏项记未知。清单不匹配则保留原件另开无清单轮，禁止改摘要或重造原始清单。
 
 ## 首次准备和复用
 

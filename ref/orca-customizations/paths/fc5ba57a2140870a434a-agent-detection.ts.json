@@ -1,0 +1,11 @@
+{
+  "path": "src/main/preflight/agent-detection.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/613 https://github.com/forcegravity1989/builder-workbench/pull/323",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: isWorkbenchProduct() | v1.4.287 845e05a543fde1acc3272a4e9940e2406cade8c0 → 17224797bf6 d1883f8429116de5b6b4a8abf5e78c9a135eac1e",
+  "journey": "已定位",
+  "reason": "现行调用命中 isWorkbenchProduct。结合原差异和同名场景核对。"
+}

@@ -1,0 +1,44 @@
+{
+  "revision": "655a5d855f8f3892f74850f0448c547f054464af5457573440b60b6dff077ea0",
+  "id": "M072",
+  "group": "任务与开工",
+  "title": "跨平台搜任务，部分项目失败仍能看结果",
+  "action": "混选两平台项目，清除平台专属筛选，在第一页分别搜议题和评审，轮流让一边读取失败再恢复刷新。",
+  "environment": "桌面 / 内网",
+  "gap": "",
+  "sources": ["1105", "a3a7bb3425", "449", "464"],
+  "scenes": ["任务来源、详情与工作区开工"],
+  "orca": "Orca 能跨仓搜索 GitHub 任务。Monica 在同页合列 CodeHub 结果，按项目报告部分失败并保留可用结果。",
+  "feature": "跨平台搜任务，部分项目失败仍能看结果",
+  "intent": "我想同时搜索两个平台，单边失败时仍能处理另一边的任务。",
+  "changes": {
+    "mixed": {
+      "label": "跨平台搜任务，部分项目失败仍能看结果",
+      "type": "Orca 原生改造",
+      "origin": "Monica 让同一次任务搜索覆盖 GitHub 和 CodeHub，并按项目解释失败。",
+      "expected": "正常时两边结果合列，失败时另一边仍可用。CodeHub 单列错误，重试后显示最新结果。",
+      "source": "1105",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「跨平台搜任务，部分项目失败仍能看结果」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "issues": "搜议题",
+        "reviews": "搜评审",
+        "codehub": "CodeHub 失败重试",
+        "github": "GitHub 失败保留另一平台"
+      }
+    },
+    "failure": {
+      "label": "逐项目解释 GitHub 读取失败",
+      "type": "Orca 原生改造",
+      "origin": "我想同时搜索两个平台，单边失败时仍能处理另一边的任务。",
+      "expected": "列出失败项目、原因、建议和脱敏详情，沿用旧列表时有提示。",
+      "source": "a3a7bb3425",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「逐项目解释 GitHub 读取失败」且可按上述结果读回时，可撤掉本地适配。",
+      "conditions": {
+        "error": "首次读取失败",
+        "stale": "刷新失败沿用旧列表"
+      }
+    }
+  }
+}

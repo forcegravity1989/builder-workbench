@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/ListChrome.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L100 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L251 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbench = isWorkbenchShell() | v1.4.287 e30edb8da44906cd61da45ef61a21ba6c05d79b6 → 17224797bf6 06e4f2d2746cb0a1be69993784f9de63ebd45a87",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 TaskPageScope。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "评审讨论与来源宿主",
+  "scope": "W03 构建交付",
+  "acceptance": "从通知或 PR/MR 条目打开实际评审，会话确认完整讨论与检查状态。对配对宿主独立核对仓库身份和读取账号。",
+  "references": "[入口与接线](../../src/main/github/client/fetch/get-pr-comments.ts) · [实现或消费者](../../src/main/runtime/integrations/github/runtime-github-review-query-commands.ts) · [稳定依据](../../docs/05-features/pr-review-notify/STATUS.md)"
+}

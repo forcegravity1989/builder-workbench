@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/github-item-dialog/load-item-details/use-github-task-refresh.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "confirmed_product_change",
+  "source": "M218 父目录成员作为本机任务来源，沿用原生查询、筛选与开工。",
+  "journey": "已定位",
+  "reason": "W03 M223 从成员仓详情刷新后读回原仓任务。"
+}

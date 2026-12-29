@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/tasks/TasksPane.tsx",
+  "scenes": ["任务来源与集成设置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/896",
+  "category": "confirmed_product_change",
+  "source": "任务来源与集成设置 https://github.com/forcegravity1989/builder-workbench/commit/eee6a6ddfa7d2e787c461487943d8d8cfb0eeb0e",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/896；按对应主干用户场景复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: workbenchShell: card.workbenchShell, | v1.4.287 0ec70a1fcac389647adafbd5a85046e54e0619f8 → 17224797bf6 00a01bce896385df663ac077cd5edd0d2277e900",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbenchShell。工作区卡片保留固定、休眠、移除和身份确认。上游图标及订阅优化不决定操作可用性。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/browser-workspace-pane.tsx",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/monica/issues/1370",
+  "category": "confirmed_product",
+  "source": "完全访问时提示远程浏览器的密码和登录风险。",
+  "journey": "已定位／已有场景",
+  "reason": "新开远程页并确认，切回该页不重复提示。"
+}

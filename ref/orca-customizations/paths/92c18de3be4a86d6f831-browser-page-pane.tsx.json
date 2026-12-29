@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/browser-page-pane.tsx",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/772 https://github.com/forcegravity1989/builder-workbench/pull/756",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | -  // Why: synchronous webview URL access blocks render; navigation handlers update this cache before their store writes can re-render the pane. | -  const liveBrowserUrl = getLiveBrowserUrl(browserTab.id) ?? browserTab.url | -  const externalUrl = getOpenableExternalUrl(liveBrowserUrl) | +import { getKnownExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner' | +  // Why: synchronous webview URL access blocks render; navigation handlers update this cache before their store writes can re-render the pane. | +  const liveBrowserUrl = getLiveBrowserUrl(browserTab.id) ?? browserTab.url | v1.4.287 cf2d55d906025752d42e02c8f25134333fc5d3aa → 17224797bf6 1f6fde643eb4dfc230a413eb85067442703b9c9c",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 shareableArtifactFile。新批注工具与既有发送链共用页面状态。检查来源文件、同页草稿、跨文档清理及评审返回。"
+}

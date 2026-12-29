@@ -1,0 +1,6 @@
+{
+  "name": "工作区列表的主机分组与行展示",
+  "scope": "W02/W03 工作区列表",
+  "acceptance": "在两个宿主下切换「合并显示多个主机」，核对状态合并、按主机分段、单主机筛选与工作区归属，时间右对齐且悬浮操作可达。未配置时核对原布局，再从外观设置的「项目层级样式」选择「强调」，展开嵌套项目群组并核对项目、工作区与会话层级；重启后读回选择。",
+  "references": "[主干改动 #921](https://github.com/forcegravity1989/builder-workbench/pull/921) [项目层级](https://github.com/forcegravity1989/builder-workbench/commit/a7ff3c399f6fc6b3ff569a0dbfb889c8c4fa7eea)"
+}

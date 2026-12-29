@@ -31,6 +31,8 @@ function checkout() {
   // The verification runner checks the app build. Also pin the inputs behind this report.
   const inputs = [
     'tests',
+    '.claude/skills/orca-sync/scripts',
+    'src/renderer/src/assets/fonts/Geist-Variable.woff2',
     'ref/orca-customizations',
     'docs/04-design-system',
     '.claude/skills/workbench-start/scripts'
@@ -206,53 +208,18 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
  <footer>环境　${note('环境')}　·　${note('范围')}</footer></details></article>`
 }
 
-// 复用 W 正式页面，离线查看不依赖原工作树路径。
-function exportMatrix(
-  out: string,
-  snapshot: { summary: string; cases: Record<string, { anchor: string; state: string }> }
-) {
-  const read = (name: string) => readFileSync(path.resolve(__dirname, '../../..', name), 'utf8')
-  function inline(source: string, reference: string, content: string) {
-    if (!source.includes(reference)) {
-      throw new Error(`离线矩阵缺少资源入口 ${reference}`)
-    }
-    return source.replace(reference, () => content)
-  }
-  const font = 'src/renderer/src/assets/fonts/Geist-Variable.woff2'
-  const bytes = readFileSync(path.resolve(__dirname, '../../..', font)).toString('base64')
-  const tokens = inline(
-    read('docs/04-design-system/tokens.css'),
-    `../../${font}`,
-    `data:font/woff2;base64,${bytes}`
-  )
-  const css = inline(read('docs/04-design-system/styles.css'), "@import url('tokens.css');", tokens)
-  const styled = inline(
-    read('ref/orca-customizations/matrix.html'),
-    '<link rel="stylesheet" href="../../docs/04-design-system/styles.css">',
-    `<style>${css}</style>`
-  )
-  const data = read('ref/orca-customizations/behaviors.js').replace(/<\/script/gi, '<\\/script')
-  const page = inline(styled, '<script src="behaviors.js"></script>', `<script>${data}</script>`)
-  const index = read('ref/orca-customizations/case-index.js').replace(/<\/script/gi, '<\\/script')
-  const full = inline(page, '<script src="case-index.js"></script>', `<script>${index}</script>`)
-  const guided = 'tests/monica-e2e/cases/sharing/assisted.js'
-  const steps = read(guided).replace(/<\/script/gi, '<\\/script')
-  const portable = inline(
-    full,
-    `<script src="../../${guided}"></script>`,
-    `<script>${steps}</script>`
-  )
-  const runData = JSON.stringify(snapshot).replaceAll('<', '\\u003c')
-  const exported = inline(
-    portable,
-    '<main class="wrap">',
-    `<main class="wrap"><script type="application/json" id="run-data">${runData}</script>`
-  )
-  writeFileSync(path.join(out, 'matrix.html'), exported)
+// Freeze the full inventory before running even when Playwright selected only one case.
+function loadMatrix() {
+  return execFileSync(process.execPath, ['tests/monica-e2e/inventory.mjs', '--matrix', '-'], {
+    cwd: path.resolve(__dirname, '../../..'),
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024
+  })
 }
 
 export default class Review implements Reporter {
   private readonly start = checkout()
+  private readonly matrix = loadMatrix()
   private sections: string[] = []
   private selected = 0
   private outcomes = new Map<string, { anchor: string; state: string }>()
@@ -327,7 +294,22 @@ export default class Review implements Reporter {
     const summary = changed
       ? '运行中版本变化，结果不可采信'
       : `选中 ${this.selected} · 执行 ${executed} · 通过 ${passed}${extra} · ${elapsed}${run.status === 'passed' ? '' : ' · 整轮未成功'}`
-    exportMatrix(this.out, { summary, cases: changed ? {} : Object.fromEntries(this.outcomes) })
+    const runData = JSON.stringify({
+      summary,
+      cases: changed ? {} : Object.fromEntries(this.outcomes)
+    }).replaceAll('<', '\\u003c')
+    const main = '<main class="wrap">'
+    if (!this.matrix.includes(main)) {
+      throw new Error('离线矩阵缺少报告入口')
+    }
+    writeFileSync(
+      path.join(this.out, 'matrix.html'),
+      this.matrix.replace(
+        main,
+        () => `${main}<script type="application/json" id="run-data">${runData}</script>`
+      )
+    )
+
     writeFileSync(
       path.join(this.out, 'revision.json'),
       JSON.stringify({ start: this.start, end, changed }, null, 2)

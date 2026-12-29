@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/navigation/settings-navigation-remote-sections.ts",
+  "scenes": ["Agent 看板的启用入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L98 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: description: isWorkbenchShell() | v1.4.287 ee074acb06f56e719e2cf5b1bd5d231ef1ad3c65 → 17224797bf6 5c2570d3a0fcc9a4f3a753a857a7eda0803ee6be",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 isWorkbenchShell。Monica 清洁配置可从设置显示并搜索看板开关。已有启用状态才进入主导航，Orca 沿原生策略。"
+}

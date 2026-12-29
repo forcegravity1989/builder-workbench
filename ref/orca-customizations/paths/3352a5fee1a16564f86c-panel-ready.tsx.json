@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 1f5a71b06e41094924766758eb943ecf6610ad30 → 17224797bf6 67387344e3215e78db586b3a81192455af27bd3a | +import { WorkbenchSourceControlHelp } from '@/workbench/WorkbenchDeliveryHelp' | +import { isWorkbenchShell } from '@/workbench/is-workbench-shell' | +            {isWorkbenchShell() ? <WorkbenchSourceControlHelp /> : null}",
+  "journey": "变更关联",
+  "reason": "从源代码管理侧栏进入交付引导，检查帮助入口与文件筛选目标定位。"
+}

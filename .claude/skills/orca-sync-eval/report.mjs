@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { catalogAt, behaviorScript } from '../orca-sync/scripts/catalog.mjs'
+import { caseIndexAt, caseScript } from '../../../tests/monica-e2e/case-index.mjs'
 import { cases } from './cases.mjs'
 import { assessment, retention } from './outcomes.mjs'
 import { seal } from './seal.mjs'
@@ -13,6 +15,7 @@ const freeze = args.at(-1) === '--freeze'
 if (freeze) {
   args.pop()
 }
+const snapshot = args.at(-2) === '--case-snapshot' ? args.splice(-2)[1] : undefined
 const [root, revision, versionsFile, ...extra] = args
 if (root && existsSync(path.join(root, 'frozen.json'))) {
   throw new Error('报告已冻结，请另开目录')
@@ -31,8 +34,10 @@ const git = (...args) =>
     cwd: import.meta.dirname,
     maxBuffer: 16 * 1024 * 1024
   })
-if (!root || extra.length) {
-  throw new Error('用法：node report.mjs OUTPUT CATALOG [VERSIONS.json] [--freeze]')
+if (!root || extra.length || args.includes('--case-snapshot')) {
+  throw new Error(
+    '用法：node report.mjs OUTPUT CATALOG [VERSIONS.json] [--case-snapshot FILE] [--freeze]'
+  )
 }
 if (!shaPattern.test(revision)) {
   throw new Error('请指定矩阵完整提交')
@@ -109,11 +114,15 @@ if (
   throw new Error('版本文件须指定 base 的完整提交，可同时指定 first 和 repair')
 }
 const source = (file) => git('show', `${revision}:${file}`)
-const matrix = source('ref/orca-customizations/matrix.html')
-const behaviors = source('ref/orca-customizations/behaviors.js')
-if (!behaviors.includes('monicaBehaviorDisplay = JSON.parse(')) {
-  throw new Error('旧矩阵请用原评测锁定的工具提交和同版 Skill 复评，保留原始目录版本')
-}
+const cwd = path.resolve(import.meta.dirname, '../../..')
+const view = catalogAt(revision, cwd)
+const template = 'ref/orca-customizations/matrix.template.html'
+const modern = !!git('ls-tree', '--full-tree', revision, '--', template).trim()
+const matrix = source(modern ? template : 'ref/orca-customizations/matrix.html')
+const behaviors = modern ? behaviorScript(view) : source('ref/orca-customizations/behaviors.js')
+const caseSlot = modern ? '<!-- monica-cases -->' : '<script src="case-index.js"></script>'
+const behaviorSlot = modern ? '<!-- monica-behaviors -->' : '<script src="behaviors.js"></script>'
+const caseData = caseScript(caseIndexAt(revision, snapshot))
 const css = source('docs/04-design-system/styles.css')
 if (
   !matrix.includes('class="expected"') ||
@@ -121,14 +130,16 @@ if (
   !matrix.includes('id="reset"') ||
   !matrix.includes('id="content"') ||
   !matrix.includes('id="q"') ||
-  !matrix.includes('<script src="case-index.js"></script>') ||
-  !matrix.includes('src="behaviors.js"')
+  !matrix.includes(caseSlot) ||
+  !matrix.includes(behaviorSlot) ||
+  (modern &&
+    !matrix.includes('<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>'))
 ) {
   throw new Error('矩阵入口已变更，请复核渲染接口')
 }
 const tool = git('rev-parse', 'HEAD').trim()
 for (const id of ids) {
-  if (!behaviors.split('\n').some((line) => line.startsWith(`${id}\t`))) {
+  if (!view.behaviors.has(id)) {
     throw new Error(`矩阵缺少 ${id}`)
   }
   const row = (runs[id] = {})
@@ -325,7 +336,7 @@ function summarize(stage, scope) {
     concerns
   }
 }
-const reviews = review({ root, revision, tool, versions, ids, runs, source })
+const reviews = review({ root, revision, tool, versions, ids, runs, view })
 const hasScope =
   reviews.priorityOutsidePilot !== null ||
   (reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0)
@@ -419,13 +430,8 @@ const html = matrix
     )
     return `<script>${steps}</script>`
   })
-  .replace('<script src="case-index.js"></script>', () => {
-    const index = source('ref/orca-customizations/case-index.js').replace(
-      /<\/script/gi,
-      '<\\/script'
-    )
-    return `<script>${index}</script>`
-  })
+  .replace(caseSlot, () => `<script>${caseData}</script>`)
+  .replace(behaviorSlot, '<script src="behaviors.js"></script>')
   .replace('../../docs/04-design-system/styles.css', 'styles.css')
   .replace('实际验证结果和截图见当次同步 PR。', '展开各行查看检视和可用的实测证据。')
   .replace(

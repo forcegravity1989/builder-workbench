@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/build/mobile-web-app/one-package-build-plugin.mjs",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 b0e0d6401ff7d03c1d3d3b41ad9c799fe6d5741e → 17224797bf6 4c648bb49b6349cc5d94e3552e610f3740008fed | -    // expo-router always registers its /_sitemap developer index; only its not-found screen links there. | -    from: './views/Sitemap', | -    to: fileURLToPath( | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "Mobile 资源检查与打包脚本仍有独立差异。核对移动产品排除范围、桌面构建是否实际引用对应脚本。"
+}

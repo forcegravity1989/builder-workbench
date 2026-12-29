@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/artifacts/artifacts.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先无同路径",
+  "status": "远程预览资源内联",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1103",
+  "category": "confirmed_product_change",
+  "source": "远程 HTML 分享按预览授权读取资源",
+  "journey": "已有场景",
+  "reason": "见 A19。"
+}

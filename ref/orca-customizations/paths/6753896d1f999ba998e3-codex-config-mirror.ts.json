@@ -1,0 +1,11 @@
+{
+  "path": "src/main/codex-accounts/managed-homes/codex-config-mirror.ts",
+  "scenes": ["Codex 托管配置与历史读取"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 acb189715e9707729a879ab12c20ce9d48ac408b → 17224797bf6 07da2fdde0d008dbf4f3db1322e36913e4250660 | +      if (!canonicalConfig) { | +        // Launch preparation handles guest homes when registration has no config to seed. | +        return undefined",
+  "journey": "变更关联",
+  "reason": "沿托管账户注册与启动核对缺配置时的初始化；切换历史共享后检查来源目录、导入错误与重试。"
+}

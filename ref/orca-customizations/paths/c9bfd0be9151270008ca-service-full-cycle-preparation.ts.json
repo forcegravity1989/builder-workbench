@@ -1,0 +1,11 @@
+{
+  "path": "src/main/rate-limits/service/service-full-cycle-preparation.ts",
+  "scenes": ["Cursor 额度的执行账户归属"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/578 https://github.com/forcegravity1989/builder-workbench/pull/577",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | +import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy' | +        if (signal.aborted) { | +          throw new Error('Cursor usage refresh cancelled') | v1.4.287 a1e2c54902323a6d50e5b5316343998aaf2480e5 → 17224797bf6 780467841c71a3775c33ba72394085361d9b4a9d",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 cursorAuthProvenance。"
+}

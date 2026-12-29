@@ -1,19 +1,5 @@
-import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-
 // Count only point bindings. Each case also appears in the index under its conditions.
-export function reviewCounts(base, target, entries, behaviors) {
-  assert(/^[a-f0-9]{7,40}$/.test(base), '需要 PR 基线提交哈希')
-  const text = execFileSync('git', ['show', `${base}:${target}`], { encoding: 'utf8' })
-  const parts = text.trim().split(String.fromCharCode(96))
-  assert(
-    parts.length === 3 &&
-      parts[0] === 'globalThis.monicaCaseIndex = JSON.parse(String.raw' &&
-      parts[2] === ')',
-    '基线用例索引格式不符'
-  )
-  const previous = JSON.parse(parts[1])
-  const current = Object.fromEntries(entries)
+export function reviewCounts(previous, current, behaviors) {
   const ids = (obj) => new Set(Object.values(obj).flat())
   const before = ids(previous)
   const after = ids(current)
