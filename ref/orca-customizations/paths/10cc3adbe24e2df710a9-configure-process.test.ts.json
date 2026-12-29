@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/configure-process.test.ts",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "安装版配置目录保持独立，只修复属于 Monica 的旧快捷方式标识。",
+  "journey": "关联支撑",
+  "reason": "Monica 显示名与版本身份"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "版本匹配的 CLI 指南与 Skill 分发",
+  "scope": "入口和分发支持",
+  "acceptance": "在运行中的客户端执行已解析的 Orca CLI `skills get bw`，核对本版导航与动作。按项目分发后独立读取完整包，以及 CLI-only 指南仍从 CLI 读取。",
+  "references": "[入口与接线](../../src/cli/skills/bundled-skill-guides.ts) · [实现或消费者](../../config/scripts/skills/bundle-generation/generate-bundled-skill-guides.mjs) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向)"
+}

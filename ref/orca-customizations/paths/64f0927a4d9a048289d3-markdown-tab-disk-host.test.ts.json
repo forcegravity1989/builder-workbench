@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/files/paths/markdown-tab-disk-host.test.ts",
+  "scenes": ["版本材料与协作"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "保存远端 Markdown 要一直写到原主机，配对发生变化时拒绝写入。",
+  "journey": "关联支撑",
+  "reason": "版本材料与协作"
+}

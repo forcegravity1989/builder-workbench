@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/contextual-tours/use-contextual-tour.ts",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/669 https://github.com/forcegravity1989/builder-workbench/pull/667",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: 'workbench-wall': 'project_wall_visible', | 'workbench-overview': 'project_overview_visible', | 'workbench-scoreboard': 'project_scoreboard_visible',",
+  "journey": "已定位",
+  "reason": "现行调用命中 workbench-wall。结合原差异和同名场景核对。"
+}

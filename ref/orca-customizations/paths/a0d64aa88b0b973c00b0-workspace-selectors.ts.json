@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/workspaces/workspace-selectors.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve workspace absence evidence and generated assets | https://github.com/forcegravity1989/builder-workbench/commit/ecffa5a15a053a66752d61b4f931c6f9243d513b | -import { RuntimeProjectLaunchContext } from './startup/runtime-project-launch-context' | -export abstract class RuntimeWorkspaceSelectors extends RuntimeProjectLaunchContext { | -    reads?: ScopedWorktreeReads | +import { RuntimeWorktreeSelectorDiagnostics } from './worktree-selector-diagnostics' | +import { isSelectorNotFound, isNonMissSelector } from '../worktree-selector-miss' | +export abstract class RuntimeWorkspaceSelectors extends RuntimeWorktreeSelectorDiagnostics { | v1.4.287 b7fe1bbfa74e04db21d71698da2b8e26a876ee12 → 17224797bf6 b66ec8a1206cdfd3f39c596cb0f5d792658daa0d",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 RuntimeWorktreeSelectorDiagnostics。工作树选择保留查询宿主和缺席证据。原生名称正规化和导航请求回执可同时采用。"
+}

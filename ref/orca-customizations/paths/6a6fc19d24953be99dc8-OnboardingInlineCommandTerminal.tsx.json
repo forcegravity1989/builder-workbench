@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/OnboardingInlineCommandTerminal.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/323 https://github.com/forcegravity1989/builder-workbench/pull/366",
+  "category": "patch_traced",
+  "source": "Restore Workbench help and existing desktop contracts after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/b29a12f216ad6cf5530fc7340d8e319ba865c1ac | -              isVisible | +              isVisible={entered}",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 isVisible={entered}。首次设置沿 Monica 分支显示标识与内部集成步骤。按实际 GitHub、CodeHub 预检及 WeLink 入口验收，消费可见进度和遥测使用同一套步骤。"
+}

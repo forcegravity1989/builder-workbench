@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/agent-launch/catalog/tui-agent-config.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复", "CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/964",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -    launchCmd: 'dsh-tui .', | +    launchCmd: 'dsh-tui . --backend=dsh', · 在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 084d5520aa6153012b16301ae916a06eee7c124f → 17224797bf6 ad44fe0568b4c3c574371d2d515e7c58fe518225",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 dsh-tui。 · https://github.com/forcegravity1989/builder-workbench/pull/964 · 按终端启动、会话历史与恢复入口复验。"
+}

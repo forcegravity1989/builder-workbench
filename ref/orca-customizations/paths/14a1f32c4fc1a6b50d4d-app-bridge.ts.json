@@ -1,0 +1,11 @@
+{
+  "path": "src/preload/api/app-bridge.ts",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/606 https://github.com/forcegravity1989/builder-workbench/pull/610",
+  "category": "patch_traced",
+  "source": "Restore Workbench desktop help actions and host status placement | https://github.com/forcegravity1989/builder-workbench/commit/aac9a8d8d62d9eda6247abf84d8245a6b3c951ff | +  showAbout: (): Promise<void> => ipcRenderer.invoke('app:showAbout'), | +  openCrashReport: (): Promise<void> => ipcRenderer.invoke('app:openCrashReport'), | v1.4.287 9a88420131c0e25e0600867864b6ea55c7f355d7 → 17224797bf6 b1102082d62385b10089751f0fe505fa5b285814",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 app:showAbout。"
+}

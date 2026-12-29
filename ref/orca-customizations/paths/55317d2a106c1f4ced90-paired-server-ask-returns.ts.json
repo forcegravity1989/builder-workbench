@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orchestration/federation/paired-server-asks/paired-server-ask-returns.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1364",
+  "category": "confirmed_product",
+  "source": "双向回传共用会话认领回执，重试幂等，重新配对不转发旧会话。",
+  "journey": "已定位／已有场景",
+  "reason": "M208 配对电脑协作与附件传输。"
+}

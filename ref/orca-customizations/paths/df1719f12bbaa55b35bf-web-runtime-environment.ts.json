@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/web/pairing/web-runtime-environment.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore BW browser and shared host behavior after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/76a98db3faacd5e5f9044d21e239eab67aa48d36 | -    pairedDeviceId: environment.pairedDeviceId | +  accessMode?: WebPairingOffer['accessMode'] | +  teamBinding?: WebPairingOffer['teamBinding'] | +    ...(args.offer.accessMode ? { accessMode: args.offer.accessMode } : {}),",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 teamBinding。"
+}

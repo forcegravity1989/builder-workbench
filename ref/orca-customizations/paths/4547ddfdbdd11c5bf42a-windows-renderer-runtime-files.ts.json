@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/windows-startup/windows-renderer-runtime-files.ts",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/864 https://github.com/forcegravity1989/builder-workbench/pull/874 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 0e5ea5e38e6 fix(workbench): restore Monica branding on desktop surfaces (#864) (#874) 0e5ea5e38e6 fix(workbench): restore Monica branding on desktop surfaces (#864) (#874)",
+  "journey": "变更关联",
+  "reason": "原差异所列 #864、#874 的用户结果与场景一致，逐路径调用见原证据。"
+}

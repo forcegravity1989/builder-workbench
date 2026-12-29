@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/updater/release-channel.ts",
+  "scenes": ["研发门禁与验收入口", "应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L199 https://github.com/forcegravity1989/builder-workbench/pull/813 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) | v1.4.287 3353c8fe2fbef8256e200bed625dbd745ba0dd91 → 17224797bf6 039ee0f4625cc2aa1ce10b5668f62058b730ca2d",
+  "journey": "关联支撑",
+  "reason": "Monica 构建选自己的正式发布仓库。发布源与产品版本按 M156 复验。"
+}

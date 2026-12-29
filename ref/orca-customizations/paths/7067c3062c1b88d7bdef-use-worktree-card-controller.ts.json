@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/controller/use-worktree-card-controller.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | v1.4.287 92ca6a3dcf1927fd2f096fc5cab34be156771c13 → 17224797bf6 a499a3f443e8555b65eef940eb0b97b81328ca26",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 WorkbenchShell。工作区卡片保留固定、休眠、移除和身份确认。上游图标及订阅优化不决定操作可用性。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/RepositoryScope.tsx",
+  "scenes": ["任务页项目筛选"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 2b54cd776f0bbaaf50615b104f11699df99b3be9 → 17224797bf6 28a698524c9743dc386589eff7edfe15b2770cf4 | -import { normalizeTaskRepoSelection } from '../../../../shared/work-items/task-repo-selection' | +import { getAllTaskPickerRepoIds, normalizeTaskRepoSelection } from '../../../../shared/work-items/task-repo-selection' | -    taskPickerRepos,",
+  "journey": "变更关联",
+  "reason": "从任务页切换项目范围，检查全选候选项目与仓库 ID 的归一化。"
+}

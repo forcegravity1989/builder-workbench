@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelControls.tsx",
+  "scenes": ["会话筛选与批注发送"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1045",
+  "category": "confirmed_product_change",
+  "source": "会话筛选仅列当前范围的候选代理，保留原生全选与清除。",
+  "journey": "已定位",
+  "reason": "沿会话历史筛选、批注发送和普通新建入口复验。"
+}

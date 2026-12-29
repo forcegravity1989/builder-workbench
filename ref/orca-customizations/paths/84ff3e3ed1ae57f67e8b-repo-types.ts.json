@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/repository/repo-types.ts",
+  "scenes": ["项目纳入与本机克隆", "团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve BW shared contracts across native runtime upgrade | https://github.com/forcegravity1989/builder-workbench/commit/c5cfedd2b14985d66ce5f36a9db94e7333757ed5 | +  /** BW wall visibility, stored on this host's registration; absent means personal. */ | +  projectVisibility?: 'personal' | 'team' | +  /** Renderer evidence from the paired catalog before it projects the transport host. */",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 projectVisibility。 W01 M221 父目录保存 workbenchProjectId，仍由 projectVisibility 控制团队可见性。"
+}

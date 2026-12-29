@@ -1,0 +1,17 @@
+{
+  "path": "src/renderer/src/i18n/locales/zh-Hant.json",
+  "scenes": [
+    "设置的宿主作用域",
+    "工作区列表的主机分组与行展示",
+    "CodeAgent 终端启动与历史恢复",
+    "项目纳入与本机克隆",
+    "应用更新入口与会话保存"
+  ],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/860 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/921 https://github.com/forcegravity1989/builder-workbench/pull/964 https://github.com/forcegravity1989/builder-workbench/commit/52c07888db27e47043fd7f98df1f678c689d521c https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: e5ae033b7e1 Merge pull request #860 from forcegravity1989/codex/agent-settings-disclosures e5ae033b7e1 Merge pull request #860 from forcegravity1989/codex/agent-settings-disclosures；新增主干补丁 工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/4c465e3858f7d2e46e7f2ea9a0032b1f0d4ed6b3 · 在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 66818d3639d1f9711ef060b718fce16ae9756819 → 17224797bf6 a44f786ff562125da09241a1c55bacd85a348255 | 52c07888db2 本机克隆收尾与导入提示。 | #1117 繁体聊天和状态提示统一使用「代理程式」。",
+  "journey": "变更关联",
+  "reason": "原差异所列 #860 的用户结果与场景一致，逐路径调用见原证据。；https://github.com/forcegravity1989/builder-workbench/pull/921；支撑场景，按对应用户入口复验。 · https://github.com/forcegravity1989/builder-workbench/pull/964 · 支撑 CodeAgent 用户场景，按实际入口复验。 重启前检查多个窗口，避免把副窗失败误报为当前窗口。"
+}

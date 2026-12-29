@@ -1,0 +1,11 @@
+{
+  "path": "resources/plugins/launch/bundled-plugins.json",
+  "scenes": ["内置主题的装载与选择"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/923 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "#923 registers the new bundled Claude Warm theme in the plugin manifest. d977103c924 Merge pull request #923 from forcegravity1989/forcegravity1989/chore-task-5b5c85acb6ca",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 stablyai.orca-claude-warm。打包从内置插件清单装载主题，设置外观选择 Claude Warm 后读回生效主题。检查插件兼容依赖 Orca 上游版。"
+}

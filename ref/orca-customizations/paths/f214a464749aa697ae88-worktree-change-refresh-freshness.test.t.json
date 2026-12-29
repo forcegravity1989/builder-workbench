@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/worktrees/listing/worktree-change-refresh-freshness.test.ts",
+  "scenes": ["远程工作区的持续只读"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "刷新远端工作树变更时，区分远端拒绝与本机服务失败。",
+  "journey": "关联支撑",
+  "reason": "远程工作区的持续只读"
+}

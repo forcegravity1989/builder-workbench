@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L227 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: \"quickActions\": \"place.workbenchShell && !place.affiliateList && !ws.isDeleting && !ws.isRenaming\", | \"nativeDeleteQuickAction\": \"!place.workbenchShell && place.deleteQuickAction\", | v1.4.287 badd5e28f8e22826d995a8acd9990966c4df11bc → 17224797bf6 c6f0a582f5e13b9898f101c5d880d3610b0ce050",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbenchShell。M039 在同一标题行保留窗口标识与固定、睡眠、删除入口的显示条件，Monica 快捷操作与原生删除互斥，保留身份确认。上游图标及订阅优化不决定操作可用性。 四种默认卡片均只显示一份工作树标题。"
+}

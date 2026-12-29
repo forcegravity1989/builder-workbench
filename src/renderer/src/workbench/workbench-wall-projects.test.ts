@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeGitRemoteUrl } from '../../../shared/git/remotes/git-remote-identity'
+import { matchTeamProjectSources, repoTeamSourceKey } from './team-project-sources'
 import { versionCatalogSources } from './version-catalog-source'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -192,6 +193,25 @@ describe('buildWallProjects', () => {
     const [project] = buildWallProjects([own, privateCopy, sharedCopy].filter(isWallRowVisible), [])
     expect(project.hostIds).toEqual(['local', 'runtime:e2'])
     expect(wallProjectVisibility(project)).toBe('personal')
+
+    // A merged wall card must not expand one team's membership to every copy of the repo.
+    const registration = {
+      repo_id: 'github.com/acme/app',
+      source: { member_id: 'peer', local_repo_id: sharedCopy.id }
+    }
+    const selected = matchTeamProjectSources(
+      {
+        binding: { groupId: 'group', spaceId: 'space', name: 'Team' },
+        currentMemberId: 'owner',
+        environmentIdsByMember: { peer: ['e2'] },
+        directory: { hosts: [], projects: [registration, registration] },
+        failed: false
+      },
+      [own, privateCopy, sharedCopy]
+    )
+    expect([...selected]).toEqual([repoTeamSourceKey(sharedCopy)])
+    expect(selected.has(repoTeamSourceKey(own))).toBe(false)
+    expect(selected.has(repoTeamSourceKey(privateCopy))).toBe(false)
     const workbenchProjectId = '4aad31dd-8a09-420d-892e-aa292b15aa30'
     expect(pairedProjectId({ ...privateCopy, kind: 'folder', workbenchProjectId })).toBeNull()
     expect(pairedProjectId({ ...sharedCopy, kind: 'folder', workbenchProjectId })).toBe(

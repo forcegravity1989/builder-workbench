@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/navigation/use-reveal-requests.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/762 https://github.com/forcegravity1989/builder-workbench/pull/777 https://github.com/stablyai/orca/pull/33600 https://github.com/forcegravity1989/builder-workbench/issues/1038",
+  "category": "patch_traced",
+  "source": "侧栏布局、列表和版本工作区定位 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -        !workspacePassesFilters(activeWorktree, visibleWorktrees, visibleFolderWorkspaces) | -          latest.currentSidebarExecutionHostId !== currentSidebarExecutionHostId | -            latest.visibleWorktrees, | +import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types' | +import { requestVersionTreeWorktreeReveal } from '@/workbench/version-sidebar-state' | +import { getVersionTreeRevealTarget } from './version-tree-reveal-target' | v1.4.287 37f678c5898451dd27409374cac36212fac97381 → 17224797bf6 d1c7eb8fec87bb1ebbe7e83adcaec748e4db5de6",
+  "journey": "已定位",
+  "reason": "补丁明确说明 侧栏布局、列表和版本工作区定位。按同名场景检查仍生效的调用。 定位文件夹按宿主及工作区身份复核可见性，保留 Monica 确认。"
+}

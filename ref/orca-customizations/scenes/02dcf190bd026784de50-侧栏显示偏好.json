@@ -1,0 +1,6 @@
+{
+  "name": "侧栏显示偏好",
+  "scope": "工作区选项",
+  "acceptance": "切换版本目录与主机合并后重新打开，项目筛选与个人偏好仍生效。",
+  "references": "[主干改动 #1037](https://github.com/forcegravity1989/builder-workbench/pull/1037)"
+}

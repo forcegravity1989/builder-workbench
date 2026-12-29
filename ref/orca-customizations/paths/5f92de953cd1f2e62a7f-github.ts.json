@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/source-control/github.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 873b3d9f7af5b002bfff56ffc7f0da3b48ce21ea → 17224797bf6 67e68e4a9c0a6bb85127b7f002a06b802f446875 | +  'gh:issueStates', | +  'gh:workItemsBatch',",
+  "journey": "变更关联",
+  "reason": "任务页批量读取工作项和 Issue 状态时，核对对应 GitHub IPC 已注册。"
+}

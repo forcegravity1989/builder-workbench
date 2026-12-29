@@ -1,0 +1,11 @@
+{
+  "path": "src/main/rate-limits/service/service-full-cycle-fetchers.ts",
+  "scenes": ["Cursor 额度的执行账户归属"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 28367fb687458a929bbbdb735d7f7d27afb6171b → 17224797bf6 0189218778fac990ac299423e387d741111c1809 | +import type { CursorAuthReadResult } from '../providers/cursor/cursor-auth' | -  onCursorAuthConfigured: (configured: boolean) => void | +  onCursorAuthRead: (auth: CursorAuthReadResult) => ProviderRateLimits | null",
+  "journey": "变更关联",
+  "reason": "从额度刷新读取 Cursor 认证结果并沿对应执行账户回写。"
+}

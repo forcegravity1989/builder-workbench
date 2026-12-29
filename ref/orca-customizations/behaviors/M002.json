@@ -1,0 +1,45 @@
+{
+  "revision": "d21ebd04fedc8a6d259c9fb90769c700e03d13720cf6594e26b1cb47f6490e2e",
+  "id": "M002",
+  "group": "安装与升级",
+  "title": "覆盖安装后沿用原配置",
+  "action": "在同一个 Windows 账户下启动已安装的旧版 Monica，记录实际配置目录、已有项目、工作区和个人偏好。选用配置副本无分歧的样本，用新版安装包覆盖安装，重启后核对目录并逐项读回。同机也装有 Orca 时，用两边各有不同配置的样本对照。安装目录下另放普通项目文件夹和含多个 Git 仓与 worktree 的文件夹，升级时更换安装位置。另测旧安装根含 .git、安装失败和恢复时重名。",
+  "environment": "隔离 Windows 安装版、无冲突配置副本和可销毁的测试项目，另准备同账户 Orca。",
+  "gap": "",
+  "sources": ["77530a2fe2c", "785", "1150"],
+  "scenes": ["桌面配置目录与首次工作区"],
+  "orca": "Orca 升级后从自己的配置目录恢复。Monica 保留 workbench 配置，与同机 Orca 分开，升级时还保护旧安装目录里的用户项目。",
+  "feature": "升级保留配置和项目",
+  "intent": "我想升级后直接回到原有项目，也能找回放在安装目录里的项目。",
+  "changes": {
+    "profile": {
+      "label": "升级后打开原配置",
+      "type": "Orca 原生改造",
+      "origin": "固定正式包配置目录，和同机 Orca 隔离。",
+      "expected": "新版继续从 %APPDATA% 下的 workbench 读回项目、工作区和偏好。同机 Orca 仍读自己的 orca 目录。",
+      "source": "77530a2fe2c",
+      "owner": "Monica",
+      "exit": "升级仍读旧配置且不会与 Orca 混用时可接管。",
+      "conditions": {
+        "upgrade": "升级后读回原配置",
+        "parallel": "同机两款应用各有不同项目"
+      }
+    },
+    "keep": {
+      "label": "保护旧安装目录下的项目",
+      "type": "Orca 原生改造",
+      "origin": "升级前暂存可能由用户创建的一级目录。",
+      "expected": "旧安装根含 .git 或无法暂存时停止升级。除 resources、locales、swiftshader 外的一级目录整目录暂存，安装成功或失败均尝试放回原路径。重名时保留双方，旧目录旁可查 .user-keep- 备份和 RECOVERY.txt。范围不含根目录散文件和独立卸载。",
+      "source": "1150",
+      "owner": "Monica",
+      "exit": "原生安装保护同范围目录、失败恢复和重名副本时可接管。",
+      "conditions": {
+        "root": "安装根含 .git",
+        "blocked": "暂存失败",
+        "move": "变更安装位置，核对普通目录和多仓工作树",
+        "failure": "安装失败后的原路径",
+        "collision": "恢复重名时核对双方和恢复说明"
+      }
+    }
+  }
+}

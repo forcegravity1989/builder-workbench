@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/runtime-environments/runtime-environments.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/850 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: b70456700d7 [AI] fix(team): 团队设置选用办公网地址，刷新时换掉成员的旧主机 (#850) b70456700d7 [AI] fix(team): 团队设置选用办公网地址，刷新时换掉成员的旧主机 (#850) | v1.4.287 1c1a970ef2a62cec6bd15c862423a51c5fceba5e → 17224797bf6 0dab84e3a7d797e231c391f4228a43da6fc566ca",
+  "journey": "变更关联",
+  "reason": "原差异所列 #850 的用户结果与场景一致，逐路径调用见原证据。"
+}

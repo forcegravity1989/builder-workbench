@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/maintenance/update-card/update-card-error-model.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/798 https://github.com/forcegravity1989/builder-workbench/pull/801",
+  "category": "patch_traced",
+  "source": "Preserve Workbench updater behavior during main sync | https://github.com/forcegravity1989/builder-workbench/commit/b84b0946f8328ebc8c0fe174ca3c8912868b0c6b | -    onInstallRetry | +    onInstallRetry, | +    onForceInstall | +    onForceInstall: () => void | v1.4.287 c8fa6a127f6c1c241c874981d5d7efe7bc1871f1 → 17224797bf6 143ecfa7dfb416481e138bab29f2edba7827e55c",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 onForceInstall。更新使用实际包名和独立保存失败动作。普通退出由关闭保护决定，不能替代显式丢弃。"
+}

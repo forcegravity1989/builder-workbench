@@ -18,6 +18,7 @@ await build({
 })
 const environment = {
   ...process.env,
+  WORKBENCH_UPDATE_DAMAGED_PREFIX: process.argv.includes('--damaged-prefix') ? '1' : '0',
   WORKBENCH_UPDATE_EVIDENCE_DIR: await mkdtemp(resolve(outputDir, 'run-'))
 }
 delete environment.ELECTRON_RUN_AS_NODE

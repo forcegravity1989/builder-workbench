@@ -2,6 +2,9 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
+import * as sessionRpc from '@/runtime/native-chat/requests/structured-agent-session-call'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { useStructuredAgentSessionMutate } from '../session/structured/writes/use-structured-agent-session-mutate'
 import type { AgentSessionQueuedMessage } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import { headSteerableQueuedMessageCard } from '../../../../../shared/agent-session/view/structured-agent-session-queued-cards'
 import {
@@ -131,6 +134,50 @@ it('sends one full ordered snapshot, preserves cards on a lost reply and retries
     expect(await view.result.current.sendAll!.send()).toBe(false)
   })
   expect(sent[1]).toEqual(sent[0])
+
+  // M092: use the same snapshot in a separate paired view, without the local retry ID.
+  view.unmount()
+  const target = { kind: 'environment', environmentId: 'paired-host' } as const
+  const rpc = vi.spyOn(sessionRpc, 'callStructuredAgentSession').mockRejectedValue(
+    new RuntimeRpcCallError({
+      id: 'agentSession.queuedMessagesSendAll',
+      ok: false,
+      error: {
+        code: 'forbidden',
+        message: '这台主机只授予了只读访问：可以查看，不能创建、修改或发送输入。'
+      }
+    })
+  )
+  const report = vi.spyOn(toast, 'error').mockReturnValue('test')
+  const paired = renderHook(() => {
+    const action = useStructuredAgentSessionMutate({
+      target,
+      sessionId: args.editTransport.sessionId,
+      stateRef: { current: { fence: 1 } }
+    })
+    return useStructuredAgentSessionQueuedMessages({
+      ...args,
+      editTransport: { ...args.editTransport, target, write: action.write },
+      admit: action.admit,
+      capturePresentation: action.capturePresentation,
+      mutate: action.mutate
+    })
+  })
+  await act(async () => {
+    expect(await paired.result.current.sendAll!.send()).toBe(false)
+  })
+  expect(rpc).toHaveBeenCalledTimes(1)
+  expect(rpc).toHaveBeenCalledWith(
+    target,
+    'agentSession.queuedMessagesSendAll',
+    expect.objectContaining({ batch: sent[0]!.batch })
+  )
+  expect(report).toHaveBeenCalledTimes(1)
+  expect(report).toHaveBeenCalledWith('Action failed. This host is read-only.')
+  expect(paired.result.current.queuePending).toBeNull()
+  expect(paired.result.current.cards.map((card) => card.messageId)).toEqual(
+    messages.map((message) => message.messageId)
+  )
 })
 
 function startPendingQueuedSend(sessionId: string, text: string, issued = false) {

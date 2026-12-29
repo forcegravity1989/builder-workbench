@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/contextual-tours/ContextualTourOverlaySurface.tsx",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/640",
+  "category": "patch_traced",
+  "source": "Restore Workbench first project and guide behavior on Orca v272 | https://github.com/forcegravity1989/builder-workbench/commit/eb3f177ea475327938c920a4b6e1296834cd74d0 | -const SKIP_BUTTON_SELECTOR = '[data-contextual-tour-dismiss]' | +const SKIP_BUTTON_SELECTOR = 'button[data-contextual-tour-skip]' | +          data-contextual-tour-skip",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 data-contextual-tour-skip。探索 BW、跳过引导和完成源代码管理引导沿现行动作。共享目录、类别与埋点复用稳定编号，样例播放不能替代真实 W01–W05 旅程。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/settings/default-global-settings.ts",
+  "scenes": ["链接和文件预览的侧边标签页", "网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/917 https://github.com/forcegravity1989/builder-workbench/pull/1114",
+  "category": "confirmed_product_change",
+  "source": "链接和文件预览的侧边标签页 https://github.com/forcegravity1989/builder-workbench/commit/acf4e26ddd3f02f0e0e53a4e9b5ed5dd24faf05a | v1.4.287 4963627c15e77111e2571d18018a31ff9d56ddad → 17224797bf6 7dd370b2a3421b8794dae127b2f5347437252d4f | #1114 独立批注快捷按钮、开关设置或偏好持久化。",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/917；按对应主干用户场景复验。"
+}

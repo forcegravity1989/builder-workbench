@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/network/proxy-bypass-rules.ts",
+  "scenes": ["智能体模型接入"],
+  "comparison": "绕过规则匹配可传入目标协议",
+  "status": "已定位代理规则入口",
+  "evidence": "docs/05-features/agent-model-connection/spec.md#自定义提供商图标",
+  "category": "confirmed_product_change",
+  "source": "M237：图标请求传入实际协议，现有仅按主机和端口的调用方保持原行为。",
+  "journey": "已有场景",
+  "reason": "按 AMC-06 核对 HTTPS 跳转到非默认端口后仍正确匹配绕过规则。"
+}

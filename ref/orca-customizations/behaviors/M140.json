@@ -1,0 +1,44 @@
+{
+  "revision": "288f38481acceb02ce423e8a336b53f6a3298e1d52d931954d44749c8fe1effd",
+  "id": "M140",
+  "group": "账号与服务",
+  "title": "切换设置目标，Git 随主机，W3 留在本机",
+  "action": "两台隔离测试机 A、B 使用同版 Monica。在 A 的设置页头切换 A、B，分别为 Codex 跨账号共享历史、按工作树隔离 Shell 历史、Git 自定义分支前缀设置不同值。重启 Monica、重连 B，逐机读回，查集成、W3 和已绑定可连接的 Bot，再恢复原值。",
+  "environment": "两台已配对测试机，使用可恢复的偏好与已绑定的测试 Bot。",
+  "gap": "",
+  "sources": ["e6ebf32872d", "5827bd81a0f"],
+  "scenes": ["设置的宿主作用域"],
+  "orca": "沿用 Orca 的主机设置，Monica 单独区分本机集成与远端工具。",
+  "feature": "设置归属",
+  "intent": "我想分别设置两台电脑，又不想把本机账号切到同事的电脑。",
+  "changes": {
+    "preferences": {
+      "label": "按所选主机保存偏好",
+      "type": "Orca 原生改造",
+      "origin": "在同一设置页配置两台电脑时，历史和分支偏好需要分别生效。",
+      "expected": "重启并重连后，两台电脑分别读回各自保存的值。",
+      "source": "e6ebf32872d",
+      "owner": "Monica",
+      "exit": "上游按目标主机管理这些偏好且重启不混用后可由原生维护。",
+      "conditions": {
+        "codex": "Codex 跨账号共享历史",
+        "shell": "按工作树隔离 Shell 历史",
+        "git": "Git 自定义分支前缀"
+      }
+    },
+    "accounts": {
+      "label": "保持各连接的归属",
+      "type": "Orca 原生改造",
+      "origin": "桌面身份与 Bot 的执行机有各自的连接范围。",
+      "expected": "W3 和四张桌面集成卡仍属 A，Bot 依照自己的执行机使用连接。",
+      "source": "5827bd81a0f",
+      "owner": "Monica",
+      "exit": "原生能区分本机身份与 Bot 执行机连接时可撤掉适配。",
+      "conditions": {
+        "w3": "切换后核对 W3",
+        "desktop": "切换后核对桌面集成",
+        "bot": "查看已绑定 Bot 的连接"
+      }
+    }
+  }
+}

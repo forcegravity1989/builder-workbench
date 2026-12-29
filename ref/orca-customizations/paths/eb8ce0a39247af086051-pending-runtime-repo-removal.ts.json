@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/remote-runtime/host-catalog/pending-runtime-repo-removal.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "待执行的项目移除校验目标登记和宿主 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -  requestedAt: z.number().finite() | +import { RepoRegistrationSnapshotSchema } from '../../workbench/repo-removal' | +  requestedAt: z.number().finite(), | +  expectedRegistration: RepoRegistrationSnapshotSchema.optional() | v1.4.287 9d4ca52e220302b089a9316a259dfadffccc2d6c → 17224797bf6 20d5fbf451ab0371a457b93889590d9a3a8098f8",
+  "journey": "已定位",
+  "reason": "补丁明确说明 项目移除。按同名场景检查仍生效的调用。"
+}

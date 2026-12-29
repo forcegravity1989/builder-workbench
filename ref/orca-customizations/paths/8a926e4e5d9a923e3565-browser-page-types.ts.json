@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/describe-page/browser-page-types.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | +import type { PrototypeReviewSubmit } from '@/workbench/pr-review-notifications/use-prototype-review-annotations' | +  submitToHost?: PrototypeReviewSubmit | null | v1.4.287 fa8f7e01cfb221f965446c5e1d9451423c76489a → 17224797bf6 dde529295c04bdaab1d63b3dbde2e0d5d22d150c",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 PrototypeReviewSubmit。新批注工具与既有发送链共用页面状态。检查来源文件、同页草稿、跨文档清理及评审返回。"
+}

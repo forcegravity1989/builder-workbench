@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/OnboardingFlow.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L181 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/484",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | v1.4.287 1bad9bb5e00a0da274c5fba72b59372dcba0411a → 17224797bf6 23d348e8bf847813ca3e927b55c13f55c8127e2a",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 isWorkbenchShell。首次建立项目仍从 Monica 项目墙进入。原生分栏、加载和可用状态不改写完成入口。"
+}
