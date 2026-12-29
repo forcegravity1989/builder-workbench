@@ -65,30 +65,32 @@ export function BotWelinkGuide({
       <PopoverContent
         side="left"
         sideOffset={8}
-        className="w-64 space-y-2 p-4"
+        className="w-64"
         onFocusOutside={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <PopoverArrow />
-        <strong className="text-sm">{settings ? '为 Bot 配置 WeLink' : '扫码获取 AK/SK'}</strong>
-        <p className="text-sm text-muted-foreground">
-          {settings
-            ? '打开这个 Bot 的设置，连接 WeLink 助手。'
-            : '下一步将展开二维码，请用 WeLink 扫码授权。'}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={dismiss}>
-            跳过
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              useGuide.setState({ target: settings ? { botId, step: 'qr' } : null })
-              advance()
-            }}
-          >
-            下一步
-          </Button>
+        <div className="flex flex-col gap-2 p-4">
+          <strong className="text-sm">{settings ? '为 Bot 配置 WeLink' : '扫码获取 AK/SK'}</strong>
+          <p className="text-sm text-muted-foreground">
+            {settings
+              ? '打开这个 Bot 的设置，连接 WeLink 助手。'
+              : '下一步将展开二维码，请用 WeLink 扫码授权。'}
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={dismiss}>
+              跳过
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                useGuide.setState({ target: settings ? { botId, step: 'qr' } : null })
+                advance()
+              }}
+            >
+              下一步
+            </Button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
