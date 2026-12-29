@@ -1,0 +1,19 @@
+index.html
+  s_3f8ec16a22341c::t_deb792cbbd7165 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "97af31749352e65a760066c15b50667a09ad9fbc",
+  "prompts": {},
+  "sessions": {
+    "s_3f8ec16a22341c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c168-af0b-7a02-8303-e90e8bb082ac",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

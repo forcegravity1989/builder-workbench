@@ -1,0 +1,35 @@
+src/shared/workbench/project-bot-skill-package.json
+  s_293cb97115f5f4::t_23a037f9b316cb 4-7,9
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_293cb97115f5f4::t_7be4fb7aa0e28d 26
+docs/05-features/connectors/spec.md
+  s_293cb97115f5f4::t_7be4fb7aa0e28d 21
+standard/skills/welink-push/SKILL.md
+  s_293cb97115f5f4::t_7be4fb7aa0e28d 16
+  s_293cb97115f5f4::t_7d8f08c84894b5 23
+  s_293cb97115f5f4::t_76432d6303287e 5,15,22
+ref/orca-customizations/behaviors/M187.json
+  s_293cb97115f5f4::t_23a037f9b316cb 2,58
+src/shared/workbench/bot-skill-digests.json
+  s_293cb97115f5f4::t_23a037f9b316cb 64-65
+standard/skills/welink-push/scripts/resolve-member.mjs
+  s_293cb97115f5f4::t_1e83026946eeb5 1-233
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_293cb97115f5f4::t_76432d6303287e 120-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a5bd550a160219017e25893bc54ebbb6c3e4929b",
+  "prompts": {},
+  "sessions": {
+    "s_293cb97115f5f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c102-295b-7721-a51f-899fed836460",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
