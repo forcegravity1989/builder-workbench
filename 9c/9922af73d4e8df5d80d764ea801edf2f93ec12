@@ -1,0 +1,36 @@
+docs/04-design-system/guidance.md
+  s_5fee8c9b324840::t_cd5cb55f9b82d1 50-63,133
+docs/05-features/first-launch/spec.md
+  h_d0d195a8c70989 22-24,26,28-29
+docs/05-features/w3-account/spec.md
+  h_d0d195a8c70989 11-12
+ref/orca-customizations/behaviors/M007.json
+  h_d0d195a8c70989 2,9,32-33,61,63-65,67,70
+ref/orca-customizations/behaviors/M008.json
+  h_d0d195a8c70989 2,9-16,26-27
+ref/orca-customizations/behaviors/M014.json
+  h_d0d195a8c70989 2,9,19-20
+ref/orca-customizations/behaviors/M018.json
+  h_d0d195a8c70989 2,9,19-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "9c9922af73d4e8df5d80d764ea801edf2f93ec12",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_5fee8c9b324840": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c114-a8ae-7062-bb1e-9f8fe2f6ac9c",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
