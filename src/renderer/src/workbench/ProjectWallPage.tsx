@@ -292,13 +292,12 @@ export function ProjectWallPage() {
       ({ project }) =>
         project.group?.id === memberReveal.groupId &&
         getRepoExecutionHostId(project.group) === memberReveal.hostId &&
-        project.rows.some(
-          (row) =>
-            row.id === memberReveal.repoId &&
-            row.projectGroupId === memberReveal.groupId &&
-            getRepoExecutionHostId(row) === memberReveal.hostId
-        )
+        project.slots.some(({ repo }) => repo.id === memberReveal.repoId)
     )
+  // A checkout represented elsewhere must not open a popover on a later host filter change.
+  if (memberReveal && teams && !revealedCard) {
+    setMemberReveal(null)
+  }
   const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
   const filtered = cards.filter(
     (card) =>
