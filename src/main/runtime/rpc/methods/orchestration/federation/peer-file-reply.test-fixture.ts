@@ -219,7 +219,9 @@ export async function checkUploadedReplies(
         JSON.parse(computer.db.getMutationReceipt('local', originalId)?.receipt ?? 'null')
       computer.db.beginMutationReceipt(mutation)
       claim.mockClear()
-      if (fail) claim.mockRejectedValueOnce(new Error('claim refused'))
+      if (fail) {
+        claim.mockRejectedValueOnce(new Error('claim refused'))
+      }
       ack.mockClear()
       ack.mockImplementationOnce(() => {
         throw new Error('lost upload ACK')
