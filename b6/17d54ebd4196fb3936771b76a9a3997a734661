@@ -1,0 +1,14 @@
+.bw/project.toml
+  h_d0d195a8c70989 1,3-5,7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b617d54ebd4196fb3936771b76a9a3997a734661",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
