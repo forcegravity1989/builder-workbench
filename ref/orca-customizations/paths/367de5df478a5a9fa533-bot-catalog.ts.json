@@ -3,7 +3,7 @@
   "scenes": ["Monica 使用助手与探索入口", "原生 Bots 与内外部连接"],
   "comparison": "共同祖先无同路径",
   "status": "已定位产品改动",
-  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/815 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/monica/issues/1385",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/815 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/monica/commit/fc02cfdac414ec80030a535a7c9d733c32c80395",
   "category": "confirmed_product_change",
   "source": "S→M text diff and Monica product PRs: c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) | v1.4.287 7b2ce33e7a73cb6c4051874d893a1c7b0f7d0e03 → 17224797bf6 db4162a371f7779103b626a175d08ea3666e48fa · 配对主机的 Bot 可见范围。",
   "journey": "变更关联",

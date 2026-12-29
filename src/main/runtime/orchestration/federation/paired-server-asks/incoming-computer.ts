@@ -60,13 +60,17 @@ export function holdIncomingTask(
     if (old.conversation_id !== mail.conversationId || old.environment_id !== id) {
       throw new OrchestrationError('request_mismatch', 'This request belongs to another computer.')
     }
+    const saved = JSON.parse(old.payload)
+    if (saved.localFull === true && !full) {
+      declineHeldPairedServerAsk(runtime, old)
+      throw new OrchestrationError('invalid_argument', '访问权限已变更，请重新发起请求。')
+    }
     if (
       old.state === 'admit' &&
       mail.attachments?.length &&
       old.bot_id === botId &&
-      JSON.parse(old.payload).preparing
+      saved.preparing
     ) {
-      const saved = JSON.parse(old.payload)
       if (
         saved.subject !== mail.subject ||
         saved.body !== mail.body ||
@@ -168,7 +172,8 @@ export async function prepareIncomingFiles(
   ) {
     throw new OrchestrationError('invalid_argument', '请指定可接收附件的 Bot 或事项。')
   }
-  holdIncomingTask(runtime, deviceId, fingerprint, bot.id, mail, full())
+  const preparedWithFullAccess = full()
+  holdIncomingTask(runtime, deviceId, fingerprint, bot.id, mail, preparedWithFullAccess)
   const row = getPairedServerAsk(db, mail.messageId)
   if (row?.state !== 'admit' || row.bot_id !== bot.id) {
     return { chatId: null }
@@ -178,7 +183,9 @@ export async function prepareIncomingFiles(
   const chatId = target?.sessionId ?? (await botHomeMailSession(runtime, bot))
   if (
     getPairedServerAsk(db, mail.messageId)?.state !== 'admit' ||
-    (!full() && !runtime.bots.list().some((current) => current.id === bot.id && isTeamBot(current)))
+    (!full() &&
+      (preparedWithFullAccess ||
+        !runtime.bots.list().some((current) => current.id === bot.id && isTeamBot(current))))
   ) {
     throw new OrchestrationError('invalid_argument', '文件接收授权已失效。')
   }

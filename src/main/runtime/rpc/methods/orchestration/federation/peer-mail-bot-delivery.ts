@@ -51,8 +51,13 @@ export async function deliverPeerMailToBot(
   const named = params.chat !== undefined || params.item !== undefined
   // A reply carries no type and is stored as a local reply is, never as a new request.
   const reply = params.type === undefined && !named
-  const teamOnly = () => !teammate && (pulled ? pulled.teamOnly !== false : restricted())
-  const beganRestricted = teamOnly()
+  const beganRestricted = !teammate && (pulled ? pulled.teamOnly !== false : restricted())
+  const teamOnly = () => {
+    if (!teammate && !pulled && !beganRestricted && restricted()) {
+      throw new OrchestrationError('invalid_argument', '访问权限已变更，请重新发起请求。')
+    }
+    return beganRestricted
+  }
   if (!reply && beganRestricted) {
     requireTeamAddress(runtime, params.to)
     if (params.homeOnceClosed && params.chat) {
@@ -92,9 +97,7 @@ export async function deliverPeerMailToBot(
     }
   }
   const link = () => {
-    if (!beganRestricted && teamOnly()) {
-      throw new OrchestrationError('invalid_argument', '访问权限已变更，请重新发起请求。')
-    }
+    teamOnly()
     db.linkPeerMailMessage({
       conversationId: params.conversationId,
       peerFingerprint,
