@@ -175,7 +175,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     chat: '--chat <id|new>        With --to bot:<name>, land in that chat, or new to start one, which needs --type handoff or --type question (default: Home Chat)',
     item: '--item <n>             With --to bot:<name>, target the chat owning item <n>; with a finished dispatch, start a follow-up for it',
     for: '--for <message_id>     With --to dispatch:<id>, link the worker to a question you are directing it to answer',
-    file: '--file <path>          With --to bot:<name> --item <n>, send this file too (repeatable; not with --type status)',
+    file: '--file <path>          Send a file to a paired bot or an item (repeatable)',
     on: '--on <server>          Mail a terminal, chat agent or bot:<name> on a paired Orca server (do not use --environment)',
     'on-client': '--on-client <computer> Mail a bot on a paired computer',
     run: '--run <run_id>         Run ID when not inferred from caller or recipient',

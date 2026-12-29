@@ -25,7 +25,7 @@ export const EDIT_TOOL_NAMES = new Set([
 ])
 const MAX_DIFF_CHARS = 32_000
 const DEFAULT_MAX_DIFF_LINES = 120
-const DIFF_TRUNCATED_LINE: NativeChatDiffLine = {
+export const DIFF_TRUNCATED_LINE: NativeChatDiffLine = {
   kind: 'meta',
   text: '… diff truncated …'
 }

@@ -338,7 +338,7 @@ export function useMilestonePlanning(
       if (kind === 'submit') {
         patch({ submitError: message(reason) })
         if (managed) {
-          notifyWorkbenchError('里程碑提交失败', reason, '请核对本机里程碑后重试。')
+          notifyWorkbenchError('里程碑提交失败', reason, message(reason))
         } else {
           toast.error('里程碑提交失败')
         }

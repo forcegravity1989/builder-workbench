@@ -8,7 +8,6 @@ import {
   Github,
   MessageSquare,
   Terminal,
-  Users,
   Monitor,
   Plus,
   ChevronDown,
@@ -150,7 +149,7 @@ function Setup() {
     if (target) {
       return go(target)
     }
-    if (d.selections.length && !d.bound) {
+    if (d.selections.length) {
       return patch({ remind: true })
     }
     patch({ end: '已进入工作区' })
@@ -246,9 +245,7 @@ function Setup() {
           ) : (
             <div
               className={
-                page === 'apps' ||
-                page === 'w3' ||
-                (page === 'team' && d.w3 && d.WeLink === 'ok' && !d.bound)
+                page === 'apps' || page === 'w3' || (page === 'team' && d.w3 && d.WeLink === 'ok')
                   ? ''
                   : 'proposal'
               }
@@ -670,22 +667,49 @@ function Projects({ f }) {
 }
 function Team({ f }) {
   const { patch, w3, WeLink, visit, selections, bound } = f
-  if (w3 && WeLink === 'ok' && !bound) {
+  if (w3 && WeLink === 'ok') {
     return (
       <>
         {f.remind && <p role="alert">请先绑定所选群聊，或取消选择后再去工作区。</p>}
         <TeamBindingForm
           selections={selections}
           onSelectionChange={(selections) => patch({ selections, failed: false, remind: false })}
-          excludedSpaceIds={[]}
+          hideAuthStatus
+          excludedSpaceIds={(bound ?? []).map((group) => group.spaceId)}
           multiple
           switching={false}
           editedLocally={false}
           loading={false}
           failed={f.failed}
           onCancel={() => {}}
-          onSubmit={() => patch(f.deny ? { failed: true, deny: false } : { bound: selections })}
+          onSubmit={() =>
+            patch(
+              f.deny
+                ? { failed: true, deny: false }
+                : {
+                    bound: [...(bound ?? []), ...selections],
+                    selections: [],
+                    remind: false,
+                    failed: false
+                  }
+            )
+          }
         />
+        {f.sync && bound && (
+          <Row icon={<Monitor />} title="成员和主机同步失败" detail="群已绑定，无需重新绑定。">
+            <Action onClick={() => patch({ sync: false })}>重试同步</Action>
+          </Row>
+        )}
+        {bound?.length > 0 && (
+          <ul aria-label="已绑定的团队" className="mt-4 space-y-2 border-t pt-3 text-sm">
+            {bound.map((group) => (
+              <li key={group.spaceId} className="flex items-baseline gap-2">
+                <span className="shrink-0 text-muted-foreground">已绑定</span>
+                <span className="min-w-0 break-words">{group.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </>
     )
   }
@@ -695,27 +719,14 @@ function Team({ f }) {
         <Row icon={<KeyRound />} title="登录 W3" detail="用于查询你加入的群聊。">
           <Action onClick={() => visit('w3')}>前往 W3 登录</Action>
         </Row>
-      ) : WeLink !== 'ok' ? (
+      ) : (
         <Row
           icon={<MessageSquare />}
           title="登录 WeLink"
-          detail="W3 已登录。读取群目录和绑定团队还需要 WeLink 授权。"
+          detail="请先登录 WeLink，再回来绑定团队。"
         >
           <Action onClick={() => visit('apps')}>前往连接集成</Action>
         </Row>
-      ) : f.sync ? (
-        <Row icon={<Monitor />} title="成员和主机同步失败" detail="群已绑定，无需重新绑定。">
-          <Action onClick={() => patch({ sync: false })}>重试同步</Action>
-        </Row>
-      ) : (
-        bound.map((group) => (
-          <Row
-            key={group.spaceId}
-            icon={<Users />}
-            title={group.name}
-            detail="已绑定 · 3 名成员 · 2 台主机。绑定群不会自动分享本机链接。"
-          />
-        ))
       )}
     </div>
   )

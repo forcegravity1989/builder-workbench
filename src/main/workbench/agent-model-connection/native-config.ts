@@ -18,6 +18,7 @@ import {
   type DshProfileConfig
 } from './dsh-profile-config'
 import { renderGrokConfig, readGrokField, type GrokConfig } from './grok-config'
+import { claudeEnvInsertionIndex, isOrderedClaudeEnvField } from './claude-env'
 import type { JsonValue, NativeField } from './native-target'
 
 export type FieldReading = { path: string[]; value?: JsonValue }
@@ -104,7 +105,7 @@ export function captureChanges(
   return { fields, missingParents: [...parents.values()] }
 }
 
-function removeProperty(text: string, value: Node): string {
+function removeProperty(text: string, value: Node, compact = false): string {
   const property = value.parent
   const members = property?.parent?.children
   if (!property || property.type !== 'property' || !members) {
@@ -120,6 +121,22 @@ function removeProperty(text: string, value: Node): string {
   const end = property.offset + property.length
   const previous = members[members.indexOf(property) - 1]
   const comma = commaAfter(end) ?? (previous && commaAfter(previous.offset + previous.length))
+  if (compact) {
+    const lineStart = text.lastIndexOf('\n', property.offset - 1) + 1
+    const lineEnd = text.indexOf('\n', end)
+    const inlineComma = comma !== undefined && comma >= end && comma < lineEnd
+    const suffix = text.slice(end, lineEnd)
+    if (
+      lineEnd !== -1 &&
+      /^[\t ]*$/u.test(text.slice(lineStart, property.offset)) &&
+      (inlineComma ? /^[\t ]*,[\t ]*\r?$/u : /^[\t ]*\r?$/u).test(suffix)
+    ) {
+      return applyEdits(text, [
+        { offset: lineStart, length: lineEnd + 1 - lineStart, content: '' },
+        ...(comma === undefined || inlineComma ? [] : [{ offset: comma, length: 1, content: '' }])
+      ])
+    }
+  }
   // jsonc-parser's formatted deletion consumes adjacent comments. Remove only the property and
   // its separator so comments about the surrounding settings survive restoring an absent field.
   return applyEdits(text, [
@@ -128,12 +145,65 @@ function removeProperty(text: string, value: Node): string {
   ])
 }
 
+function insertAfterCommentedProperty(
+  text: string,
+  path: string[],
+  value: JsonValue,
+  insertionIndex: (keys: string[]) => number,
+  eol: string
+): string | undefined {
+  const parent = findNodeAtLocation(parseNativeConfig(text).root, path.slice(0, -1))
+  const members = parent?.type === 'object' ? (parent.children ?? []) : []
+  const keys = members.map((member) => String(member.children?.[0]?.value))
+  const index = insertionIndex(keys)
+  const previous = members[index - 1]
+  if (!previous) {
+    return undefined
+  }
+  const end = previous.offset + previous.length
+  const scanner = createScanner(text)
+  scanner.setPosition(end)
+  let comment = false
+  let comma = false
+  let next: string | undefined
+  while (true) {
+    scanner.scan()
+    next = text[scanner.getTokenOffset()]
+    if (next === ',') {
+      comma = true
+    } else if (next === '/') {
+      comment = true
+    } else if (next !== ' ' && next !== '\t') {
+      break
+    }
+  }
+  const lineStart = text.lastIndexOf('\n', previous.offset - 1) + 1
+  const indent = text.slice(lineStart, previous.offset)
+  if (
+    !comment ||
+    (next !== '\r' && next !== '\n') ||
+    !/^[\t ]*$/u.test(indent) ||
+    (index < members.length && !comma)
+  ) {
+    return undefined
+  }
+  // Inserting after the comma would attach the predecessor's end-of-line comment to the new field.
+  return applyEdits(text, [
+    ...(comma ? [] : [{ offset: end, length: 0, content: ',' }]),
+    {
+      offset: scanner.getPosition(),
+      length: 0,
+      content: `${indent}${JSON.stringify(path.at(-1))}: ${JSON.stringify(value)}${comma ? ',' : ''}${eol}`
+    }
+  ])
+}
+
 export function renderConfig(
   config: NativeConfig,
   edits: FieldReading[],
   missingParents: string[][],
   mayRemoveFile: boolean,
-  orderClaudeFields = false
+  claudeFields?: FieldReading[]
 ): string | null {
   if (config.kind === 'dsh-profile') {
     return renderDshProfileConfig(config, edits, missingParents, mayRemoveFile)
@@ -147,30 +217,44 @@ export function renderConfig(
     tabSize: 2,
     eol: text.includes('\r\n') ? '\r\n' : '\n'
   }
-  const update = (path: string[], value?: JsonValue): void => {
+  const orderedEnv = new Map(
+    claudeFields
+      ?.filter(({ path, value }) => value !== undefined && isOrderedClaudeEnvField(path))
+      .map((field) => [field.path[1], field])
+  )
+  const update = (path: string[], value?: JsonValue, orderEnv = false): void => {
     const parsed = parseNativeConfig(text)
     const current = findNodeAtLocation(parsed.root, path)
-    const key = orderClaudeFields && path.length === 1 ? path[0] : undefined
+    const name = path.at(-1)!
+    const key = claudeFields && path.length === 1 ? name : undefined
     const fable =
-      orderClaudeFields &&
+      claudeFields &&
       path.length === 2 &&
       path[0] === 'env' &&
-      path[1] === 'ANTHROPIC_DEFAULT_FABLE_MODEL'
+      name === 'ANTHROPIC_DEFAULT_FABLE_MODEL'
     const anchor = fable
       ? 'ANTHROPIC_DEFAULT_OPUS_MODEL'
       : key === 'advisorModel' || key === 'modelPicker'
         ? 'model'
         : undefined
+    const getInsertionIndex = orderEnv
+      ? (keys: string[]) => claudeEnvInsertionIndex(name, keys)
+      : anchor
+        ? (keys: string[]) => {
+            const predecessor =
+              key === 'modelPicker' && keys.includes('advisorModel') ? 'advisorModel' : anchor
+            const index = keys.indexOf(predecessor)
+            return index === -1 ? keys.length : index + 1
+          }
+        : undefined
     const members = (current?.parent?.parent?.children ?? []).map((item) =>
       String(item.children?.[0]?.value)
     )
     const move =
-      (key === 'advisorModel' || fable) &&
       current &&
       value !== undefined &&
-      anchor !== undefined &&
-      members.includes(anchor) &&
-      members.indexOf(path.at(-1)!) !== members.indexOf(anchor) + 1
+      (orderEnv || ((key === 'advisorModel' || fable) && anchor && members.includes(anchor))) &&
+      getInsertionIndex?.(members.filter((member) => member !== name)) !== members.indexOf(name)
     if (!move && sameValue(readField(parsed, path), value)) {
       return
     }
@@ -179,20 +263,24 @@ export function renderConfig(
       return
     }
     if (move) {
-      text = removeProperty(text, current)
+      text = removeProperty(text, current, orderEnv)
     }
-    const getInsertionIndex = anchor
-      ? (keys: string[]) => {
-          const predecessor =
-            key === 'modelPicker' && keys.includes('advisorModel') ? 'advisorModel' : anchor
-          const index = keys.indexOf(predecessor)
-          return index === -1 ? keys.length : index + 1
-        }
-      : undefined
-    text = applyEdits(text, modify(text, path, value, { formattingOptions, getInsertionIndex }))
+    const inserted =
+      orderEnv && (!current || move) && value !== undefined && getInsertionIndex
+        ? insertAfterCommentedProperty(text, path, value, getInsertionIndex, formattingOptions.eol)
+        : undefined
+    text =
+      inserted ??
+      applyEdits(text, modify(text, path, value, { formattingOptions, getInsertionIndex }))
   }
   for (const { path, value } of edits) {
-    update(path, value)
+    if (!isOrderedClaudeEnvField(path) || !orderedEnv.has(path[1])) {
+      update(path, value)
+    }
+  }
+  for (const name of [...orderedEnv.keys()].sort()) {
+    const { path, value } = orderedEnv.get(name)!
+    update(path, value, true)
   }
   for (const path of [...missingParents].sort((a, b) => b.length - a.length)) {
     const node = findNodeAtLocation(parseNativeConfig(text).root, path)
