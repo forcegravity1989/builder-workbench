@@ -1,0 +1,20 @@
+src/main/workbench/review-inbox.test.ts
+  h_d0d195a8c70989 13-25,183-228
+src/renderer/src/workbench/pr-review-notifications/PrReviewNotifications.tsx
+  h_d0d195a8c70989 4-8,43,47
+src/renderer/src/workbench/pr-review-notifications/model.test.ts
+  h_d0d195a8c70989 1,8,20-35,40-43,65,387-500
+src/renderer/src/workbench/pr-review-notifications/review-target.ts
+  h_d0d195a8c70989 100-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c62b141dfd6cf53b5a15c4c0a18aa308731cba51",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
