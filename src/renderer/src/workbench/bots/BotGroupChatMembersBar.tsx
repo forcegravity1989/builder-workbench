@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '../use-execution-access'
 import { Suspense, useMemo, useState } from 'react'
 import { ChevronDown, Users } from 'lucide-react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
@@ -49,15 +50,16 @@ export function BotGroupChatMembersBar({
     group,
     group.hostId !== LOCAL_EXECUTION_HOST_ID
   )
+  const { denied } = useExecutionAccess()
   const avatarBots = useMemo(() => {
     const all = withMappedUnlistedMembers(bots, group, perspective)
     const byKey = new Map(all.map((bot) => [botRefKey(bot), bot]))
     const keys = mappedGroupMemberKeys(group, perspective)
     return keys.flatMap((key) => {
       const bot = byKey.get(key)
-      return bot ? [bot] : []
+      return bot && (!denied.has(bot.hostId) || bot.teamVisibility === 'team') ? [bot] : []
     })
-  }, [bots, group, perspective])
+  }, [bots, denied, group, perspective])
 
   const memberCount = avatarBots.length
   const label = t('bots.groups.memberList.triggerLabel', '{{count}} members', {

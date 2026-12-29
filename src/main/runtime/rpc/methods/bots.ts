@@ -1,3 +1,6 @@
+import { botRosterFields } from '../../../../shared/bot-roster'
+import { isTeamBot, teamBotCard, teamReadOnly } from '../../../bots/team-bot-visibility'
+import { teamDirectoryOnly } from './orchestration/messaging/team-bot-turn'
 import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
 import type { BotRosterEntry } from '../../../../shared/bot-roster'
 import { yieldToEventLoop } from '../../../../shared/concurrency/event-loop-yield'
@@ -99,6 +102,12 @@ export const BOT_METHODS = [
           ...(await listedNeedsYouFacts(runtime, { legacy, teammate: scope }))
         }
       }
+      if (await teamDirectoryOnly(context)) {
+        return {
+          bots: listing.bots.filter(isTeamBot).map(teamBotCard),
+          botsEnabled: listing.botsEnabled
+        }
+      }
       const viewer = itemsViewerOf(context)
       const webhooks = runtime.getWebhooks()
       const signInServer = orcaSignInServer(runtime)
@@ -137,6 +146,17 @@ export const BOT_METHODS = [
       }
       // A session id names a chat only on its own host, so a paired client's claim names none.
       const sid = context.pairedDeviceId === undefined ? params.callerSessionId : undefined
+      if (await teamDirectoryOnly(context, sid, undefined, params.callerTerminalHandle)) {
+        return {
+          bots: runtime.bots
+            .list()
+            .filter(isTeamBot)
+            .map((bot) => ({
+              ...botRosterFields(teamBotCard(bot)),
+              specialty: null
+            }))
+        }
+      }
       const caller = sid ? botOfSession(runtime.bots, sid) : null
       const records = runtime.bots.list()
       // A paired client reads each server itself, so only a host's own callers fan out.
@@ -224,10 +244,20 @@ export const BOT_METHODS = [
     permission: 'workspace',
     share: SHARE_BY_BOT,
     params: BotAvatarRead,
-    handler: async (params, { runtime }) =>
-      params.catalogRevision === undefined
+    handler: async (params, context) => {
+      const { runtime } = context
+      if (
+        !botShareScopeOf(context) &&
+        teamReadOnly(context) &&
+        (!runtime.bots.list().some((bot) => bot.id === params.botId && isTeamBot(bot)) ||
+          params.catalogRevision !== undefined)
+      ) {
+        return { png: null }
+      }
+      return params.catalogRevision === undefined
         ? { png: (await runtime.bots.readAvatarImage(params.botId))?.toString('base64') ?? null }
         : runtime.bots.generationRevision(params.botId, params.catalogRevision, params.catalogEpoch)
+    }
   }),
   defineMethod({
     name: 'bots.avatar.slackIcon.wanted',

@@ -1,3 +1,5 @@
+import { delegatedTurn, delegatedWorker } from './team-bot-turn'
+import { isTeamBot } from '../../../../../bots/team-bot-visibility'
 /** Stores mail to a bot with Orca's record of the request beside it, after the checks pass. */
 
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
@@ -82,6 +84,15 @@ export async function sendToBot(
   if (!acting) {
     return null
   }
+  const delegated =
+    !mail.pairedSender &&
+    (acting.worker
+      ? delegatedWorker(db, acting.worker) === true
+      : delegatedTurn(db, acting.turn.requestIds))
+  const teamOnly = () => delegated || mail.teamOnly?.() === true
+  if (teamOnly() && !runtime.bots.list().some((bot) => bot.id === found.bot.id && isTeamBot(bot))) {
+    return refuse(botNotFound(mail.to, runtime.bots.list().filter(isTeamBot)))
+  }
   const note = await statusNoteInstead(context, mail, acting, receiving)
   if (note) {
     return note
@@ -91,6 +102,7 @@ export async function sendToBot(
     runtime,
     db,
     ...mail,
+    teamOnly,
     receiving,
     acting,
     senderRunId: mail.routing.run?.id,
@@ -124,6 +136,9 @@ async function admitBotRequestMail(
   /** Checked now and again just before storing, after every wait, against the bot as it is then. */
   const check = (landsInOtherChat: boolean) => {
     const bot = runtime.bots.list().find((entry) => entry.id === receiving.bot.id)
+    if (args.teamOnly?.() && (!bot || !isTeamBot(bot))) {
+      return refuse(botNotFound(args.to, runtime.bots.list().filter(isTeamBot)))
+    }
     const refusal = bot
       ? botRequestRefusal({
           enabled: runtime.bots.enabled(),
@@ -172,6 +187,9 @@ async function admitBotRequestMail(
       : {}),
     ...(item ? { item: item.uid } : {}),
     ...botRequestSender(acting.bot, args.pairedSender),
+    ...(args.pairedSender || args.teamOnly?.()
+      ? { teamDelegated: args.teamOnly?.() === true }
+      : {}),
     ...(acting.worker ? { fromWorker: true } : {}),
     toBotId: target.id,
     toBotName: target.name,

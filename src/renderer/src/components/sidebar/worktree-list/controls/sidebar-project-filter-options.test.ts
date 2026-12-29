@@ -1,4 +1,7 @@
+import { projectHostSetupProjectionFromRepos } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
+import { projectSectionIndex } from '../../../../workbench/project-sections'
 import { describe, expect, it } from 'vitest'
+import { repoTeamSourceKey } from '../../../../workbench/team-project-sources'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { setProjectsHiddenHosts } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -104,7 +107,7 @@ describe('buildSidebarProjectFilterOptions', () => {
     expect(remoteOnly.map((option) => option.displayName)).toEqual(['Remote Only'])
   })
 
-  it('merges cross-host same-project and same-name repos into a single option preferring local', () => {
+  it('merges by project, never by name, and respects separate checkout settings', () => {
     const remoteFirst = makeRepo({
       id: 'remote-bw',
       displayName: 'builder-workbench',
@@ -140,9 +143,42 @@ describe('buildSidebarProjectFilterOptions', () => {
       defaultHostId: LOCAL_EXECUTION_HOST_ID
     })
 
-    expect(options).toHaveLength(1)
+    expect(options).toHaveLength(2)
     expect(options[0].repo.id).toBe('local-bw')
-    expect(options[0].repoIds).toEqual(['remote-bw', 'local-bw', 'remote-bw-2'])
+    expect(options[0].repoIds).toEqual(['remote-bw', 'local-bw'])
+    expect(options[1].repoIds).toEqual(['remote-bw-2'])
+    const renamed = buildSidebarProjectFilterOptions({
+      repos: (['local', 'runtime:env-2'] as const).flatMap((executionHostId) =>
+        ['a', 'b'].map((name) =>
+          makeRepo({
+            id: `${executionHostId}-${name}`,
+            path: `/repo/${name}`,
+            executionHostId,
+            projectVisibility: 'team',
+            displayName: 'App'
+          })
+        )
+      ),
+      hostLabel: (host) => (host === LOCAL_EXECUTION_HOST_ID ? 'Local' : 'Paired'),
+      visibleHostIdSet: null,
+      defaultHostId: 'local'
+    })
+    expect(new Set(renamed.map((option) => option.displayName)).size).toBe(4)
+    const repos = [remoteFirst, localCopy]
+    const { projects, setups } = projectHostSetupProjectionFromRepos(repos)
+    const index = projectSectionIndex({
+      projects,
+      projectHostSetups: setups,
+      groupingSettings: { mode: 'separate' }
+    })
+    expect(
+      buildSidebarProjectFilterOptions({
+        repos,
+        index,
+        visibleHostIdSet: null,
+        defaultHostId: 'local'
+      }).map((option) => option.repoIds)
+    ).toEqual([['remote-bw'], ['local-bw']])
   })
 
   it('selects, matches, and removes all cross-host repoIds together even under narrow host scope', () => {
@@ -159,8 +195,16 @@ describe('buildSidebarProjectFilterOptions', () => {
       projectVisibility: 'team'
     })
 
+    const gitRemoteIdentity = {
+      remoteName: 'origin',
+      canonicalKey: 'github.com/acme/app',
+      remoteUrl: 'https://github.com/acme/app.git'
+    }
     const [option] = buildSidebarProjectFilterOptions({
-      repos: [localCopy, remoteCopy],
+      repos: [
+        { ...localCopy, gitRemoteIdentity },
+        { ...remoteCopy, gitRemoteIdentity }
+      ],
       visibleHostIdSet: new Set(['local']),
       defaultHostId: LOCAL_EXECUTION_HOST_ID
     })
@@ -176,5 +220,29 @@ describe('buildSidebarProjectFilterOptions', () => {
     const selected = selectProjectFilterOption([], option)
     expect(selected).toEqual(['local-bw', 'remote-bw'])
     expect(toggleProjectFilterOption(selected, option)).toEqual([])
+
+    const teamScope = {
+      repos: [
+        { ...localCopy, gitRemoteIdentity },
+        { ...remoteCopy, gitRemoteIdentity }
+      ],
+      teamSources: new Set([repoTeamSourceKey(localCopy)]),
+      visibleHostIdSet: null,
+      defaultHostId: 'local' as const
+    }
+    const [inTeam] = buildSidebarProjectFilterOptions(teamScope)
+    expect(selectProjectFilterOption([], inTeam)).toEqual(['local-bw'])
+    expect(isProjectFilterOptionSelected(inTeam, new Set(['remote-bw']))).toBe(false)
+    expect(removeProjectFilterOption([...selected, 'other'], inTeam)).toEqual(['other'])
+    const { projects, setups } = projectHostSetupProjectionFromRepos(teamScope.repos)
+    const [separate] = buildSidebarProjectFilterOptions({
+      ...teamScope,
+      index: projectSectionIndex({
+        projects,
+        projectHostSetups: setups,
+        groupingSettings: { mode: 'separate' }
+      })
+    })
+    expect(removeProjectFilterOption(selected, separate)).toEqual(['remote-bw'])
   })
 })

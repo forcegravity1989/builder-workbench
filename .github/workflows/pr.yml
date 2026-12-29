@@ -57,6 +57,10 @@ jobs:
           src/main/browser/document-preview/doc-preview-grant-registry.test.ts
           src/shared/team-host-address.test.ts
           src/shared/team-host-refresh.test.ts
+          src/shared/team-save-plan.test.ts
+          src/shared/team-collaboration-error.test.ts
+          src/main/ipc/team-collaboration-write.test.ts
+          src/renderer/src/components/settings/integrations/team-settings-save-flow.test.tsx
           src/shared/remote-runtime/session-graph/session-tabs-tab-delta.test.ts
       - name: Test shared host recovery, launch and close contracts
         run: >-

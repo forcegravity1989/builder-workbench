@@ -1,3 +1,7 @@
+import { botOfSession } from '../../../../../../bots/bot-session-tabs'
+import { isTeamBot } from '../../../../../../bots/team-bot-visibility'
+import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
+import { teamDirectoryOnly } from '../../messaging/team-bot-turn'
 import { createLocalWorkerStartDispatch } from './local-worker-start-dispatch'
 import type { RpcCallerScope } from '../../../../callers/rpc-caller-scope'
 import { resolveLocalWorkerStartLaunch } from './launch/worker-opencode-model-preflight'
@@ -74,11 +78,23 @@ export async function startLocalWorker(args: {
   followUp?: WorkerFollowUp
 }): Promise<unknown> {
   const { runtime, db, coordinator, callerSession, orchestrationMutation, followUp } = args
+  const teamDelegated = await teamDirectoryOnly(
+    { runtime, orchestrationCaller: callerSession, recordMutationReceipt: undefined },
+    undefined,
+    coordinator ?? undefined
+  )
   const recordStart = prepareWorkerStartCard(runtime, callerSession)
   // `--terminal` names a party: a chat by its `/clear` root address, as its Dispatch does.
   const terminal = args.params.terminal && resolveDispatchAssigneeParty(args.params.terminal, db)
   const params = terminal ? { ...args.params, terminal: terminal.address } : args.params
   const chat = terminal ? chatAssigneeOf(terminal) : null
+  const checkAssignee = () => {
+    const target = teamDelegated && chat ? botOfSession(runtime.bots, chat) : null
+    if (target && !isTeamBot(target)) {
+      throw new OrchestrationError('invalid_argument', 'This chat is unavailable.')
+    }
+  }
+  checkAssignee()
   const requestedWorktree =
     params.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
   const createsWorktree = requestedWorktree === 'new-child' || requestedWorktree === 'new-top-level'
@@ -136,7 +152,9 @@ export async function startLocalWorker(args: {
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
+  checkAssignee()
   const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
+    teamDelegated,
     params,
     requestedWorktree,
     createsWorktree,

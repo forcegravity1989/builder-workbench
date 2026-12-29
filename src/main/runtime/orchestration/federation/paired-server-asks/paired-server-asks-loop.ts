@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
 // The pull loop's part in taking asks from a paired server's agents: it names this computer on its
 // pulls, notes the pairing the server answered under, and, once a batch is acknowledged, admits what
 // was allowed and hands back what is owed. Nothing here is timed.
@@ -183,7 +184,12 @@ export function endPairedServerAsks(
  *  person lets this server's agents message them (none while agents are off here), so a change
  *  reaches the server by the next pull. */
 export function pairedServerPullParams(
-  runtime: { bots: { enabled(): boolean; list(): readonly Pick<Bot, 'id' | 'name' | 'paused'>[] } },
+  runtime: {
+    bots: {
+      enabled(): boolean
+      list(): readonly Pick<Bot, 'id' | 'name' | 'paused' | 'teamVisibility'>[]
+    }
+  },
   db: OrchestrationDb,
   asks: PairedServerAsks | null | undefined
 ): {
@@ -194,7 +200,7 @@ export function pairedServerPullParams(
   }
   const askable =
     getPairedServerAccess(db, asks.serverKey)?.state === 'allowed' && runtime.bots.enabled()
-      ? runtime.bots.list().filter((bot) => !bot.paused)
+      ? runtime.bots.list().filter((bot) => isTeamBot(bot) && !bot.paused)
       : []
   const bots = askable
     .slice(0, PAIRED_CLIENT_BOTS_MAX)

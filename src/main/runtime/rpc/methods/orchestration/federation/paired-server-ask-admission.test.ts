@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
+import { makeTestBot } from '../../../../../bots/bot.test-fixture'
+import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { DOCS_CHAT, serveLiveChats, withChat } from '../messaging/bot-recipient.test-fixture'
 import type * as RecipientRouting from '../messaging/recipient-routing'
-import { getPairedServerAsk } from '../../../../orchestration/db/federation/paired-server-asks-store'
+import {
+  getPairedServerAsk,
+  setPairedServerAccess
+} from '../../../../orchestration/db/federation/paired-server-asks-store'
 import { admitPairedServerAsks } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-admission'
 import { DOCS_HOME, usePairedServerRig } from './paired-server-rig.test-fixture'
 
@@ -61,6 +67,80 @@ describe('paired-server ask admission and Off races', () => {
     )
     return { atLookup, release }
   }
+
+  it('keeps a legacy personal bot out of read-only deliveries and file preparation despite saved approval', async ({
+    onTestFinished
+  }) => {
+    const { runtime, db } = rig.computer
+    serveLiveChats()
+    onTestFinished(() => setStructuredAgentSessionHost(null))
+    vi.spyOn(runtime, 'readPairedDeviceName').mockReturnValue('Paired desktop')
+    const personal = makeTestBot({ id: 'docs', name: 'Private Docs' })
+    const team = makeTestBot({ id: 'notes', name: 'Notes', teamVisibility: 'team' })
+    setPairedServerAccess(db, {
+      serverKey: 'incoming:device_a',
+      environmentId: 'incoming:device_a',
+      state: 'allowed'
+    })
+    const messageId = 'msg_bbbbccccdddd'
+    const request = { messageId, to: 'bot:docs', type: 'question', askers: [{ kind: 'owner' }] }
+    vi.mocked(runtime.bots.list).mockReturnValue([team])
+    const missing = await rig.deliver(request)
+    expect(missing.ok).toBe(false)
+    vi.mocked(runtime.bots.list).mockReturnValue([personal, team])
+    expect(await rig.deliver(request)).toEqual(missing)
+    for (const target of [
+      { to: 'bot:Private Docs' },
+      { to: DOCS_HOME },
+      { chat: DOCS_CHAT },
+      { item: '1' },
+      { preparing: true }
+    ]) {
+      const refused = await rig.deliver({ ...request, ...target })
+      expect(refused.ok).toBe(false)
+      if (target.to !== 'bot:Private Docs') {
+        expect(JSON.stringify(refused)).not.toContain(personal.name)
+      }
+      expect(getPairedServerAsk(db, messageId)).toBeUndefined()
+      expect(db.getMessageById(messageId)).toBeUndefined()
+      expect(db.getBotRequest(messageId)).toBeUndefined()
+    }
+    expect(withChat).not.toHaveBeenCalled()
+    expect(await rig.deliver(request, 'full')).toMatchObject({ ok: true })
+    expect(db.getMessageById(messageId)?.to_handle).toBe(DOCS_HOME)
+  })
+
+  it('invalidates a revoked ask without granting its old approval or dropping another team bot', async () => {
+    const { runtime, db } = rig.computer
+    await listening()
+    const revoked = (await ask()).message.id
+    const retained = (await ask({ to: 'bot:notes' })).message.id
+    await vi.waitFor(async () =>
+      expect((await cards())[0]?.waitingMessageIds).toEqual([revoked, retained])
+    )
+    const before = runtime.bots.list()
+    vi.mocked(runtime.bots.list).mockReturnValue(
+      before.map((bot) => (bot.id === 'docs' ? { ...bot, teamVisibility: 'personal' } : bot))
+    )
+    const decide = (messageId: string) =>
+      call('pairedServerAsks.decide', { messageId, decision: 'always' })
+    expect(await decide(revoked)).toEqual({ decided: false })
+    expect(rig.access()).toBeNull()
+    expect((await cards())[0]?.waitingMessageIds).toEqual([retained])
+    expect(await decide(retained)).toEqual({ decided: true })
+    await vi.waitFor(() => expect(db.getBotRequest(retained)).toBeDefined())
+    const blocked = (await ask()).message.id
+    await vi.waitFor(() => expect(rig.awaiting(blocked)).toBeNull())
+    expect(rig.access()).toBe('allowed')
+    vi.mocked(runtime.bots.list).mockReturnValue(before)
+    await admitPairedServerAsks(runtime)
+    for (const id of [revoked, blocked]) {
+      expect(getPairedServerAsk(db, id)).toBeUndefined()
+      expect(db.getMessageById(id)).toBeUndefined()
+      expect(db.getBotRequest(id)).toBeUndefined()
+    }
+    expect(withChat.mock.calls.map(([id]) => id)).toEqual(['notes'])
+  })
 
   it('reholds an auto-admitted ask when the switch turns Off during resolveOrchestrationWorkerServer', async () => {
     await allowed()
