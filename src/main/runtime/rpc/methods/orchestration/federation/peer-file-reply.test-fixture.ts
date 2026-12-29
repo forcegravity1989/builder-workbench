@@ -1,3 +1,11 @@
+import {
+  downloadChunk,
+  offerFiles
+} from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
+import {
+  digest,
+  explicitFileInstruction
+} from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -117,6 +125,49 @@ export async function checkFileReply(
   } finally {
     vi.useRealTimers()
     setAgentSessionAttachmentStore(null)
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+export async function checkOneTimeOffer(rig: ReturnType<typeof usePairedServerRig>): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), 'paired-file-'))
+  try {
+    const path = join(dir, 'report.bin')
+    const data = Buffer.from([0, 1, 128, 255, 0])
+    writeFileSync(path, data)
+    const { runtime } = rig.server
+    vi.spyOn(runtime, 'readPairedDeviceName').mockReturnValue('Laptop')
+    const approval = {
+      key: 'desktop',
+      target: 'bot:Docs',
+      files: [{ name: 'report.bin', size: data.length, sha256: digest(data) }]
+    }
+    const client = { deviceId: 'a', fingerprint: 'pair-a' }
+    const { token } = await offerFiles(runtime, client, [path], 'request', approval)
+    const pull = { token, messageId: 'request', index: 0, offset: 0 }
+    expect(() => downloadChunk(runtime, 'pair-b', 'a', pull)).toThrow()
+    expect(() => downloadChunk(runtime, 'pair-a', 'b', pull)).toThrow()
+    expect(() => downloadChunk(runtime, 'pair-a', 'a', { ...pull, messageId: 'another' })).toThrow()
+    expect(Buffer.from(downloadChunk(runtime, 'pair-a', 'a', pull), 'base64')).toEqual(data)
+    expect(() => downloadChunk(runtime, 'pair-a', 'a', pull)).toThrow()
+    let full = true
+    const downgraded = await offerFiles(runtime, client, [path], 'request', {
+      ...approval,
+      active: () => full
+    })
+    full = false
+    expect(() =>
+      downloadChunk(runtime, 'pair-a', 'a', { ...pull, token: downgraded.token })
+    ).toThrow()
+    writeFileSync(path, 'other')
+    await expect(offerFiles(runtime, client, [path], 'request', approval)).rejects.toThrow()
+    expect(
+      explicitFileInstruction(`把${path}发给Laptop 的 bot:Docs`, [path], 'Laptop', 'bot:Docs')
+    ).toBe(true)
+    expect(
+      explicitFileInstruction(`不要把${path}发给Laptop 的 bot:Docs`, [path], 'Laptop', 'bot:Docs')
+    ).toBe(false)
+  } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 }
