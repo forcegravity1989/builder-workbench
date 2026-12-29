@@ -1,0 +1,54 @@
+services/bw-share/src/bot-shares.mjs
+  s_70c6947a5b3040::t_9b49a01d64f408 24,30-32,40-42,44-46,52-54,62-70,73-75,88-90,96-99,101-104,118,120,122,124,129-131,136,138,140-142,147,167-168,178-180
+services/bw-share/src/http.mjs
+  s_a92368d2c6b68b::t_d956e9e2bb283b 130,132-133,135-136,138
+services/bw-share/test/bot-shares.test.mjs
+  s_cfc2b487ff5951::t_c4d8750d5a2801 9,28,32,39
+src/main/bots/sharing/bot-share-client.ts
+  s_a92368d2c6b68b::t_12b61882fa46f9 131,136,274,276,297-299,303-305,328-330,354-356
+src/main/bots/sharing/bot-share-service.test.ts
+  s_a92368d2c6b68b::t_016bab1d3a6d5b 4,106-108
+src/main/bots/sharing/hosted-bot-shares.ts
+  s_70c6947a5b3040::t_fac3893f57ede4 12,15,30,32-39,49-51,61,63,77-82,90,92,97,103,110-112,116
+src/renderer/src/components/bots/sharing/BotShareReceiveFlow.tsx
+  s_a92368d2c6b68b::t_87018070ac6f43 68
+src/shared/skills/sharing/skill-share-link.ts
+  h_d0d195a8c70989 21-22,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "333eb3c319a4110ddc7cb9f1bfd0da3fbe49f338",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_70c6947a5b3040": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf6c-8c2a-74b1-b96d-926b59187e94",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_a92368d2c6b68b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf66-6494-75b1-bcb1-541080371687",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_cfc2b487ff5951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc67-85d8-7b22-b7e2-1f1be2277ef0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
