@@ -18,6 +18,9 @@ import type { WelinkInvoke } from './welink-gateway-connection'
 import { buildReplyFrames } from './welink-protocol'
 import { createWelinkPushServer } from './welink-push-server'
 
+import { sidePoint } from './welink-side-point'
+vi.mock('./welink-side-point', () => ({ sidePoint: vi.fn() }))
+
 const IMAGE_TEXT =
   '/:um_begin{https://clouddrive.example/file123|Img|20480|screenshot.png|tail;EC0DE}/:um_end'
 
@@ -98,6 +101,50 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       turnRunning: () => false
     }
     driver = new WelinkBotDriver(deps)
+  })
+
+  it.each([
+    ['/side', undefined],
+    ['@测试助手 /btw', 'group']
+  ])('插问 %s 回原聊天，续聊仍发给主任务', async (command, group) => {
+    await driver.handleInvoke(chatInvoke('主问题', group))
+    deps.turnRunning = () => !!group
+    deps.sessionHost = () => ({}) as NonNullable<ReturnType<typeof deps.sessionHost>>
+    vi.mocked(sidePoint).mockResolvedValue('answer')
+    const start = vi
+      .spyOn(deps.sessions, 'startConversation')
+      .mockResolvedValue({ ...SEND, sessionId: 'side' })
+    const resume = vi.spyOn(deps.sessions, 'sendToSession')
+    deps.watchTurns = async () => ({
+      next: async () => ({ outcome: 'success', message: '插问答复' }),
+      dispose: () => {}
+    })
+    await driver.handleInvoke(chatInvoke(`${command} 补充问题`, group))
+    expect(start.mock.calls[0][1]).toMatchObject({
+      forkFrom: { sessionId: SEND.sessionId, throughItemId: 'answer' },
+      text: expect.stringContaining('补充问题')
+    })
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('插问答复'))
+    await driver.handleInvoke(chatInvoke('继续', group))
+    expect(resume.mock.calls[0][1]).toBe(SEND.sessionId)
+  })
+
+  it('并行群插问隔离发送者，重置后拒绝交付', async () => {
+    writeWelinkGroupParallel('bot-1', true, folder)
+    await driver.handleInvoke(chatInvoke('主问题', 'group'))
+    deps.sessionHost = () => ({}) as NonNullable<ReturnType<typeof deps.sessionHost>>
+    vi.mocked(sidePoint).mockResolvedValue('answer')
+    const start = vi.spyOn(deps.sessions, 'startConversation')
+    const other = chatInvoke('/btw 插问', 'group')
+    Object.assign(other.payload!, { sendUserAccount: 'other' })
+    await driver.handleInvoke(other)
+    await driver.handleInvoke(chatInvoke('/btw', 'group'))
+    expect(start).not.toHaveBeenCalled()
+    await driver.handleInvoke(chatInvoke('/btw 插问', 'group'))
+    const check = start.mock.calls[0][1].beforeDelivery
+    expect(check?.()).toBe(true)
+    await driver.handleInvoke(chatInvoke('/new', 'group'))
+    expect(check?.()).toBe(false)
   })
 
   afterEach(() => {

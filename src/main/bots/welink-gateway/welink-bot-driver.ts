@@ -3,6 +3,15 @@
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
+import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
+import {
+  conversationTitle,
+  messageBody,
+  laneKey,
+  type ChatInput,
+  type ChatTurn
+} from './welink-chat-routing'
+import { askSide } from './welink-side-chat'
 import { WelinkDelivery } from './welink-delivery'
 import type { findAttachment } from './welink-attachment-quote'
 import { COPY, commandText, independentCommand, isCommand, routeCommand } from './welink-commands'
@@ -11,8 +20,7 @@ import {
   context,
   readAttachments,
   releaseAttachments,
-  type resolveMentions,
-  type Mentions
+  type resolveMentions
 } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
@@ -49,31 +57,7 @@ export type WelinkBotDriverDeps = {
   turnRunning: (sessionId: string) => boolean
 }
 
-type ChatInput = {
-  traceId?: string
-  business: ReturnType<typeof context>
-  toolSessionId: string
-  welinkSessionId: string
-  groupId: string | null
-  sender: string
-  text: string
-}
-
-/** A message and the mode it starts in: routing, session titles
- *  and reply naming then agree for the whole turn, even if the owner switches while it runs. */
-export type ChatTurn = ChatInput & { mode: WelinkGroupMode; names?: Promise<Mentions | undefined> }
-
-/** One sender's questions within one conversation, so two of theirs cannot each open a session.
- *  Commands ride their own lane: a question waiting for a free slot must not hold up the very cancel
- *  that would free one. Serial mode keeps the whole conversation in one lane, commands included. */
-function laneKey(input: ChatInput, mode: WelinkGroupMode, command: boolean): string {
-  return JSON.stringify(
-    mode.parallel
-      ? [input.toolSessionId, mode.epoch, input.sender, command ? 'command' : 'chat']
-      : [input.toolSessionId, mode.epoch]
-  )
-}
-
+export type { ChatTurn } from './welink-chat-routing'
 export class WelinkBotDriver {
   /** Ask-fallback timers still polling, so dispose() can stop them instead of leaking a 2s interval. */
   private readonly watches = new Set<BotTurnWatch>()
@@ -172,7 +156,9 @@ export class WelinkBotDriver {
 
   private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
     const mode = this.deps.conversations.mode()
-    const key = laneKey(input, mode, independentCommand(input.text))
+    const key = parseNativeChatSideChatDraft(input.text)
+      ? `side:${laneKey(input, mode, false)}`
+      : laneKey(input, mode, independentCommand(input.text))
     return this.enqueue(key, () => {
       // A switch while waiting changes the lane as well as the mapping. Join the new lane so two
       // messages in the same mode cannot create separate sessions for the same conversation.
@@ -211,6 +197,14 @@ export class WelinkBotDriver {
       return
     }
     const entry = this.deps.conversations.get(toolSessionId)
+    const side = parseNativeChatSideChatDraft(text)
+    if (
+      side &&
+      entry?.chatReceived &&
+      (entry.groupId !== groupId || entry.welinkSessionId !== welinkSessionId)
+    ) {
+      return
+    }
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
       const now = Date.now()
@@ -234,6 +228,28 @@ export class WelinkBotDriver {
     // A switch since the last message starts everyone over, in either direction.
     this.deps.conversations.useMode(toolSessionId, mode)
 
+    if (side) {
+      await askSide(turn, side.question, this.deps, {
+        available: this.admitted < BOT_TURN_CONCURRENCY,
+        acquire: async () => {
+          this.admitted++
+          try {
+            const release = await this.slots.acquire(0, this.turnsAbort.signal)
+            return () => {
+              this.admitted--
+              release()
+            }
+          } catch (error) {
+            this.admitted--
+            throw error
+          }
+        },
+        current: () => !this.disposed && this.modeIsCurrent(mode),
+        reply: (text) => this.pushText(turn, text),
+        follow: (send, finish) => void this.followTurn(turn, send, finish, false)
+      })
+      return
+    }
     if (isCommand(text)) {
       await routeCommand(
         turn,
@@ -303,14 +319,7 @@ export class WelinkBotDriver {
 
   /** Delivers one message and follows its turn; `turnDone` frees whatever admission held. */
   private async runTurn(turn: ChatTurn, turnDone: () => void): Promise<void> {
-    const { toolSessionId, groupId, sender, text, mode } = turn
-    // The group context the skills read (groupId for history/push, sender for attribution):
-    // startConversation has no per-message system prompt, so the source rides on the text.
-    const address = groupAddress(groupId)
-    const sourceLine = groupId
-      ? `[WeLink 群 groupId=${address.id}${address.assistant ? ` assistantAccount=${address.assistant}` : ''}${sender ? ` sender=${sender}` : ''}]`
-      : `[WeLink 私聊${sender ? ` sender=${sender}` : ''}]`
-
+    const { toolSessionId, sender, text, mode } = turn
     const dirs: string[] = []
     this.attachmentDirs.add(dirs)
     const finish = () => {
@@ -335,9 +344,7 @@ export class WelinkBotDriver {
         finish()
         return
       }
-      const origin =
-        groupId && sender.startsWith('dig_') ? '来自助手，本轮不要转派或再次提及助手。\n' : ''
-      send = await this.sendMessage(turn, `${sourceLine}\n${origin}${turn.business.prefix}${body}`)
+      send = await this.sendMessage(turn, messageBody(turn, body))
     } catch (error) {
       this.starting.delete(lane)
       finish()
@@ -561,12 +568,6 @@ export class WelinkBotDriver {
     this.watches.clear()
     this.starting.clear()
   }
-}
-
-/** In parallel mode, names the sender so the bot's Chats panel tells the group's conversations apart. */
-function conversationTitle(groupId: string | null, sender: string): string {
-  const place = groupId ? `WeLink 群 ${groupAddress(groupId).id?.slice(-8)}` : 'WeLink 私聊'
-  return sender ? `${place} · ${sender}` : place
 }
 
 function errorMessage(error: unknown): string {
