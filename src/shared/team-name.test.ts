@@ -150,6 +150,14 @@ ${JSON.stringify({
     // Single-pass decoding must not double-unescape `&amp;lt;` into `<`.
     expect(decodeTeamNameEntities('A&amp;lt;B')).toBe('A&lt;B')
 
+    const large = '9786543012345678912'
+    expect(
+      parseTeamSpacePage(`{"data":{"content":[{"id":${large},"name":"A"}]}}`)?.options[0]?.spaceId
+    ).toBe(large)
+    const binding = (id: string) =>
+      parseTeamGroupId(`{"data":{"extendedAttributes":[{"name":"customId","value":${id}}]}}`)
+    expect(binding(large)).toEqual({ kind: 'group', groupId: large })
+    expect(binding('1.01e24')).toEqual({ kind: 'no-group' })
     const page = parseTeamSpacePage(
       JSON.stringify({
         data: {

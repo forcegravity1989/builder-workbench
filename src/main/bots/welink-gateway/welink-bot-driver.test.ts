@@ -466,6 +466,31 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         '/:um_begin{https://clouddrive.huawei.com/f/demo|Img|3|a.png|0|1;1;|expire:0}/:um_end'
       const video =
         '/:um_begin{https://clouddrive.huawei.com/f/demo|Video|9|a.mp4|2|2;2;|expire:0|solidType:0|;;;}/:um_end'
+      const variant = img
+        .replace('clouddrive.huawei.com', 'CloudDrive.HUAWEI.com:443')
+        .replace('a.png', '预算{乙}📎.png')
+      expect(mediaType(variant)).toBe('PICTURE_MSG')
+      for (const bad of [
+        '/p/demo',
+        '/F/demo',
+        '/f/demo?x=1',
+        '/f/demo#x',
+        '/f/../demo',
+        '/f/demo/'
+      ]) {
+        expect(mediaType(img.replace('/f/demo', bad))).toBe('invalid')
+      }
+      for (const host of [
+        'clouddrive.huawei.com.evil',
+        'user@clouddrive.huawei.com',
+        'clouddrive.huawei.com:444',
+        'clouddrive.huawei.com/..'
+      ]) {
+        expect(mediaType(img.replace('clouddrive.huawei.com', host))).toBe('invalid')
+      }
+      for (const field of ['expire: 1', ' MD5:bad', 'objectId: abc']) {
+        expect(mediaType(img.replace('expire:0', field))).toBe('invalid')
+      }
       const quoteMessageId = '9876543210987654321'
       type ReplyBusiness = NonNullable<Parameters<typeof buildReplyFrames>[2]>
       const frame = (content: string, businessExtParam: ReplyBusiness) => [

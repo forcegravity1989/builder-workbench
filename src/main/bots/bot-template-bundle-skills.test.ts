@@ -150,6 +150,40 @@ describe('bots made from Workbench templates', () => {
     ).rejects.toThrow('网关不可用')
     await expect(forward([group, 'latest', '1', '1', 'new'], () => raw, request)).rejects.toThrow()
     expect(submitted).toEqual(['HEAD', 'POST'])
+    const variant = content
+      .replace('clouddrive.huawei.com', 'CloudDrive.HUAWEI.com:443')
+      .replace('a.txt', '预算{乙}📎.txt')
+      .replace('|3|', '|67108865|')
+    const mixed = () => raw.replace(content, content + variant)
+    for (const bad of [
+      '/p/demo',
+      '/F/demo',
+      '/f/demo?x=1',
+      '/f/demo#x',
+      '/f/../demo',
+      '/f/demo/'
+    ]) {
+      expect(query([group], () => raw.replace('/f/demo', bad)).messages[0].text).toContain('不可用')
+    }
+    expect(query([group], mixed).messages[0].text).toContain('[附件2 预算{乙}📎.txt]')
+    const second = [group, 'latest', group, '2']
+    expect(() => query(second, mixed)).toThrow('64 MiB')
+    await expect(
+      forward([...second, 'new'], mixed, async (_url: string, init: RequestInit) => {
+        if (init.method === 'HEAD') {
+          return new Response(null, { status: 204, headers: { 'X-Monica-Push': '1' } })
+        }
+        expect(JSON.parse(String(init.body)).text).toBe(variant)
+        return Response.json({ success: true })
+      })
+    ).resolves.toEqual({ success: true })
+    await expect(forward([...args, 'new', 'a@b'], () => raw, request)).rejects.toThrow('参数')
+    expect(submitted).toEqual(['HEAD', 'POST'])
+    for (const invalid of ['expire: 1', ' MD5:bad', 'objectId: abc']) {
+      expect(
+        query([group], () => raw.replace('md5:', `${invalid};md5:`)).messages[0].text
+      ).toContain('不可用')
+    }
     const image = content.replace('|File|', '|Img|')
     const captionArgs = [...args, 'new', '--caption', '周五发布']
     await expect(forward(captionArgs, () => raw, request)).rejects.toThrow('仅图片')

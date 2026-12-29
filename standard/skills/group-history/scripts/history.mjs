@@ -15,24 +15,41 @@ function cli(args) {
   })
 }
 
+// Match the original path before URL normalization can erase traversal segments.
+function isShareLink(link) {
+  const [origin, token, extra] = link.split('/f/')
+  return (
+    extra === undefined &&
+    !!token &&
+    /^[\w-]+$/.test(token) &&
+    /^https:\/\/clouddrive(?:-[a-z0-9]+)?\.huawei\.com(?::443)?$/i.test(origin)
+  )
+}
+
 function parse(raw) {
   const fields = raw.split('|')
-  const [link, kind, size, name, , dimensions, metadata] = fields
+  const [link, kind, size, name, , dimensions, metadata = ''] = fields
+  const attributes = metadata.split(';').map((field) => {
+    const colon = field.indexOf(':')
+    return colon === -1
+      ? field.trim()
+      : `${field.slice(0, colon).trim()}:${field.slice(colon + 1).trim()}`
+  })
   if (
     !['File', 'Img', 'Video'].includes(kind) ||
     fields.length !== (kind === 'Video' ? 9 : 7) ||
-    !/^https:\/\/clouddrive(?:-[a-z0-9]+)?\.huawei\.com\/f\/[\w-]+$/.test(link) ||
+    !isShareLink(link) ||
     !/^\d{1,12}$/.test(size) ||
-    Number(size) > 67108864 ||
     !name ||
     /[\\/:*?"<>\p{Cc}]/u.test(name) ||
     /^\.+$/.test(name) ||
-    /(?:^|;)(?:expire:1|objectId:[^;]+)/.test(metadata)
+    /[\r\n\0]|\/:um_begin\{/.test(raw) ||
+    attributes.some((field) => /^(?:expire:1|objectId:.+)/i.test(field))
   ) {
     return null
   }
   const code = dimensions.split(';')[2] ?? ''
-  const hashes = metadata.split(';').filter((field) => /^md5:/i.test(field))
+  const hashes = attributes.filter((field) => /^md5:/i.test(field))
   if (
     !/^[\w-]{0,128}$/.test(code) ||
     hashes.length > 1 ||
@@ -102,10 +119,10 @@ function resolveAttachment([group, cursor = 'latest', id, index], run, submit) {
     throw new Error('未唯一定位可用附件')
   }
   if (submit) {
-    if (/[{}\r\n]/.test(item.raw)) {
-      throw new Error('附件格式错误')
-    }
     return submit(`/:um_begin{${item.raw}}/:um_end`)
+  }
+  if (item.size > 64 * 1024 * 1024) {
+    throw new Error('附件超过 64 MiB 读取上限')
   }
   const dir = mkdtempSync(join(tmpdir(), 'monica-history-'))
   try {
@@ -146,7 +163,7 @@ export async function forward(
   if (caption === undefined || /\/:um_|\0/i.test(caption)) {
     throw new Error('配文格式错误')
   }
-  if (!id || !assistant?.trim() || accounts.some((value) => !/^[\w.@-]+$/.test(value))) {
+  if (!id || !assistant?.trim() || accounts.some((value) => !/^\w[\w.-]{0,127}$/.test(value))) {
     throw new Error('参数错误')
   }
   return resolveAttachment([group, cursor, id, index], run, async (text) => {

@@ -104,6 +104,15 @@ function resolveDeps(deps: OneboxGroupSpaceDeps): ResolvedDeps {
   }
 }
 
+// Preserve unquoted long IDs before rounding could change the group binding.
+function parseTeamPayload(body: string): unknown {
+  return JSON.parse(body, (key, value, ctx?: { source?: string }) =>
+    (key === 'id' || key === 'value') && typeof value === 'number' && !Number.isSafeInteger(value)
+      ? ctx?.source
+      : value
+  )
+}
+
 function toNumericId(value: unknown): string | null {
   if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
     return String(value)
@@ -134,7 +143,7 @@ export function isMeetingSpaceName(name: string): boolean {
 export function parseTeamSpacePage(body: string): TeamSpacePage | null {
   let payload: unknown
   try {
-    payload = JSON.parse(body)
+    payload = parseTeamPayload(body)
   } catch {
     return null
   }
@@ -175,7 +184,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseTeamGroupId(body: string): TeamGroupIdParse {
   let payload: unknown
   try {
-    payload = JSON.parse(body)
+    payload = parseTeamPayload(body)
   } catch {
     return { kind: 'invalid' }
   }

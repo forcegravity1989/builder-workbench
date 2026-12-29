@@ -83,20 +83,38 @@ const marker = /\/:um_begin\{([\s\S]*?)(?:\}\/:um_end|$)/g
 const complete = '}/:um_end'
 const types = { Img: 'PICTURE_MSG', File: 'FILE_MSG', Video: 'VIDEO_MSG' } as const
 
+// Match the original path before URL normalization can erase traversal segments.
+function isShareLink(link: string) {
+  const [origin, token, extra] = link.split('/f/')
+  return (
+    extra === undefined &&
+    !!token &&
+    /^[\w-]+$/.test(token) &&
+    /^https:\/\/clouddrive(?:-[a-z0-9]+)?\.huawei\.com(?::443)?$/i.test(origin)
+  )
+}
+
 function attachment(raw: string) {
   const fields = raw.split('|')
-  const [link, kind, size, name, , dimensions, metadata] = fields
+  const [link, kind, size, name, , dimensions, metadata = ''] = fields
+  const attributes = metadata.split(';').map((field) => {
+    const colon = field.indexOf(':')
+    return colon === -1
+      ? field.trim()
+      : `${field.slice(0, colon).trim()}:${field.slice(colon + 1).trim()}`
+  })
   if (kind !== 'Img' && kind !== 'File' && kind !== 'Video') {
     return
   }
   if (
     fields.length !== (kind === 'Video' ? 9 : 7) ||
-    !/^https:\/\/clouddrive(?:-[a-z0-9]+)?\.huawei\.com\/f\/[\w-]+$/.test(link) ||
+    !isShareLink(link) ||
     !/^\d{1,12}$/.test(size) ||
     !name ||
     /[\\/:*?"<>\p{Cc}]/u.test(name) ||
     /^\.+$/.test(name) ||
-    /(?:^|;)(?:expire:1|objectId:[^;]+)/.test(metadata)
+    /[\r\n\0]|\/:um_begin\{/.test(raw) ||
+    attributes.some((field) => /^(?:expire:1|objectId:.+)/i.test(field))
   ) {
     return
   }
@@ -104,7 +122,7 @@ function attachment(raw: string) {
   if (!/^[\w-]{0,128}$/.test(code)) {
     return
   }
-  const hashes = metadata.split(';').filter((field) => /^md5:/i.test(field))
+  const hashes = attributes.filter((field) => /^md5:/i.test(field))
   if (hashes.length > 1 || (hashes.length && !/^md5:[a-f0-9]{32}$/i.test(hashes[0]))) {
     return
   }
