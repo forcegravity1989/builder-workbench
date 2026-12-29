@@ -1,0 +1,30 @@
+{
+  "revision": "700b09f5429f2aa073fd660e9a72602c718083ede7dcdc586b15f54111e2ddf8",
+  "id": "M241",
+  "group": "内置浏览器",
+  "title": "本机 HTML 自动加载跨目录资源",
+  "action": "打开引用上级目录样式和字体的本机 HTML，检查显示及跨目录 iframe。",
+  "environment": "桌面",
+  "gap": "",
+  "sources": ["0f3abe8c50"],
+  "scenes": ["内置浏览器导航与刷新"],
+  "orca": "Orca v1.4.310 限制页面目录，Monica 对匹配的本机静态资源自动放行。",
+  "feature": "本机 HTML 预览",
+  "intent": "直接打开本机页面就能看到跨目录样式和字体。",
+  "changes": {
+    "assets": {
+      "label": "打开引用上级目录资源的 HTML",
+      "type": "Orca 原生改造",
+      "origin": "Orca 限制页面目录，Monica 按本机卷、资源类型和真实路径放行。",
+      "expected": "跨目录公共样式、脚本、图片、字体和音视频自动加载，无需点击授权。跨目录 iframe 和本地 fetch 仍被阻止。",
+      "source": "0f3abe8c50",
+      "owner": "Monica",
+      "exit": "Orca 等效支持本机跨目录资源并通过请求边界回归。",
+      "conditions": {
+        "load": "自动加载上级目录中的静态资源",
+        "frame": "拒绝跨目录的内嵌网页",
+        "fetch": "阻止网页通过 fetch 读取本地文件"
+      }
+    }
+  }
+}

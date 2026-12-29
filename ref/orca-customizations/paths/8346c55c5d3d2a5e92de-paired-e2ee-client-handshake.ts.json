@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/remote-runtime/e2ee/paired-e2ee-client-handshake.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | -export type PairedE2EEAuthCredential = { kind: 'token'; deviceToken: string } | +import { remoteRuntimeAuthCallerFields } from '../../remote-runtime-caller-identity' | +export type PairedE2EEAuthCredential = { kind: 'token'; deviceToken: string; teamLink?: true } | +          ...(credential.teamLink ? remoteRuntimeAuthCallerFields() : {}), | v1.4.287 ecb1b643092d5742c58d05e267173a1591f33af1 → 17224797bf6 1ada009b13da271703b50da81e9c0bf1d70601e3",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 remoteRuntimeAuthCallerFields。新版加密、压缩、代理和直连可并存。团队身份、重连状态及只读权限需按真实双机复验。"
+}

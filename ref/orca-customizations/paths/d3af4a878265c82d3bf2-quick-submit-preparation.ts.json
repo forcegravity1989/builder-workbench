@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/hooks/composer-state/submission/quick-submit-preparation.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/0934138e0df41c0b3a7654385435e52744d404d5",
+  "category": "sync_delta",
+  "source": "任务来源、详情与工作区开工 | M077 编号议题自动命名时提交分支短名，手填名称保持固定。",
+  "journey": "已定位",
+  "reason": "任务来源、详情与工作区开工"
+}

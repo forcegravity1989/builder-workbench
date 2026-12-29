@@ -1,0 +1,16 @@
+{
+  "path": "src/renderer/src/i18n/locales/ru.json",
+  "scenes": [
+    "应用更新入口与会话保存",
+    "工作区列表的主机分组与行展示",
+    "CodeAgent 终端启动与历史恢复",
+    "项目纳入与本机克隆"
+  ],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/921 https://github.com/forcegravity1989/builder-workbench/pull/964 https://github.com/forcegravity1989/builder-workbench/commit/52c07888db27e47043fd7f98df1f678c689d521c https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "patch_traced",
+  "source": "fix: prefer newer profile copies and stabilize version read warnings | https://github.com/forcegravity1989/builder-workbench/commit/08967805efe7a1c3f380e5b27c1851f011d17364 | -        \"6714206e5a\": \"Orca v{{value0}} загружена. Перезапустите приложение, когда будете готовы.\", | -        \"93794ea932\": \"Загружается Orca v{{value0}}.\", | -        \"05ad78a6d1\": \"Orca v{{value0}} готова.\", | +        \"6714206e5a\": \"{{productName}} v{{value0}} загружена. Перезапустите приложение, когда будете готовы.\", | +        \"93794ea932\": \"Загружается {{productName}} v{{value0}}.\", | +        \"05ad78a6d1\": \"{{productName}} v{{value0}} готова.\",；新增主干补丁 工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/4c465e3858f7d2e46e7f2ea9a0032b1f0d4ed6b3 · 在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 8c5de9dfa5e5caa84b2c7c90b48407b28074aec8 → 17224797bf6 caaeae401759343499842051299965806077ba08 | 52c07888db2 本机克隆收尾与导入提示。",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 6714206e5a。由更新卡或退出保护检查安装前保存行为。核对下载文案与实际产品名称，取消退出时继续保留会话，丢弃仅走显式确认。；https://github.com/forcegravity1989/builder-workbench/pull/921；支撑场景，按对应用户入口复验。 · https://github.com/forcegravity1989/builder-workbench/pull/964 · 支撑 CodeAgent 用户场景，按实际入口复验。 重启前检查多个窗口，避免把副窗失败误报为当前窗口。"
+}

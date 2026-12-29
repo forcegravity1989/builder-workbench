@@ -1,0 +1,6 @@
+{
+  "name": "DSH 启动与 Windows 历史恢复",
+  "scope": "W03 构建交付的智能体执行",
+  "acceptance": "在 Windows 本机工作区启动 DSH，核对原 backend 和标题。生成真实会话后在会话历史搜索，恢复同一会话 ID、目录与宿主。测试通过只说明对应协议。",
+  "references": "[入口与接线](../../src/shared/agent-status/title/providers/dsh-terminal-title.ts) · [实现或消费者](../../src/main/ai-vault/scanners/dsh/session-scanner-dsh-source.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护)"
+}

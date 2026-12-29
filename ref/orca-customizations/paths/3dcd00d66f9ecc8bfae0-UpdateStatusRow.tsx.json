@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/updates/UpdateStatusRow.tsx",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 12edaf848abb66c1c9f87b27c5d0d12546c14631 → 17224797bf6 20aea8a25ef7dbb2cbac0c0646a7ae4eb178f2ac | -import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel' | +import { isWorkbenchShell } from '@/workbench/is-workbench-shell' | +import {",
+  "journey": "变更关联",
+  "reason": "从维护卡、设置与状态栏读取当前包版本和发布渠道，对照 Monica 发布仓及候选版本显示。"
+}

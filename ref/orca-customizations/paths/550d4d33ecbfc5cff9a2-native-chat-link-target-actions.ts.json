@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/936",
+  "category": "confirmed_product_change",
+  "source": "终端链接菜单与任务入口 https://github.com/forcegravity1989/builder-workbench/commit/a90360c60ea9e671be699a3dc6b936c553eedd05 | v1.4.287 ffdccf9fd35b6086d9202e4cb12d150a344e198a → 17224797bf6 40cb3ea6ceb8fbcc377146e16c8fe9ea3528e85e",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/936；按对应主干用户场景复验。；#1013 聊天源分组偏好见 ref/upstream.md §2.7 与聊天落点协议。"
+}

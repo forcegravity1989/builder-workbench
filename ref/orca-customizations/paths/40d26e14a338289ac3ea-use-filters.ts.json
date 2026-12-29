@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/use-filters.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定", "团队配对、重连与访问等级"],
+  "comparison": "v1.4.287 有同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/stablyai/orca/pull/33600 https://github.com/forcegravity1989/builder-workbench/issues/1038 https://github.com/forcegravity1989/builder-workbench/pull/1119",
+  "category": "patch_traced",
+  "source": "Orca c97416715b2f884ae0a9384d1a4a127ae1d099db，适配 Monica 隐藏项目及定位。 | #1119 工作区按团队筛选及其设置入口或文案。",
+  "journey": "已定位",
+  "reason": "按有效项目筛选判断能否定位文件夹，沿用筛选调整确认。"
+}

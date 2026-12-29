@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/plugin-startup/lazy-bundled-plugin-bootstrap.ts",
+  "scenes": ["内置主题的装载与选择"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 1e9ad61dfda20d08c81de87626246338fe0d7a4b → 17224797bf6 441d4c4b815799dbd013b860c3739c5813c3ff6f | -import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-host-version' | -  bundledPluginRoot: string | +  bundledPluginRoot: string,",
+  "journey": "变更关联",
+  "reason": "从插件引导检查宿主版本传入与内置插件识别，再从外观设置选择并读回主题。"
+}

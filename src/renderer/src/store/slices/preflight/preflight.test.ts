@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { deriveWorkbenchSetupIntegrationStatus } from '@/components/feature-wall/setup/integrations/use-integration-connection-status'
 
 const mocks = vi.hoisted(() => {
   const focus: {
@@ -55,20 +56,39 @@ describe('preflight status host', () => {
     expect(store.getState().preflightStatusHost).toEqual({ target: wsl, followsWorkspace: true })
   })
 
-  it('drops the old host as soon as the context changes, before the new answer lands', async () => {
+  it('drops the old host and its checklist result before the next code host answers', async () => {
     const store = createStore()
+    const signedIn = { installed: true, authenticated: true }
+    const signedOut = { installed: true, authenticated: false }
+    const local = vi.fn().mockResolvedValue({ gh: signedIn, codehub: signedOut })
+    vi.stubGlobal('window', { api: { preflight: { check: local } } })
+    const checklist = () =>
+      deriveWorkbenchSetupIntegrationStatus({
+        ...store.getState(),
+        expectedPreflightContextKey: mocks.focus.contextKey,
+        providerRuntimeContextKey: mocks.focus.contextKey
+      })
     await store.getState().refreshPreflightStatus()
     expect(store.getState().preflightStatusHost).toEqual({
       target: { kind: 'local' },
       followsWorkspace: false
     })
 
+    expect(checklist()).toEqual({ trackerConnected: true, checking: false })
     mocks.focus.contextKey = 'ctx-b'
     mocks.focus.owner = { kind: 'environment', environmentId: 'wsl-host' }
-    mocks.rpc.mockReturnValue(new Promise(() => {}))
-    void store.getState().refreshPreflightStatus()
+    const reply = Promise.withResolvers<unknown>()
+    mocks.rpc.mockReturnValueOnce(reply.promise)
+    const refresh = store.getState().refreshPreflightStatus()
 
     expect(store.getState().preflightStatusHost).toBeNull()
+    expect(checklist()).toEqual({ trackerConnected: false, checking: true })
+    reply.resolve({ gh: signedOut, codehub: signedIn })
+    await refresh
+    expect(checklist()).toEqual({ trackerConnected: true, checking: false })
+    mocks.rpc.mockResolvedValueOnce({ gh: signedOut, codehub: signedOut })
+    await store.getState().refreshPreflightStatus({ force: true })
+    expect(checklist()).toEqual({ trackerConnected: false, checking: false })
   })
 
   it('clears the host when the status is invalidated', async () => {

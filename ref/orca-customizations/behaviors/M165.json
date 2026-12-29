@@ -1,0 +1,31 @@
+{
+  "revision": "e98d76ccadb349f7ef570d42a841bd16c55a0dd35d686c83aff3d6c20c4d3ba3",
+  "id": "M165",
+  "group": "计划与协作",
+  "title": "CodeHub 计划和验收各自打开对应评审",
+  "action": "在本机 CodeHub 同仓项目授权助手归档计划，合入并固定计划后点验收卡「发起归档」并授权，重开两卡核对，再换无权账号等缓存过期后刷新。",
+  "environment": "内网",
+  "gap": "",
+  "sources": ["283", "350", "399"],
+  "scenes": ["版本材料与协作"],
+  "orca": "Orca 能打开代码评审。Monica 分别为计划和验收匹配 CodeHub 的合并请求，各自显示对应分支的评审状态。",
+  "feature": "CodeHub 计划和验收各自打开对应评审",
+  "intent": "我想分别核对当前版本的计划和验收是否合入。",
+  "changes": {
+    "review": {
+      "label": "CodeHub 计划和验收各自打开对应评审",
+      "type": "Monica 功能扩展",
+      "origin": "同一版本的计划和验收分支各提一份合并请求，Monica 分别从 CodeHub 读回状态。",
+      "expected": "两张卡分别打开本版计划和验收的 MR，源分支各自对应，目标都是项目主分支。「待合入」和「已合入」分开显示，失权后重新读取显示「状态未知」，可查原因。",
+      "source": "283",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「CodeHub 计划和验收各自打开对应评审」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "plan": "计划卡打开计划 MR",
+        "accept": "验收卡打开验收 MR",
+        "status": "待合入与已合入区分",
+        "unknown": "失权缓存到期后提示未知及原因"
+      }
+    }
+  }
+}

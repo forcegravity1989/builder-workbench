@@ -2,7 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter'
+import type {
+  FullConfig,
+  FullResult,
+  Reporter,
+  Suite,
+  TestCase,
+  TestResult
+} from '@playwright/test/reporter'
 
 function html(value: string) {
   return value
@@ -12,7 +19,47 @@ function html(value: string) {
     .replaceAll('"', '&quot;')
 }
 
-type Step = { action: string; expected: string; actual?: string; full?: string; detail?: string }
+function checkout() {
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: path.resolve(__dirname, '../../..'),
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024
+    })
+  const head = git('rev-parse', 'HEAD').trim()
+  const status = git('status', '--porcelain=v1', '-z', '--untracked-files=normal')
+  // The verification runner checks the app build. Also pin the inputs behind this report.
+  const inputs = [
+    'tests',
+    '.claude/skills/orca-sync/scripts',
+    'src/renderer/src/assets/fonts/Geist-Variable.woff2',
+    'ref/orca-customizations',
+    'docs/04-design-system',
+    '.claude/skills/workbench-start/scripts'
+  ]
+  const hash = createHash('sha256').update(head).update(status)
+  hash.update(git('diff', '--no-ext-diff', '--no-textconv', '--binary', 'HEAD', '--', ...inputs))
+  for (const name of git('ls-files', '--others', '--exclude-standard', '-z', '--', ...inputs)
+    .split('\0')
+    .filter(Boolean)) {
+    hash
+      .update(name)
+      .update('\0')
+      .update(readFileSync(path.resolve(__dirname, '../../..', name)))
+  }
+  return { head, dirty: !!status, fingerprint: hash.digest('hex') }
+}
+
+type Step = {
+  warning?: boolean
+  action: string
+  conditions?: string[]
+  expected: string
+  actual?: string
+  full?: string
+  guest?: string
+  detail?: string
+}
 
 function collect(result: TestResult) {
   const steps: Step[] = []
@@ -23,9 +70,19 @@ function collect(result: TestResult) {
       steps.push({ action, expected })
     } else if (step && a.name === '实测' && a.body) {
       step.actual = a.body.toString()
+    } else if (step && a.name === '已核对条件' && a.body) {
+      const { action, ids } = JSON.parse(a.body.toString())
+      if (step.actual && step.action === action) {
+        step.conditions = ids
+      }
+    } else if (step && a.name === '截图待复核') {
+      step.warning = true
     } else if (step && a.contentType === 'image/png' && a.path && result.status === 'passed') {
       if (a.name === `全屏-${step.action}`) {
         step.full = a.path
+      }
+      if (a.name === `网页-${step.action}`) {
+        step.guest = a.path
       }
       if (a.name === `局部-${step.action}`) {
         step.detail = a.path
@@ -51,21 +108,62 @@ function panels(id: string, steps: Step[], pre: string) {
     .join('')
   const figures = steps
     .map(
-      ({ action, expected, actual, full, detail }) =>
-        `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}</div>
+      ({ action, expected, actual, full, detail, guest, warning }) =>
+        `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}${warning ? '<p class="bad">截图目标可能移动或被遮挡，请核对原图。</p>' : ''}</div>
  <div>${full ? `<label>原始尺寸（可滚动）<input type="checkbox"><span>${image(full, `全屏-${action}`)}</span></label>` : ''}
+ ${guest ? `<details open><summary>内置网页单独取图</summary>${image(guest, `网页-${action}`)}</details>` : ''}
  ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}</div></figure>`
     )
     .join('')
   return `<section>${tabs}${figures}</section>`
 }
 
-type Point = { id: string; label: string; expected: string }
+type Point = { id: string; label: string; expected: string; conditions: Record<string, string> }
+
+function scopeOf(test: TestCase, point: Point, steps: Step[], passed: boolean) {
+  const names = Object.entries(point.conditions)
+  if (!names.length) {
+    if (!test.annotations.some((a) => a.type === `验收条件/${point.id}`)) {
+      return ''
+    }
+    names.push(['', '本项操作'])
+  }
+  const rows: string[] = []
+  const rest: string[] = []
+  for (const [key, label] of names) {
+    const id = key ? `${point.id}/${key}` : point.id
+    const note = test.annotations.find((a) => a.type === `验收条件/${id}`)
+    if (!note?.description) {
+      rest.push(html(label))
+      continue
+    }
+    const observed = steps.filter((step) => step.conditions?.includes(id))
+    const complete = passed && JSON.stringify(observed.map((s) => s.action)) === note.description
+    const result = complete ? '关联步骤通过' : '关联步骤未完整通过'
+    const order = observed.map((step) => steps.indexOf(step) + 1).join('、')
+    rows.push(
+      `<p data-condition="${html(id)}"><b>${result}</b>　${html(label)}${order ? ` · 第 ${order} 步` : ''}</p>`
+    )
+  }
+  if (!rows.length) {
+    return '<p>仅关联修改点，未登记具体验收条件。</p>'
+  }
+  return (
+    rows.join('') +
+    (rest.length
+      ? `<details class="untested"><summary>本例未验的其他条件（${rest.length}）</summary>${rest.join('、')}</details>`
+      : '')
+  )
+}
 
 function render(test: TestCase, result: TestResult, steps: Step[], points: Point[]) {
   const note = (type: string) =>
     html(test.annotations.find((a) => a.type === type)?.description ?? '')
   const passed = result.status === 'passed'
+  const warning = steps.some((s) => s.warning)
+  const scene = result.attachments.some((a) => a.name === '失败现场' && a.path)
+  const evidence =
+    result.status === 'skipped' ? '' : scene ? '失败现场已保留在本机。' : '未取得失败现场图。'
   const failure =
     result.status === 'timedOut'
       ? '执行超时'
@@ -81,53 +179,53 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
     : /expect\(|Expected:|出现次数|Git 分支与提交/.test(message)
       ? '实测与预期不符'
       : failure
-  const safe = `${step ? `「${step.title}」` : '场景准备、执行或清理期间'}${cause}。详情见本机 Playwright 报告。`
+  const cleanup = result.steps.some(
+    (s) => s.category === 'hook' && s.error && /After Hooks|Worker Cleanup/.test(s.title)
+  )
+  const stage = step
+    ? `「${step.title}」`
+    : !steps.length
+      ? '准备场景时'
+      : cleanup
+        ? '核对完成后，收尾时'
+        : '最后记录的操作之后'
+  const safe = `${stage}${cause}。${evidence}详情见本机 Playwright 报告。`
 
   const [id, ...title] = test.title.split(' · ')
   const state = passed ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
-  const criteria = points.map((p) => `<p><b>${html(p.label)}</b>${html(p.expected)}</p>`).join('')
+  const criteria = points
+    .map(
+      (p) => `<p><b>${html(p.label)}</b>　${html(p.expected)}</p>${scopeOf(test, p, steps, passed)}`
+    )
+    .join('')
   return `<article id="case-${html(test.id)}" data-state="${state}" data-module="${note('模块')}" data-type="${note('改动类型')}" data-env="${note('环境')}" data-points="${html(JSON.stringify(points.map(({ id, label }) => [id, label])))}">
- <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small></summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
+ <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small>${warning ? '<small class="bad">截图待复核</small>' : ''}</summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
  <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
  <p class="lead">${note('场景')}</p>
- <details class="basis"><summary>改动依据与验收点</summary>${note('改动依据')}${criteria}</details>
+ <details class="basis"><summary>逐项查看验收条件与改动依据</summary>${note('改动依据')}${criteria}</details>
  ${panels(html(test.id), steps, note('前提'))}
- ${passed ? `<strong class="ok">本轮结果　</strong>${html(steps.at(-1)?.actual ?? '')}` : `<p class="bad">${html(safe)}</p>`}
+ ${passed ? '' : `<p class="bad">${html(safe)}</p>`}
  <footer>环境　${note('环境')}　·　${note('范围')}</footer></details></article>`
 }
 
-// 复用 W 正式页面，离线查看不依赖原工作树路径。
-function exportMatrix(out: string) {
-  const read = (name: string) => readFileSync(path.resolve(__dirname, '../../..', name), 'utf8')
-  function inline(source: string, reference: string, content: string) {
-    if (!source.includes(reference)) {
-      throw new Error(`离线矩阵缺少资源入口 ${reference}`)
-    }
-    return source.replace(reference, () => content)
-  }
-  const font = 'src/renderer/src/assets/fonts/Geist-Variable.woff2'
-  const bytes = readFileSync(path.resolve(__dirname, '../../..', font)).toString('base64')
-  const tokens = inline(
-    read('docs/04-design-system/tokens.css'),
-    `../../${font}`,
-    `data:font/woff2;base64,${bytes}`
-  )
-  const css = inline(read('docs/04-design-system/styles.css'), "@import url('tokens.css');", tokens)
-  const styled = inline(
-    read('ref/orca-customizations/matrix.html'),
-    '<link rel="stylesheet" href="../../docs/04-design-system/styles.css">',
-    `<style>${css}</style>`
-  )
-  const data = read('ref/orca-customizations/behaviors.js').replace(/<\/script/gi, '<\\/script')
-  const page = inline(styled, '<script src="behaviors.js"></script>', `<script>${data}</script>`)
-  const index = read('ref/orca-customizations/case-index.js').replace(/<\/script/gi, '<\\/script')
-  const full = inline(page, '<script src="case-index.js"></script>', `<script>${index}</script>`)
-  writeFileSync(path.join(out, 'matrix.html'), full)
+// Freeze the full inventory before running even when Playwright selected only one case.
+function loadMatrix() {
+  return execFileSync(process.execPath, ['tests/monica-e2e/inventory.mjs', '--matrix', '-'], {
+    cwd: path.resolve(__dirname, '../../..'),
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024
+  })
 }
 
 export default class Review implements Reporter {
+  private readonly start = checkout()
+  private readonly matrix = loadMatrix()
   private sections: string[] = []
-  private count = 0
+  private selected = 0
+  private outcomes = new Map<string, { anchor: string; state: string }>()
+  onBegin(_config: FullConfig, suite: Suite) {
+    this.selected = new Set(suite.allTests().map((test) => test.title.split(' · ')[0])).size
+  }
   private maxSteps = 0
   private out: string
   constructor(options: { out: string }) {
@@ -149,23 +247,30 @@ export default class Review implements Reporter {
       const data: unknown = JSON.parse(change.description)
       if (
         !Array.isArray(data) ||
-        data.length !== 2 ||
-        !data.every((value) => typeof value === 'string' && value.trim())
+        data.length !== 3 ||
+        !data.slice(0, 2).every((value) => typeof value === 'string' && value.trim()) ||
+        !data[2] ||
+        typeof data[2] !== 'object' ||
+        Array.isArray(data[2]) ||
+        !Object.values(data[2]).every((value) => typeof value === 'string' && value.trim())
       ) {
         throw new Error(`修改点判据格式无效 ${id}`)
       }
-      const [label, expected] = data
-      points.push({ id, label, expected })
+      const [label, expected, conditions] = data
+      points.push({ id, label, expected, conditions })
     }
     this.sections.push(render(test, result, steps, points))
-    if (result.status === 'passed') {
-      this.count++
-    }
+    const state =
+      result.status === 'passed' ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
+    this.outcomes.set(test.title.split(' · ')[0], { anchor: test.id, state })
   }
   onEnd(run: FullResult) {
-    const version = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-      encoding: 'utf8'
-    }).trim()
+    const end = checkout()
+    const changed = this.start.fingerprint !== end.fingerprint
+    const version =
+      this.start.head.slice(0, 12) +
+      (this.start.dirty ? ' · 有未提交或未跟踪的文件' : ' · 工作树干净')
+
     const css = readFileSync(path.join(__dirname, 'review.css'), 'utf8')
     const selectors = Array.from(
       { length: this.maxSteps },
@@ -176,15 +281,48 @@ export default class Review implements Reporter {
     const digest = createHash('sha256').update(script).digest('base64')
     const file = path.join(this.out, 'review.html')
     mkdirSync(this.out, { recursive: true })
-    exportMatrix(this.out)
+    const records = [...this.outcomes.values()]
+    const executed = records.filter((r) => r.state !== '未执行').length
+    const passed = records.filter((r) => r.state === '通过').length
+    const seconds = Math.round(run.duration / 1000)
+    const elapsed =
+      seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
+    const remaining = this.selected - executed
+    const failed = executed - passed
+    const extra =
+      (failed ? ` · 未通过 ${failed}` : '') + (remaining ? ` · 未执行 ${remaining}` : '')
+    const summary = changed
+      ? '运行中版本变化，结果不可采信'
+      : `选中 ${this.selected} · 执行 ${executed} · 通过 ${passed}${extra} · ${elapsed}${run.status === 'passed' ? '' : ' · 整轮未成功'}`
+    const runData = JSON.stringify({
+      summary,
+      cases: changed ? {} : Object.fromEntries(this.outcomes)
+    }).replaceAll('<', '\\u003c')
+    const main = '<main class="wrap">'
+    if (!this.matrix.includes(main)) {
+      throw new Error('离线矩阵缺少报告入口')
+    }
+    writeFileSync(
+      path.join(this.out, 'matrix.html'),
+      this.matrix.replace(
+        main,
+        () => `${main}<script type="application/json" id="run-data">${runData}</script>`
+      )
+    )
+
+    writeFileSync(
+      path.join(this.out, 'revision.json'),
+      JSON.stringify({ start: this.start, end, changed }, null, 2)
+    )
     writeFileSync(
       file,
       `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${digest}'">
  <title>Monica · 工作台行为复核</title>
  <style>${css}${selectors}</style>
- <main><header><h1>Monica　工作台真机测试</h1><strong>${this.count} / ${this.sections.length} 通过</strong></header>
- <div class="meta"><small>${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
+ <main><header><h1>Monica　工作台真机测试</h1><strong>${html(summary)}</strong></header>
+ <div class="meta"><small title="${this.start.head}">${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
+ ${changed ? '<p class="bad">运行期间版本、工作树状态或测试资料有变化，本轮不可作为该提交的验收证据。</p>' : ''}
  <form hidden><input type="search" placeholder="搜索用例或编号" aria-label="搜索用例或编号">
  <select name="state" aria-label="结果"><option value="">全部结果</option></select>
  <select name="module" aria-label="模块"><option value="">全部模块</option></select>
@@ -196,5 +334,8 @@ export default class Review implements Reporter {
  ${this.sections.join('')}</main><script>${script}</script></html>`
     )
     console.log('中文报告', file)
+    if (changed) {
+      return { status: 'failed' as const }
+    }
   }
 }

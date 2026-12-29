@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/assets/main.css",
+  "scenes": ["弹窗与通知提示的共用交互"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/901 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/793",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: bd9b5b7212a Merge pull request #901 from forcegravity1989/kanadead/issue-870 bd9b5b7212a Merge pull request #901 from forcegravity1989/kanadead/issue-870 | v1.4.287 940043d9e6a25b08d0881de6a4105f17c6e69279 → 17224797bf6 b4b99e5273ebaca5c9298bb99ab64193dae82642",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 data-sonner-toaster。主窗口入口加载 Sonner 样式。展开详情后确认同组提示能按新高度重排。"
+}

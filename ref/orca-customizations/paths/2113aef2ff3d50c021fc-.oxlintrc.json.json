@@ -1,0 +1,11 @@
+{
+  "path": ".oxlintrc.json",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/478 https://github.com/forcegravity1989/builder-workbench/pull/604",
+  "category": "patch_traced",
+  "source": "Restore Workbench quality gates and localization on the new runtime | https://github.com/forcegravity1989/builder-workbench/commit/258d2735748824eda6363327bc55c1f8edf30798 | -    \"react/no-deriving-state-in-effects\": \"error\", | -    \"react/no-unstable-nested-components\": [\"warn\", { \"allowAsProps\": true }], | -            \"message\": \"Value-importing @linear/sdk hoists its ~2.6MB CJS bundle into the eager top-level require block and defeats the lazy loader. Use `import type` plus loadLin | +  \"jsPlugins\": [ | +    { | +      \"name\": \"sort-comparator-performance\", | v1.4.287 f71c97284872ceb60afe4347a5735687b53882cc → 17224797bf6 eb9de96f36e05b8184155b91f6813be4b9ab21e6",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

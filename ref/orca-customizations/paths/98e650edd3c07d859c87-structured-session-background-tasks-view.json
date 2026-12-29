@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/agent-session/view/structured-session-background-tasks-view.test.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "engineering",
+  "source": "补充仅含 workerDock 标记与已证实阻塞子项不误拦空闲 /clear、未确认子项保持保护并开放全部停止的视图单测。",
+  "journey": "关联支撑",
+  "reason": "按 M235 复验背景任务视图准入边界。"
+}

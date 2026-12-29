@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/main-window/main-window-core-services.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/944 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) | v1.4.287 d27800f9241b9e16446044a3c0aa327d2b99269a → 17224797bf6 a0235f94509a2cc5d5c22db3d1d9f3f4e63a907d",
+  "journey": "变更关联",
+  "reason": "原差异所列 #944 的用户结果与场景一致，逐路径调用见原证据。"
+}

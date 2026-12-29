@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/document-preview/doc-preview-file-access.ts",
+  "scenes": ["缺失目录入口文档的预览恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联 #902 及协议用例",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/902",
+  "category": "confirmed_product_change",
+  "source": "419ba5d4：文档预览授权登记、终端文件读取与共享文件访问适配",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

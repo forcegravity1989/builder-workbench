@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/agent-hook-listener/source-routing.ts",
+  "scenes": ["CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/964",
+  "category": "confirmed_product_change",
+  "source": "在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 a4e557662227464e56ccc7512ed5e94fcee3a74b → 17224797bf6 5efe04f28968df1ee50341e0850ae20ed7a3c638",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/964 · 按终端启动、会话历史与恢复入口复验。"
+}

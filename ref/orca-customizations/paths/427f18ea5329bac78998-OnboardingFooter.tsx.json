@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/OnboardingFooter.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1148",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 与 5bd305a7ac 同路径对象均为 5eaaaef96b41e1666d3dcf95d879822364eb3e2d",
+  "journey": "已定位",
+  "reason": "首装页脚显示退出引导，其他入口沿用原生文案。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/codex-accounts/runtime-home/routing/runtime-home-service-managed-home.ts",
+  "scenes": ["Codex 托管配置与历史读取"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 7df2da4bd89ecbfe647dfacaa8d768c6c68e3361 → 17224797bf6 b16439e9e6f265d4f3416d10a86e4e36fd38745a | -    void this.accountHistoryPasses.importHistory(() => this.store.getSettings(), options) | +    const settings = this.store.getSettings() | +    if (",
+  "journey": "变更关联",
+  "reason": "沿托管账户注册与启动核对缺配置时的初始化；切换历史共享后检查来源目录、导入错误与重试。"
+}

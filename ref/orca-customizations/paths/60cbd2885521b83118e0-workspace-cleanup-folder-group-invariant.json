@@ -1,0 +1,11 @@
+{
+  "path": "src/main/workspaces/cleanup/workspace-cleanup-folder-group-invariants.test.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "清理项目时，只有确认工作树列表完整且为空才可移除目录。",
+  "journey": "关联支撑",
+  "reason": "移除项目与宿主身份"
+}

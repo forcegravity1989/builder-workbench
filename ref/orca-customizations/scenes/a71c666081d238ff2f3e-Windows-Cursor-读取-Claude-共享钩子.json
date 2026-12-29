@@ -1,0 +1,6 @@
+{
+  "name": "Windows Cursor 读取 Claude 共享钩子",
+  "scope": "W03 Windows 智能体执行",
+  "acceptance": "从含旧版托管项与用户项的配置升级，重复启动；核对同一 Cursor 会话可读文件、运行 Shell，用户自配命令与参数完整保留。",
+  "references": "[共享配置的取舍与源码](../upstream.md#27-同步差异与看护) · [问题与复现](https://github.com/forcegravity1989/builder-workbench/issues/973)"
+}

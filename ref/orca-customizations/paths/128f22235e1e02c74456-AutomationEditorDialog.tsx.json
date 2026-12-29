@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/automations/authoring/AutomationEditorDialog.tsx",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | +  creationKey?: string | v1.4.287 94780c45ec27098fd44530bbaa83e365c78691fe → 17224797bf6 3b9c374f9b901a644471cf89a73a1610082ec042",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 creationKey?。保留显式草稿与执行宿主。新版 Bot 过滤、查询状态和编辑器导航保持独立。"
+}

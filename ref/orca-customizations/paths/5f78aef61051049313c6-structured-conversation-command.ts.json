@@ -1,0 +1,11 @@
+{
+  "path": "src/main/native-chat/agent-session-wire/operations/structured-conversation-command.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "执行 /clear 前后传入 hasUnsettledWorkerDockDispatches，防止未结算后台工作者存在时清空原会话。",
+  "journey": "关联支撑",
+  "reason": "按 M235 复验未结算工作者阻断 /clear 与结清后放行。"
+}

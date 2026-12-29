@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.test.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "增量差异见 #1151",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "四种默认卡片均只显示一份工作树标题。",
+  "journey": "已有场景",
+  "reason": "按版本侧栏、固定工作区与绑定场景复验。"
+}

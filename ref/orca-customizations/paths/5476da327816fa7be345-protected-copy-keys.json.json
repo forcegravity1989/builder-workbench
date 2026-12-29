@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/plugins/languages/protected-copy-keys.json",
+  "scenes": ["本机配置分歧时的启动恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix: prefer newer profile copies and stabilize version read warnings | https://github.com/forcegravity1989/builder-workbench/commit/08967805efe7a1c3f380e5b27c1851f011d17364 | -    \"profileState.copyChoice.useJsonButton\", | -    \"profileState.copyChoice.useSqliteButton\", | -  \"prefixes\": [ | +    \"profileState.copyChoice.useCopy\", | +    \"profileState.copyChoice.useRecommendedCopy\", | +  \"prefixes\": [\"bots.access.\"] | v1.4.287 32dd51436c00be78af575b4cca5fd44a19377d7c → 17224797bf6 d66611c6670fc16ec62c41d8d9cda8b94dcc648a",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 profileState.copyChoice。文案保护核对配置副本选择。原生新增文案键按各自产品状态检查。"
+}

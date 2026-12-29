@@ -1,0 +1,6 @@
+{
+  "name": "内置主题的装载与选择",
+  "scope": "桌面资源共用依赖",
+  "acceptance": "从已安装桌面的设置进入外观，选中 Claude Warm。核对设置读回与实际生效主题，同时从包内确认主题清单和插件版本。",
+  "references": "[入口与接线](../../src/renderer/src/components/settings/appearance/themes/use-catalog-app-themes.ts) · [实现或消费者](../../src/main/plugins/bootstrap/plugin-bundled-bootstrap.ts) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点)"
+}

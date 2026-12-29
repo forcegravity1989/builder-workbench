@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/browser/profiles/browser-session-profile-label.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先没有同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1089",
+  "category": "patch_traced",
+  "source": "W3 登录与浏览器配置 | https://github.com/forcegravity1989/builder-workbench/pull/1089",
+  "journey": "关联支撑",
+  "reason": "W3 登录与浏览器配置"
+}

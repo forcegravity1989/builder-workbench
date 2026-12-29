@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/workspaces/worktree-set-method.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: ...(params.workbenchVersionBinding !== undefined | ? { workbenchVersionBinding: params.workbenchVersionBinding } | v1.4.287 beeee0b527dbda8d082e4ad980c564b7b7059423 → 17224797bf6 d8db2be10c15f8007946844efd32d77bb9f383fe",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 workbenchVersionBinding。"
+}

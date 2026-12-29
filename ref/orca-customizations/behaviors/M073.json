@@ -1,0 +1,56 @@
+{
+  "revision": "a3f4bcb012849060f2597fa230d4627c85f6dcff4c5e9e876c5fc05b0ef31bab",
+  "id": "M073",
+  "group": "任务与开工",
+  "title": "CodeHub 标签筛选和议题编辑",
+  "action": "在任务页切换两个 CodeHub 仓库并按标签筛选议题和评审，再改一个议题的负责人和状态后重开详情。",
+  "environment": "内网",
+  "gap": "",
+  "sources": ["472", "566", "517", "985", "280", "267", "442", "353"],
+  "scenes": ["任务来源、详情与工作区开工"],
+  "orca": "Orca 提供任务筛选和议题编辑界面。Monica 接入 CodeHub 的仓库标签、单选负责人和状态写回，保持议题和评审操作列对齐。",
+  "feature": "CodeHub 标签筛选和议题编辑",
+  "intent": "我想按本仓标签筛选，再修改负责人和状态。",
+  "changes": {
+    "labels": {
+      "label": "CodeHub 标签筛选和议题编辑",
+      "type": "Monica 功能扩展",
+      "origin": "Monica 为 CodeHub 增加按仓库的标签筛选和可写回的任务详情，并让议题和评审列表的操作列对齐。",
+      "expected": "标签候选随仓库变化，能按选中标签筛选议题或评审。",
+      "source": "472",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「CodeHub 标签筛选和议题编辑」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "issues": "议题切仓和标签过滤",
+        "reviews": "评审切仓和标签过滤"
+      }
+    },
+    "owner": {
+      "label": "保存单一负责人",
+      "type": "Monica 功能扩展",
+      "origin": "我想按本仓标签筛选，再修改负责人和状态。",
+      "expected": "负责人只能单选，保存后重开只显示新负责人。",
+      "source": "566",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「保存单一负责人」且可按上述结果读回时，可撤掉本地适配。"
+    },
+    "state": {
+      "label": "刷新后读回修改后的议题",
+      "type": "Monica 功能扩展",
+      "origin": "我想按本仓标签筛选，再修改负责人和状态。",
+      "expected": "详情与列表显示同一新状态。",
+      "source": "517",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「刷新后读回修改后的议题」且可按上述结果读回时，可撤掉本地适配。"
+    },
+    "columns": {
+      "label": "对齐操作列",
+      "type": "Monica 功能扩展",
+      "origin": "我想按本仓标签筛选，再修改负责人和状态。",
+      "expected": "议题和评审的操作列对齐。",
+      "source": "985",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「对齐操作列」且可按上述结果读回时，可撤掉本地适配。"
+    }
+  }
+}

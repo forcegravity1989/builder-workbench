@@ -1,0 +1,11 @@
+{
+  "path": "tests/playwright.config.ts",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L268 https://github.com/forcegravity1989/builder-workbench/pull/747 https://github.com/forcegravity1989/builder-workbench/pull/742",
+  "category": "engineering",
+  "source": "C→M changed Monica repo workflow, test harness or contributor instructions: import { WORKBENCH_PR_ALLOWLIST } from './e2e/workbench-allowlist' | * Playwright config for the Workbench PR E2E allowlist. | *   pnpm run test:e2e:workbench    — build + run the Workbench PR E2E allowlist (headless) | v1.4.287 faddd6b72bd4664dd694cd9e14c0de2372f1061a → 17224797bf6 7221797a818c4a6c7f6c698b4530ed468ac0703d",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

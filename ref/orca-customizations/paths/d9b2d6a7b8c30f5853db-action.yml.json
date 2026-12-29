@@ -1,0 +1,11 @@
+{
+  "path": ".github/actions/install-node-dependencies/action.yml",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): reconnect verification and desktop build dependencies | https://github.com/forcegravity1989/builder-workbench/commit/3d1b1d88af5f322d159e5d182fd8366f03bdcadb | -  cache-pnpm-store: | -    description: Restore or save the pnpm download store; verification and native caches are independent. | -    required: false | +    value: ${{ steps.native-cache-scope.outputs.scope }} | +    value: ${{ steps.native-cache-restore.outputs.cache-hit || steps.native-cache-restore-only.outputs.cache-hit }} | +      uses: pnpm/setup@v2",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

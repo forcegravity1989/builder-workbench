@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/server/pairing/mobile-pairing-userdata-path.test.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/854 https://github.com/forcegravity1989/builder-workbench/pull/926 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "engineering",
+  "source": "S→M text diff in test, fixture, or generated contract: bcd5ad61ca9 [AI] fix(team-collaboration): 控制 WeLink CLI 请求突发与重试 (#854) (#926) bcd5ad61ca9 [AI] fix(team-collaboration): 控制 WeLink CLI 请求突发与重试 (#854) (#926)",
+  "journey": "关联支撑",
+  "reason": "现行调用命中 UserDataPath。结合原差异和同名场景核对。"
+}
