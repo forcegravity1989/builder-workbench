@@ -27,7 +27,7 @@ const sync = '主人打开三份本地文件，访客逐一查看对应标签和
 const edit = '访客改写第二份文件，保持未保存'
 const restart = '重启访客后回到同一主机的工作区'
 const clean = '主人关闭第一份未修改的文件'
-const protect = '主人关闭第二份文件，访客查看草稿'
+const protect = '主人关闭第二份文件，再开关第一份，访客核对草稿'
 const reverse = '访客关闭第三份文件，主人核对标签'
 
 // Use the renderer's restart checkpoint. A normal quit asks whether to discard the draft,
@@ -226,7 +226,7 @@ test(
     let restarting = false
     try {
       const first = await connect(false)
-      for (const name of names) {
+      const openOnHost = async (name: string) => {
         await host.page.evaluate(
           ({ name, path, tree }) => {
             window.__store!.getState().openFile({
@@ -240,6 +240,9 @@ test(
           { name, path: join(repo, name), tree: hostTree }
         )
         await expect(source.lines).toContainText(`ORIGINAL-${name}`)
+      }
+      for (const name of names) {
+        await openOnHost(name)
       }
       await source.verify(names)
       const before = editor(guest.page, first.tree, first.environment)
@@ -327,12 +330,22 @@ test(
         )
         await next.check(
           protect,
-          '主人只剩第三份，访客仍能看到第二份未保存的文字。',
+          '访客收到第一份文件重新打开和关闭的变化后，仍能看到第二份未保存的文字。主人只剩第三份。',
           mirror.lines,
           async () => {
             await (await source.target(names[1])).click({ button: 'middle' })
             await source.verify(names.slice(2))
             try {
+              // The expected guest tabs are unchanged by a protected close. Observe a later
+              // host change so the old guest layout cannot satisfy the draft check.
+              await openOnHost(names[0])
+              await expect
+                .poll(async () => (await mirror.read()).tabs.map((item) => item.name), {
+                  timeout: 30000
+                })
+                .toContain(names[0])
+              await (await source.target(names[0])).click({ button: 'middle' })
+              await source.verify(names.slice(2))
               await mirror.verify(names.slice(1), true)
             } catch (error) {
               const status = await guest.page
