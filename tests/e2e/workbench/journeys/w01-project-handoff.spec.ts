@@ -108,7 +108,7 @@ test.describe('BW first-run project handoff', () => {
       workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
     ).toBeVisible()
     const tour = workbenchPage.locator('[data-contextual-tour-panel="workbench-workspace"]')
-    await expect(tour).toContainText('添加你的第一个项目')
+    await expect(tour).toContainText('添加项目')
     await expect(
       workbenchPage.locator('[data-tour-add-project] button:visible').first()
     ).toBeVisible()
@@ -116,8 +116,8 @@ test.describe('BW first-run project handoff', () => {
     await expect(tour).toContainText('新建工作区')
     await expect(tour).toContainText('独立的工作目录（worktree）')
     await tour.getByRole('button', { name: /下一步|Next/ }).click()
-    await expect(tour).toContainText('在新聊天中恢复')
-    await expect(tour).toContainText('在新终端中恢复')
+    await expect(tour).toContainText('恢复在其他AI应用的会话')
+    await expect(tour).not.toContainText(/在新(聊天|终端)中恢复/)
     await expect(
       workbenchPage.locator('[data-tour-right-panel] [data-tour-session-history="all"]')
     ).toBeVisible()

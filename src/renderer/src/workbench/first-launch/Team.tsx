@@ -4,6 +4,7 @@ import { getWeLinkSetupState } from '@/components/onboarding/WeLinkRow'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import type { PreloadedTeamDirectory } from '../../../../preload/api/team-collaboration-api'
+import { TeamSettingsDialog } from '../TeamSettingsDialog'
 import { TeamBindingForm } from '../TeamBindingForm'
 import { Button } from '@/components/ui/button'
 import { teamDirectorySwrCache } from '../../../../shared/team-settings-loading'
@@ -24,7 +25,7 @@ import { LaunchError } from './use-first-launch'
 import type { LaunchTask } from './Projects'
 
 async function checkWeLink() {
-  await appStoreActions.refreshPreflightStatus({ force: true })
+  await appStoreActions.refreshPreflightStatus()
   const state = useAppStore.getState()
   return (
     !state.preflightStatusError &&
@@ -50,6 +51,7 @@ export function Team({
   const [checked, setChecked] = useState(false)
   const [ready, setReady] = useState(false)
   const [teams, setTeams] = useState(rememberedTeamBindings)
+  const [editing, setEditing] = useState<(typeof teams)[number] | null>(null)
   const [retry, setRetry] = useState(false)
   useEffect(() => {
     let active = true
@@ -215,12 +217,33 @@ export function Team({
         onCancel={() => setChoices([])}
         onSubmit={() => void run('正在绑定团队…', bind)}
       />
+      {editing && (
+        <TeamSettingsDialog
+          open
+          binding={editing}
+          onOpenChange={(open) => {
+            if (!open) {
+              setEditing(null)
+              setTeams(rememberedTeamBindings())
+            }
+          }}
+        />
+      )}
       {teams.length > 0 && (
         <ul aria-label="已绑定的团队" className="space-y-2 border-t pt-3 text-sm">
           {teams.map((team) => (
             <li key={team.groupId} className="flex items-baseline gap-2">
               <span className="shrink-0 text-muted-foreground">已绑定</span>
               <span className="min-w-0 break-words">{team.name || team.groupId}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                disabled={busy}
+                onClick={() => setEditing(team)}
+              >
+                配置远程连接地址
+              </Button>
             </li>
           ))}
         </ul>

@@ -7,7 +7,7 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
     steps: [
       {
         id: 'workbench-workspace-add',
-        title: '添加你的第一个项目',
+        title: '添加项目',
         body: '选择本机的项目文件夹，或克隆远端仓库。也可以从空文件夹开始一个新项目。',
         targetSelector: '[data-tour-add-project] button',
         requiredForStart: true,
@@ -27,7 +27,7 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
       {
         id: 'workbench-workspace-resume',
         title: '接着上次的对话',
-        body: '有了历史会话后，展开会话就能看到可用的恢复方式，例如「在新聊天中恢复」或「在新终端中恢复」。',
+        body: '恢复在其他AI应用的会话',
         targetSelector:
           '[data-tour-right-panel] [data-tour-session-history], [data-tour-right-panel]:not(:has([data-tour-session-history]))',
         preferredPlacement: 'left',
