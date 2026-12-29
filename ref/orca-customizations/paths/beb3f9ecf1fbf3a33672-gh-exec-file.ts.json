@@ -1,0 +1,11 @@
+{
+  "path": "src/main/git/command-runner/hosted-cli/gh-exec-file.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/a3a7bb342538350f9951b15a248eb889fd81899d",
+  "category": "confirmed_product_change",
+  "source": "记录 gh 调用与失败类别",
+  "journey": "已定位",
+  "reason": "M072 任务列表刷新失败诊断。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/new-workspace/project-location/SetProjectLocationDialog.tsx",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L288 https://github.com/forcegravity1989/builder-workbench/pull/692 https://github.com/forcegravity1989/builder-workbench/pull/918",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cf271d90972 [AI] fix(new-workspace): 重新落回本地克隆目标路径预填 (#692) (#918) cf271d90972 [AI] fix(new-workspace): 重新落回本地克隆目标路径预填 (#692) (#918)",
+  "journey": "已定位",
+  "reason": "原补丁核对 clone。从项目墙新增、非 Git 目录或嵌套导入，核对默认本机位置与实际选中宿主。成功后在墙上读回，取消不创建其他入口。"
+}

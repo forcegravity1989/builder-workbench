@@ -1,0 +1,6 @@
+{
+  "name": "Antigravity 请求优化",
+  "scope": "W03 智能体执行准备",
+  "acceptance": "从本机智能体详情设置请求优化，比较多轮传输、自动压缩和诊断。关闭 Token 阈值时单验传输预算。",
+  "references": "[会话启动](../../src/main/antigravity/antigravity-gzip-relay-launch.ts) · [压缩触发](../../src/main/antigravity/antigravity-auto-compact.ts) · [主干改动 #1091](https://github.com/forcegravity1989/builder-workbench/pull/1091)"
+}

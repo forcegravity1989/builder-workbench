@@ -1,0 +1,6 @@
+{
+  "name": "本机 Bot 接入 WeLink",
+  "scope": "Bots 设置与 WeLink 消息",
+  "acceptance": "从不同模板的本机 Bot 设置连接 WeLink。在群内触发一次聊天，核对消息进入对应 Bot，停用后的消息按可用性处理。未动「群聊并行」开关时核对整群仍共用一个会话、回帖不带 @；打开开关后群里两个账号同时提问，核对各自并行、上下文互不污染、回帖各带 @发送者；已有 4 个在途请求时第 5 人收到排队回执且之后仍被处理，且该人此时发 `/status` `/cancel` 立即有回应；任一方向切换开关后核对全员下一条消息开新会话。",
+  "references": "[主干改动 #971](https://github.com/forcegravity1989/builder-workbench/pull/971) · [群聊并行开关 #976](https://github.com/forcegravity1989/builder-workbench/issues/976)"
+}

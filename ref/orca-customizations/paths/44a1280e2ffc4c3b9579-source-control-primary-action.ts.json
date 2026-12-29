@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/right-sidebar/source-control/review/source-control-primary-action.ts",
+  "scenes": ["fork 项目向主仓评审"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/919",
+  "category": "confirmed_product_change",
+  "source": "从 fork 项目开工并发起评审，推送到自己的分支，在目标主仓创建并重开正确的 PR。 https://github.com/forcegravity1989/builder-workbench/commit/74665edc24a28be21919e3b7687de6ce16e62635 | v1.4.287 10e15a622d33aeba0d766fd8753ed988a66903bb → 17224797bf6 eab41736304aab18e35560e75b7990c62cd4f1b1",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/919；按对应主干用户旅程复验。"
+}

@@ -1,5 +1,8 @@
 // Replies and notices this computer's agents owe asks from a paired server's agents wait in its
 // relay queue; it hands them back as soon as one is queued, since the server can't pull from here.
+import { peerMailPairing } from '../peer-mail/peer-mail-delivery'
+import { acknowledgePeerReplies } from '../peer-mail/peer-file-receipts'
+import { PeerMailAckParams } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
@@ -9,16 +12,13 @@ const RETURN_TIMEOUT_MS = 15_000
 const PAGE = 50
 
 const Returned = lazyZodSchema(() =>
-  z.object({
-    acknowledgments: z.array(
-      z.object({ conversationId: z.string(), throughSequence: z.number().int().nonnegative() })
-    ),
+  PeerMailAckParams.extend({
     gone: z.array(z.string())
   })
 )
 
 // Per server: a flush is running, and whether a wake landed while it ran.
-type Flush = { again: boolean; done: Promise<void> }
+type Flush = { again: boolean; done: Promise<void>; asks: PairedServerAsks }
 const flushingByRuntime = new WeakMap<object, Map<string, Flush>>()
 
 const OWED_SQL = `SELECT DISTINCT c.conversation_id FROM peer_mail_conversations c
@@ -33,11 +33,36 @@ async function returnPage(runtime: OrcaRuntimeService, asks: PairedServerAsks): 
     .prepare(OWED_SQL)
     .all(asks.environmentId)
     .map((row) => String(row.conversation_id))
-  const items = conversations
+  const page = conversations
     .flatMap((id) => db.listPendingFederationRelay(id, 'to_home', PAGE))
     .slice(0, PAGE)
-  if (items.length === 0) {
+  if (page.length === 0) {
     return false
+  }
+  // An older loop may finish a page after a new pairing became active. It must not
+  // retire the new pairing's replies or send the old page with the new credential.
+  const server = await runtime.resolveOrchestrationWorkerServer(asks.environmentId)
+  if (
+    runtime.getOrchestrationDb() !== db ||
+    peerMailPairing(server) !== asks.pairing ||
+    server.peerFingerprint !== asks.serverKey
+  ) {
+    return false
+  }
+  // An environment can be paired again before its old queued replies are flushed.
+  const stale = new Map<string, number>()
+  const items = page.filter((item) => {
+    if (db.getPeerMailConversation(item.dispatch_id)?.peer_fingerprint === asks.pairing) {
+      return true
+    }
+    stale.set(item.dispatch_id, item.sequence)
+    return false
+  })
+  for (const [conversationId, throughSequence] of stale) {
+    acknowledgePeerReplies(runtime, db, { conversationId, throughSequence })
+  }
+  if (items.length === 0) {
+    return page.length === PAGE
   }
   const sentThrough = new Map<string, number>()
   for (const item of items) {
@@ -59,7 +84,9 @@ async function returnPage(runtime: OrcaRuntimeService, asks: PairedServerAsks): 
           payload: item.payload
         }))
       },
-      RETURN_TIMEOUT_MS
+      RETURN_TIMEOUT_MS,
+      undefined,
+      { expectedEnvironmentPairingRevision: server.pairingRevision }
     )
   )
   for (const ack of returned.acknowledgments) {
@@ -67,9 +94,8 @@ async function returnPage(runtime: OrcaRuntimeService, asks: PairedServerAsks): 
     if (sentMax === undefined) {
       continue
     }
-    db.acknowledgeFederationRelay({
-      dispatchId: ack.conversationId,
-      direction: 'to_home',
+    acknowledgePeerReplies(runtime, db, {
+      ...ack,
       throughSequence: Math.min(ack.throughSequence, sentMax)
     })
   }
@@ -79,13 +105,12 @@ async function returnPage(runtime: OrcaRuntimeService, asks: PairedServerAsks): 
     if (sentMax === undefined) {
       continue
     }
-    db.acknowledgeFederationRelay({
-      dispatchId: conversationId,
-      direction: 'to_home',
+    acknowledgePeerReplies(runtime, db, {
+      conversationId,
       throughSequence: sentMax
     })
   }
-  return items.length === PAGE
+  return page.length === PAGE
 }
 
 /** Hands back what is owed now; a failure leaves it queued for the next wake or pull. A call while
@@ -98,16 +123,17 @@ export function flushPairedServerReturns(
   flushingByRuntime.set(runtime, flushing)
   const running = flushing.get(asks.environmentId)
   if (running) {
+    running.asks = asks
     running.again = true
     return running.done
   }
-  const state: Flush = { again: true, done: Promise.resolve() }
+  const state: Flush = { again: true, done: Promise.resolve(), asks }
   flushing.set(asks.environmentId, state)
   state.done = (async () => {
     try {
       while (state.again) {
         state.again = false
-        if (await returnPage(runtime, asks)) {
+        if (await returnPage(runtime, state.asks)) {
           state.again = true
         }
       }

@@ -100,6 +100,7 @@ describe('ArtifactPublishButton auto-copy', () => {
         showSuccessToast: true
       })
     })
+    expect(copyArtifactLink).toHaveBeenCalledTimes(1)
     expect(screen.getByText('https://share.example.test/s/first-1')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Artifact link copied' })).toBeTruthy()
   })
@@ -120,6 +121,8 @@ describe('ArtifactPublishButton auto-copy', () => {
         showSuccessToast: true
       })
     })
+    expect(copyArtifactLink).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('https://share.example.test/s/existing-1')).toBeNull()
     expect(screen.getByText('https://share.example.test/s/existing-2')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Artifact link copied' })).toBeTruthy()
   })

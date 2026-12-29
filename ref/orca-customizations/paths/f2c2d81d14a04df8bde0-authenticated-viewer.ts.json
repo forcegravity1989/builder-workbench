@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/client/fetch/authenticated-viewer.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/455",
+  "category": "patch_traced",
+  "source": "GitHub 仓与执行账户路由 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -export async function getAuthenticatedViewer(): Promise<GitHubViewer | null> { | -      { encoding: 'utf-8' } | +import type { IssueSourcePreference } from '../../../../shared/repository/repo-types' | +import type { LocalGitExecOptions } from '../../repositories/github-repository-identity' | +import {",
+  "journey": "已定位",
+  "reason": "补丁明确说明 GitHub 仓与执行账户路由。按同名场景检查仍生效的调用。"
+}

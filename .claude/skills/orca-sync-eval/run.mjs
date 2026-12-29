@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { cases } from './cases.mjs'
+import { registeredTeam, verifyTeamEndpoint } from './team-live.mjs'
 import { setTimeout as wait } from 'node:timers/promises'
 import { configuration } from './environment.mjs'
 import { until, requireFixture, diagnostic } from './support.mjs'
@@ -54,6 +55,9 @@ function checkSource() {
     )
   }
 }
+if (id === 'M086') {
+  registeredTeam(config)
+}
 const dir = path.resolve(config.output, stage, id)
 requireFixture(
   !existsSync(path.resolve(config.output, 'frozen.json')),
@@ -70,6 +74,7 @@ const result = {
   id,
   ...(id === 'M084' ? { restartMode } : {}),
   start: Date.now(),
+  ...(id === 'M086' ? { partial: true } : {}),
   quota: null,
   steps: [],
   issues: [],
@@ -102,8 +107,11 @@ async function connect(endpoint = config, restarting = false) {
   const { chromium } = createRequire(path.resolve(target, 'package.json'))('playwright-core')
   const cdpOrigin = `http://127.0.0.1:${endpoint.port}`
   let websocket
-  if (id === 'M058' || (id === 'M084' && restartMode === 'supervised')) {
-    const response = await fetch(`${cdpOrigin}/json/version`, { signal: AbortSignal.timeout(4000) })
+  if (id === 'M086' || id === 'M058' || (id === 'M084' && restartMode === 'supervised')) {
+    const response = await fetch(`${cdpOrigin}/json/version`, {
+      signal: AbortSignal.timeout(4000),
+      redirect: 'error'
+    })
     requireFixture(response.ok, '无法读取 CDP 端点')
     websocket = (await response.json()).webSocketDebuggerUrl
     const url = new URL(websocket)
@@ -112,6 +120,9 @@ async function connect(endpoint = config, restarting = false) {
         url.pathname.startsWith('/devtools/browser/'),
       'CDP WebSocket 归属不符'
     )
+  }
+  if (id === 'M086') {
+    verifyTeamEndpoint(config, websocket)
   }
   const browser = await chromium.connectOverCDP(websocket ?? cdpOrigin, { timeout: 8000 })
   browsers.add(browser)

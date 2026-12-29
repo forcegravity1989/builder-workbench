@@ -1,0 +1,6 @@
+{
+  "name": "验收与发布",
+  "scope": "W04 版本验收",
+  "acceptance": "固定计划后检查验收证据、人工确认和发布结果。",
+  "references": "[当前依据](../../src/renderer/src/workbench/version-acceptance/AcceptancePage.tsx) · [主干改动 #394](https://github.com/forcegravity1989/builder-workbench/pull/394)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/specs/artifacts.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691",
+  "category": "patch_traced",
+  "source": "Restore Workbench help and existing desktop contracts after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/b29a12f216ad6cf5530fc7340d8e319ba865c1ac | -const CLOUD_FLAGS = ['api-url'] | -    summary: 'Share an HTML or Markdown file with your Orca account', | -    usage: 'orca artifacts share <file> [--api-url <url>] [--json]', | +    summary: 'Share an HTML or Markdown file as a public link', | +    usage: 'orca artifacts share <file> [--json]', | +    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'file'],",
+  "journey": "已定位",
+  "reason": "原补丁核对 artifacts share。CLI 和产物面板走同一自管分享协议，格式化及列表显示真实链接。复验发布、更新、撤回与重启读回。"
+}

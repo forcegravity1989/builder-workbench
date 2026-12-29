@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import { getDevInstanceIdentity } from './profile-startup/dev-instance-identity'
 import {
   clampWorkbenchDefaultWindowBounds,
   isWorkbenchProduct,
+  WORKBENCH_APP_USER_MODEL_ID,
   WORKBENCH_DEFAULT_WINDOW_HEIGHT,
   WORKBENCH_DEFAULT_WINDOW_WIDTH
 } from './workbench-product'
 
 describe('isWorkbenchProduct', () => {
   it('detects ORCA_PRODUCT_NAME=Workbench', () => {
-    expect(isWorkbenchProduct({ ORCA_PRODUCT_NAME: 'Workbench' })).toBe(true)
+    const env = { ORCA_PRODUCT_NAME: 'Workbench' }
+    expect(isWorkbenchProduct(env)).toBe(true)
+    const packaged = getDevInstanceIdentity(false, env)
+    expect(packaged.appUserModelId).toBe(
+      process.platform === 'win32' ? WORKBENCH_APP_USER_MODEL_ID : 'com.stablyai.orca'
+    )
+    expect(getDevInstanceIdentity(false, {}).appUserModelId).toBe('com.stablyai.orca')
   })
 
   it('detects WORKBENCH_SHELL=1', () => {

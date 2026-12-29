@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/appearance/AppearancePane.tsx",
+  "scenes": ["侧栏显示偏好"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "项目层级规格 docs/05-features/version-workspace/spec.md",
+  "category": "confirmed_product_change",
+  "source": "将「项目层级样式」纳入窗口和侧边栏分组及局部搜索。",
+  "journey": "已有场景",
+  "reason": "按 M205 复验入口与设置搜索。"
+}

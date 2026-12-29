@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/agent-status/title/agent-title-evidence.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | +    if (isDshTerminalTitle(segment)) { | +      markers.add('dsh') | +      continue | v1.4.287 7cfa69417d1c47ecc90f660d2182cedbe53b6ed0 → 17224797bf6 00470d425cfd96dc53fa042e9c3087871891e4ea",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 isDshTerminalTitle。"
+}

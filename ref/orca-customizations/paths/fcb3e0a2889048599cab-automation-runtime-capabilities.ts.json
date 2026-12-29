@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/automations/automation-runtime-capabilities.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | +// Older hosts discard runNow's oneShotPrompt and would launch without it. | +export const AUTOMATION_RUN_ONE_SHOT_PROMPT_RUNTIME_CAPABILITY = | +  'automation.run-now-one-shot-prompt.v1' as const",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 oneShotPrompt。"
+}

@@ -97,6 +97,7 @@ export const CheckParams = lazyZodSchema(() =>
 
 export const ReplyParams = lazyZodSchema(() =>
   z.object({
+    files: z.array(z.string().min(1).max(4096)).min(1).max(30).optional(),
     id: requiredString('Missing --id'),
     body: requiredString('Missing --body'),
     from: OptionalString,

@@ -1,0 +1,41 @@
+{
+  "revision": "737a32457858d160d7dc59f847fcf1fb7703d6053b2948897eec08e2a3249a27",
+  "id": "M013",
+  "group": "入门与帮助",
+  "title": "编辑本机知识库文档并保存到原仓库",
+  "action": "先聚焦终端，再切到知识库，打开已登记的本机仓库中的 Markdown 文件，输入一段文字并保存",
+  "environment": "独立本机测试仓、可写 Markdown 文件和可观察输入的终端。",
+  "gap": "",
+  "sources": ["77530a2fe2c", "0487670ece4"],
+  "scenes": ["知识库文档编辑"],
+  "orca": "Orca 可以在工作区编辑文件。Monica 从知识库打开已登记的本机仓库文档，编辑时接管输入并写回原文件。",
+  "feature": "本机知识库编辑",
+  "intent": "我想在知识库直接改原仓库里的文档，输入不会落进终端。",
+  "changes": {
+    "focus": {
+      "label": "从终端切到知识库编辑",
+      "type": "Monica 功能扩展",
+      "origin": "知识库的正文编辑器和原生终端共享同一窗口。",
+      "expected": "输入只进入文档正文，终端没有收到这些字符。",
+      "source": "77530a2fe2c",
+      "owner": "Monica",
+      "exit": "原生编辑器接管知识库输入且保留焦点隔离后可撤掉适配。"
+    },
+    "save": {
+      "label": "保存到已登记的原仓库",
+      "type": "Monica 独立新增",
+      "origin": "用户需要在仓库内继续维护同一份文档。",
+      "expected": "原仓库对应 Markdown 文件能独立读到新增文字，重新打开文档也显示保存的内容。",
+      "source": "77530a2fe2c",
+      "owner": "Monica",
+      "exit": "知识库不再直接编辑本机仓库文件时可重审。",
+      "conditions": {
+        "disk": "独立读取原文件",
+        "reopen": "从清单重新打开文档"
+      },
+      "dependencies": {
+        "writeKnowledgeDocToRepo": "按当前登记仓库路径和所选文档路径保存。"
+      }
+    }
+  }
+}

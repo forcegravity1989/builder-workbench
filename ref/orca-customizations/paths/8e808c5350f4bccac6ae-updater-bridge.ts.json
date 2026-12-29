@@ -1,0 +1,11 @@
+{
+  "path": "src/preload/api/updater/updater-bridge.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L202 https://github.com/forcegravity1989/builder-workbench/pull/912 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: b462e251b75 Merge pull request #912 from forcegravity1989/fix/settings-monica-brand b462e251b75 Merge pull request #912 from forcegravity1989/fix/settings-monica-brand 安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

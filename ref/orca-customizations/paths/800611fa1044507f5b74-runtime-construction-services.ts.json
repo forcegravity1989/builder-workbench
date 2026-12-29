@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/construction/runtime-construction-services.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): verify workspace selector evidence at the current runtime seam | https://github.com/forcegravity1989/builder-workbench/commit/b1cae17276c1f6d1482fdf0305a6297e69392f06 | -    reads?: ScopedWorktreeReads | +    reads?: ScopedWorktreeReads, | +    diagnosticCaller?: string | null | v1.4.287 10a81205f8ddee1db72ff5428cadcd6a524ed018 → 17224797bf6 688978db52e19edc66197ae072881b3f03e41c69",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 diagnosticCaller。工作树选择保留查询宿主和缺席证据。原生名称正规化和导航请求回执可同时采用。"
+}

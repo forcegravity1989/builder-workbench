@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/main-process-observers.ts",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/553 https://github.com/forcegravity1989/builder-workbench/pull/615",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (isWorkbenchProduct()) { | v1.4.287 cffc59ed71e99457637a622d18ef2c6a47dc8234 → 17224797bf6 5a3535bf15afe2b2d51448595f0648d3a85d0546",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 installWorkbenchTelemetryTransport。保留上报授权、Monica 事件归类及出口。新上游 awake 策略和事件按各自配置生效。"
+}

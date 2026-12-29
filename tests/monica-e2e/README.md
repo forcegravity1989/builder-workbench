@@ -1,8 +1,8 @@
 # Monica 工作台真机测试
 
-> 给编写、执行和审阅同步前后对照的同事与 agent。这里只维护本目录的入口、证据和扩展约定，脚本或报告结构变化时同步更新。判据查[行为矩阵](../../ref/orca-customizations/behaviors.js)，测试分类和交付要求查[开发规范](../../docs/development.md)。
+> 给编写、执行和审阅同步前后对照的同事与 agent。这里只维护本目录的入口、证据和扩展约定，脚本或报告结构变化时同步更新。判据查[行为矩阵](../../ref/orca-customizations/README.md#怎样使用)，测试分类和交付要求查[开发规范](../../docs/development.md)。
 
-先覆盖 Monica 修改的社区行为，再覆盖独立新增模块。未改动的 Orca 能力只作必要前置。这里复用已有判据做专项验证，保留原有评测入口，不重复登记 CI 验收。按用户操作的业务域分目录，同域按行为拆文件。环境写在用例里，避免为每种机器组合复制脚本。
+编写和检视按[真机测试 Skill](../../.claude/skills/monica-e2e/SKILL.md)执行。从仓根使用以下命令。
 
 ## 从仓根运行
 
@@ -14,35 +14,71 @@ node tests/monica-e2e/inventory.mjs
 python tests/monica-e2e/run-windows.py M039-01
 ```
 
-Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。无匹配即停止。省略参数运行全部本地用例。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
+Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-02`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行普通单实例用例。真实到期用例需单独指定 `python tests/monica-e2e/run-windows.py M084-03`，保持测试机唤醒，预留约 65 分钟。双进程和三进程用例需显式给出编号。Windows 联接文件复开用例 `M204-01` 会实际等待 605 秒，单独运行并预留 16 分钟。三进程使用一个隔离宿主和两个访客，优先在内存充足的测试机运行。多进程运行方式，例如 `python tests/monica-e2e/run-windows.py M093-02`。按业务域或行为筛选时会提示省略项。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
 
-清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
+默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
+
+M001 在隔离 Windows 测试机完成安装后，按实际路径执行 `powershell.exe -NoProfile -NonInteractive -File tests/monica-e2e/support/installed-monica.ps1 -AppPath 'D:\Monica\Workbench.exe' -InstallerPath 'D:\Downloads\monica-windows-setup.exe'`。默认检查当前用户，全机安装加 `-Scope AllUsers`。只读核对未隐藏的安装登记、开始菜单和桌面快捷方式的名称和归属，以及程序和安装包的图标。不打开系统应用列表，不运行安装包，不验证向导、目录选择或升级。
+
+在 Windows 有 NSIS 编译器时，指定环境变量 `MAKENSIS` 为 `makensis.exe` 的绝对路径，执行 `pnpm exec vitest run --config config/vitest.config.ts src/main/updater/install-user-content-preserve.test.ts -t M001/guard`。它用安装器原有的目录保护逻辑在临时目录检查空目录能继续、有 Git 项目的目录和仅残留安装位置的项目目录被拒绝。只使用随机测试登记，覆盖静默安装这一段。没有编译器会跳过。
+
+M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node config/scripts/verify-workbench-update-download.mjs` 看断网续传，加 `--damaged-prefix` 单跑损坏片段遇完整响应。回环服务只发测试字节，不执行安装。检查命令退出码和 `test-results/workbench-update-download/run-*/result.json` 的请求记录。两项均不计桌面脚本或安装版实测。
 
 ## 如何看结果
 
-按终端「中文报告」路径打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。首屏列出用例结果，按编号搜索或按结果、模块、改动类型、修改点、环境筛选。结果筛选常驻，其他属性只有一种取值且覆盖全部用例时隐藏。展开用例查看场景和证据。右上角可打开同目录的全量产品行为矩阵 `matrix.html`，由运行时的 W 和仓内模板生成，可单独离线打开。默认显示最后一步，点步骤对照前提、预期、实测。通过的用例内嵌完整窗口，支持原始尺寸与局部细节。失败现场仅随本机原生报告保存。同目录的 `playwright-report/index.html` 供定位失败步骤，`results.json` 供机器读取，`results/` 保留 PNG。日志和原生报告可能含本机路径，仅本地使用。分享前逐图检查脱敏。
+按终端「中文报告」打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。按编号、结果或属性筛选，查看本轮范围、执行耗时和通过数。展开后默认展示最后一步，点步骤看前提、预期、实测和截图。右上角可打开同轮导出的全量 W。在 W 中搜完整条件（如 `M039/pin/hover`），可从本轮用例跳回对应截图。筛选和统计按匹配的验收要求计算，「整项行为无自动脚本」看整行。脚本状态只代表该用例，未执行、未登记均不推算为通过。两个离线页面放在同一目录，分享前逐图检查脱敏。
 
-先看进程退出码与整轮状态，再查单例。启动、数据或定位失败记为受阻，定位稳定后可复现的实测差异记录为产品偏差，没跑到的判据记未验。保留首轮目录，复跑使用同样的前置和筛选条件，对照两个版本。单例通过只证明该判据。
+- **先看整轮**。核对进程退出码、上级目录的 `last-run.json` 和本轮 `revision.json` 的起止提交、工作树状态与指纹。未提交或未跟踪的文件需核实影响，不能仅凭提交号认定与 PR 一致。运行中版本或输入变化须复跑。构建和应用产物由启动器独立核对。
+- **再看单例**。通过仅证明实际断言。弹窗取图前等短动画结束，全屏和局部来自同一帧。嵌入的网页可能由独立进程绘制，标为「内置网页单独取图」的原图由网页直接提供，不用它判断遮挡。标记「截图待复核」时先看原图，目标移动、被遮挡或无法辨认就重新取证。自动检测只采样命中区域，分享前仍须逐图打开核对。沿用 Orca 失败时保留 trace 的设置。失败图和 trace 仅留本机。核对 `playwright-report/index.html`、`results.json` 和 `results/`，缺图时写明。原生日志可能含本机路径。
+- **按条件读证据**。在报告搜索完整键（如 `M039/delete/hover`）可精确查已登记该条件的用例。展开「逐项查看验收条件与改动依据」，按步骤号对照实测。只列为未验的条件不进入精确匹配。关联步骤通过仅反映该用例的断言与取证，还要独立检查是否验对了对象。共用步骤、共用脚本只算一次。不同入口、另一台主机或一次失败后的重试分开报告。
+- **保留首轮**。先看在哪一步停止。准备失败、操作中断、断言不符和收尾失败分别记录。清理失败也算用例未通过，不能据此断定产品回归。前置或定位失败记受阻，稳定复现的用户结果差异记产品偏差，未走到的条件记未验。保留首次失败目录，按相同筛选和前提复跑对照。
 
 ## 用修改点查用例
 
-在 [行为矩阵](../../ref/orca-customizations/behaviors.js) 查用户操作、来源和判据。用例只引用同一行为下已核实的修改点。若该行为还在待梳理列表，先核实原始提交、当前实现和用户预期，在矩阵登记修改点后再关联。
+运行 `node tests/monica-e2e/inventory.mjs --review M039 M096`，按需替换编号，省略编号列出全量。该模式只读，列出提及编号的评测文件供查找，不更新本地清单。核对上游基线、逐点退出条件、已关联脚本与未覆盖范围。另查[同步评测注册表](../../.claude/skills/orca-sync-eval/cases.mjs)、[执行路径](../../.claude/skills/orca-sync-eval/routes.md)及同一入口的其他编号。重叠提示只按行为编号匹配。例如两边都提到 M096，需分开核对编辑器、文件树、验收报告和常用链接的实际布局与返回原标签的断言。保留独有覆盖，共用结果只计一次。
 
-例如卡片悬停时同时看到固定、休眠和删除，用 `...pointNotes('M039', ['pin', 'sleep', 'delete'])` 关联三项。报告只计这条用例一次。入口可见仅能证明显示条件，实际删除要另查执行删除的断言。按清单的 points 与用例范围逐项核对，移除本地实现前确认尚未验证的条件。
+用 `node tests/monica-e2e/inventory.mjs --counts <PR基线提交>` 对比当前发现的专项用例与基线。传入本地已有的完整或简写提交哈希。按[数量控制](../../docs/development.md#数量控制与存量维护)复核多例、条件重叠与换绑。例，悬停一次可核对三个按钮，单独改名时按钮隐藏需要不同前提。编号相同也要核对断言，缺专项关联时先查独立评测。
 
-新增、移除、改号或调整引用后，运行 `node tests/monica-e2e/inventory.mjs --write`，一起提交[用例索引](../../ref/orca-customizations/case-index.js)。该文件只从 Playwright 发现结果生成修改点到用例编号的映射。普通发现命令默认检查索引是否与用例一致，若有差异先查清原因再生成。发现用例和运行通过分别记录。
+用例输入树相同时可复用当前发现结果，旧版有同版索引时可直接读取。若提示需要清单，在可信、干净的基线工作树执行 `node tests/monica-e2e/inventory.mjs --snapshot <仓外文件>`，导出带提交号和输入树指纹的 JSON。回到当前工作树执行 `node tests/monica-e2e/inventory.mjs --counts <PR基线提交> <仓外文件>`。提交或指纹不符时先核实版本，不能拿当前清单补作基线。
+
+调整用例或关联后，运行 `node tests/monica-e2e/inventory.mjs` 校验并更新本地清单，无需提交生成物。查看离线矩阵、维护修改点和复核退役见[矩阵说明](../../ref/orca-customizations/README.md#怎样使用)。
 
 ## 如何加一条
 
-1. 在矩阵找到对应修改点，查重后在 `cases/<业务域>/<行为>.spec.ts` 使用稳定的「编号-序号 · 用户结果」。在 annotation 中展开 `pointNotes(行为编号, 修改点键列表)`，模块、改动类型、改动依据和判据由矩阵带出。用例写场景、环境、前提和范围，说明用户操作、可见结果与本例排除的条件。每一步写中文操作和可观察预期。独立失败的判据单独成例。
-2. 从 `support/evidence.ts` 引入 test 与 evidence。按 `support/card.ts` 封装领域操作。复用 Orca 的 workbenchPage 与 seededRepoPath。只在布置数据时改状态，受测动作走真实控件，关键结果同时从 UI 和独立数据源读回。临时仓库由公共 setup / teardown 回收，新增共享状态须自行恢复。
-3. 每个关键状态调用 proof.check，传入操作、预期、局部定位器与返回实测文字的断言函数。动作名在场景内唯一且可作文件名。一个场景共用一个 CDP 会话，finally 释放。失败现场由公共钩子捕获。报告展示逻辑在 `reporters/review.ts` 和同名 CSS、JS 维护。
-4. `playwright.config.ts` 串行、无自动重试。提交前检查发现列表、真机复跑、失败原因与截图可读性。耗时随机器和构建缓存变化。
+先问一句，现有场景少验了什么？同一操作能补读数就改原例。若同一步也能核对另一项行为，在 `pointNotes` 第三个参数按行为编号绑定具体验收条件，见[左栏与活动中心](cases/workspaces/rail-upgrade.spec.ts)。每一步仍需写全实际核对的条件。Windows 按任一行为编号可选中原用例，同时选择只运行一次。能稳定复用的前提放在 support，允许一次操作核对多个结果。不同操作即使共用准备也要能分别指出哪里失败。
+
+- **标题**写用户动作和能判断的结果。例如「两处都有同名分支」是前提，标题用「初始化版本工作区时遇到同名分支，提示冲突并停止创建」。不要把实现函数、模拟手段或纯环境描述当标题。
+- **前提和操作**交代谁在什么页面、原来有什么。一次操作配一条可观察的预期。两端协作写清谁操作、谁核对。避免一句「分别试一遍」包办多个入口。
+- **预期与实测**说清结果属于哪个对象、什么保持原样。用实际画面或独立读回值说明发生了什么。例如「甲切为只读，原窗口尝试发送」后查甲的草稿、主机端是否新增消息，以及乙的权限。入口已隐藏，不能据此判断主机收到了请求。
+
+1. 在 `cases/<业务域>/<行为>.spec.ts` 使用「编号-序号 · 用户结果」。没有细分条件时用 `...pointNotes('M040', ['version'])`带出 W 的模块、类型、依据和判据。混合或跨行为关联时，把每个结果绑到实际操作，如 `{ 'title/codehub': check, command: inspectTerminal }`。已有细分条件的点必须指定条件键。[Windows 上的 CodeHub](cases/tasks/windows-codehub.spec.ts) 用一次启动核对两处入口，分别保留实测。只关联实际观察的点。一次悬停看到三个按钮只计一例，不能证明执行删除。用例另写场景、环境、前提和范围，明确排除项。
+2. 有条件时使用 [M039 的悬停用例](cases/workspaces/quick-delete.spec.ts) 或 [M096 的常用链接](cases/browser/placement.spec.ts)。例，`pointNotes('M039', { 'delete/hover': '悬停普通工作树', 'delete/main': '悬停主工作树' })` 声明条件和操作。一个条件依赖多步时填有序操作名数组。动作和对象写成用户能照做的短句。预期写看得见的变化，实测返回真实标题、位置、读数或独立读回，范围写明还没验到的相邻入口。不要把内部函数或测试准备步骤当成用户操作。
+3. 引入 [test 与 evidence](support/evidence.ts)。调用 `proof.check(操作, 预期, 截图目标, 验证函数)`，每步动作名唯一且可作文件名。验证函数操作真实控件，断言后返回实际读数。能确认部分结果时，抛出 `FailedObservation` 写明做到哪一步、缺什么。只传可分享的观察，不拼接原始错误、身份或路径，失败仍判未通过。检查了条件的步骤用第五个参数显式传完整键数组，如 `['M039/delete/hover']`。只有断言、读回、取图成功才会写入本机 `results.json` 的「已核对条件」附件。执行与声明的操作不一致会失败。用例未整体通过时不计为通过证据。先布置前置数据，受测动作不得直接写状态。每个关键状态单独留图，目标选能看出结果的可见区域。页面更换后重建 evidence，在 finally 中释放。
+4. [配置](playwright.config.ts)串行且不自动重试。专项入口、清单和报告共用同一组用例。通用呈现维护在 [review.ts](reporters/review.ts) 和同名 CSS、JS。
 
 ## 有前置条件的场景
 
-机器预装工具和依赖。用例声明所需条件，实际数据每次运行时创建。公共配置指向 `../e2e/` 的准备和清理脚本，应用夹具启动隔离的 Electron。查看 `support/card.ts` 的工作树准备、`support/sleep.ts` 的终端检查和 `support/project-links.ts` 的临时双项目创建与回收。不要在用例中写个人项目路径、账号或固定会话 ID。
+- [终端链接](support/terminal-links.ts)复用当前终端输出可见网址并点击。沿用测试配置的链接操作菜单，可按 Alt 或 Option 直达。单独核对目标仓库、请求或网页身份，菜单出现本身不能证明跳转正确。
 
-- 本机工作树、终端和双项目可在隔离环境内自动构造。双工作树终端复用临时仓库和应用自带终端。先核对两棵树绑定不同且同时存活的会话，再操作目标树。结束后核对目标会话消失、另一棵树仍绑定原会话，并读回界面与 Git。应用和终端随隔离夹具退出。项目数据用临时目录，切换前后同时核对界面和磁盘。重新打开面板、重启应用与跨机操作分别记录。
-- 清单拒绝未登记的环境。引入远端前先增加独立的显式选择、配对及权限预检、退出清理和失败证据，不能直接放入默认执行。两实例联调只证明本机链路，双机验收需要两台获授权的机器。
-- 改动 PR 先按行为编号查清单，已有例覆盖则原样复跑，缺少判据时增补最小场景。在验证评论写明命令、版本、观察值和未验项。正式验收与旅程继续沿用仓内登记。
+- [仅本机链接](cases/sharing/local-link.spec.ts)用 [Windows 独立启动](support/local-desktop.ts)。Playwright 的 Electron 启动器会注入模拟钥匙串，无法检验系统保护的授权。这里先用临时配置正常启动，再由 CDP 接管并核对进程。禁止绕过系统存储检查或将地址写入截图和日志。
+- `MONICA_E2E_DESKTOP_NETWORK=1` 仅用于隔离桌面实例，取消测试环境默认对外开放的特例。测重启边界时，不指定绑定地址。先在新进程核实原端口的全部监听地址和实际连接，再打开设置。服务端显式限定回环只能用来准备配对环境，不能证明产品会自行限制访问。
+
+共享主机需要双机、群或特殊初态时，在[复验步骤](cases/sharing/assisted.js)共用标题、前提和范围。每步写操作、预期，用步骤上的 `points` 关联实际核对的点或条件（如 `live/grant`）。只做准备的步骤可省略关联，组内至少有一步验收。已有细分条件时必须精确到条件。每组的标题、组内的操作要能区分。矩阵展开「按步骤复验」即可查看。分步清单记录要复核的旅程，不等于人工任务单。先看已有同步评测入口，再区分可在本机复现的操作和需要内网账号、专用群或真实设备的结果。清单校验引用，单独复验不计入自动用例数。能隔离复跑后迁入专项，删去重复步骤。
+
+选择能够真实触发目标行为的最小环境。临时文件、浏览器和应用重启先在本机隔离准备。多实例配对须显式启用、核对网络隔离，不能替代物理双机。真实身份、群目录和跨机权限使用获授权的专用环境，缺少必要条件时报告受阻。表中上游方法供构造前提，专项可直接运行的范围以清单为准。验证在线升降权沿用[同步评测 M091 的双终端探针和清理方法](../../.claude/skills/orca-sync-eval/routes.md)。
+
+| 遇到的难点               | 先用哪个入口、先确认什么                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 独立核对与另验范围                                                                                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 隔离应用、临时仓库、首访 | [工作台夹具](../e2e/app-fixtures/workbench-app.ts) 提供 `workbenchPage`、`seededRepoPath`。已完成引导的配置补齐新用户卡片偏好，缺字段会迁到经典样式。按[首次访问](cases/browser/login-hint.spec.ts)在启动前设 `firstBrowserVisit`                                                                                                                                                                                                                                                                                             | 核对实际仓库和首次提示。全新用户引导、旧配置迁移分别准备初态                                                                                                                              |
+| 工作树和终端             | 验证版本目录时复用[计划工作树](support/reveal-current.ts)，在临时仓准备对应版本的真实计划分支，不能只改卡片绑定。用[卡片](support/card.ts)、[双树终端](support/sleep.ts)先确认两棵树分别有运行中的终端                                                                                                                                                                                                                                                                                                                        | 对照目标会话退出、主树原会话仍在及 Git 分支和提交不变。恢复输入另验实际回显                                                                                                               |
+| 聊天历史                 | 按[原生会话](../e2e/agents/session-fixtures/native-chat-transcript-fixture.ts)和[聊天文件](support/chat-files.ts)核对会话归属与文件内容                                                                                                                                                                                                                                                                                                                                                                                       | 对照界面与磁盘记录。历史回放不能证明真实模型收发                                                                                                                                          |
+| 网页请求、窗格、双项目   | [计数网页](support/browser-document.ts)、[打开位置](support/browser-placement.ts)、[双项目](support/project-links.ts)先区分项目和页面                                                                                                                                                                                                                                                                                                                                                                                         | 对照请求增量、正文、活动页签和所属窗格，核对另一项目未变                                                                                                                                  |
+| 本地证书例外             | 参照[证书用例](../e2e/browser-local-https-certificate-trust.spec.ts)，用[回环服务](../e2e/app-fixtures/local-https-test-server.ts)起两个不同端口，先看到拦截。逐个登记清理，失败时也要关闭探针和两个服务                                                                                                                                                                                                                                                                                                                      | 在同一会话放行一个端点，对照资源请求和 WebSocket 连接计数，另一端口仍应拦截。重启与企业证书链另验                                                                                         |
+| 标签布局                 | 参照 [Orca 多窗口用例](../e2e/golden-journeys/multi-window/multi-window-tab-restore-assertions.ts)，用布局命令布置标签并等界面读回                                                                                                                                                                                                                                                                                                                                                                                            | 刷新后核对标签、顺序和所属窗口。临时写入的标签可能被刷新覆盖                                                                                                                              |
+| 应用重启                 | [withRestart](support/restart.ts) 复用 [Orca 重启会话](../e2e/desktop/electron-fixtures/orca-restart.ts)。同一隔离配置正常退出一次，换页重建 evidence                                                                                                                                                                                                                                                                                                                                                                         | 核对退出码、新旧 PID、退出后同步读取的文件和重开界面。强退恢复另验                                                                                                                        |
+| 本机多实例配对、重连     | 参考 [Orca 重连](../layout-owner-e2e/layout-compat-serve-restart-keeps-at-at-terminals.spec.ts)和[本仓服务端](../e2e/app-fixtures/headless-paired-runtime-host.ts)。两端分用临时配置。`--serve-pairing-address` 只设配对地址，普通 serve [默认监听所有网卡](../../src/main/startup/serve-launch/serve-pinned-bind-host.ts)。按[配对选仓](cases/workspaces/copy-paired.spec.ts)设置 `loopbackOnly` 和客户端桌面网络规则，用[进程及端口核对](support/loopback.ts)检查两端的实际监听。无法保证隔离时停止。配对链接、令牌不进报告 | 用 `pinnedServePort: true`，保留原客户端，`restartServeProcess()` 后对照主机工作树、终端列表与客户端输入回显。在 finally 中依次释放客户端与主机，查残留进程、端口与目录。双机、群权限另验 |
+| Git 连续冲突             | 借用 [Orca 临时仓构造](../../src/main/git/source-control/mutations/rebase-real-git.test-fixture.ts)和[冲突判据](../../src/main/git/source-control/mutations/continue-rebase-real-git.test.ts)。先排除继承的 `GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE` 等重定向。调用方负责回收临时目录                                                                                                                                                                                                                                     | 在临时仓变基，逐次查 `git diff --name-only --diff-filter=U` 和最终提交。夹具只造分叉，界面继续、过期重试、取消均须实际操作                                                                |
+| 任务来源与多仓筛选       | [双项目任务](support/task-sources.ts) 用隔离的 Git 仓、临时命令和主进程的服务响应。用 [多仓用例](cases/tasks/folder-members.spec.ts) 让成员只登记在父目录下。                                                                                                                                                                                                                                                                                                                                                                 | 用同号议题、不同标题区分仓库，每轮按新请求和当前列表核对。真实账号和外部服务另验。                                                                                                        |
+| 模拟账号和服务失败       | [Orca 账号夹具](../e2e/layout/rail-page-workbench-fixture.ts)提供回环 API 和失败响应。[开发登录](../../src/main/orca-profiles/cloud-auth/profile-cloud-auth-config.ts)在 Workbench、生产环境或打包版禁用，不能直接当 Monica 登录前置                                                                                                                                                                                                                                                                                          | 对照请求数、错误和恢复后的数据，结束关闭服务。真实身份、授权和跨账号隔离另验                                                                                                              |
+
+临时仓库由公共 setup / teardown 回收，额外状态在异常退出路径也须恢复。清单只允许已登记的本机环境。新环境同时核对清单、启动器筛选和退出清理。远端须独立显式选择、预检配对和权限，不进入默认批次。禁止连接个人会话。两实例只证明本机链路，双机需两台获授权设备。

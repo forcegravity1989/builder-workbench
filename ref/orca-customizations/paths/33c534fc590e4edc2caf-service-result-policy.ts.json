@@ -1,0 +1,11 @@
+{
+  "path": "src/main/rate-limits/service/service-result-policy.ts",
+  "scenes": ["Cursor 额度的执行账户归属"],
+  "comparison": "增量差异见 #1151",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "Cursor 刷新结束时核对当前账号及凭据，拒绝过期或其他账号的用量。",
+  "journey": "已有场景",
+  "reason": "按Cursor 额度的执行账户归属场景复验。"
+}

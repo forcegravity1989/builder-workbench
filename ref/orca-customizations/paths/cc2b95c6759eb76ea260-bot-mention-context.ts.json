@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/bots/bot-mention-context.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/e958e9c81d2e5850349b9cfb91003ea8591ffe6c",
+  "category": "confirmed_product",
+  "source": "配对请求的本机 Bot 主人提醒及附件提示。",
+  "journey": "已定位／已有场景",
+  "reason": "M208 配对电脑协作与附件传输。"
+}

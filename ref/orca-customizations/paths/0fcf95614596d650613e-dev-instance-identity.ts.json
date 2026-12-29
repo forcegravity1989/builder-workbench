@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/profile-startup/dev-instance-identity.ts",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "相对 v1.4.310 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "4a89a1b4615",
+  "category": "confirmed_product_change",
+  "source": "Windows 安装版按产品选择名称与安装器标识。",
+  "journey": "已有场景",
+  "reason": "按 M236 核对 Windows 应用名称与标识。"
+}

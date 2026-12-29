@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { _electron as electron, type ElectronApplication } from '@stablyai/playwright-test'
+import { removeUserDataDirAfterShutdown } from './windows-ime-profile-cleanup'
 import { RuntimeClient } from '../../../src/cli/runtime/client'
 import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
 import { getOrcaElectronLaunchArgs } from '../desktop/electron-fixtures/electron-launch-args'
@@ -19,6 +20,7 @@ import { retryTransientMainEvaluate } from '../desktop/electron-fixtures/electro
 export type HeadlessPairedRuntimeHost = {
   /** Current serve process. Replaced by `restartServeProcess`, so always read it fresh. */
   readonly app: ElectronApplication
+  readonly pinnedPort?: number
   client: RuntimeClient
   dispose: () => Promise<void>
   offer: RuntimeDesktopPairingOffer
@@ -59,7 +61,7 @@ async function cleanupHeadlessHostResources(cleanups: HeadlessHostCleanup[]): Pr
  * same endpoint an already-paired client recorded. `--serve-port 0` cannot: the kernel
  * hands the second process a different port and the paired client keeps dialing the old one.
  */
-async function reserveFreeLoopbackPort(): Promise<number> {
+export async function reserveFreeLoopbackPort(): Promise<number> {
   const probe = createServer()
   try {
     await new Promise<void>((resolve, reject) => {
@@ -81,16 +83,22 @@ export async function launchHeadlessPairedRuntimeHost(
     executablePath?: string
     /** Bind a stable loopback port so `restartServeProcess` can reclaim it. */
     pinnedServePort?: boolean
+    /** Restrict the WebSocket listener itself, independently of the advertised address. */
+    loopbackOnly?: boolean
     userDataParent?: string
   } = {}
 ): Promise<HeadlessPairedRuntimeHost> {
   const userDataDir = mkdtempSync(
     path.join(options.userDataParent ?? os.tmpdir(), 'orca-e2e-headless-paired-')
   )
-  const servePort = options.pinnedServePort === true ? await reserveFreeLoopbackPort() : 0
+  const removeProfile = () =>
+    options.loopbackOnly && !options.userDataParent
+      ? removeUserDataDirAfterShutdown(userDataDir, 'paired')
+      : rmSync(userDataDir, { recursive: true, force: true })
   let agentBrowserSocketDir: string | null = null
   let app: ElectronApplication | undefined
   try {
+    const servePort = options.pinnedServePort === true ? await reserveFreeLoopbackPort() : 0
     agentBrowserSocketDir = options.agentBrowserSocketParent
       ? mkdtempSync(path.join(options.agentBrowserSocketParent, 'orca-ab-'))
       : null
@@ -123,6 +131,7 @@ export async function launchHeadlessPairedRuntimeHost(
           '--serve-json',
           '--serve-port',
           String(servePort),
+          ...(options.loopbackOnly ? ['--serve-bind', '127.0.0.1'] : []),
           '--serve-pairing-address',
           '127.0.0.1'
         ],
@@ -137,6 +146,7 @@ export async function launchHeadlessPairedRuntimeHost(
     ])
     let serveProcess = app
     return {
+      ...(servePort ? { pinnedPort: servePort } : {}),
       get app() {
         return serveProcess
       },
@@ -159,7 +169,7 @@ export async function launchHeadlessPairedRuntimeHost(
         await cleanupHeadlessHostResources([
           () => closeElectronAppForE2E(serveProcess),
           () => cleanupE2EDaemons(userDataDir),
-          () => rmSync(userDataDir, { recursive: true, force: true }),
+          removeProfile,
           ...(agentBrowserSocketDir
             ? [
                 () =>
@@ -177,7 +187,7 @@ export async function launchHeadlessPairedRuntimeHost(
       await cleanupHeadlessHostResources([
         ...(app ? [() => closeElectronAppForE2E(app)] : []),
         () => cleanupE2EDaemons(userDataDir),
-        () => rmSync(userDataDir, { recursive: true, force: true }),
+        removeProfile,
         ...(agentBrowserSocketDir
           ? [() => rmSync(agentBrowserSocketDir, { recursive: true, force: true })]
           : [])

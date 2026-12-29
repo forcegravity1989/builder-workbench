@@ -1,0 +1,61 @@
+{
+  "revision": "cd58731c11821d133c746253e4eccd291ed51835053df35c15090f83f45a63ed",
+  "id": "M215",
+  "group": "内置浏览器",
+  "title": "Markdown 文件预览显示内嵌图片",
+  "action": "打开 Markdown 文件预览，对照 Markdown 和 HTML 两种内嵌图片，再检查非图片数据和跳转链接。",
+  "environment": "本机工作树。准备 Base64 编码的 SVG、PNG、JPEG、GIF、WebP 或 AVIF 图片和普通链接。",
+  "gap": "",
+  "sources": ["1263"],
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "orca": "Orca v1.4.310 的 Markdown 文件预览过滤内嵌数据。Monica 只为指定的 Base64 图片来源放行。",
+  "feature": "Markdown 文件中的内嵌图片",
+  "intent": "直接阅读带内嵌插图的文档，同时保留对非图片数据和跳转链接的限制。",
+  "changes": {
+    "markdown": {
+      "label": "显示 Markdown 插图",
+      "type": "Orca 原生缺陷修复",
+      "origin": "原预览过滤了以图片数据直接嵌入的插图。",
+      "expected": "Markdown 图片语法中的有效 Base64 图片能解码并在预览中显示。",
+      "source": "1263",
+      "owner": "Monica",
+      "exit": "上游文件预览能显示相同图片格式且仍限制非图片数据和链接后，可移除对应转换。"
+    },
+    "html": {
+      "label": "显示 HTML 插图",
+      "type": "Orca 原生缺陷修复",
+      "origin": "嵌在文档里的 HTML 图片还要经过 HTML 内容过滤。",
+      "expected": "HTML 图片标签中的有效 Base64 图片也能解码并显示。",
+      "source": "1263",
+      "owner": "Monica",
+      "exit": "上游 HTML 过滤与预览都能保留受支持的图片且不放宽其他来源时，可移除本地适配。"
+    },
+    "source": {
+      "label": "过滤非图片数据",
+      "type": "Orca 原生缺陷修复",
+      "origin": "内嵌图片只接受指定的图片类型和 Base64 编码。",
+      "expected": "非图片数据不能作为图片加载，同一篇文档中的有效插图不受影响。",
+      "source": "1263",
+      "owner": "Monica",
+      "exit": "上游对两种写法都限制图片类型与编码且能显示允许的图片时，可移除本地过滤。",
+      "conditions": {
+        "markdown": "Markdown 图片引用纯文本数据",
+        "html": "HTML 图片引用纯文本数据",
+        "encoding": "两种图片语法引用未按 Base64 编码的 SVG"
+      }
+    },
+    "link": {
+      "label": "限制数据链接",
+      "type": "Orca 原生缺陷修复",
+      "origin": "显示图片的例外仅适用于图片来源，不能扩展到可点击链接。",
+      "expected": "相同图片数据用作链接时不能跳转，普通链接仍保留正常目标。",
+      "source": "1263",
+      "owner": "Monica",
+      "exit": "原生支持内嵌图片且继续限制数据链接、保留普通链接时，随图片适配一起退出。",
+      "conditions": {
+        "markdown": "Markdown 链接指向内嵌图片数据",
+        "html": "HTML 链接指向内嵌图片数据"
+      }
+    }
+  }
+}

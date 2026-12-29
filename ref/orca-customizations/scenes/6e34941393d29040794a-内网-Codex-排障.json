@@ -1,0 +1,6 @@
+{
+  "name": "内网 Codex 排障",
+  "scope": "W03 使用帮助",
+  "acceptance": "核对内网重连问题在随包指南中的答复，区分本轮状态和执行主机。",
+  "references": "[指南正文](../../src/cli/skills/guides/bw.md#内网-codex-连接失败或反复重连) · [来源 PR](https://github.com/forcegravity1989/builder-workbench/pull/1086)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/node-runtime/managed-runtime-release-reclaim.ts",
+  "scenes": ["托管 Agent 运行时恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 0152e26d34d043bfd3f156d1b19e9075aa1f0f92 → 17224797bf6 179dc59ac969b04bc06cc7b00e3592b4257ee4f5 | -import { readReleaseReceipt } from './managed-runtime-release' | +import { readReleaseReceipt, RUNTIME_PENDING_INSTALL } from './managed-runtime-release' | +import { RUNTIME_PARTIAL_ARCHIVE } from './managed-runtime-archive'",
+  "journey": "变更关联",
+  "reason": "从托管运行时安装入口检查下载中断后部分归档和待安装目标的回收、重试。"
+}

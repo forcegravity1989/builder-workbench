@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/lazy-integration-rpc-method-groups.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 a443a55335363cbc0760fb2ff13af47973a22303 → 17224797bf6 63ebbce2b1db3439c22138e0d3e3a8580fdfdff2 | +import { isWorkbenchProduct } from '../../../startup/workbench-product' | +  prefixRpcMethodGroup( | +    ['workbench.', 'codehub.'],",
+  "journey": "变更关联",
+  "reason": "沿 workbench 与 codehub 的 RPC 前缀检查实际执行宿主与产品路由。"
+}

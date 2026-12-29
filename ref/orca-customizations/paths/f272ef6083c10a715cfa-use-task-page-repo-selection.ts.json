@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/use-task-page-repo-selection.ts",
+  "scenes": ["任务来源、详情与工作区开工", "任务页项目筛选"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/913 https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: pageData.openCodeHubTask；新增主干补丁 任务页项目筛选 https://github.com/forcegravity1989/builder-workbench/commit/ba787ac2d0bebadb35a270c08ebfa643a0741fe0",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 openCodeHubTask。；https://github.com/forcegravity1989/builder-workbench/pull/913；按对应主干用户场景复验。 W03 M218、M232 仅从项目新进入时预选，补加真实仓后核对手动选择。"
+}

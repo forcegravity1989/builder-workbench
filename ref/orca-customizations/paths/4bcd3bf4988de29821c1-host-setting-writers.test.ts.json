@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/client-state/host-setting-writers.test.ts",
+  "scenes": ["设置的宿主作用域"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "保存分支前缀、终端和 Codex 历史偏好时，核对写入的是当前主机。",
+  "journey": "关联支撑",
+  "reason": "设置的宿主作用域"
+}

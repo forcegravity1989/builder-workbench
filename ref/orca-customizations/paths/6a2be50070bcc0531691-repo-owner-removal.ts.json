@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/repos/repo-owner-removal.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: await callRuntimeRpc(target, 'workbench.repo.removeRegistration', undefined, {",
+  "journey": "已定位",
+  "reason": "原补丁核对 workbench。确认框显示并绑定实际宿主登记。两台同名宿主项目中仅移除所选项，本地与远端各自读回。"
+}

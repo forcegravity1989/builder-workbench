@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/remote-runtime/session-graph/host-session-snapshot-authority.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | +/** Renderer rescue, structured sessions and headless runs can publish without an editor inventory. */ | +export function hostSnapshotAffirmsEditorContents(snapshot: SnapshotPublication): boolean { | +  const epoch = snapshot.publicationEpoch",
+  "journey": "已定位",
+  "reason": "原补丁核对 hostSnapshotAffirmsEditorContents。团队认证、清理中止及宿主目录更新依真实调用身份。双机复验成员、访问等级、主动重连与镜像草稿安全。"
+}

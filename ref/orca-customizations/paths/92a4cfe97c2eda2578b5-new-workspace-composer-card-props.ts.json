@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/new-workspace/composer/new-workspace-composer-card-props.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: onSmartCodeHubIssueSelect?: ( | item: CodeHubTaskItem, | v1.4.287 b3d42ec3cf24fe323416e6783756e3e95cdf5f51 → 17224797bf6 31f9831e738374230947f38055d84b1d63c44cc1",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 onSmartCodeHubIssueSelect。管理设置可从创建器进入，原已有任务关联、草稿和版本上下文仍须保留。"
+}

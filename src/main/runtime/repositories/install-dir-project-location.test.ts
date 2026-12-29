@@ -103,6 +103,10 @@ describe('project locations outside the install directory', () => {
         { installDir: 'D:/MonicaSpace', windowsDriveReady: true }
       )
     ).toBe(join(homedir(), 'MonicaSpace', 'projects'))
+    // With no D: drive, the normal home fallback may itself belong to the installer.
+    expect(defaultWorkspaceDirOutsideInstall(join(homedir(), 'MonicaSpace'), false)).toBe(
+      join(homedir(), 'Documents', 'MonicaSpace', 'workspaces')
+    )
     expect(defaultWorkspaceDirOutsideInstall(installDir, false)).toBe(
       join(homedir(), 'MonicaSpace', 'workspaces')
     )

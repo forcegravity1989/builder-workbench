@@ -1,0 +1,6 @@
+{
+  "name": "首次设置与项目接入引导",
+  "scope": "W01 明确方向的首次准备",
+  "acceptance": "用干净桌面配置打开首次设置，核对 GitHub、CodeHub 和 WeLink 的引导与跳过条件。从统一入口添加项目，在团队设置按需绑定 WeLink 群，核对未选群也能进入工作区。",
+  "references": "[入口与接线](../../src/renderer/src/components/onboarding/IntegrationsStep.tsx) · [实现或消费者](../../src/renderer/src/components/setup-guide/SetupGuideModal.tsx) · [稳定依据](../../docs/04-design-system/guidance.md)"
+}

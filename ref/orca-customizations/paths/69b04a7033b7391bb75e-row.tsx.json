@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/pull-request-page/checks/row.tsx",
+  "scenes": ["评审讨论与来源宿主"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/409",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore renderer consumers and original workflow contracts | https://github.com/forcegravity1989/builder-workbench/commit/0b970dc34956b2d5bea3103d642fbcaa5e67baaa | -  onRetryDetails | -        <CheckDetailsPanel check={check} state={detailsState} onRetry={onRetryDetails} /> | +  onRetryDetails, | +  openUrlLabel | +  openUrlLabel?: string",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 CheckDetailsPanel。"
+}

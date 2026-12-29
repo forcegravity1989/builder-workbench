@@ -22,7 +22,7 @@ export function storePeerReply(
   conversation: PeerMailConversationRow,
   messageId: string,
   payload: z.infer<typeof PeerMailRelayPayload>,
-  options?: { verifiedHostId?: string | null; stripBotIdentity?: boolean }
+  options?: { verifiedHostId?: string | null; stripBotIdentity?: boolean; fileReceived?: boolean }
 ): MessageRow | undefined {
   const handle = peerMailLocalRecipient(runtime, conversation)
   // Peer-mail replies come home to this Orca's own sender handle, never a terminal agent's id.
@@ -59,7 +59,16 @@ export function storePeerReply(
       threadId: payload.threadId ?? undefined,
       replyTo: payload.replyTo,
       runId: recipient.ok ? recipient.runId : undefined,
-      ...carried
+      ...carried,
+      // Keep the local result with the message. An ACK retry must never consume the offer twice.
+      ...(options?.fileReceived === undefined
+        ? {}
+        : {
+            payload: JSON.stringify({
+              ...JSON.parse(carried.payload ?? '{}'),
+              peerFileReceived: options.fileReceived
+            })
+          })
     },
     // The reply and the question it settles commit together, so a replay finds both done.
     onFirstStore: () => settlePeerQuestionsOut(db, conversation.conversation_id, payload)
@@ -74,7 +83,7 @@ export function storePulledPeerReply(
   db: OrchestrationDb,
   environmentId: string,
   item: { conversationId: string; messageId: string; payload: string },
-  options?: { verifiedHostId?: string | null; stripBotIdentity?: boolean }
+  options?: { verifiedHostId?: string | null; stripBotIdentity?: boolean; fileReceived?: boolean }
 ): MessageRow | undefined {
   const conversation = db.getPeerMailConversation(item.conversationId)
   const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))

@@ -1,0 +1,31 @@
+{
+  "revision": "488106b16603ef45ad92446daf77c76e047c3bc3d76b4dcc6e63a24f67cafc8a",
+  "id": "M234",
+  "group": "智能体与历史",
+  "title": "Claude 外部网关会话可以继续发送",
+  "action": "在 Claude 聊天或已结束的执行会话中追加消息，再换一个可用模型发送。",
+  "environment": "Windows，Claude CLI 和已配置的外部网关",
+  "gap": "",
+  "sources": ["1314"],
+  "scenes": ["Claude 外部网关继续发送"],
+  "orca": "Orca 在 Claude 切换模型时可用一令牌请求探测。Monica 在外部网关避免重复校验，单独处理网关拒绝过小探测的情况，不改变发送出口。",
+  "feature": "Claude 外部网关会话可以继续发送",
+  "intent": "我想沿用外部网关继续 Claude 会话，换模型后也能正常发消息。",
+  "changes": {
+    "send": {
+      "label": "在外部网关继续发送",
+      "type": "Orca 原生改造",
+      "origin": "一令牌校验可能低于网关下限，识别这一特定拒绝并沿用会话模型配置。",
+      "expected": "同模型不重复发校验；改选时生效，真实失败仍保留原始原因。",
+      "source": "1314",
+      "owner": "Monica",
+      "exit": "上游避免重复探测、能切模型且不吞真实错误时可接管。",
+      "conditions": {
+        "chat": "Claude 聊天沿用模型",
+        "execution": "已结束执行会话追加消息",
+        "switch": "切换模型，网关拒绝一令牌探测",
+        "error": "网关返回其他错误"
+      }
+    }
+  }
+}

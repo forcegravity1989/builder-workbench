@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/agent-session/installation/structured-agent-session-runtime-contract.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "声明 hasUnsettledWorkerDockDispatches 运行时契约字段。",
+  "journey": "关联支撑",
+  "reason": "按 M235 复验未结算派发阻断 /clear。"
+}
