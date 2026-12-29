@@ -75,15 +75,25 @@ test(
           welink: { installed: true, authenticated: false }
         }))
       })
+      // A forced refresh can join an earlier startup probe. Wait for it to settle first.
+      await expect
+        .poll(() => page.evaluate(() => window.__store!.getState().preflightStatusLoading), {
+          timeout: 30000
+        })
+        .toBe(false)
       await page.evaluate(() => window.__store!.getState().refreshPreflightStatus({ force: true }))
       await expect
         .poll(() =>
           page.evaluate(() => {
             const status = window.__store!.getState().preflightStatus
-            return [status?.gh.installed, status?.codehub?.installed]
+            return { gh: status?.gh, codehub: status?.codehub, welink: status?.welink }
           })
         )
-        .toEqual([true, true])
+        .toMatchObject({
+          gh: { installed: true, authenticated: true },
+          codehub: { installed: true, authenticated: false },
+          welink: { installed: true, authenticated: false }
+        })
       await first.check(
         integrations,
         '两种代码托管工具都已安装时仍显示连接集成。GitHub 已连接，CodeHub 和可选的 WeLink 需要登录。',
