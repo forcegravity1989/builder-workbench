@@ -17,7 +17,7 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
       {
         id: 'workbench-workspace-start',
         title: '新建工作区',
-        body: '点「＋」新建工作区。同一个 Git 仓库可以有多个工作树（worktree），每个都有独立的文件夹。比如，开发新功能时，可以另开一个工作区修复问题，手头的改动都能保留。',
+        body: '点「＋」为新任务创建工作区。同一个 Git 项目可以有多个独立的工作目录（worktree），并行开发时，文件改动互不影响。',
         targetSelector:
           '[data-tour-create-workspace], body:not(:has([data-tour-create-workspace])) [data-contextual-tour-target="workspace-create-control"]',
         requiredForStart: true,
