@@ -58,6 +58,7 @@ import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotWelinkProjectGroup } from './BotWelinkProjectGroup'
+import { BotVisibilityRow } from '@/workbench/bots/BotVisibilityRow'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
 import { appStoreActions } from '@/store/actions'
 
@@ -353,6 +354,7 @@ export function BotSettingsRoot({
           page="permissions"
           onOpen={() => open('permissions')}
         />
+        {isWorkbenchShell() ? <BotVisibilityRow key={bot.id} bot={bot} update={update} /> : null}
         <SettingsInsetRow
           icon={bot.hostId === 'local' ? <Laptop /> : <Server />}
           title={t('bots.settingsView.computer', 'Computer')}
