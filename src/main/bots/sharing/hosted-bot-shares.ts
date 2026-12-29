@@ -2,7 +2,11 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import * as z from 'zod'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
-import { SHARE_SERVER_URL, isHostedBotId } from '../../../shared/workbench/share-server'
+import {
+  SHARE_SERVER_URL,
+  BOT_SHARE_PREFIX,
+  isHostedBotId
+} from '../../../shared/workbench/share-server'
 import { BOT_SHARE_ERRORS } from '../../../shared/bots/bot-share-errors'
 import { ShareServiceError } from '../../artifacts/self-hosted-share-client'
 import { fetchShare, nativeShareService } from '../../artifacts/self-hosted-share-runtime'
@@ -12,7 +16,7 @@ import type { NotedCandidate } from './bot-package-export'
 const api = `${SHARE_SERVER_URL}/api/bot-shares`
 const owned = BotCloudOwnedShareSchema.omit({ url: true })
   .extend({ id: z.string().refine(isHostedBotId), pinnedVersionId: z.string() })
-  .transform((share) => ({ ...share, url: `${SHARE_SERVER_URL}/bots/share/${share.id}` }))
+  .transform((share) => ({ ...share, url: `${BOT_SHARE_PREFIX}${share.id}` }))
 
 async function request(path: string, method: string, token?: string, body?: string) {
   const response = await fetchShare(api + path, {
