@@ -242,7 +242,7 @@ export function TeamSettingsProjectsSection({
                 ) : (
                   <Plus className="size-3.5" />
                 )}
-                {sharing ? '确认登记' : '添加'}
+                确认登记
                 {selectedProjectIds.length ? `（${selectedProjectIds.length}）` : ''}
               </Button>
             </>
@@ -260,9 +260,12 @@ export function TeamSettingsProjectsSection({
           )}
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        登记后，群成员能在项目墙的本群分区找到项目。选中的个人项目会转为团队项目，已连接本机的成员可按权限查看。登记不上传代码。
+      </p>
       {sharing && (
         <div className="space-y-1 text-xs text-muted-foreground" aria-live="polite">
-          <p>团队可从项目墙找到项目。首次登记只提交项目名和仓库清单，不上传代码或本机归档。</p>
+          <p>多仓项目首次登记只提交项目名和仓库清单，不上传本机归档。</p>
           <p>团队成员可查看和更新项目资料。代码仓权限不变。</p>
         </div>
       )}

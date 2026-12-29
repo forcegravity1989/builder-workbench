@@ -5,18 +5,18 @@ import { AgentPickerButton } from '@/components/onboarding/AgentPickerButton'
 import { YoloPermissionsControl } from '@/components/onboarding/YoloPermissionsControl'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
 import {
-  authorizeJianmu,
+  authorizeFirstLaunchModels,
   useInternalAccountLink
 } from '../internal-accounts/use-internal-account-link'
 import { LaunchError } from './use-first-launch'
-import { useState } from 'react'
+import { NativeChatInstallStrip } from '@/components/native-chat/host-access/NativeChatInstallStrip'
+import { nativeChatInstallSlotState } from '@/components/native-chat/host-access/NativeChatInstallSlot'
+import { useManagedRuntimeInstall } from '@/runtime/hosts/installation/use-managed-runtime-install'
 import { appStoreActions } from '@/store/actions'
-import { ChevronDown, ChevronRight, Download, KeyRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Download, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
-import { OnboardingInlineCommandTerminal } from '@/components/onboarding/OnboardingInlineCommandTerminal'
 import type { useOnboardingFlow } from '@/components/onboarding/use-onboarding-flow'
-import { agentSessionInstallCommand } from '../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import {
   isProviderModelEnabled,
   prioritizeAutoModels,
@@ -74,7 +74,6 @@ export function ClaudeSetup({
   login: () => void
 }) {
   const [expanded, setExpanded] = useState(installing)
-  const [terminal, setTerminal] = useState(false)
   const [configured, setConfigured] = useState(false)
   const w3 = useW3AccountStatus()
   const link = useInternalAccountLink()
@@ -91,24 +90,43 @@ export function ClaudeSetup({
   )
   const shell = catalog.filter((a) => flow.detectedSet.has(a.id))
   const detected = chat.length + shell.length > 0
-  const command = agentSessionInstallCommand('claude', isWindowsUserAgent() ? 'win32' : 'linux')
-  function detect() {
+  const observation = useManagedRuntimeInstall({ kind: 'local' }, 'claude', expanded && !wsl)
+  const slot = nativeChatInstallSlotState(observation, 'strip')
+  const ready =
+    observation.kind === 'active' &&
+    observation.snapshot.kind === 'known' &&
+    observation.snapshot.state.source !== null
+  const { refreshDetectedAgents, setSelectedAgent } = flow
+  useEffect(() => {
+    if (!installing || !ready || wsl) {
+      return
+    }
+    void refreshDetectedAgents(undefined, { wakeWslDistro: false }).catch(() => {})
+  }, [installing, ready, wsl, refreshDetectedAgents])
+  useEffect(() => {
+    if (installing && installed && !wsl && !flow.selectedAgent) {
+      setSelectedAgent('claude')
+    }
+  }, [installing, installed, wsl, flow.selectedAgent, setSelectedAgent])
+  function retryDetection() {
     void run('正在检测 Claude Code…', async () => {
       const ids =
         flow.agentSurface === 'chat'
           ? await appStoreActions.refreshNativeDetectedAgents()
-          : await flow.refreshDetectedAgents(undefined, { wakeWslDistro: true })
+          : await refreshDetectedAgents(undefined, { wakeWslDistro: false })
       if (!ids.includes('claude')) {
-        throw new LaunchError('未检测到 Claude Code。请检查安装输出，安装完成后重新检测。')
+        throw new LaunchError('未检测到 Claude Code，请稍后重新检测。')
       }
-      setTerminal(false)
-      flow.setSelectedAgent('claude')
     })
   }
   async function configure() {
-    const failure = await authorizeJianmu()
-    if (failure) {
-      throw new LaunchError(failure)
+    const existing = await modelConnectionCall((api) => api.list())
+    const reuse = existing.ok && models(existing.value.providers).length > 0
+    if (!reuse) {
+      const failure = await authorizeFirstLaunchModels(true)
+      if (failure) {
+        throw new LaunchError(failure)
+      }
     }
     const conflict = read(await modelConnectionCall((api) => api.internalAccountIdentityConflict()))
     if (conflict === null) {
@@ -117,7 +135,9 @@ export function ClaudeSetup({
     if (conflict) {
       throw new LaunchError('W3 和建木账户不一致，请先在设置中核对账户。')
     }
-    const { providers } = read(await modelConnectionCall((api) => api.list()))
+    const { providers } = reuse
+      ? existing.value
+      : read(await modelConnectionCall((api) => api.list()))
     const choice = models(providers)[0]
     if (!choice) {
       throw new LaunchError(
@@ -168,7 +188,9 @@ export function ClaudeSetup({
               className="line item w-full"
               aria-expanded={expanded}
               onClick={() => {
-                setTerminal(false)
+                if (!expanded) {
+                  setInstalling(true)
+                }
                 setExpanded(!expanded)
               }}
             >
@@ -188,44 +210,29 @@ export function ClaudeSetup({
                 </p>
               ) : (
                 <>
-                  <div className="line item">
-                    <Download />
-                    <div className="grow">
-                      1　安装 Claude Code
-                      <p>{installed ? '已检测到 Claude Code' : '下载并安装到本机。'}</p>
+                  <div className="item">
+                    <div className="line">
+                      {installed ? <Check /> : <Download />}
+                      {installed ? '1　已检测到 Claude Code' : '1　安装 Claude Code'}
                     </div>
-                    {!installed && (
-                      <Button
-                        disabled={busy || !command}
-                        onClick={() => {
-                          setInstalling(true)
-                          setTerminal(!terminal)
-                        }}
-                      >
-                        {terminal ? '关闭安装终端' : '下载 Claude Code'}
-                      </Button>
-                    )}
-                    {installing && !installed && (
-                      <Button variant="outline" disabled={busy} onClick={detect}>
-                        重新检测
-                      </Button>
-                    )}
+                    {!installed &&
+                      (slot.kind === 'install' ? (
+                        <NativeChatInstallStrip slot={slot} agentLabel="Claude Code" />
+                      ) : ready ? (
+                        <div className="line">
+                          <span role="status">已找到 Claude Code，等待智能体列表更新。</span>
+                          <Button variant="outline" disabled={busy} onClick={retryDetection}>
+                            重新检测
+                          </Button>
+                        </div>
+                      ) : (
+                        <p role="status">
+                          {slot.kind === 'reserved'
+                            ? '正在检测 Claude Code…'
+                            : '暂时无法获取安装状态，请收起后重新展开。'}
+                        </p>
+                      ))}
                   </div>
-                  {terminal && command && (
-                    <OnboardingInlineCommandTerminal
-                      autoRun
-                      command={command}
-                      forceHostRuntime
-                      title="安装 Claude Code"
-                      ariaLabel="Claude 安装终端"
-                      terminalHeightPx={240}
-                      onCommandFinished={detect}
-                      onTerminalExit={() => {
-                        setTerminal(false)
-                        detect()
-                      }}
-                    />
-                  )}
                   <div className="line item">
                     <KeyRound />
                     <div className="grow">

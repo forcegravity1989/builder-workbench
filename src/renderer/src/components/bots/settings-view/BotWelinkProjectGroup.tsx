@@ -306,6 +306,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
       {sealed && !saving && (
         <div className="px-3 pt-2">
           <WelinkQr
+            botId={bot.id}
             autoSave
             occupied={Boolean(sealed.ak || sealed.hasSk || akDraft !== null || skDraft)}
             onFill={(pair) => void saveCredentials(pair)}
