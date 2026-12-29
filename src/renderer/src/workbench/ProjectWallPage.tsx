@@ -183,10 +183,13 @@ export function ProjectWallPage() {
   const selectedCard = managed
     ? undefined
     : cards.find((card) => card.project.key === selected?.key)
+  const cancelMemberHandoff = useRef<(() => void) | null>(null)
   const leave = (action: () => void) => {
     if (busy) {
       return
     }
+    // A new action, including a host filter change, supersedes any pending reveal.
+    cancelMemberHandoff.current?.()
     if (dirty) {
       setLeaveAction(() => action)
     } else {
@@ -243,7 +246,6 @@ export function ProjectWallPage() {
     repoId: string
   } | null>(null)
   const clearMemberReveal = useCallback(() => setMemberReveal(null), [])
-  const cancelMemberHandoff = useRef<(() => void) | null>(null)
   useEffect(() => () => cancelMemberHandoff.current?.(), [])
   const revealAfterOverlaysClose = (target: NonNullable<typeof memberReveal>) => {
     cancelMemberHandoff.current?.()
