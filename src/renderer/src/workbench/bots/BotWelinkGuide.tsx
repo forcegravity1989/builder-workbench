@@ -65,7 +65,7 @@ export function BotWelinkGuide({
       <PopoverContent
         side="left"
         sideOffset={8}
-        className="w-64"
+        className="w-64 overflow-visible"
         onFocusOutside={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

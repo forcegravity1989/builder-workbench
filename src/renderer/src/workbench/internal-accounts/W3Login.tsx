@@ -30,7 +30,7 @@ export function W3Login({
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const status = w3.status
-  const pending = status?.state === 'login-pending' || status?.state === 'sync-pending'
+  const pending = linking || status?.state === 'login-pending' || status?.state === 'sync-pending'
   useEffect(() => {
     onPendingChange?.(pending)
     return () => onPendingChange?.(false)
@@ -38,7 +38,7 @@ export function W3Login({
   return (
     <div className="grid min-h-full grid-rows-[1fr_auto_3fr]">
       <div className="row-start-2 mx-auto w-full max-w-[520px] rounded-xl border border-border bg-card p-6 shadow-xs">
-        {!status || pending || linking ? (
+        {!status || pending ? (
           <div className="flex flex-col items-center gap-4 text-center">
             <Loader2 className="size-7 animate-spin text-primary" />
             <h3 className="text-lg font-semibold">
@@ -50,7 +50,7 @@ export function W3Login({
                     ? '请在登录窗口完成 W3 授权'
                     : '正在从系统浏览器复用登录…'}
             </h3>
-            {(pending || linking) && (
+            {pending && (
               <Button
                 variant="outline"
                 onClick={() => {
