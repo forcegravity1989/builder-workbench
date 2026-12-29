@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import type { BotGroup } from '../../../../src/shared/bots/bot-group'
+import { BotGroupSchema } from '../../../../src/shared/bots/bot-group-record-schema'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { fullDesktopPair } from '../../support/full-desktop-pair'
@@ -13,7 +13,7 @@ const edit = '在群组菜单管理成员，追加本机复核助手'
 const name = '跨主机核对组'
 
 async function groups(page: Page) {
-  return page.evaluate(async () => {
+  const records = await page.evaluate(async () => {
     const response = await window.api.runtime.call({ method: 'bots.groups.list' })
     const result =
       response && typeof response === 'object' && 'result' in response ? response.result : null
@@ -25,14 +25,24 @@ async function groups(page: Page) {
     ) {
       throw new Error('无法读取本机群组')
     }
-    return (result.groups as BotGroup[]).map((group) => ({
+    return result.groups
+  })
+  return BotGroupSchema.pick({
+    id: true,
+    name: true,
+    hostId: true,
+    members: true,
+    remoteMembers: true
+  })
+    .array()
+    .parse(records)
+    .map((group) => ({
       id: group.id,
       name: group.name,
       host: group.hostId,
       local: group.members.map((m) => m.botId).sort(),
       remote: group.remoteMembers?.map((m) => [m.environmentId, m.botId])
     }))
-  })
 }
 
 async function sidebar(page: Page, remote: string) {

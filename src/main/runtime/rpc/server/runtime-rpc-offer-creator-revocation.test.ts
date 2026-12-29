@@ -1,8 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { RpcDispatcher } from '../dispatcher'
+import {
+  createStructuredAgentSessionOperationId,
+  structuredAgentSessionPayloadFingerprint
+} from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+import { sendParams } from '../methods/structured-sessions/protocol/structured-agent-session-rpc-client.test-fixture'
 import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { parsePairingCode } from '../../../../shared/remote-runtime/pairing/pairing'
 import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
@@ -117,10 +123,47 @@ describe('revoking a paired client', () => {
 
       // M091: downgrade the live client. Even a regression must never run an upgrade or delete chats.
       expect(registry.setAccessMode(teammate.deviceId, 'team-read')).toBe(true)
+      // M092: exercise the same refusal before any session lookup, using only synthetic IDs.
+      const sessionId = 'fixture-read-only-chat'
+      const writes = {
+        'agentSession.send': { body: sendParams().body },
+        'agentSession.respondToApproval': {
+          itemId: 'fixture-approval',
+          expectedRevision: 1,
+          optionId: 'allow'
+        },
+        'agentSession.respondToQuestion': {
+          itemId: 'fixture-question',
+          expectedRevision: 1,
+          optionId: 'yes'
+        },
+        'agentSession.queuedMessageDelete': { messageId: 'fixture-queued-message' },
+        'agentSession.queuedMessagesSendAll': {
+          batch: { revision: 'host-snapshot', messageIds: ['fixture-queued-message'] }
+        }
+      }
       const actions = {
+        ...Object.fromEntries(
+          Object.entries(writes).map(([method, fields]) => [
+            method,
+            {
+              ...fields,
+              envelope: {
+                sessionId,
+                expectedRuntimeFence: 1,
+                clientOperationId: createStructuredAgentSessionOperationId(() => randomUUID()),
+                payloadFingerprint: structuredAgentSessionPayloadFingerprint({
+                  method,
+                  sessionId,
+                  fields
+                })
+              }
+            }
+          ])
+        ),
         'workspaceCleanup.deleteOldOrcaChats': {
           previewId: '555ad402-d19d-41c0-8bd5-f440de57d16b',
-          replyBy: Date.now() + 5000
+          replyBy: 4_102_444_800_000 // Fixed future deadline. The request must be refused before dispatch.
         },
         'accounts.antigravityRename': {
           target: { runtime: 'host' },
@@ -152,7 +195,11 @@ describe('revoking a paired client', () => {
         for (const [method, params] of Object.entries(actions)) {
           expect(await client.request(method, params, 5000), method).toMatchObject({
             ok: false,
-            error: { code: 'forbidden' }
+            // The renderer classifies a forbidden response by this prefix.
+            error: {
+              code: 'forbidden',
+              message: expect.stringMatching(/^这台主机只授予了只读访问/)
+            }
           })
         }
         // The server appends audit records asynchronously to this test's temporary profile.

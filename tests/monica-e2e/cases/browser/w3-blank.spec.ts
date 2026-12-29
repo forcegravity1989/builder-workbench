@@ -30,7 +30,7 @@ const outside = 'https://huawei.com.example.invalid/start'
 const inside = 'https://docs.huawei.com/guide'
 const bound = 'https://docs.huawei.com/bound'
 const chat = 'https://docs.huawei.com/chat'
-const pages = {
+const pages: Record<string, string> = {
   [url]: '内网测试页',
   [outside]: `<a href="${inside}" style="display:block;height:140px;font-size:30px">查看内网手册</a>`,
   [inside]: '内网手册',
@@ -54,7 +54,7 @@ async function prepareBrowser(page: Page, electronApp: ElectronApplication) {
       const protocols = [normal, w3].map((id) => session.fromPartition(id).protocol)
       for (const [index, protocol] of protocols.entries()) {
         protocol.handle('https', (request) => {
-          const content = pages[request.url as keyof typeof pages]
+          const content = pages[request.url]
           if (!content) {
             return new Response('', { status: 404 })
           }

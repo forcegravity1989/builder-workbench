@@ -9,6 +9,8 @@ import {
 import os from 'node:os'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
+import { z } from 'zod'
+import { BotSchema } from '../../../../src/shared/bots/bot-record-schemas'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import {
   activateBotHomeChatTab,
@@ -46,9 +48,13 @@ const test = projectTest.extend<{ stub: ReturnType<typeof installClaudeStubForGo
   }
 })
 
-type Bot = { id: string; folder: string; folderWorkspaceId: string; templateId: string }
-async function runtime<T>(page: Page, method: string, params: Record<string, unknown>) {
-  const result = await page.evaluate(
+const created = z.object({
+  bot: BotSchema.pick({ id: true, folder: true, folderWorkspaceId: true, templateId: true })
+})
+const sessionStarted = z.object({ sessionId: z.string().min(1) })
+
+async function runtime(page: Page, method: string, params: Record<string, unknown>) {
+  return page.evaluate(
     async ({ method, params }) => {
       const reply = await window.api.runtime.call({ method, params })
       if (!reply || typeof reply !== 'object' || !('result' in reply)) {
@@ -58,7 +64,6 @@ async function runtime<T>(page: Page, method: string, params: Record<string, unk
     },
     { method, params }
   )
-  return result as T
 }
 
 const first = '在旧会议助手开启新聊天，发送第一条测试消息'
@@ -99,12 +104,14 @@ test(
     expect(
       await page.evaluate(async () => (await window.api.settings.get()).agentCmdOverrides?.claude)
     ).toBe(command)
-    const { bot } = await runtime<{ bot: Bot }>(page, 'bots.create', {
-      name: 'Meeting test',
-      agent: 'claude',
-      takingOver: true,
-      fromTemplate: { id: 'bw-meeting', skills: ['welink-meeting'] }
-    })
+    const { bot } = created.parse(
+      await runtime(page, 'bots.create', {
+        name: 'Meeting test',
+        agent: 'claude',
+        takingOver: true,
+        fromTemplate: { id: 'bw-meeting', skills: ['welink-meeting'] }
+      })
+    )
     const proof = await evidence(page, info)
     try {
       expect(bot.templateId).toBe('bw-meeting')
@@ -138,11 +145,12 @@ test(
       const chat = page.locator('[data-native-chat-root="true"]:visible')
       const homeKey = folderWorkspaceKey(bot.folderWorkspaceId)
       const start = async (prompt: string) => {
-        const { sessionId } = await runtime<{ sessionId: string }>(page, 'bots.session.start', {
-          botId: bot.id,
-          agent: 'claude'
-        })
-        expect(sessionId).toBeTruthy()
+        const { sessionId } = sessionStarted.parse(
+          await runtime(page, 'bots.session.start', {
+            botId: bot.id,
+            agent: 'claude'
+          })
+        )
         await runtime(page, 'bots.chats.open', { bot: bot.id, chatId: sessionId, focus: true })
         const tab = () =>
           page.evaluate(
@@ -198,11 +206,11 @@ test(
       )
     } finally {
       await proof.close()
-      const result = await runtime<{ deleted: boolean }>(page, 'bots.delete', {
+      const result = await runtime(page, 'bots.delete', {
         botId: bot.id,
         deleteFolder: true
       })
-      expect(result.deleted).toBe(true)
+      expect(result).toMatchObject({ deleted: true })
     }
   }
 )
