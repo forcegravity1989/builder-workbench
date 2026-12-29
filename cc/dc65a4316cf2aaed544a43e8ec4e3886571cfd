@@ -1,0 +1,93 @@
+docs/05-features/project-intake/multi-repo.html
+  s_a92368d2c6b68b::t_20d0e1ff35f5ee 71-75,146-151,176-177
+docs/05-features/project-intake/spec.md
+  s_a92368d2c6b68b::t_966af3e27b9aa5 17-18
+ref/orca-customizations/README.md
+  s_a92368d2c6b68b::t_60889b8efea1bd 59
+ref/orca-customizations/behaviors.js
+  s_a92368d2c6b68b::t_cd2da9eca7b2bf 176-190,254,283-354,396,398,401,408,595
+ref/orca-customizations/paths.tsv
+  s_a92368d2c6b68b::t_7125f600b00ad1 1348-1369
+ref/upstream.md
+  s_a92368d2c6b68b::t_e21ba1ff1abc59 337
+src/main/acp/acp-dialects/acp-dialect.ts
+  s_a92368d2c6b68b::t_faed9a7593d338 229-232
+src/main/acp/launch/acp-instructions.ts
+  s_a92368d2c6b68b::t_27b284d9fb53f0 28
+src/main/acp/launch/acp-launch-registry.ts
+  s_a92368d2c6b68b::t_2d2ab94e2c4780 53,220-221
+src/main/acp/launch/acp-session-meta.test.ts
+  s_a92368d2c6b68b::t_6ab8bb0f9ff8be 2,17-32
+src/main/acp/launch/acp-session-meta.ts
+  s_a92368d2c6b68b::t_6010841bc4caa5 1-2,47-57,65,71-75,84-91
+src/main/acp/launch/acp-visuals-instructions.ts
+  s_a92368d2c6b68b::t_8affc916452d29 86,103-108
+src/main/acp/session/start/acp-structured-handshake.ts
+  s_a92368d2c6b68b::t_9d82ac3a6f4d06 35,94
+src/main/acp/timeline/acp-prompt-turns.ts
+  s_a92368d2c6b68b::t_8017abf0f08d4f 12,20,93-139
+src/main/acp/timeline/acp-timeline-translator.ts
+  s_a92368d2c6b68b::t_e4e173eb0554b9 216-217,253
+src/main/bots/bot-session-instructions-each-start.test.ts
+  s_a92368d2c6b68b::t_033e6eea2125ff 24
+src/main/runtime/agent-session/naming/structured-chat-naming-runtime.ts
+  s_a92368d2c6b68b::t_e029e05cdb0d37 100-101
+src/main/trae/trae-acp-launch-spec.ts
+  s_a92368d2c6b68b::t_36ba6b3d68b0a2 1-89
+src/main/trae/trae-model-listing.test.ts
+  s_a92368d2c6b68b::t_415df4970e9abe 1-23
+src/main/trae/trae-model-listing.ts
+  s_a92368d2c6b68b::t_119051d9c53f78 1-36
+src/main/trae/trae-timeline.test.ts
+  s_a92368d2c6b68b::t_244889536d3a1d 1-67
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  s_a92368d2c6b68b::t_9459042a4c4320 237-249
+src/renderer/src/workbench/managed-milestones.ts
+  s_a92368d2c6b68b::t_0af97e91c784b2 2,111-113
+src/renderer/src/workbench/milestone-review-button.tsx
+  s_a92368d2c6b68b::t_a20287f4971488 87
+src/renderer/src/workbench/project-material-session.ts
+  s_a92368d2c6b68b::t_bfd7644271d96f 117
+src/renderer/src/workbench/project-milestones.tsx
+  s_a92368d2c6b68b::t_dd8c5da4779a0f 137,158,510-524
+src/renderer/src/workbench/use-managed-charter.ts
+  s_a92368d2c6b68b::t_5dbb965731d769 3,30,73,75
+src/renderer/src/workbench/use-milestone-planning.ts
+  s_a92368d2c6b68b::t_68b7ad64a68697 341
+src/renderer/src/workbench/version-acceptance/AcceptanceSections.tsx
+  s_a92368d2c6b68b::t_c45d63f086a9e7 101
+src/renderer/src/workbench/version-cycle/ManagedArchive.tsx
+  s_a92368d2c6b68b::t_e16eb56f7819b4 6,8-9,15,36-38,44-59,64-67,72-73,77-81,85-97,99,101-103,105-109,111,113,116-117,127-136,139,141,143,146-148,151-152,161,163,166-179
+src/renderer/src/workbench/version-planning/PlanningSections.tsx
+  s_a92368d2c6b68b::t_9288af8bb7e5a4 150
+src/shared/agent-launch/permissions/agent-chat-permission-support.test.ts
+  s_a92368d2c6b68b::t_6240b05992f2c7 22,60
+src/shared/agent-launch/permissions/agent-chat-permission-support.ts
+  s_a92368d2c6b68b::t_a6b888363a88b8 59-60,100-101
+src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts
+  s_a92368d2c6b68b::t_b61bde6f60596a 29-32
+src/shared/agent-session/options/model-catalog/agent-model-catalog-ownership.ts
+  s_a92368d2c6b68b::t_3c2d87aedbe257 23,27
+src/shared/bots/bot-agents.ts
+  s_a92368d2c6b68b::t_b700413e340166 33-34
+src/shared/bots/bot-skill-projects.ts
+  s_a92368d2c6b68b::t_a1a9508ef5c16e 55-56
+src/shared/native-chat/input/commands/native-chat-agent-profiles.ts
+  s_a92368d2c6b68b::t_c357b255159962 163-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "ccdc65a4316cf2aaed544a43e8ec4e3886571cfd",
+  "prompts": {},
+  "sessions": {
+    "s_a92368d2c6b68b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf66-6494-75b1-bcb1-541080371687",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
