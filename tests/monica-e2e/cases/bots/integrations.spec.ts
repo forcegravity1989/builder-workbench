@@ -2,7 +2,9 @@ import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence, test } from '../../support/evidence'
 import { withLocalBots } from '../../support/local-bots'
 import { pointNotes } from '../../support/point-notes'
+import { checkCopyPreview } from './copy-preview'
 
+const preview = '从助手设置首页点击分享，查看副本预览'
 const shareAction = '查看文档助手设置首页的分享入口'
 const entries = [
   ['settings', 'connectors', '连接器'],
@@ -12,7 +14,7 @@ const actionFor = (name: string) => `打开助手设置里的「${name}」`
 const jumpFor = (name: string) => `从「${name}」点击「打开集成设置」`
 
 test(
-  'M124-01 · 分别从本机助手的连接器和谁可以提问进入集成设置，核对 GitHub 和 CodeHub',
+  'M124-01 · 从助手设置预览副本，再从连接器和谁可以提问进入集成设置核对 GitHub 和 CodeHub',
   {
     annotation: [
       ...pointNotes(
@@ -20,7 +22,7 @@ test(
         Object.fromEntries(
           entries.map(([key, , name]) => [`open/${key}`, [actionFor(name), jumpFor(name)]])
         ),
-        { M138: { 'entry/bot': shareAction } }
+        { M138: { 'entry/bot': [shareAction, preview] } }
       ),
       { type: '场景', description: '从同一助手的两个设置入口分别查看执行机说明和代码托管选项。' },
       { type: '环境', description: '本机工作树' },
@@ -28,11 +30,11 @@ test(
       {
         type: '范围',
         description:
-          '核对助手设置首页与集成设置。助手面板菜单、旧分享、实际授权、远端和只读权限另验。'
+          '核对助手设置与集成。隔离模拟自建服务列表，不发布。旧分享、授权、远端和只读权限另验。'
       }
     ]
   },
-  async ({ workbenchPage: page }, info) => {
+  async ({ workbenchPage: page, electronApp }, info) => {
     await withLocalBots(page, ['文档助手'], async ([bot]) => {
       const proof = await evidence(page, info)
       const failures: unknown[] = []
@@ -56,20 +58,25 @@ test(
             await expect(row).toBeVisible({ timeout: 15000 })
             if (key === 'settings') {
               const root = page.locator('[data-bot-settings-root]:visible')
+              const share = root.getByRole('button', { name: /^(分享|Share)$/i })
               await proof.check(
                 shareAction,
-                '文档助手和连接器入口可见，没有新建社区分享的按钮。',
+                '文档助手和连接器入口可见，只显示一个分享按钮。',
                 root.locator(':scope > div').first(),
                 async () => {
                   await expect(owner).toHaveText(bot.name)
                   await expect(row).toContainText(/连接器|Connectors/i)
-                  const share = root.getByRole('button', { name: /^(分享|Share)$/i })
-                  await expect(root.locator('[data-slot="bot-settings-actions"]')).toHaveCount(0)
-                  await expect(share).toHaveCount(0)
+                  await expect(share).toBeVisible()
+                  await expect(share).toBeEnabled()
+                  await expect(root.locator('[data-settings-page="sharing"]')).toHaveCount(0)
+                  await expect(
+                    root.getByRole('button', { name: /分享|Share|发送副本|Send a copy/i })
+                  ).toHaveCount(1)
                   return `当前助手「${await owner.innerText()}」，设置首页分享按钮 ${await share.count()} 个。`
                 },
                 ['M138/entry/bot']
               )
+              await checkCopyPreview(electronApp, proof, share, bot.name, preview, 'M138/entry/bot')
             }
             const screen = page.getByRole('region', {
               name: key === 'settings' ? /^(连接器|Connectors)$/i : /^(谁可以提问|Who can ask)$/i

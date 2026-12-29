@@ -10,6 +10,7 @@ import { selectMain } from '../../support/paired-worktree'
 
 const names = ['clean.txt', 'draft.txt', 'other.txt']
 const draft = 'UNSAVED-ON-GUEST'
+const sync = '主人打开三份本地文件，访客逐一查看对应标签和原文'
 const edit = '访客改写第二份文件，保持未保存'
 const restart = '重启访客后回到同一主机的工作区'
 const clean = '主人关闭第一份未修改的文件'
@@ -106,6 +107,7 @@ test(
   {
     annotation: [
       ...pointNotes('M115', {
+        'mirror/local': sync,
         'mirror/echo': [edit, restart],
         'mirror/clean': [restart, clean],
         'mirror/draft': [edit, restart, protect],
@@ -148,6 +150,7 @@ test(
     const connect = async (reusedProfile: boolean) => {
       const environment = await pairing.connect(reusedProfile)
       const tree = await selectMain(guest.page, repoName, environment)
+      expect(tree).toBe(hostTree)
       return { tree, environment }
     }
     try {
@@ -171,6 +174,22 @@ test(
       const before = editor(guest.page, first.tree, first.environment)
       const proof = await evidence(guest.page, info)
       try {
+        await proof.check(
+          sync,
+          '主人的三份本地文件各同步一个标签，访客逐一打开时看到对应原文。',
+          before.lines,
+          async () => {
+            await source.verify(names)
+            await before.verify(names)
+            for (const [i, name] of names.entries()) {
+              await (await before.target(name)).click()
+              await expect(before.lines).toHaveText(original[i])
+            }
+            expect(disk()).toEqual(original)
+            return `访客逐一核对了 ${original.join('、')}，两端各有三个标签，主机磁盘未变。`
+          },
+          ['M115/mirror/local']
+        )
         await proof.check(
           edit,
           '两端各有三个标签，访客草稿与磁盘原文不同。',
