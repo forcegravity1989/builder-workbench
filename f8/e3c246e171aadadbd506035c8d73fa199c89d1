@@ -1,0 +1,14 @@
+verify-report.html
+  h_d0d195a8c70989 6,143,175-176,178,180,187,190-192,195-197,203,207-212,216-219,222-225,228-231,234-237,243-273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f8e3c246e171aadadbd506035c8d73fa199c89d1",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
