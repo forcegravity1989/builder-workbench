@@ -1,0 +1,14 @@
+src/renderer/src/workbench/pr-review-notifications/model.test.ts
+  h_d0d195a8c70989 353
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ef2a1fa5e1ad2b3de3cce787aba85da8527cd935",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
