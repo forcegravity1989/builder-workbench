@@ -1,3 +1,5 @@
+import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Users } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -33,6 +35,7 @@ export function useBotGroupComposerRoom(
   recipientId: string | null
   localBots: readonly Bot[]
 } {
+  const { denied } = useExecutionAccess()
   const t = useTranslate()
   const subscribeDraft = useCallback(
     (listener: () => void) => subscribeToNativeChatComposerDraft(draftScope, listener),
@@ -62,16 +65,29 @@ export function useBotGroupComposerRoom(
   const memberBots = useMemo(
     () => [
       ...localBots,
-      ...(group?.remoteMembers ?? []).map((member) => ({
-        id: member.botId,
-        hostId: `runtime:${member.environmentId}` as const,
-        name: member.name,
-        avatar: member.avatar,
-        avatarColor: member.avatarColor,
-        avatarOutfit: member.avatarOutfit
-      }))
+      ...(group?.remoteMembers ?? [])
+        .filter((member) => {
+          const hostId = toRuntimeExecutionHostId(member.environmentId)
+          return (
+            !denied.has(hostId) ||
+            bots.some(
+              (bot) =>
+                String(bot.hostId) === hostId &&
+                bot.id === member.botId &&
+                bot.teamVisibility === 'team'
+            )
+          )
+        })
+        .map((member) => ({
+          id: member.botId,
+          hostId: `runtime:${member.environmentId}` as const,
+          name: member.name,
+          avatar: member.avatar,
+          avatarColor: member.avatarColor,
+          avatarOutfit: member.avatarOutfit
+        }))
     ],
-    [localBots, group]
+    [localBots, bots, denied, group]
   )
   // Keyed by the names so transcript markdown keeps its extension across transcript polls.
   const namesKey = memberBots.map((bot) => bot.name).join('\n')

@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../../../bots/team-bot-visibility'
 import {
   requireUploadSession,
   requireStoredFiles
@@ -20,6 +21,7 @@ import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { botChatTakingMail } from '../../bots-chats'
 
 type ItemMail = {
+  teamOnly?: () => boolean
   to: string
   params: { item?: string; body?: string; files?: string[] }
   localStoreCopy?: boolean
@@ -47,6 +49,15 @@ export async function withItemMailFiles<T extends ItemMail>(
       "--file goes with --to bot:<name> --item <n>: the files go to that item's chat, or the Home Chat once that chat is closed. Nothing was sent."
     )
   }
+  const checkTarget = () => {
+    if (
+      mail.teamOnly?.() &&
+      !runtime.bots.list().some((current) => current.id === bot.id && isTeamBot(current))
+    ) {
+      throw new OrchestrationError('invalid_argument', '文件接收授权已失效。')
+    }
+  }
+  checkTarget()
   await runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
   if (uploaded.length) {
     requireStoredFiles(uploaded)
@@ -70,6 +81,7 @@ export async function withItemMailFiles<T extends ItemMail>(
           if (target && uploaded.length && !mail.localStoreCopy) {
             await requireUploadSession(uploaded, target.sessionId)
           }
+          checkTarget()
           return target
         }
       },

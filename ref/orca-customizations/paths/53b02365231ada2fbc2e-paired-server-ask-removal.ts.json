@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orchestration/federation/paired-server-asks/paired-server-ask-removal.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "对照 Orca v1.4.310 的同路径文件",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/14c5fdce9b5fc4b73a2004c2947d4d4e94a0d04a",
+  "category": "confirmed_product_change",
+  "source": "配对主机的 Bot 可见范围。",
+  "journey": "已有场景",
+  "reason": "改回个人时按助手清理不再允许的任务，保留同机其他助手的审批。"
+}

@@ -309,25 +309,10 @@ const TEAM_READ_DENIAL_MESSAGE =
   '这台主机只授予了只读访问：可以查看，不能创建、修改或发送输入。请让主机持有人在“共享此主机”中授予完全访问。'
 
 const TEAM_READ_BOT_METHODS = new Set([
-  'bots.activity',
-  'bots.agentChoices',
   'bots.avatar.read',
-  'bots.chatTree',
-  'bots.chats',
-  'bots.chats.search',
-  'bots.chats.unseen',
-  'bots.groups.list',
-  'bots.groups.read',
-  'bots.items.list',
-  'bots.items.show',
-  'bots.items.owner.list',
-  'bots.items.owner.show',
   'bots.list',
-  'bots.memory.history',
   'bots.roster',
-  'bots.tidyUp.get',
-  'bots.upNext.unseen',
-  'bots.work.list'
+  'bots.groups.list'
 ])
 
 const TEAM_READ_ACCOUNT_QUERIES = new Set([

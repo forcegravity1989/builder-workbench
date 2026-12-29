@@ -44,7 +44,13 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   ...CONNECTOR_POST_METHOD_NAMES
 ])
 
-const BOT_ITEM_READS: ReadonlySet<string> = new Set(BOT_ITEM_READ_METHOD_NAMES)
+const BOT_ITEM_READS: ReadonlySet<string> = new Set([
+  'bots.list',
+  'bots.roster',
+  'bots.chats',
+  'bots.chats.open',
+  ...BOT_ITEM_READ_METHOD_NAMES
+])
 
 function namesChatCaller(method: string): boolean {
   return SESSION_EVIDENCE_METHODS.has(method) || method.startsWith('browser.')

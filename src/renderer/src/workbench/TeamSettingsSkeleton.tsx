@@ -23,11 +23,13 @@ export function WelinkSyncBanner({
   waitState,
   syncedNotice,
   errorNotice,
+  retryLabel = '重试',
   onRetry
 }: {
   waitState: WelinkWaitState | null
   syncedNotice: string | null
   errorNotice: string | null
+  retryLabel?: string
   onRetry?: () => void
 }): React.JSX.Element | null {
   if (waitState) {
@@ -54,7 +56,7 @@ export function WelinkSyncBanner({
       <div className="wb-team-sync-banner" data-state="error" role="alert">
         <span className="flex min-w-0 items-center gap-2">
           <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{errorNotice}</span>
+          <span className="break-words">{errorNotice}</span>
         </span>
         {onRetry ? (
           <Button
@@ -65,7 +67,7 @@ export function WelinkSyncBanner({
             onClick={onRetry}
           >
             <RefreshCw className="size-3" />
-            重试
+            {retryLabel}
           </Button>
         ) : null}
       </div>

@@ -32,6 +32,8 @@ Windows 双击 [open-matrix.cmd](open-matrix.cmd)。也可在装好仓库依赖�
 
 [路径记录](paths/) 记录 Monica 与当前已采用的 Orca 基线之间，同路径但内容或模式不同的文件。保留仍有效的原始来源，每次用当时的 main 重新计算，采用基线见 [upstream](../upstream.md)。新增、移除和迁移另外对照 Git 与现行入口；没有同路径差异的存量行为仍按矩阵复验。
 
+[原生聊天窗格页头](../../src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx) 为 Monica 的聊天操作区样式提供独立选择器。同步时保留这处挂载，复验判据见 [upstream 稳定差异](../upstream.md#27-同步差异与看护)。
+
 智能体模型接入复用[凭据文件读写](../../src/main/credentials/credential-file-io.ts)与[条件原子发布](../../src/main/filesystem/atomic-file-publication.ts)。同步这两处时，分别核对跨桌面配置读回与外部编辑冲突恢复。[接入事务](../../src/main/workbench/agent-model-connection/native-transaction.ts)会先在私有记录中确认发布，再丢弃暂存文件或待删除的旧配置；外部改动不能仅因内容相同就被认作本次发布。[DeepSeek Harness 凭据](../../src/main/workbench/agent-model-connection/dsh-credential-file.ts)使用原生文件锁和原子替换；原生客户端无锁读取，共享凭据文件不得在替换过程中暂时消失。支持目标的安装与版本仍独立检测；[Windows](../../src/main/workbench/agent-model-connection/windows-native-launch.ts)和[POSIX](../../src/main/workbench/agent-model-connection/posix-native-launch.ts)只解析可核对的本机执行文件，版本探测不继承加载器或认证覆盖，也不执行用户自定义启动命令。预览仅展示 diff，不再要求退出或路由风险确认；文件、事务或依赖保护不能绕过。
 
 自定义提供商图标（M238）通过[受限图片加载](../../src/main/workbench/agent-model-connection/provider-icon-loader.ts)复用[链接预览网络边界](../../src/main/link-preview/link-preview-page-fetch.ts)。更新两处时核对每次跳转只访问公开 HTTPS、沿用[配置的代理与绕过规则](../../src/main/workbench/agent-model-connection/provider-icon-network.ts)、不向源站发送认证，以及图标保存后无需访问源站。
