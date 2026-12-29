@@ -1,0 +1,6 @@
+{
+  "name": "紧凑模式的 Bot 聊天行",
+  "scope": "Bots 列表与工作区紧凑模式",
+  "acceptance": "进入紧凑模式后首次查看 Bot 侧栏，聊天行默认折叠，展开后的主动选择可用。",
+  "references": "[主干改动 #906](https://github.com/forcegravity1989/builder-workbench/pull/906)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/815 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/756",
+  "category": "engineering",
+  "source": "S→M text diff in test, fixture, or generated contract: c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) | v1.4.287 6b40930af599f4948b45d7ac7583ea1616effd30 → 17224797bf6 2925175896a2603fbe06d081dc5a919ae108d766",
+  "journey": "关联支撑",
+  "reason": "原差异所列 #815 的用户结果与场景一致，逐路径调用见原证据。"
+}

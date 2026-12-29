@@ -1,0 +1,6 @@
+{
+  "name": "会话筛选与批注发送",
+  "scope": "版本会话历史、浏览器及编辑器批注",
+  "acceptance": "会话筛选保留已卸载代理的历史，复查全选与清除。批注的「新代理」仅列可启动的代理，在普通新建入口仍可找到安装项。",
+  "references": "[历史候选](../../src/renderer/src/components/right-sidebar/ai-vault/scope/use-ai-vault-agent-options.ts) · [批注发送](../../src/renderer/src/components/editor/review-note-delivery/ReviewNotesSendMenuContent.tsx) · [稳定差异](../upstream.md#27-同步差异与看护)"
+}

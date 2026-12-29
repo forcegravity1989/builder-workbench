@@ -1,0 +1,6 @@
+{
+  "name": "项目纳入与本机克隆",
+  "scope": "W01 明确方向",
+  "acceptance": "W01 核对本机新建、URL 与远端墙卡克隆的推荐父目录一致，保留用户修改与清空，按 M003、M025 复验。核对本机目标、预填 URL、Git 到 100% 后的收尾提示和成功退出后的导入提示。取消不创建登记，成功后在目标项目组读回。",
+  "references": "[入口与接线](../../src/renderer/src/workbench/ProjectWallPage.tsx) · [实现或消费者](../../src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialog.tsx) · [稳定依据](../../docs/05-features/project-intake/STATUS.md)"
+}

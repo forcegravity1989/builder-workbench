@@ -4,7 +4,10 @@ import { FolderPlus, LoaderCircle, PackageCheck, X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 import { SidebarSectionFoldChevron } from '@/components/sidebar/sidebar-section-fold'
-import { WORKTREE_SECTION_HEADER_PADDING_LEFT } from '@/components/sidebar/worktree-list/rows/indentation'
+import {
+  PROJECT_GROUP_HEADER_INDENT,
+  WORKTREE_SECTION_HEADER_PADDING_LEFT
+} from '@/components/sidebar/worktree-list/rows/indentation'
 import { WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP } from '@/components/sidebar/worktree-list/viewport/virtual-rows'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { VersionWorkflow } from '../../../shared/workbench/version-document'
@@ -111,7 +114,7 @@ export function VersionNavGroup({
     )
   })
   return (
-    <div className="wb-version-group min-w-0">
+    <div className="wb-version-group min-w-0" style={{ paddingLeft: PROJECT_GROUP_HEADER_INDENT }}>
       <div
         className="relative flex h-7 min-w-0 items-center gap-0.5 pr-[26px]"
         style={{ paddingLeft: WORKTREE_SECTION_HEADER_PADDING_LEFT }}

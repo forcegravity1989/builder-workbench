@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/work-items/linked-work-item-context.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore renderer consumers and original workflow contracts | https://github.com/forcegravity1989/builder-workbench/commit/0b970dc34956b2d5bea3103d642fbcaa5e67baaa | -import type { TaskProvider } from '../../../../shared/work-items/task-providers' | -  provider: TaskProvider | -  provider?: TaskProvider | +import type { TaskSourceProvider } from '../../../../shared/work-items/task-provider-identity' | +  provider: TaskSourceProvider | +  provider?: TaskSourceProvider",
+  "journey": "已定位",
+  "reason": "原补丁核对 TaskProvider。任务关联上下文由 TaskSourceProvider 接替 TaskProvider，继续携带 CodeHub 来源。"
+}

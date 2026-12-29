@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/ui/ui-slice-view-actions.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L229 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/272",
+  "category": "patch_traced",
+  "source": "Restore the Workbench Knowledge entry in the main window | https://github.com/forcegravity1989/builder-workbench/commit/c4395c7d5c922c249ac399b45ab3caff911b9502 | -    openSpacePage: () => { | -      get().recordFeatureInteraction?.('workspace-cleanup') | -      if (typeof window !== 'undefined' && window.api?.workspaceSpace?.openWindow) { | +    pendingAutomationEditorRequest: null, | +    consumeAutomationEditorRequest: (request) => { | +      if (get().pendingAutomationEditorRequest === request) { | v1.4.287 0c4a608573e7e946db321169482c6406d0c2c7f3 → 17224797bf6 b3f689b6e06e8fdecb3bddc5b1cc11421da9421f",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 pendingAutomationEditorRequest。保留显式编辑请求消费、失败返回与目标宿主。原生 Bot 过滤只在其指定访问中生效。"
+}

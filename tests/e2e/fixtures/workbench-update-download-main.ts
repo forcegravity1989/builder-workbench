@@ -7,9 +7,11 @@ import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { stringify } from 'yaml'
+import { artifactCacheKey } from '../../../src/main/network/resumable-artifact-download'
 import { startRecoverableUpdateFeed } from '../../../src/main/updater/recoverable-update-feed'
 
 const root = process.env.WORKBENCH_UPDATE_EVIDENCE_DIR!
+const damaged = process.env.WORKBENCH_UPDATE_DAMAGED_PREFIX === '1'
 mkdirSync(join(root, 'profile'), { recursive: true })
 app.setPath('userData', join(root, 'profile'))
 const payload = Buffer.from('Workbench real Electron transport verification\n'.repeat(32_768))
@@ -32,6 +34,12 @@ const server = createServer((request, response) => {
     )
   } else if (path === `/release/${filename}`) {
     const offset = Number(request.headers.range?.match(/^bytes=(\d+)-$/)?.[1] ?? 0)
+    if (damaged) {
+      // The server ignores Range. A full response must replace the corrupt prefix.
+      response.writeHead(200, { 'Content-Length': payload.length })
+      response.end(payload)
+      return
+    }
     if (offset) {
       response.writeHead(206, {
         'Content-Range': `bytes ${offset}-${payload.length - 1}/${payload.length}`,
@@ -90,12 +98,22 @@ async function verify(): Promise<void> {
     if (!check?.isUpdateAvailable) {
       throw new Error('The native updater did not find the fixture release')
     }
+    if (damaged) {
+      const key = artifactCacheKey(`${upstream}/${filename}`, sha512, payload.length)
+      const dir = join(root, 'downloads')
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, `${key}.part`), Buffer.alloc(262144))
+    }
     const files = await updater.downloadUpdate()
     if (!(await readFile(files[0]!)).equals(payload)) {
       throw new Error('Native staged bytes did not match')
     }
-    if (!requests.some((request) => request.range === 'bytes=262144-')) {
+    const downloads = requests.filter((r) => r.path === `/release/${filename}`)
+    if (!downloads.some((request) => request.range === 'bytes=262144-')) {
       throw new Error('No resumed HTTP Range was observed')
+    }
+    if (damaged && downloads.length !== 1) {
+      throw new Error('Expected one complete response without a second download')
     }
     if (!progress.length || progress.at(-1) !== payload.length) {
       throw new Error('Native progress did not complete')
@@ -105,13 +123,16 @@ async function verify(): Promise<void> {
       JSON.stringify(
         {
           passed: true,
+          damaged,
           electron: process.versions.electron,
           nativeUpdater: 'electron-updater@6.8.9',
-          cases: [
-            'feed-retirement-preserves-inflight-transfer',
-            'mid-body-disconnect-range-resume',
-            'native-staging-sha512-and-progress'
-          ],
+          cases: damaged
+            ? ['damaged-prefix-replaced-by-full-response', 'native-staging-sha512-and-progress']
+            : [
+                'feed-retirement-preserves-inflight-transfer',
+                'mid-body-disconnect-range-resume',
+                'native-staging-sha512-and-progress'
+              ],
           requests,
           progress,
           bytes: payload.length,
@@ -133,7 +154,19 @@ async function verify(): Promise<void> {
 
 void verify()
   .then(() => app.exit(0))
-  .catch((error) => {
+  .catch(async (error: unknown) => {
     console.error(error)
-    app.exit(1)
+    const reason = error instanceof Error ? error.message : String(error)
+    try {
+      await writeFile(
+        join(root, 'result.json'),
+        JSON.stringify(
+          { passed: false, damaged, electron: process.versions.electron, requests, reason },
+          null,
+          2
+        )
+      )
+    } finally {
+      app.exit(1)
+    }
   })

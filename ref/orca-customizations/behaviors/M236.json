@@ -1,0 +1,34 @@
+{
+  "revision": "82b9f42da6b662ddca5d0d00ab501909a4f941d456424d5cf23a84e279c3c151",
+  "id": "M236",
+  "group": "安装与升级",
+  "title": "Windows 上区分 Monica 与 Orca 窗口",
+  "action": "启动 Windows 安装版 Monica，打开副窗口并刷新标题，对照本安装和其他目标的旧快捷方式。",
+  "environment": "Windows",
+  "gap": "",
+  "sources": ["4a89a1b4615"],
+  "scenes": ["桌面构建、包身份与签名", "Monica 显示名与版本身份"],
+  "orca": "Orca v1.4.310 使用 Orca 名称和 com.stablyai.orca，Monica 按自身安装标识分组。",
+  "feature": "Windows 窗口与任务栏",
+  "intent": "同时使用 Orca 和 Monica 时，能认出并切回各自的窗口。",
+  "changes": {
+    "identity": {
+      "label": "启动 Monica 并打开另一个窗口",
+      "type": "Orca 原生改造",
+      "origin": "原生打包身份和标题刷新沿用 Orca，Monica 在 Windows 上使用安装器的应用标识并单独设置显示名。",
+      "expected": "运行标识与 Monica 安装器一致，应用名和主窗口基础标题为 Monica，副窗口保留原题并以 Monica 结尾。",
+      "source": "4a89a1b4615",
+      "owner": "Monica",
+      "exit": "上游能按安装产品选择标识和名称，主副窗口刷新均保留正确品牌。"
+    },
+    "shortcuts": {
+      "label": "升级后启动 Monica",
+      "type": "Orca 原生改造",
+      "origin": "安装器可能保留旧链接，启动时按目标和旧标识限定纠正范围。",
+      "expected": "当前用户开始菜单和任务栏的 Monica.lnk 指向本安装且沿用 Orca 标识时更新标识，保留启动参数和图标，不改其他目标或自定义标识。",
+      "source": "4a89a1b4615",
+      "owner": "Monica",
+      "exit": "安装升级能等效修复旧链接，且不改其他应用和自定义配置。"
+    }
+  }
+}

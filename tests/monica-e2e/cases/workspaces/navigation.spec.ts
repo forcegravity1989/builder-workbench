@@ -1,3 +1,4 @@
+import { handleStatusNotice } from '../../support/status-notice'
 import path from 'node:path'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { prepareVersion } from '../../../e2e/app-fixtures/workbench-fixed-workspace-readback'
@@ -6,7 +7,7 @@ import { pointNotes } from '../../support/point-notes'
 import { projectTest as test } from '../../support/project-links'
 
 test(
-  'M015-01 · 工作区列表展开和收起时从左侧导航打开帮助与设置',
+  'M015-01 · 收起工作区列表，仍能从左侧导航打开反馈和分享链接',
   {
     annotation: [
       ...pointNotes('M015', ['utilities', 'feedback', 'sharedLinks']),
@@ -26,6 +27,8 @@ test(
     ]
   },
   async ({ workbenchPage: page, projects }, info) => {
+    await handleStatusNotice(page)
+
     const repoId = await page.evaluate(
       async (workspaceDir) => {
         const state = window.__store!.getState()
@@ -79,7 +82,7 @@ test(
               await expect(entry).toBeEnabled()
               labels.push(await entry.getAttribute('aria-label'))
             }
-            return `工作区列表可见状态为 ${await sidebar.isVisible()}。导航底部「${labels.join('」「')}」各一个。`
+            return `工作区列表${(await sidebar.isVisible()) ? '已展开' : '已收起'}。导航底部「${labels.join('」「')}」各一个。`
           }
         )
       }
@@ -98,7 +101,7 @@ test(
         await dialog.getByRole('button', { name: /^(取消|Cancel)$/ }).click()
         await expect(dialog).toBeHidden()
         await expect(sidebar).toBeHidden()
-        return `反馈框可见状态为 ${await dialog.isVisible()}，工作区列表可见状态为 ${await sidebar.isVisible()}。`
+        return `反馈框${(await dialog.isVisible()) ? '已显示' : '已关闭'}，工作区列表${(await sidebar.isVisible()) ? '已展开' : '已收起'}。`
       })
       const bots = page.locator('section h3').filter({ hasText: /^Bots$/ })
       const skills = page.locator('section h3').filter({ hasText: /^(技能|Skills)$/ })

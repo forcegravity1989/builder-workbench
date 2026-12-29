@@ -1,0 +1,11 @@
+{
+  "path": ".gitignore",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/813 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/784",
+  "category": "engineering",
+  "source": "S→M tracked change to CI, repo configuration or development/product documentation: cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813)",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

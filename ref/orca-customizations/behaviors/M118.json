@@ -1,0 +1,43 @@
+{
+  "revision": "dfb7a8a49f33302679e3d493ac2847e7cf09acb98cf6e1ab7d6f0af56ba7f8a5",
+  "id": "M118",
+  "group": "Cursor 与 Claude",
+  "title": "Cursor 用量归属和历史会话续接",
+  "action": "在「设置 → 账号 → Cursor」刷新用量，分别在请求期间切号和登出，再登录并重启，从右侧栏「智能体会话历史」分别继续一条终端和一条聊天记录。",
+  "environment": "桌面，用量请求可延迟，两个已记录套餐和用量差异的测试账号，终端和原生聊天各留一条可辨认的 Cursor 历史",
+  "gap": "",
+  "sources": ["578", "1151"],
+  "scenes": ["Cursor 额度的执行账户归属"],
+  "orca": "Orca 能刷新用量和继续会话。Monica 让用量跟随当前执行账号，区分 Cursor 终端与原生聊天的历史续接。",
+  "feature": "Cursor 用量归属和历史会话续接",
+  "intent": "我想只看当前 Cursor 账号的用量，并从原入口接续会话。",
+  "changes": {
+    "account": {
+      "label": "切号后刷新用量",
+      "type": "Orca 原生改造",
+      "origin": "拒绝把前一个执行账号的迟到结果显示给当前账号。",
+      "expected": "只显示当前账号的套餐和用量，切号或登出后迟到的旧读数不能再出现。",
+      "source": "1151",
+      "owner": "Monica",
+      "exit": "原生对切号和登出均能隔离在途结果时可接管。",
+      "conditions": {
+        "refresh": "当前账号刷新",
+        "switch": "请求期间切号",
+        "logout": "请求期间登出"
+      }
+    },
+    "resume": {
+      "label": "从历史继续 Cursor 会话",
+      "type": "Orca 原生改造",
+      "origin": "区分终端和原生聊天的恢复入口。",
+      "expected": "终端回到原目录和原会话，聊天接回原对话，两边都能看见此前内容并继续发送。",
+      "source": "578",
+      "owner": "Monica",
+      "exit": "原生能按来源继续原会话并保留目录与内容时可接管。",
+      "conditions": {
+        "terminal": "重新登录并重启后继续终端",
+        "chat": "重新登录并重启后继续聊天"
+      }
+    }
+  }
+}

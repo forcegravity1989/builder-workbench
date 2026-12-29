@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/feature-wall/setup/integrations/ConnectIntegrationsList.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: return isWorkbenchShell() ? <BwConnectIntegrationsList /> : <OrcaConnectIntegrationsList />",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 isWorkbenchShell。首次设置沿 Monica 分支显示标识与内部集成步骤。按实际 GitHub、CodeHub 预检及 WeLink 入口验收，消费可见进度和遥测使用同一套步骤。"
+}

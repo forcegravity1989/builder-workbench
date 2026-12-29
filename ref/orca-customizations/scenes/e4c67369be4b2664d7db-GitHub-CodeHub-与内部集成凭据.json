@@ -1,0 +1,6 @@
+{
+  "name": "GitHub、CodeHub 与内部集成凭据",
+  "scope": "W01 项目准备、W03 任务与评审",
+  "acceptance": "在选定执行宿主接通 GitHub 或 CodeHub，任务和评审读回同一仓与账号。Windows 本机先让认证失败，再恢复并检查普通预检和当前任务页更新。",
+  "references": "[入口与接线](../../src/main/preflight/agent-detection.ts) · [实现或消费者](../../src/main/ipc/source-control/github-account-handlers.ts) · [稳定依据](../../docs/05-features/connectors/STATUS.md)"
+}

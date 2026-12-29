@@ -1,0 +1,11 @@
+{
+  "path": "src/main/antigravity/antigravity-cli-settings.test.ts",
+  "scenes": ["Antigravity 请求优化"],
+  "comparison": "增量差异见 #1151",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "验证本地中继参数与启动选项并存，并释放中继。",
+  "journey": "已有场景",
+  "reason": "按Antigravity 请求优化场景复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "config/nsis/orca-installer-hooks.nsh",
+  "scenes": ["Codex 请求优化", "应用更新入口与会话保存"],
+  "comparison": "相对 v1.4.287 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/990 https://github.com/forcegravity1989/builder-workbench/issues/1137",
+  "category": "confirmed_product_change",
+  "source": "手动升级时跳过范围选择和完成页。最终卸载时通知用户侧请求优化服务撤销自身配置。",
+  "journey": "已有场景",
+  "reason": "按 M006 核对安装进度和自动启动。按「Codex 请求优化」复验；最终卸载时通知用户侧请求优化服务撤销自身配置。"
+}

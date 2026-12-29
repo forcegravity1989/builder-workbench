@@ -1,0 +1,6 @@
+{
+  "name": "任务来源、详情与工作区开工",
+  "scope": "W02 关联任务、W03 构建交付",
+  "acceptance": "从版本或任务来源切换 GitHub Issue/PR 和 CodeHub Issue/MR，打开详情并返回。按已有材料或明确预填发起工作区，读回宿主、任务与绑定。",
+  "references": "[入口与接线](../../src/renderer/src/components/task-page/TaskPage.tsx) · [实现或消费者](../../src/renderer/src/components/new-workspace/composer/composer-modal-data.ts) · [稳定依据](../../docs/05-features/task-management/STATUS.md)"
+}

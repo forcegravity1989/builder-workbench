@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/repository/RepositoryRemoveProjectSection.tsx",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore Workbench help and existing desktop contracts after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/b29a12f216ad6cf5530fc7340d8e319ba865c1ac | -  removeProject | -  const description = getRemoveProjectDescription(removalScope, t) | +  removeProject, | +  usesHostRemovalConfirmation = false | +  usesHostRemovalConfirmation?: boolean",
+  "journey": "已定位",
+  "reason": "原补丁核对 usesHostRemovalConfirmation。确认框显示并绑定实际宿主登记。两台同名宿主项目中仅移除所选项，本地与远端各自读回。"
+}

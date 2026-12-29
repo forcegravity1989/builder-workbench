@@ -1,0 +1,11 @@
+{
+  "path": "src/main/tray/system-tray.ts",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L159 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L160 https://github.com/forcegravity1989/builder-workbench/pull/864 https://github.com/forcegravity1989/builder-workbench/pull/874",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 0e5ea5e38e6 恢复托盘悬停和右键菜单的 Monica 标识（#874，关联 #864） | v1.4.287 fca000e156adfd7d3a70170f4c9cfcd4b795a979 → 17224797bf6 09c72dc0803e7b1128aa8ad0e4fc12d5f3e64d4b",
+  "journey": "已定位",
+  "reason": "在 Windows 安装包中分别核对托盘悬停提示和右键菜单的「打开」项显示 Monica。"
+}

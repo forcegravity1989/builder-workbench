@@ -1,0 +1,32 @@
+{
+  "revision": "55f3ee9f68552f7291b6f2cb6672a8e818fe7af22d873f277d2be7b868594bee",
+  "id": "M116",
+  "group": "Cursor 与 Claude",
+  "title": "Windows 上 Cursor 和 Claude 共用工具钩子",
+  "action": "升级后启动 Monica 两次并对照配置，让同一 Cursor 会话读文件再执行 echo ok，核对两次调用的事件记录，再对 Claude 的操作先拒绝后允许。",
+  "environment": "Windows，Cursor 已启用 Claude 配置导入，两个 CLI 已登录，隔离配置含旧版和自定义钩子",
+  "gap": "",
+  "sources": ["975", "578"],
+  "scenes": ["Windows Cursor 读取 Claude 共享钩子"],
+  "orca": "Orca 分开保存钩子命令和参数。Cursor 导入 Claude 配置时只读命令，Monica 将启动参数写入命令并避免重复上报。",
+  "feature": "Windows 上 Cursor 和 Claude 共用工具钩子",
+  "intent": "我希望 Cursor 导入 Claude 配置后工具仍能执行，用户自己的权限规则保持不变。",
+  "changes": {
+    "hooks": {
+      "label": "共用 Windows 工具钩子",
+      "type": "Orca 原生改造",
+      "origin": "Cursor 导入只读命令，需带齐参数并避免重复上报。",
+      "expected": "Cursor 返回文件内容和 ok，无 JSON 报错或重复上报。Claude 被拒时不执行，获准后才执行。每个托管事件只留一份，用户钩子的顺序、参数和权限不变。",
+      "source": "975",
+      "owner": "Monica",
+      "exit": "原生能在导入模式下正确调用、去重且保留权限和个人钩子时可接管。",
+      "conditions": {
+        "upgrade": "升级并连续启动两次，核对托管和个人钩子",
+        "read": "Cursor 读取文件",
+        "command": "Cursor 执行命令",
+        "deny": "Claude 拒绝执行",
+        "allow": "Claude 获准后执行"
+      }
+    }
+  }
+}

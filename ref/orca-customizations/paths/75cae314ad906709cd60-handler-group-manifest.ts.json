@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/dispatch/handler-group-manifest.ts",
+  "scenes": ["版本计划与验收的会话草稿"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: name: 'workbench-materials', | load: async () => (await import('../handlers/workbench-materials.js')).WORKBENCH_MATERIAL_HANDLERS | name: 'workbench-meeting', | v1.4.287 28f01b855d68b8ca61a770851acf4e5c87af352c → 17224797bf6 ef2758048e1b09156cbb9d0b3d5923b8e9c0ce8b",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 workbench-materials。"
+}

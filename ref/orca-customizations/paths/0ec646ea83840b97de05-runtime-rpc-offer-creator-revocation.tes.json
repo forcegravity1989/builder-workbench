@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/server/runtime-rpc-offer-creator-revocation.test.ts",
+  "scenes": ["远程工作区的持续只读"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "连接中降为只读后，核对受限制的消息、会话和变更操作被拒绝。",
+  "journey": "关联支撑",
+  "reason": "远程工作区的持续只读"
+}

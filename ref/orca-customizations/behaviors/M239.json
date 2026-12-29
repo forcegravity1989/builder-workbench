@@ -1,0 +1,29 @@
+{
+  "revision": "4713e9169c3e045ec394b7f0a5b90785d143721c3b50b1c66b145a0a9ba812a6",
+  "id": "M239",
+  "group": "智能体与历史",
+  "title": "Trae 原生聊天与 Bot",
+  "action": "在本机使用 Trae 聊天并创建指定身份的 Bot，核对多轮回复。",
+  "environment": "桌面",
+  "gap": "",
+  "sources": ["18d082fec5"],
+  "scenes": ["Trae 原生聊天与 Bot"],
+  "orca": "Orca 基线仅提供 Trae 终端。",
+  "feature": "Trae 原生聊天与 Bot",
+  "intent": "让使用 Trae CLI 的人直接在聊天和 Bot 中使用已有账号。",
+  "changes": {
+    "traeChat": {
+      "label": "Trae 原生聊天与 Bot",
+      "type": "Monica 功能扩展",
+      "origin": "通过 traecli acp serve 接入聊天，创建会话时按能力追加 Bot 身份。",
+      "expected": "可选择 Trae 进行聊天或创建 Bot，连续回复按轮显示。",
+      "source": "18d082fec5",
+      "owner": "Monica",
+      "exit": "Orca 原生支持 Trae 聊天和 Bot 后，复验权限、身份和多轮回复。",
+      "conditions": {
+        "chat": "新建 Trae 聊天，切换模型和权限并连续发送两轮",
+        "bot": "创建指定身份的 Trae Bot，重开后核对身份和多轮回复"
+      }
+    }
+  }
+}

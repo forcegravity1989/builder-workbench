@@ -1,0 +1,11 @@
+{
+  "path": "src/main/claude/hooks/hook-settings.test.ts",
+  "scenes": ["Windows Cursor 读取 Claude 共享钩子"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对主干补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/973",
+  "category": "confirmed_product_change",
+  "source": "6de36d201ea 验证 Cursor 的 command-only 读取，重复安装去重与卸载保留用户钩子。",
+  "journey": "变更关联",
+  "reason": "验证 Cursor 的 command-only 读取，重复安装去重与卸载保留用户钩子。"
+}

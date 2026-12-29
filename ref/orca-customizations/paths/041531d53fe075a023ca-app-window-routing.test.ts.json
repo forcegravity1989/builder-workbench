@@ -1,0 +1,11 @@
+{
+  "path": "src/main/window/app-window-routing.test.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "Monica 壳的产品入口与服务出口 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "Monica 壳的产品入口与服务出口"
+}

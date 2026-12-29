@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/profile-routing/BrowserImportHintButton.tsx",
+  "scenes": ["内置浏览器首次登录引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/929",
+  "category": "confirmed_product_change",
+  "source": "内置浏览器首次登录引导 https://github.com/forcegravity1989/builder-workbench/commit/125969f629ae281e8cad13bb4cb30419fd9afc92",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/929；按对应主干用户场景复验。"
+}

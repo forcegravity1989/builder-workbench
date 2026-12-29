@@ -1,0 +1,30 @@
+{
+  "revision": "efc60798bd9aff35299bd9eb650f5b24b033124c5bf8ed94a421570ea262aadd",
+  "id": "M114",
+  "group": "智能体与历史",
+  "title": "从终端启动 CodeAgent 并续回原会话",
+  "action": "在新建终端中选择 CodeAgent，发送一条独特消息，关闭后从会话历史选中记录并点击继续。",
+  "environment": "内网测试账号、CodeAgent CLI 和可读的 ~/.cac/projects。",
+  "gap": "",
+  "sources": ["964"],
+  "scenes": ["CodeAgent 终端启动与历史恢复"],
+  "orca": "Orca 提供终端启动和会话历史。Monica 接入内网 CodeAgent，读取其独立日志并按原会话编号继续。",
+  "feature": "从终端启动 CodeAgent 并续回原会话",
+  "intent": "我想从终端启动 CodeAgent，关闭后能从历史找回同一次会话。",
+  "changes": {
+    "resume": {
+      "label": "启动并继续 CodeAgent",
+      "type": "Monica 功能扩展",
+      "origin": "把内网 CLI 和它的日志接入原生终端及历史。",
+      "expected": "首条消息到达所选 CodeAgent。历史出现原会话，点击继续后使用同一会话 ID，后续回复能引用此前内容。",
+      "source": "964",
+      "owner": "Monica",
+      "exit": "原生支持该 CLI 首条消息、日志发现和按原编号继续时可接管。",
+      "conditions": {
+        "launch": "选 CodeAgent 启动并发送独特内容",
+        "history": "关闭后在历史找到原记录",
+        "resume": "按原编号继续并引用此前内容"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "fork 项目向主仓评审",
+  "scope": "任务开工与评审",
+  "acceptance": "从 fork 发起评审，确认推到自己的分支、目标是主仓；两个仓同号 PR 打开正确的讨论。",
+  "references": "[主干改动 #919](https://github.com/forcegravity1989/builder-workbench/pull/919)"
+}

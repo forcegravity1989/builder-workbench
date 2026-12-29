@@ -1,0 +1,68 @@
+{
+  "revision": "91ab79eba1ee63c7e4e66161124c64d95fd0f1a246c7ce2d271e7d5cf3035903",
+  "id": "M095",
+  "group": "工作树交接",
+  "title": "并行复制工作树，Bot 接管失败后原地重试",
+  "action": "从不同工作树向同一项目发起复制，选择交给 Bot，遇到拒绝时从通知重试接管。",
+  "environment": "两台授权测试主机，同仓目标可写并有测试 Bot，可核对目标建树和会话历史。",
+  "gap": "",
+  "sources": ["1007", "1018"],
+  "scenes": ["跨主机复制并继续"],
+  "orca": "Orca 有交给 Bot 和新会话入口，Monica 在复制时异步启动并隔离并发任务与接管重试。",
+  "feature": "并行复制与 Bot 接管",
+  "intent": "复制期间继续手上的工作，接管失败只重试接管。",
+  "changes": {
+    "parallel": {
+      "label": "分开处理每份复制",
+      "type": "Monica 功能扩展",
+      "origin": "慢传输不应堵住另一棵树或覆盖其结果。",
+      "expected": "不同树可同时传输，分别显示进度和结果，副本与会话不串。相同来源重复发起有提示，失败可重试对应树。",
+      "source": "1018",
+      "owner": "Monica",
+      "exit": "原生按主机与工作树隔离并行进度、结果及失败恢复后撤销。",
+      "conditions": {
+        "overlap": "两棵来源树同时向同一项目传输",
+        "repeat": "同一树传输中再次发起",
+        "retry": "甲失败时乙仍在处理"
+      },
+      "dependencies": {
+        "openWorkbenchWorktreeCopy": "按来源执行主机和工作树标识查找任务，避免一个弹窗覆盖其他后台任务。"
+      }
+    },
+    "background": {
+      "label": "在后台启动目标会话",
+      "type": "Orca 原生改造",
+      "origin": "提交后应能继续当前工作，目标会话真正启动才可通知成功。",
+      "expected": "提交后收起弹窗，显示阶段进度，启动不抢当前页面。成功通知可打开对应副本，启动失败有提示。",
+      "source": "1007",
+      "owner": "Monica",
+      "exit": "原生后台创建与会话启动确认、通知跳转均等效后撤销。",
+      "conditions": {
+        "terminal": "目标以终端启动",
+        "structured": "目标以聊天启动",
+        "failure": "目标会话启动失败"
+      },
+      "dependencies": {
+        "activate": "交接启动沿新标签和结构化会话分流传递不激活选项，终端还依赖面板挂载及创建回执。"
+      }
+    },
+    "bot": {
+      "label": "从副本交给目标 Bot",
+      "type": "Monica 功能扩展",
+      "origin": "工作会话已启动后接管仍可能独立失败。",
+      "expected": "接管默认折叠，只选目标主机的 Bot，可填目的。成功通知打开对应接管会话，拒绝时说明原因，重试不重复建树或启动工作会话。",
+      "source": "1007",
+      "owner": "Monica",
+      "exit": "原生支持目标 Bot 选择、目的传递、结果直达与单步重试后撤销。",
+      "conditions": {
+        "pick": "两台主机均有 Bot",
+        "success": "填入目的后成功接管",
+        "reject": "Bot 拒绝接管",
+        "retry": "从拒绝通知重试接管"
+      },
+      "dependencies": {
+        "handCopiedWorktreeToBot": "通知重试复用已复制的工作树和 Bot 选择，不重新走传输与启动。"
+      }
+    }
+  }
+}

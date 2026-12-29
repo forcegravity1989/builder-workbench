@@ -1,0 +1,44 @@
+{
+  "revision": "5af3aa6a79f59f0d60d4a760699d07d1cf4f913652272c3e409ad71a1cef4c00",
+  "id": "M188",
+  "group": "Bots 与自动化",
+  "title": "把本机技能复制给代理或交给 Bot 引用",
+  "action": "在 Windows「设置 → 技能 → 复制本机技能」筛选并收藏网络智能体工作台技能，复制到两个代理，给 Bot 增删技能后在原会话续聊，再新建 Bot 选技能并切换默认代理。",
+  "environment": "Windows 隔离 Codex、Claude 配置及测试 Bot，准备含附属文件与同名目标的技能。",
+  "gap": "",
+  "sources": ["1099"],
+  "scenes": ["本机技能复用"],
+  "orca": "Orca 支持智能体和 Bot 使用技能。Monica 汇总本机技能，可复制独立副本给 Codex 或 Claude，也可让 Bot 引用原目录。",
+  "feature": "把本机技能复制给代理或交给 Bot 引用",
+  "intent": "我想给代理复制技能，或让 Bot 直接读取原件。",
+  "changes": {
+    "copy": {
+      "label": "收藏和复制本机技能",
+      "type": "Monica 功能扩展",
+      "origin": "向本机代理提供独立副本。",
+      "expected": "来源数量与筛选相符，收藏可找回，两个代理各有独立副本，附属文件齐全且不覆盖同名目录。",
+      "source": "1099",
+      "owner": "Monica",
+      "exit": "原生可筛选收藏并安全复制完整目录时可接管。",
+      "conditions": {
+        "filter": "来源数量与筛选和收藏",
+        "codex": "复制到 Codex",
+        "claude": "复制到 Claude",
+        "duplicate": "已有同名副本"
+      }
+    },
+    "link": {
+      "label": "为 Bot 选择引用的技能",
+      "type": "Monica 功能扩展",
+      "origin": "Bot 继续引用原目录，每轮按最新选择读取。",
+      "expected": "已有 Bot 下一轮按最新选择读取原件，新建时切换代理不丢选择。",
+      "source": "1099",
+      "owner": "Monica",
+      "exit": "原生在会话续聊和新建切代理时保持引用语义后可接管。",
+      "conditions": {
+        "existing": "已有 Bot 增删后续聊",
+        "new": "新建 Bot 选技能再切默认代理"
+      }
+    }
+  }
+}

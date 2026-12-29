@@ -26,6 +26,27 @@ export const PeerMailSender = lazyZodSchema(() =>
 export type PeerMailSender = z.infer<typeof PeerMailSender>
 
 /** Agent mail one Orca carries to an agent on a paired Orca, inside a conversation the sender's Orca opened. */
+export const PeerFileOffer = lazyZodSchema(() =>
+  z.object({
+    token: z.string().uuid(),
+    files: z
+      .array(
+        z.object({
+          name: z.string().min(1).max(255),
+          size: z
+            .number()
+            .int()
+            .min(0)
+            .max(50 * 1024 * 1024),
+          sha256: z.string().regex(/^[a-f0-9]{64}$/)
+        })
+      )
+      .min(1)
+      .max(30)
+  })
+)
+export type PeerFileOffer = z.infer<typeof PeerFileOffer>
+
 export const PeerMailDeliverParams = lazyZodSchema(() =>
   z.object({
     conversationId: requiredString('Missing conversation ID'),
@@ -47,6 +68,7 @@ export const PeerMailDeliverParams = lazyZodSchema(() =>
     /** With a `bot:` address: an item number of that bot's. */
     item: OptionalString,
     /** With `item`: files the sender uploaded to this Orca's attachment store for the item's chat. */
+    preparing: z.boolean().optional(),
     attachments: z.array(z.string().min(1).max(4096)).max(30).optional(),
     sender: PeerMailSender.optional(),
     /** Whom the sending turn acts for, read by the receiver one by one so it drops a kind it doesn't
@@ -59,6 +81,7 @@ export const PeerMailDeliverParams = lazyZodSchema(() =>
  *  pulls in one `session` keep it listening until a pull's caller goes away or it leaves. */
 export const PeerMailClientAsksPull = lazyZodSchema(() =>
   z.object({
+    acceptsFiles: z.literal(true).optional(),
     session: z.string().min(1).max(100),
     /** Its persisted host installation id: what `--on-client` and a mention token name it by. */
     installationId: z.string().min(1).max(100),
@@ -82,6 +105,15 @@ export const PeerMailClientAsksPull = lazyZodSchema(() =>
 /** The opening Orca pulls replies queued for its conversations; waits up to waitMs for one. */
 export const PeerMailPullParams = lazyZodSchema(() =>
   z.object({
+    replyDestination: z.string().min(1).max(500).optional(),
+    download: z
+      .object({
+        messageId: z.string().min(1).max(500),
+        token: z.string().uuid(),
+        index: z.number().int().min(0).max(29),
+        offset: z.number().int().nonnegative()
+      })
+      .optional(),
     waitMs: OptionalFiniteNumber,
     /** Conversations it could not read and is waiting to retry: their items neither return nor end the wait. */
     holdBack: z.array(z.string()).max(50).optional(),
@@ -113,7 +145,11 @@ export const PeerMailAckParams = lazyZodSchema(() =>
       .array(
         z.object({
           conversationId: requiredString('Missing conversation ID'),
-          throughSequence: z.number().int().nonnegative()
+          throughSequence: z.number().int().nonnegative(),
+          fileReceipts: z
+            .array(z.object({ messageId: z.string().min(1).max(128), received: z.boolean() }))
+            .max(50)
+            .optional()
         })
       )
       .max(50)
@@ -133,6 +169,8 @@ export const PeerMailRelayPayload = lazyZodSchema(() =>
     replyTo: LINE.optional(),
     sender: PeerMailSender.optional(),
     /** A bot's answer to a request the opening Orca sent, and what the asker does with it. */
+    uploaded: z.array(z.string().min(1).max(4096)).max(30).optional(),
+    fileOffer: PeerFileOffer.optional(),
     botAnswer: z.object({ requestId: LINE, view: z.record(z.string(), LINE) }).optional(),
     /** A notice that a request the opening Orca sent went unanswered; an older Orca ignores it. */
     notice: z.object({ requestId: LINE }).optional()
@@ -145,8 +183,10 @@ export const ClientAskPayload = lazyZodSchema(() =>
   PeerMailDeliverParams.omit({
     conversationId: true,
     messageId: true,
+    preparing: true,
     attachments: true
   }).extend({
+    fileOffer: PeerFileOffer.optional(),
     rootSession: z.string().min(1).max(500)
   })
 )

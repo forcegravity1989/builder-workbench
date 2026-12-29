@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/maintenance/update-card/UpdateAvailableCardContent.tsx",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/401",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | -        'Your system package manager installed Orca, so update it from there — Orca cannot install this release itself.' | -        {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', { | +import { UPDATE_PRODUCT_NAME } from '../../../../../shared/updater/release-channel' | +        'Your system package manager installed {{productName}}, so update it from there — {{productName}} cannot install this release itself.', | +        { productName: UPDATE_PRODUCT_NAME } | v1.4.287 756757e0fc44be3e9792528b3aa3e2912b81f63f → 17224797bf6 ebaf5b4003d34522109c9e9ba0a1a4c628b3178b",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 UPDATE_PRODUCT_NAME。更新使用实际包名和独立保存失败动作。普通退出由关闭保护决定，不能替代显式丢弃。"
+}

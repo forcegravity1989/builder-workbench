@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/hooks/app-commands/use-global-keybindings.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L175 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (isWorkbenchShell() && !isWebClientLocation() && matchShortcut('workbench.annotate')) { | v1.4.287 c8b903d284d0ec81a6ecfbed78e92e3be6962b4c → 17224797bf6 7a2ad4e933394b042f734673a181b294d33031b4",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbench.annotate。Monica 桌面批注快捷键仍可发起。通用浮窗缺省开关及 Web 支持按各自条件判断。"
+}

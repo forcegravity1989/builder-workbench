@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/browser/browser-source-cookie-import-ipc.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "W3 登录与浏览器配置 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "W3 登录与浏览器配置"
+}

@@ -1,0 +1,100 @@
+{
+  "revision": "b7269ecf1ea128c6e4f5d9ea4a2c09c76e0fe199174920055c22085e9bfc6d7e",
+  "id": "M126",
+  "group": "Bots 与自动化",
+  "title": "多个 Bot 分别收发 WeLink 消息",
+  "action": "从模板库选择 WeLink 项目助手并选本机项目。为已有 Bot 和空白 Bot 在各自的 WeLink 设置中配置助手，分别发消息，再暂停、恢复和重启。发送图片、混合附件和失效附件，核对原群的对应回复。",
+  "environment": "表单可用临时项目。收发需授权的内网测试助手、不同测试会话和独立配置。",
+  "gap": "",
+  "sources": ["944", "971", "1055", "1222"],
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "orca": "Orca 提供 Bot 与模板。Monica 增加逐个 Bot 的 WeLink 接入、项目绑定和会话续接。",
+  "feature": "多个本机 Bot 的 WeLink 会话",
+  "intent": "各助手用自己的身份回复消息，重启后还能接着原对话工作。",
+  "changes": {
+    "project": {
+      "label": "创建时选择本机项目和助手",
+      "type": "Monica 功能扩展",
+      "origin": "项目助手可在创建时绑定已有项目，之后再补齐助手凭据。",
+      "expected": "选中本机项目后显示对应名称和路径。凭据允许全空，单填 AK 或 SK 需补齐另一项。完成创建后该助手的设置保留原项目。",
+      "source": "944",
+      "owner": "Monica",
+      "exit": "原生模板可选本机项目、保存绑定并沿用已有项目身份后可撤。",
+      "conditions": {
+        "pick": "在项目助手新建表单中选择本机项目",
+        "pair": "两项都留空以及只填写其中一项",
+        "saved": "创建后重开助手设置查看项目绑定"
+      },
+      "dependencies": {
+        "NewBotWelinkProjectFields": "项目名称和路径来自执行机的本地项目，选中不等于绑定已保存。"
+      }
+    },
+    "route": {
+      "label": "让不同助手分别接收和回复",
+      "type": "Monica 功能扩展",
+      "origin": "普通模板和空白 Bot 也可单独接入 WeLink。",
+      "expected": "留空时不连接。保存后分别从各自助手收取新任务、续聊并回复原对话，另一 Bot 的身份与上下文不受影响。重启或升级仍能续聊，原项目绑定保留。",
+      "source": "971",
+      "owner": "Monica",
+      "exit": "上游能独立管理每个助手且兼容原会话和绑定后可撤。",
+      "conditions": {
+        "blank": "空白 Bot 单独配置",
+        "existing": "已有普通模板 Bot 单独配置",
+        "empty": "未配置凭据的 Bot",
+        "parallel": "同时联系两个助手并分别追问",
+        "restart": "重启后分别续聊",
+        "upgrade": "旧配置升级后核对助手身份、会话和项目"
+      },
+      "dependencies": {
+        "WelinkConversationStore": "会话对应关系按 Bot 保存，重启须核对原生会话身份和回复去向。"
+      }
+    },
+    "pause": {
+      "label": "暂停后停止接收，恢复后续聊",
+      "type": "Monica 功能扩展",
+      "origin": "暂停单个 Bot 和关闭本机 Bots 需要同时约束新任务与原会话。",
+      "expected": "暂停一个助手时它不再接收新任务及续聊，其他助手保持可用。关闭本机 Bots 后所有助手停止接收，恢复后可继续原对话。",
+      "source": "971",
+      "owner": "Monica",
+      "exit": "社区同时约束单个和全部助手的接收及恢复后可撤。",
+      "conditions": {
+        "one": "单独暂停并观察另一助手",
+        "all": "关闭本机全部 Bots",
+        "resume": "恢复后追问原对话"
+      }
+    },
+    "image": {
+      "type": "Monica 功能扩展",
+      "owner": "Monica",
+      "label": "把群内图片作为消息接收",
+      "origin": "图片标记以斜杠开头，容易被当作未知命令。",
+      "source": "1055",
+      "expected": "直接发送图片或图片后附文字，均进入当前助手会话，不返回未知命令。单独发送 /help 仍显示帮助。",
+      "conditions": {
+        "image": "只发送一张图片",
+        "text": "图片在前，问题在后",
+        "help": "单独发送帮助命令"
+      },
+      "dependencies": {
+        "isCommand": "识别 WeLink 图片前缀时先排除图片标记，再分流斜杠命令。"
+      },
+      "exit": "原生网关能区分图片和命令并将内容送达正确会话时可撤。"
+    },
+    "files": {
+      "type": "Monica 功能扩展",
+      "owner": "Monica",
+      "label": "按原顺序处理消息里的附件",
+      "origin": "同条提问可能同时包含可读和失效附件。",
+      "source": "1222",
+      "expected": "图片、文件、视频与说明按原顺序交给助手。过期、无权或损坏时说明缺口，请用户补发并继续处理可读部分，访问码不进入模型或日志。",
+      "conditions": {
+        "mixed": "正文与图片、文件、视频交错",
+        "expired": "过期附件与有效附件混发",
+        "denied": "没有读取权限",
+        "damaged": "附件校验失败",
+        "privacy": "用专用测试标记核对模型输入和日志"
+      },
+      "exit": "原生附件接收支持相同顺序、失败提示和访问码保护后可撤。"
+    }
+  }
+}

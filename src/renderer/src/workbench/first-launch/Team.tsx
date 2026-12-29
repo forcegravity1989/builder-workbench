@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
-import { IntegrationStatusPill } from '@/components/integrations/presentation/integration-status-pill'
 import { getWeLinkSetupState } from '@/components/onboarding/WeLinkRow'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
@@ -33,10 +32,14 @@ async function checkWeLink() {
   )
 }
 export function Team({
+  choices,
+  setChoices,
   login,
   busy,
   run
 }: {
+  choices: TeamBindingSelection[]
+  setChoices: (next: TeamBindingSelection[]) => void
   login: (id: 'w3' | 'integrations') => void
   busy: boolean
   run: LaunchTask
@@ -47,7 +50,6 @@ export function Team({
   const [checked, setChecked] = useState(false)
   const [ready, setReady] = useState(false)
   const [teams, setTeams] = useState(rememberedTeamBindings)
-  const [choices, setChoices] = useState<TeamBindingSelection[]>([])
   const [retry, setRetry] = useState(false)
   useEffect(() => {
     let active = true
@@ -67,6 +69,7 @@ export function Team({
   const connected = !failed && ready && getWeLinkSetupState(status, false) === 'connected'
   async function verify() {
     if ((await w3.refresh()).state !== 'signed-in') {
+      setChoices([])
       throw new LaunchError('请先登录 W3。')
     }
     if (!(await checkWeLink().catch(() => false))) {
@@ -97,7 +100,7 @@ export function Team({
   async function bind() {
     await verify()
     const preloaded: PreloadedTeamDirectory[] = []
-    for (const { groupId, spaceId, name } of choices) {
+    for (const [index, { groupId, spaceId, name }] of choices.entries()) {
       if (isTeamBound(groupId, spaceId)) {
         throw new LaunchError('此群已绑定。')
       }
@@ -148,44 +151,42 @@ export function Team({
         throw new LaunchError('未能保存团队，请重试。')
       }
       setTeams(saved)
-      setChoices((prev) => prev.filter((c) => c.spaceId !== spaceId))
+      setChoices(choices.slice(index + 1))
       setRetry(true)
     }
     await sync(preloaded)
   }
+  const cancelSelection = choices.length > 0 && (
+    <Button variant="outline" disabled={busy} onClick={() => setChoices([])}>
+      取消选择
+    </Button>
+  )
   if (!w3.status || !checked) {
-    return <p>正在检查登录状态…</p>
+    return (
+      <div className="space-y-3">
+        <p>正在检查登录状态…</p>
+        {cancelSelection}
+      </div>
+    )
   }
   if (w3.status.state !== 'signed-in' || !connected) {
     const needW3 = w3.status.state !== 'signed-in'
     return (
       <div className="space-y-3 rounded-xl border bg-card p-5 text-sm">
-        <div className="flex flex-wrap gap-2 text-xs">
-          <IntegrationStatusPill tone={needW3 ? 'attention' : 'connected'}>
-            客户端 W3：{needW3 ? '未登录' : '已登录'}
-          </IntegrationStatusPill>
-          <IntegrationStatusPill tone={connected ? 'connected' : 'attention'}>
-            本机 welink-cli：{connected ? '已鉴权' : '未登录或未安装'}
-          </IntegrationStatusPill>
-        </div>
         <p>
           {needW3
-            ? '客户端 W3 尚未登录（用于拉取可见群列表），请先完成 W3 登录。'
-            : '客户端 W3 已登录，但本机 welink-cli 鉴权独立于 W3，请先前往集成设置完成 welink-cli 登录。'}
+            ? '登录 W3 后即可查看你加入的群。'
+            : '请在集成设置中登录 WeLink，再回来绑定团队。'}
         </p>
         <Button disabled={busy} onClick={() => login(needW3 ? 'w3' : 'integrations')}>
           {needW3 ? '前往 W3 登录' : '前往集成设置登录 welink-cli'}
         </Button>
+        {cancelSelection}
       </div>
     )
   }
   return (
     <div className="space-y-4 rounded-xl border bg-card p-5">
-      {teams.map((t) => (
-        <p key={t.groupId} className="text-sm">
-          已绑定 · {t.name || t.groupId}
-        </p>
-      ))}
       {retry && (
         <Button
           variant="outline"
@@ -200,7 +201,9 @@ export function Team({
           重新同步主机
         </Button>
       )}
+      {cancelSelection}
       <TeamBindingForm
+        hideAuthStatus
         multiple
         selections={choices}
         onSelectionChange={setChoices}
@@ -212,6 +215,16 @@ export function Team({
         onCancel={() => setChoices([])}
         onSubmit={() => void run('正在绑定团队…', bind)}
       />
+      {teams.length > 0 && (
+        <ul aria-label="已绑定的团队" className="space-y-2 border-t pt-3 text-sm">
+          {teams.map((team) => (
+            <li key={team.groupId} className="flex items-baseline gap-2">
+              <span className="shrink-0 text-muted-foreground">已绑定</span>
+              <span className="min-w-0 break-words">{team.name || team.groupId}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

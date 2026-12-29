@@ -21,7 +21,12 @@ export class WelinkDelivery {
       this.signal
     )
   }
-  async push(groupId: string | null, text: string, atList?: string[]): Promise<string | null> {
+  async push(
+    groupId: string | null,
+    text: string,
+    atList?: string[],
+    owner?: string
+  ): Promise<string | null> {
     const bot = this.deps.getBot()
     if (!bot || bot.paused || this.signal.aborted) {
       return 'ASSISTANT_UNAVAILABLE'
@@ -32,6 +37,12 @@ export class WelinkDelivery {
     const target = this.deps.conversations.resolvePushTarget(groupId)
     if (typeof target === 'string') {
       return target
+    }
+    if (
+      owner !== undefined &&
+      (!owner || target.groupId !== null || target.privateAccount !== owner)
+    ) {
+      return 'SESSION_NOT_FOUND'
     }
     const mentions = accounts(atList)
     if (
@@ -45,7 +56,11 @@ export class WelinkDelivery {
     if (typeof current === 'string') {
       return current
     }
-    if (current.toolSessionId !== target.toolSessionId || current.groupId !== target.groupId) {
+    if (
+      (owner !== undefined && current.privateAccount !== owner) ||
+      current.toolSessionId !== target.toolSessionId ||
+      current.groupId !== target.groupId
+    ) {
       return 'SESSION_NOT_FOUND'
     }
     const active = this.deps.getBot()

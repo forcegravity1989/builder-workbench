@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/viewport/use-row-geometry.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "侧栏布局、列表和版本工作区定位 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -  rows: RenderRow[] | -  const { rows, projection, virtualization, scrollRef } = args | -    rows.forEach((row, index) => { | +import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows' | +  rows: HostSectionRow[] | +  renderRows: RenderRow[] | v1.4.287 d879b5c10a2c343df345f77216bd8a39c3001ef4 → 17224797bf6 568510571d6e2505dca9f4bf95f33913c7604461",
+  "journey": "已定位",
+  "reason": "补丁明确说明 侧栏布局、列表和版本工作区定位。按同名场景检查仍生效的调用。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/github/refresh/task-page-github-landing-refresh-model.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/a3a7bb342538350f9951b15a248eb889fd81899d",
+  "category": "confirmed_product_change",
+  "source": "刷新状态携带项目失败明细",
+  "journey": "已定位",
+  "reason": "M072 任务列表刷新失败诊断。"
+}

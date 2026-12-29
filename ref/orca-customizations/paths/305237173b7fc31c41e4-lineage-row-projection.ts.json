@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/lineage-row-projection.ts",
+  "scenes": ["工作区列表的主机分组与行展示"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/837bfa406518fb2f6b804818a809c5094c1c0fe6",
+  "category": "confirmed_product_change",
+  "source": "工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/837bfa406518fb2f6b804818a809c5094c1c0fe6",
+  "journey": "已定位",
+  "reason": "项目下工作区内容多缩进 10px，默认卡片的状态点中心与项目名左缘对齐，子行继承。"
+}

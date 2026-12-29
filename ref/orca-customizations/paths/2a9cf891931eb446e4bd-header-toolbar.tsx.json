@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/right-sidebar/source-control/panel/header-toolbar.tsx",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/664",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | v1.4.287 82ec8fa1c9c031a73d0a8971df06c2813a0b465d → 17224797bf6 b6de7238ccf64ba096fc0dfd3b0d79b1f571c3cc",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 WorkbenchSourceControlHelp。源代码管理帮助锚点在新增树形和列表切换后可见可用，回看能打开差异。"
+}

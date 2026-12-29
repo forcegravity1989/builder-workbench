@@ -1,0 +1,6 @@
+{
+  "name": "弹窗与通知提示的共用交互",
+  "scope": "界面共用依赖",
+  "acceptance": "从帮助打开反馈，触发校验提示。展开通知详情观察堆叠重排，点击提示时确认当前反馈弹窗仍打开。",
+  "references": "[入口与接线](../../src/renderer/src/components/sidebar/sidebar-feedback/SidebarFeedbackDialog.tsx) · [实现或消费者](../../src/renderer/src/components/ui/dialog.tsx) · [稳定依据](../../docs/04-design-system/guidelines.md)"
+}

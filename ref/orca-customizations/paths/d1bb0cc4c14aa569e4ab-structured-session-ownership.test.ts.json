@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ai-vault/structured-sessions/structured-session-ownership.test.ts",
+  "scenes": ["跨主机复制并继续"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "恢复历史会话时区分远端聊天与本地终端，避免拿另一台主机的会话号续接。",
+  "journey": "关联支撑",
+  "reason": "跨主机复制并继续"
+}

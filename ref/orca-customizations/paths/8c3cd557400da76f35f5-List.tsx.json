@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/github/listing/List.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: const { workbenchScopeActive, workbenchNativeGitHubListBlocked } = model | const tasksError = workbenchNativeGitHubListBlocked ? null : nativeTasksError | const failedCount = workbenchNativeGitHubListBlocked ? 0 : nativeFailedCount | v1.4.287 75da7bd24a74574f1c17d64fc20fa2de17855f7d → 17224797bf6 970cbb1c1069d3ce1341e2625bce9d75fde48337",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 TaskPageScope。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/releases/updater-latest-stable-release.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 d56d497e838231dfc9a65623f53e8e0a68968f5e → 17224797bf6 cb08804d0e3543e8db9b3d547609588753ca9f36 | -import { normalizeTagToVersion } from '../../../shared/updater/release-channel' | +import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel' | +const RELEASE_TAG_PATH = `/${MAIN_RELEASE_REPO}/releases/tag/`",
+  "journey": "变更关联",
+  "reason": "从维护卡、设置与状态栏读取当前包版本和发布渠道，对照 Monica 发布仓及候选版本显示。"
+}

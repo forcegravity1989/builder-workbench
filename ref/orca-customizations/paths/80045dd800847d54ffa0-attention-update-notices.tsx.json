@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/status-bar/attention/attention-update-notices.tsx",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 c67dd08deff2322b23b56905f5123b1da621ae64 → 17224797bf6 b2342863b079455a76aa1b7e8eb27ab5c05b000f | +import { UPDATE_PRODUCT_NAME } from '../../../../../shared/updater/release-channel' | -  const name = t('statusBar.attention.orca', 'Orca') | +  const name = UPDATE_PRODUCT_NAME",
+  "journey": "变更关联",
+  "reason": "从维护卡、设置与状态栏读取当前包版本和发布渠道，对照 Monica 发布仓及候选版本显示。"
+}

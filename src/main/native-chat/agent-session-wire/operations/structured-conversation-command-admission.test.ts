@@ -223,6 +223,17 @@ it('blocks /clear on unsettled worker dispatches, dispatch query errors, and liv
     expect(rig.store.getConversation(sessionId)?.conversationCommand).toBeUndefined()
     expect(activeProviderContext(rig.store.getRecord(sessionId)!).head).not.toBeNull()
 
+    // A failed Stop is still open, even when the chat itself is idle.
+    db.db
+      .prepare("UPDATE worker_dispatches SET state = 'stop_unknown' WHERE dispatch_id = ?")
+      .run(dispatch.id)
+    expect(await runClear()).toMatchObject({
+      ok: false,
+      refusal: { code: 'agent_session_operation_invalid', details: { reason: 'workerTaskOpen' } }
+    })
+    expect(await hasUserMessageInActiveContext()).toBe(true)
+    expect(rig.store.getConversation(sessionId)?.conversationCommand).toBeUndefined()
+
     // 3. Dispatch settles -> /clear succeeds and clears active provider context
     db.db
       .prepare("UPDATE worker_dispatches SET state = 'stopped' WHERE dispatch_id = ?")

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/worktrees/creation/worktree-display-name.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/0934138e0df41c0b3a7654385435e52744d404d5",
+  "category": "sync_delta",
+  "source": "任务来源、详情与工作区开工 | M077 分支前缀或重名后缀不能把自动生成的短名固定为工作区标题。",
+  "journey": "已定位",
+  "reason": "任务来源、详情与工作区开工"
+}

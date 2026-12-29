@@ -20,6 +20,7 @@ const railClassName =
   'scrollbar-sleek min-h-0 max-h-44 overflow-y-auto border-b border-border bg-card p-2 md:max-h-none md:border-b-0 md:border-r'
 const rowClassName = 'h-auto min-h-9 w-full justify-start whitespace-normal text-left'
 const featureGuides: Partial<Record<ExploreFeatureId, WorkbenchGuideId>> = {
+  workspace: 'workbench-workspace',
   'project-wall': 'workbench-wall',
   'project-overview': 'workbench-overview',
   metrics: 'workbench-scoreboard',

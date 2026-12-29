@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/page/settings-view-model.ts",
+  "scenes": ["本机技能复用"],
+  "comparison": "未核对共同祖先",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1099",
+  "category": "patch_traced",
+  "source": "桌面设置直达技能页",
+  "journey": "关联支撑",
+  "reason": "从侧栏和搜索结果打开技能页。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/skills/bundled-skill-install-command.ts",
+  "scenes": ["版本匹配的 CLI 指南与 Skill 分发"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/810 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "#810 excludes the CLI-only bw guide from the skill install action. 8071d4e1ab2 feat(cli): ship version-matched BW usage guidance (#810) | v1.4.287 9b68374841e23dc994ad2037d7466b0df8d4105a → 17224797bf6 36dbe29f0e072fac37bfa61d2edc7e4a70cce2c4",
+  "journey": "变更关联",
+  "reason": "原差异所列 #810 的用户结果与场景一致，逐路径调用见原证据。"
+}

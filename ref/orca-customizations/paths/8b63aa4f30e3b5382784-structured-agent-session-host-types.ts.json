@@ -1,0 +1,11 @@
+{
+  "path": "src/main/native-chat/agent-session-wire/host/structured-agent-session-host-types.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "宿主依赖契约补充 hasUnsettledWorkerDockDispatches 以在存在未结算运行栏派发时阻止清空对话。",
+  "journey": "关联支撑",
+  "reason": "按 M235 复验未结算派发存活或结果不明时阻止 /clear。"
+}
