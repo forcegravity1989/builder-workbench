@@ -1,0 +1,29 @@
+ref/orca-customizations/behaviors.js
+  s_39eff1e98338a0::t_adb132998e15b2 5-28,616
+ref/orca-customizations/paths.tsv
+  s_7f6599e8d55b41::t_066b7992fbc29d 1373-1374
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "96e0103b69e44f9844bf58ff74f6ac1bf614b2dd",
+  "prompts": {},
+  "sessions": {
+    "s_39eff1e98338a0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cce-7221-7e62-9713-02acbb889468",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_7f6599e8d55b41": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bfc6-c362-7493-916c-2bdf3139478d",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
