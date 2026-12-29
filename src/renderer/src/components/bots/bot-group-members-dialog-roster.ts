@@ -62,6 +62,12 @@ export function groupMemberKeys(group: BotGroup): string[] {
   ]
 }
 
+/** Card-only members have no owner session to expose. Orca accepts "new" on
+ * a question to open an independent chat, also when asked from a group. */
+export function groupChatTarget(bot: Bot): string | null {
+  return !bot.folderWorkspaceId && bot.teamVisibility === 'team' ? 'new' : bot.chatSessionId
+}
+
 /** The picked bots on paired computers, as the room here saves them. A member whose computer is
  *  offline isn't listed; it stays unless unpicked, so an edit never drops it silently. */
 export function remoteRoster(
@@ -74,7 +80,8 @@ export function remoteRoster(
     const parsed = parseRoutableExecutionHostId(bot?.hostId)
     if (bot && parsed?.kind === 'runtime') {
       // Questions go to the bot's own Home Chat, so one that never chatted has nowhere to take them.
-      if (!bot.chatSessionId) {
+      const chatSessionId = groupChatTarget(bot)
+      if (!chatSessionId) {
         throw new Error(
           translate(
             'bots.groups.remoteNeedsChat',
@@ -87,7 +94,7 @@ export function remoteRoster(
         {
           environmentId: parsed.environmentId,
           botId: bot.id,
-          chatSessionId: bot.chatSessionId,
+          chatSessionId,
           name: bot.name,
           avatar: bot.avatar,
           ...(bot.avatarColor ? { avatarColor: bot.avatarColor } : {}),

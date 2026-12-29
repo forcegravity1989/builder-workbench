@@ -56,7 +56,10 @@ export async function continueProjectWork(
   if (!tree) {
     throw new Error('未找到工作区，请从原生项目菜单新建工作区')
   }
-  const result = activateAndRevealWorktree(tree.id, { executionHostId: hostId })
+  const result = activateAndRevealWorktree(tree.id, {
+    executionHostId: hostId,
+    ...(tree.isMainWorktree ? { navigationIntent: 'user-open' as const } : {})
+  })
   if (!result) {
     throw new Error('工作区未能打开，请核对原生工作区列表')
   }

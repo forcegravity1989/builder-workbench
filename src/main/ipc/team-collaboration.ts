@@ -27,6 +27,7 @@ import {
   CSRF_COOKIE_NAME,
   ONEBOX_ENTRY_URL,
   ONEBOX_ORIGIN,
+  findGroupSpace,
   listTeamGroupSpaces,
   resolveTeamGroupId,
   type OneboxGroupSpaceDeps
@@ -193,6 +194,10 @@ const oneboxDeps: OneboxGroupSpaceDeps = {
       return null
     }
   }
+}
+
+export function lookupGroupSpace(groupId: string, groupName: string) {
+  return findGroupSpace(oneboxDeps, groupId, groupName)
 }
 
 async function resolveMissingTeamGroupName(

@@ -15,6 +15,7 @@ import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-
 import { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { OrchestrationSessionCaller } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
+import { setPairedServerAccess } from '../../../../orchestration/db/federation/paired-server-asks-store'
 import type { OrchestrationEnvironmentTransport } from '../../../../orchestration/federation/environment-transport'
 import type { RpcContext } from '../../../core'
 import { RpcDispatcher } from '../../../dispatcher'
@@ -78,6 +79,8 @@ describe('cross-machine peer replies for bot group members', () => {
         {
           authenticatedCallerFingerprint: 'fingerprint_a',
           pairedDeviceId: 'device_a',
+          accessMode: 'team-read',
+          currentPairedAccess: () => 'team-read',
           clientKind: 'runtime'
         }
       )) as RuntimeRpcResponse<unknown>
@@ -105,8 +108,14 @@ describe('cross-machine peer replies for bot group members', () => {
     )
     const groupAddress = `orca_session_id:${groupSessionId}`
     const sender = botChat('Scout', groupSessionId)
-    receiveBotHomeMail(b.runtime, botChat('Docs', CHAT_ON_B.slice('orca_session_id:'.length)), {
-      others: [sender.record]
+    const target = botChat('Docs', CHAT_ON_B.slice('orca_session_id:'.length))
+    target.bot.teamVisibility = 'team'
+    receiveBotHomeMail(b.runtime, target, { others: [sender.record] })
+    vi.spyOn(b.runtime, 'readPairedDeviceName').mockReturnValue('Paired desktop')
+    setPairedServerAccess(b.db, {
+      serverKey: 'incoming:device_a',
+      environmentId: 'incoming:device_a',
+      state: 'allowed'
     })
     vi.spyOn(a.runtime.bots, 'list').mockReturnValue([sender.bot])
     vi.spyOn(a.runtime, 'ensureStructuredAgentSessionHost').mockResolvedValue(undefined)

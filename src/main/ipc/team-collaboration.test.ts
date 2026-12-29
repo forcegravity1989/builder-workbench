@@ -28,6 +28,7 @@ import {
 } from '../workbench/team-collaboration/team-directory-client'
 import { resolveMemberName } from '../workbench/team-collaboration/team-membership-client'
 import {
+  findGroupSpace,
   listTeamGroupSpaces,
   ONEBOX_ORIGIN,
   SSO_LOGIN_MARKER
@@ -607,6 +608,56 @@ describe('WeLink P0+P1 team sync architecture', () => {
   })
 
   it('Item ③: covers cold first open, stale-cookie delayed update, real signed-out states, and persistent 401/403 with actual HTTP requests', async () => {
+    const content = [{ id: '200001', name: 'Alpha' }]
+    const delays: number[] = []
+    const calls: string[] = []
+    let throttled = false
+    const lookup = (id: string, signedIn = true) =>
+      findGroupSpace(
+        {
+          resolvePartition: async () =>
+            signedIn ? { partition: 'persist:w3-demo' } : { failure: 'w3-not-signed-in' },
+          warmSession: async () => ({ finalUrl: ONEBOX_ORIGIN }),
+          readCsrfCookie: async () => 'csrf',
+          sleep: async (ms) => {
+            delays.push(ms)
+          },
+          fetch: async (_partition, url) => {
+            const team = new URL(url).searchParams.get('teamId')
+            if (team) {
+              calls.push(team)
+            }
+            const value = team === '200002' ? '100002' : '100001'
+            const extendedAttributes = team === '200003' ? [] : [{ name: 'customId', value }]
+            return {
+              status: team && throttled ? 429 : 200,
+              url,
+              text: async () =>
+                JSON.stringify({ data: team ? { extendedAttributes } : { content } })
+            }
+          }
+        },
+        id,
+        'Alpha'
+      )
+    expect(await lookup('100001')).toEqual({ ok: true, spaceId: '200001' })
+    expect(await lookup('100002')).toEqual({ ok: false, reason: 'SPACE_NOT_VISIBLE' })
+    expect(await lookup('100001', false)).toEqual({ ok: false, reason: 'w3-not-signed-in' })
+    content.push({ id: '200002', name: 'Alpha' })
+    content.unshift({ id: '200003', name: 'Different' })
+    calls.length = 0
+    expect(await lookup('100002')).toEqual({ ok: true, spaceId: '200002' })
+    expect(calls).toEqual(['200001', '200002'])
+    content[2].name = 'Renamed'
+    calls.length = 0
+    expect(await lookup('100002')).toEqual({ ok: true, spaceId: '200002' })
+    expect(calls).toEqual(['200001', '200003', '200002'])
+    expect(await lookup('100003')).toEqual({ ok: false, reason: 'SPACE_NOT_VISIBLE' })
+    expect(delays).toContain(350)
+    throttled = true
+    delays.length = 0
+    expect(await lookup('100002')).toEqual({ ok: false, reason: 'rate-limit' })
+    expect(delays).toEqual([1000, 2000, 4000])
     // Scenario 1: Cold first open (no prior CSRF) succeeds without reopening dropdown.
     let coldFetchCalls = 0
     let coldCsrf: string | null = null

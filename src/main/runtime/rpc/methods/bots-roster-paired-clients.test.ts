@@ -22,6 +22,52 @@ import { RpcDispatcher } from '../dispatcher'
 import { BOT_METHODS } from './bots'
 
 describe("bots.roster's paired computers", () => {
+  it('returns only team cards to read-only peers without loading owner details or another host', async () => {
+    const runtime = new OrcaRuntimeService(null)
+    const bots = [
+      makeTestBot({ id: 'old', name: 'Private' }),
+      makeTestBot({
+        id: 'public',
+        name: 'Public',
+        teamVisibility: 'team',
+        chatSessionId: 'owner-chat',
+        folderWorkspaceId: 'secret-home',
+        projectId: 'secret-project',
+        google: true
+      })
+    ]
+    vi.spyOn(runtime.bots, 'list').mockReturnValue(bots)
+    vi.spyOn(runtime.bots, 'listing').mockReturnValue({
+      bots,
+      botsEnabled: true,
+      hideBotCreatedWorkspaces: false
+    })
+    const roster = vi.spyOn(runtime.bots, 'roster').mockResolvedValue([])
+    const dispatch = new RpcDispatcher({ runtime, methods: BOT_METHODS })
+    for (const method of ['bots.list', 'bots.roster']) {
+      const result = await dispatch.dispatch(
+        {
+          id: method,
+          authToken: 'paired',
+          method,
+          ...(method === 'bots.roster' ? { params: { allComputers: true } } : {})
+        },
+        {
+          pairedDeviceId: 'device_a',
+          clientKind: 'runtime',
+          accessMode: 'full',
+          currentPairedAccess: () => 'team-read'
+        }
+      )
+      expect(result).toMatchObject({
+        ok: true,
+        result: { bots: [{ id: 'public', name: 'Public' }] }
+      })
+      expect(JSON.stringify(result)).not.toMatch(/Private|owner-chat|secret-|google|needsYou|waits/)
+    }
+    expect(roster).not.toHaveBeenCalled()
+  })
+
   it("gives them to this Orca's own callers and never to a paired caller", async () => {
     const runtime = new OrcaRuntimeService(null)
     vi.spyOn(runtime.bots, 'roster').mockResolvedValue([])

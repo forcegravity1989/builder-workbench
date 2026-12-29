@@ -4,6 +4,7 @@ import { getProjectHostSetupProjectionFromState } from '@/store/projects/project
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
 import {
   editableProjectId,
+  refreshWorkspaceVersionTargets,
   useRefreshWorkspaceVersions,
   useEmptyFolderSources,
   useNavigableProjectVersions,
@@ -11,7 +12,8 @@ import {
 } from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
-import { Layers, Plus, CircleHelp } from 'lucide-react'
+import { Layers, Plus, CircleHelp, RefreshCw } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectVersionKey } from './project-remote-key'
@@ -21,7 +23,7 @@ import { repoTeamSourceKey } from './team-project-sources'
 import { isWallRowVisible, pairedProjectId } from './workbench-wall-projects'
 import { WorkbenchSidebarSectionHeader } from './WorkbenchSidebarSectionHeader'
 import { replayWorkbenchGuide } from './WorkbenchScreenGuide'
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import type { VersionTreeDisplayInput } from './VersionNativeTrees'
 import { WorkbenchVersionNav } from './WorkbenchVersionNav'
@@ -234,7 +236,8 @@ export function WorkbenchSidebarVersions({
     }
   }
   const workspace = useAppStore((state) => state.activeView === 'terminal')
-  useRefreshWorkspaceVersions(workspace ? JSON.stringify([...targets].sort()) : undefined)
+  const targetIdsKey = JSON.stringify([...targets].sort())
+  useRefreshWorkspaceVersions(workspace ? targetIdsKey : undefined)
   const singles = options.filter((repo) => {
     const key = projectRepositoryKey(repo)
     return !key || !managedKeys.has(key)
@@ -259,6 +262,58 @@ export function WorkbenchSidebarVersions({
   const versionGuideActive = useAppStore((s) => s.activeContextualTourId === 'workbench-versions')
   const [closed, setClosed] = useState(false)
   const [versionName, setVersionName] = useState('')
+  const [refreshRevision, setRefreshRevision] = useState(0)
+  const refreshRevisionRef = useRef(0)
+  const [pendingCatalogKeys, setPendingCatalogKeys] = useState<ReadonlySet<string>>(() => new Set())
+  const [sharedRefreshing, setSharedRefreshing] = useState(false)
+  const optionKeys = useMemo(
+    () => new Set(options.map((repo) => getRepoRowIdentity(repo))),
+    [options]
+  )
+  const catalogsRefreshing = useMemo(
+    () => [...pendingCatalogKeys].some((key) => optionKeys.has(key)),
+    [pendingCatalogKeys, optionKeys]
+  )
+  const refreshing = sharedRefreshing || catalogsRefreshing
+  const onCatalogRefreshSettled = useCallback((rowKey: string, settledRevision: number) => {
+    if (settledRevision < refreshRevisionRef.current) {
+      return
+    }
+    setPendingCatalogKeys((currentPending) => {
+      if (!currentPending.has(rowKey)) {
+        return currentPending
+      }
+      const next = new Set(currentPending)
+      next.delete(rowKey)
+      return next
+    })
+  }, [])
+  const handleRefreshVersions = useCallback(() => {
+    if (refreshing) {
+      return
+    }
+    const nextRevision = refreshRevisionRef.current + 1
+    refreshRevisionRef.current = nextRevision
+    if (options.length > 0) {
+      setRefreshRevision(nextRevision)
+      setPendingCatalogKeys(new Set(options.map((repo) => getRepoRowIdentity(repo))))
+    }
+    const sharedTargetIds: string[] = JSON.parse(targetIdsKey)
+    if (sharedTargetIds.length > 0) {
+      setSharedRefreshing(true)
+      void refreshWorkspaceVersionTargets(sharedTargetIds, { throwOnError: true })
+        .then(({ errors }) => {
+          if (errors.length > 0) {
+            toast.error(`刷新版本失败：${errors[0]}`, {
+              description: errors.length > 1 ? errors.slice(1).join('\n') : undefined
+            })
+          }
+        })
+        .finally(() => {
+          setSharedRefreshing(false)
+        })
+    }
+  }, [refreshing, options, targetIdsKey])
   const expandSection = useCallback(() => setClosed(false), [])
   const display = useMemo(() => ({ visibleWorktrees }), [visibleWorktrees])
   const available = scopedProjects.filter((row) => row.plans.length || row.anchorId)
@@ -276,7 +331,7 @@ export function WorkbenchSidebarVersions({
         icon={Layers}
         collapsed={collapsed}
         revealControlsOnWorkspaceHover
-        keepControlsVisible={versionGuideActive || creating !== null}
+        keepControlsVisible={versionGuideActive || creating !== null || refreshing}
         onToggle={() => {
           if (navigationReveal) {
             clearNavigationVersion()
@@ -287,7 +342,7 @@ export function WorkbenchSidebarVersions({
           <>
             <Button
               size="icon-xs"
-              variant="ghost"
+              variant="ghost-muted"
               aria-label="版本工作区帮助"
               onClick={(event) => {
                 if (event.detail > 0) {
@@ -296,12 +351,27 @@ export function WorkbenchSidebarVersions({
                 replayWorkbenchGuide('workbench-versions')
               }}
             >
-              <CircleHelp />
+              <CircleHelp className="size-3.5" />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost-muted"
+              aria-label={refreshing ? '正在刷新版本' : '刷新版本'}
+              title={refreshing ? '正在刷新版本…' : '刷新版本'}
+              disabled={refreshing}
+              onClick={(event) => {
+                if (event.detail > 0) {
+                  event.currentTarget.blur()
+                }
+                handleRefreshVersions()
+              }}
+            >
+              <RefreshCw className={refreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
             </Button>
             {createDefault && (
               <Button
                 size="icon-xs"
-                variant="ghost"
+                variant="ghost-muted"
                 data-contextual-tour-target={
                   navigationReveal?.guide && navigationReveal.version
                     ? undefined
@@ -317,7 +387,7 @@ export function WorkbenchSidebarVersions({
                   setCreating(getRepoRowIdentity(createDefault))
                 }}
               >
-                <Plus />
+                <Plus className="size-3.5" />
               </Button>
             )}
           </>
@@ -358,6 +428,8 @@ export function WorkbenchSidebarVersions({
               cyclePreference={cyclePreference}
               nativeDisplay={display}
               expandParent={expandSection}
+              refreshRevision={refreshRevision}
+              onRefreshSettled={onCatalogRefreshSettled}
               createDialog={
                 creating === key && singles.includes(repo)
                   ? {

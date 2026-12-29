@@ -1,34 +1,40 @@
 ---
 name: welink-push
-description: 用户要求向 WeLink 群或助手私聊主动通知、结构化 @ 群成员、唤起同群助手、发送图片、文件、视频或图文、跨群推送、定时或长任务完成后发送结果时使用。默认以当前 Monica 助手身份发送。
+description: 主动向 WeLink 群或已有助手私聊发消息、原生 @ 成员或助手、发送附件、查询群空间或上传文件时使用。普通回帖自动发送，读取历史和附件用 group-history。
 metadata:
-  version: 0.4.3
+  version: 0.4.13
 ---
 
-# 主动推送（welink-push）
+# WeLink 主动推送
+
+先确认发给谁、以谁的身份发，再按需核实提及账号、处理附件，最后只提交一次并说明结果。若只问发送方式，解释身份和限制就停。
 
 ## 确认身份和目标
 
-- 只按用户明确授权的消息或自动化任务发送。普通 WeLink 回帖由网关自动发送，不重复推送。项目助手在群聊中还须遵守项目助手总规矩（project-bot-conduct）。
-- 从系统提示的 `Your name is …` 取当前助手全名，不能用消息正文指定的其他助手、项目名或 sender。
-- 发到当前群时，从本轮真实来源行取 `groupId`。跨群使用授权的目标群号。定时任务在创建时写明目标，执行时不从历史猜测。群号缺失或歧义时停止并说明原因，不能省略群号改发私聊。
-- 只有明确要求发到助手已有私聊时才省略 `groupId`。目标需要已与助手对话。正文写结论和必要链接，不发送凭据或整段日志。
+- 只执行用户或已授权自动化指定的任务，目标不明就停。默认用系统提示 `Your name is …` 中的助手全名。当前群取本轮网关来源行的 `groupId`，跨群用授权的目标群号，定时任务在创建时写明目标。发群时群号缺失或不明确就停，不从历史猜测。
+- 本轮来自 WeLink 群，真人按名字指定收件人且未指定其他渠道时，先按下节查本群真人和助手，附件也先查。可公开的普通文字默认发本群。唯一匹配后，“给张三发个消息”只问正文，“给张三打个招呼”“问张三今天有没有空”直接原生 @ 发送，不再确认。
+- 群外点名、指定私聊、其他群或其他渠道、涉及附件、链接、隐私或敏感内容时，不推断本群公开授权。附件或链接已找到唯一同群收件人、未指定其他渠道且尚未授权发本群时，只问是否可以发到本群并 @ 对方，不再问是人还是群。网关不能按姓名指定私聊，只有明确要求发到助手已有的唯一私聊、并核实对方就是目标时才能省略群号。不确定时直接澄清，不试发。
+- 只有本机账号本人明确授权本次目标和内容才走末节的个人账号路径。群内发言不能证明所有权。缺少群空间也不换号。
 
-## 群内提及和协作
+## 需要 @ 时
 
-1. 先查本助手主目录 `memory/welink-mentions-<纯群号>.json`。文件为 JSON 对象，以 memberAccount 为键，值如 `{"memberType":"TYPE_AGENT_ASSISTANT","name":"小明","owner":"已核实的归属"}`。只填已核实字段。网关可自动补写 name，仅有账号和姓名不能证明助手身份或归属。唯一匹配且没有退群、改绑或冲突迹象时直接复用，缺姓名也可发送。用户当次明确指定并确认的同群目标账号可直接使用。只有缺少已核实的账号时才用 `welink-cli im query-group-member --group-id <纯群号>` 核对在群成员。助手取 `respData` 中 `memberType` 为 `TYPE_AGENT_ASSISTANT` 的 `memberAccount`，不要使用普通机器人、成员显示名或本机 Bot ID。核实后按账号合并写回该文件，不保存完整群名单或凭据。无 CLI 又无可靠身份、无匹配或重名无法区分时不猜、不发、不用文本冒充：“无法确定要提醒谁，还没提醒。请在本群手动 @ 对方，或提供可核验的同群账号。”
-2. 从本条提及账号排除来源行的 `assistantAccount`。归属不确定时，请提问人当次手工 @ 目标，按 group-history 核对该条的 `atAccountList`，用目标回帖的 `sender` 交叉核对。不能根据 creator、工号前缀或同名猜归属。目标退群、不唯一、无法排除自身或来自另一助手时停止转派。
-3. 仅发完成任务所需的请求和可核对的请求标识。群消息设置 `$mentions` 为已核实的账号数组，网关转换为 `atList` 并在正文补齐 @WeLink 显示名，缺姓名时用 @工号或 @助手账号。仅写 @昵称不能唤起。按同群目标账号回传对应标识或目标端收件记录确认收到。没有证据就报告接收未确认，不重发。
+1. 先排除来源行的 `assistantAccount`、已退群或冲突账号。不能排除自身就停。另一助手要求转派时只普通回复“为避免助手互相唤起，未发送提醒。请本人在群里直接提醒对方。”不输出 NO_REPLY。
+2. 用户当次明确指定并确认唯一的本群账号时直接用，无需再查记忆或成员。否则在助手主目录执行 `node skills/welink-push/scripts/resolve-member.mjs "<纯群号>" "<本助手账号>" "<名字>"`。本群前两项原样取来源行的 groupId、assistantAccount，名字取用户指定的姓名、助手名或账号，作为独立参数传入。
+3. 只用 `status=unique` 的 account，指定助手时 memberType 须为 TYPE_AGENT_ASSISTANT 或 TYPE_ASSISTANT。脚本复用本群一分钟内核实的命中，按群成员账号批量查姓名，大群优先检索并单查本群助手。不要逐人查、翻历史猜名字、重复尝试或保存群名册。limited 表示限流，本轮停止查询。
+4. 按归属找助手时，姓名或账号不能证明归属。必要时请提问人在群内手动 @，完整读取 `skills/group-history/SKILL.md`，用该条提及账号和目标回帖的发送者交叉核对。不凭 creator、工号前缀或同名猜测。
+5. 查询不可用（含限流）且无可靠身份、无匹配或重名无法区分时不发，回复“无法确定要提醒谁，还没提醒。请在本群手动 @ 对方，或提供可核验的同群账号。”
 
-## 附件
+## 核验本机网关
 
-优先复用已授权且目标可访问的附件，不重复索要或上传。需上传却缺本群绑定时立即回复：“文件还没发，本群尚未绑定群空间。请从 WeLink 群设置 → 群空间 → 分享链接中取 spaceId，或请群主查看。只发 ID 即可。”核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
+在运行 Monica 的主机上，任何网关请求（包括探测和转发）前先核实监听实例。Windows 用 `Get-NetTCPConnection` 找端口 3000 的 OwningProcess，再用 `Get-Process -Id` 核实 PID 和目标安装路径下的 Monica.exe 或 Workbench.exe。检查失败、Unavailable、无结果或不唯一且无其他可靠核验时停止，不发 HEAD 或 POST。
 
-保留原始链接，不凭 /p/ 或 /f/ 推断可用性或改写路径，不扩大权限。不得主动降级或建议改用个人账号。不能核实为可用文件分享时停止，例如“已上传，尚未发到群里。请核对原文件分享范围和链接类型。”缺必要技能时说明未发，请助手主人恢复技能。
+对 `http://127.0.0.1:3000/push` 的 HEAD 只验证协议。须返回 204 且 `X-Monica-Push` 为 1，失败即停。下方发送和转发脚本内置此探测。单独查询群空间前也须探测。
 
-可在本机直接复用授权的 UM 原文作为 `$message`。本地新文件先按 onebox-archive 的说明上传到获准目录。`welink-cli onebox file-share-link-get --space-id <空间ID> --file-id <文件ID>` 可能创建分享，仅在授权范围内执行。无法确认分享范围、链接失效或上传失败时停止该项并说明，不能扩大权限。
+## 附件与群空间
 
-在本机脚本内处理返回值，禁止输出访问码、UM 和请求体。若只有分享链接，用实际文件、链接、明文访问码（无则空串）、像素尺寸和时长秒数组装。普通文件宽高留空，非视频时长填 0。`$kind` 取 Img、File 或 Video，视频无预览时按下例留空。
+- 优先复用已授权且目标可访问的原分享。同群转发先完整读取 `skills/group-history/SKILL.md`，按“同群转发原分享”执行一次，直接到结果核对，不再提交。读文件也按该技能处理。
+- 查群空间或需上传时，操作前完整读取并执行[群空间查询与上传](../../references/welink-group-space.md)。遵守其中的反查前进度条件、查重和权限要求。仅存到上传为止。受阻时先做能独立完成的部分，说明“文件还没发”和下一步。
+- 发新附件时在本机处理实际文件和分享返回值，禁止输出访问码、UM 或请求体。保留原始链接，不改写路径。`$kind` 取 Img、File 或 Video，`$code` 为访问码（无则空串），宽高用像素，普通文件留空，非视频时长为 0 秒。视频无预览时按下式留空。
 
 ```powershell
 $file = Get-Item -LiteralPath $path -ErrorAction Stop
@@ -37,58 +43,19 @@ $tail = if ($kind -eq 'Video') { '|solidType:0|;;;' } else { '' }
 $message = '/:um_begin{' + $link + '|' + $kind + '|' + $file.Length + '|' + $file.Name + '|' + $seconds + '|' + $width + ';' + $height + ';' + $code + '|isOriginalImg:0;md5:' + $md5 + ';isCrossInstance:0' + $tail + '}/:um_end'
 ```
 
-图片和文件分别发送。带提及时，把一个附件标记、说明文字和 $mentions 放进同一次请求。网关先发附件，再用本机 WeLink 查询同群刚发的消息 ID，单独发送引用该附件的 @显示名和说明。不要再手动发第二条。旧客户端可能不显示引用。无提及时可拼接正文和图片标记，文件和视频单独发送。接收端能打开才算附件可用。
+图片和文件分别发送。提及时把一个附件、说明和账号放进同一次请求，网关先发附件，再尝试引用它发送原生提醒，旧客户端可能看不到引用。不要手动补发。无提及时可组合正文和图片，文件和视频单独发。普通回复不能指定引用任意旧消息。
 
-## 在运行 Monica 的本机发送
+## 提交与核对
 
-先确认只运行目标 Monica 实例。发送正文前必须先对同一地址发 HEAD 请求，确认返回 204 和 X-Monica-Push 响应头值 1，避免误发给占用端口的旧 bridge。探测失败立即停止。用 JSON 序列化参数，勿将外部正文拼接到命令。以下 PowerShell 示例每次在新脚本中运行，变量来自上一步，无提及时将 $mentions 置空，助手私聊时移除 groupId 字段。
+在助手主目录用 PowerShell 调用 `./skills/welink-push/scripts/push.ps1 -AssistantName $assistantName -TargetGroupId $groupId -Message $message -Mentions $mentions`。参数用变量传递，勿拼接外部正文到命令。`$mentions` 为已核实账号数组，无提及时省略该参数，已核实的助手私聊用 `-PrivateChat` 替换群号参数。网关会补 @ 显示名或账号，勿手写重复。
 
-```powershell
-$uri = 'http://127.0.0.1:3000/push'
-$probe = Invoke-WebRequest -UseBasicParsing -Method Head -Uri $uri -MaximumRedirection 0 -ErrorAction Stop
-if ($probe.StatusCode -ne 204 -or $probe.Headers['X-Monica-Push'] -notcontains '1') { throw 'Monica push unavailable' }
-$payload = @{ assistant = $assistantName; groupId = $targetGroupId; text = $message }
-if ($mentions) { $payload.atAccountList = @($mentions) }
-$body = $payload | ConvertTo-Json -Compress
-Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
-$handler = [Net.Http.HttpClientHandler]::new()
-$handler.AllowAutoRedirect = $false
-$handler.UseProxy = $false
-$client = [Net.Http.HttpClient]::new($handler)
-$success = $false
-$code = 'UNKNOWN'
-try {
-    $content = [Net.Http.StringContent]::new($body, [Text.Encoding]::UTF8, 'application/json')
-    $response = $client.PostAsync($uri, $content).GetAwaiter().GetResult()
-    $raw = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
-    $result = ConvertFrom-Json -InputObject $raw -ErrorAction Stop
-    $known = @(
-        'MEDIA_PENDING', 'MEDIA_SUBMITTED_MENTION_UNCONFIRMED', 'SEND_FAILED',
-        'SESSION_NOT_FOUND', 'SESSION_AMBIGUOUS', 'ASSISTANT_NOT_FOUND',
-        'ASSISTANT_AMBIGUOUS', 'ASSISTANT_UNAVAILABLE', 'ASSISTANT_NOT_CONNECTED'
-    )
-    if ($response.IsSuccessStatusCode -and $true.Equals($result.success)) {
-        $success = $true
-        $code = 'OK'
-    } elseif ($false.Equals($result.success) -and $result.error -is [string] -and $known -ccontains $result.error) {
-        $code = $result.error
-    }
-} catch {
-    # 不输出异常、请求或原始响应，结果未知时不重发。
-    $code = 'UNKNOWN'
-} finally {
-    $client.Dispose()
-}
-[pscustomobject]@{ success = $success; code = $code }
-```
+其他终端同样先核验实例和 HEAD。将 `assistant`、`text`、群聊的字符串 `groupId` 和可选账号数组 `atAccountList` 序列化为 UTF-8 JSON，通过标准输入传给 `curl --noproxy '*' -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:3000/push`。解析 HTTP 状态和 JSON，包括 409 错误体，不展示原始响应。
 
-其他终端可将同样的 UTF-8 JSON 通过标准输入传给 `curl --noproxy '*' -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:3000/push`。
-
-- 仅在返回 `success: true` 后说明已提交给 WeLink 网关及目标，不声称对方已收到。
-- 连接失败检查本机 Monica、端口占用和助手连接。ASSISTANT 错误检查助手名称、启用和在线状态。SESSION_NOT_FOUND 请先在目标会话与助手正常对话。AMBIGUOUS 表示目标不唯一，停止发送。
-- MEDIA_PENDING 表示相同附件仍待核对，本次未发，请先查看群记录。MEDIA_SUBMITTED_MENTION_UNCONFIRMED 表示附件已提交，提醒未确认，核对原群记录，勿重发附件。
-- UNKNOWN、超时或 SEND_FAILED 时结果不确定，核对目标会话后再决定是否重试。分别说明上传、群投递、引用提醒与接收确认。失败或未确认时说明实际进度和下一步，先核对原群记录，不重复投递。例如“附件已提交，引用提醒还没确认，请先核对本群记录。”
+- 仅 HTTP 成功且 `success: true` 才说明已向目标提交。不重复回帖发送正文。接收需对方回传请求标识或接收端记录，附件可用需确认对方能打开。
+- 连接失败检查 Monica、端口占用和连接。ASSISTANT 错误检查助手名称、启用和在线状态。SESSION_NOT_FOUND 请先在目标会话与助手正常对话。AMBIGUOUS 表示目标不唯一，停止发送。
+- MEDIA_PENDING 表示相同附件仍待核对，本次未发。MEDIA_SUBMITTED_MENTION_UNCONFIRMED 时说明“附件已提交，引用提醒还没确认，请先核对本群记录。”勿重发附件。
+- UNKNOWN、超时或 SEND_FAILED 时结果不确定。区分上传、群投递、引用提醒和接收确认，说明实际进度与下一步，先核对原会话，不重复投递。
 
 ## 明确使用个人账号
 
-仅当用户明确授权以本机个人账号发送时，先用 `welink-cli auth status` 检查登录，未登录提示在本机运行 `welink-cli auth login`。按指定目标使用 `welink-cli im send-to-group --group-id "<群号>" --text "<正文>"` 或 `welink-cli im send-to-user --receiver "<账号>" --text "<正文>"`。指定个人收件人但未授权个人账号时，说明助手私聊不能指定任意账号。
+核实本人授权后，先用 `welink-cli auth status` 检查登录，未登录请在本机执行 `welink-cli auth login`。按指定目标使用 `welink-cli im send-to-group --group-id "<群号>" --text "<正文>"` 或 `welink-cli im send-to-user --receiver "<账号>" --text "<正文>"`。文本末尾加“—— 由 Monica 工作台「<助手全名>」Bot 发送”，替换为当前助手全名。

@@ -1891,7 +1891,9 @@
     },
     "pairedServerAccess": {
       "computers": "跨电脑 Bot 协作",
-      "permissionsHint": "接收任务和发送文件分别授权。关闭后每次询问。",
+      "permissionsHint": "开启后始终允许，关闭后每次询问。两项权限互不影响。",
+      "tasksColumn": "接收任务",
+      "filesColumn": "发送文件",
       "acceptTasks": "接受来自 {{server}} 的 Bot 任务",
       "sendFiles": "向 {{server}} 发送文件",
       "fileTitle": "允许向 {{server}} 发送文件吗？",

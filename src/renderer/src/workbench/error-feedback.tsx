@@ -44,7 +44,12 @@ export function logWorkbenchError(title: string, error: unknown): void {
   console.error(`[Workbench] ${title}`, diagnosticText(error))
 }
 
-export function notifyWorkbenchError(title: string, error: unknown, description?: string): void {
+export function notifyWorkbenchError(
+  title: string,
+  error: unknown,
+  description?: string,
+  noticeId?: string
+): void {
   logWorkbenchError(title, error)
   if (isWorkspaceGoneError(error)) {
     // The caller's title and retry-oriented description no longer fit: nothing at the old
@@ -60,6 +65,7 @@ export function notifyWorkbenchError(title: string, error: unknown, description?
     return
   }
   toast.error(title, {
+    ...(noticeId ? { id: noticeId } : {}),
     description: (
       <div>
         {description && <div>{description}</div>}

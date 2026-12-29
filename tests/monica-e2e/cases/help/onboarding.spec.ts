@@ -131,7 +131,7 @@ test(
       await setConnection(shell, page, 'wizard')
       await first.check(
         integrations,
-        '两种代码托管工具都已安装时仍显示连接集成。GitHub 已连接，CodeHub 和可选的 WeLink 需要登录。',
+        '两种代码托管工具都已安装时仍显示连接集成。GitHub 和 WeLink 标明可选，GitHub 已连接，CodeHub 和 WeLink 需要登录。',
         modal,
         async () => {
           await selectTerminalUntil(page, /^(连接集成|Connect integrations)$/i)
@@ -141,7 +141,7 @@ test(
             const status =
               name === 'GitHub' ? /^(已连接|Connected)$/i : /^(需要登录|Sign in needed)$/i
             await expect(row.getByText(status)).toBeVisible()
-            if (name === 'WeLink') {
+            if (name === 'GitHub' || name === 'WeLink') {
               await expect(row.getByText(/^(（可选）|\(optional\))$/i)).toBeVisible()
             }
             results.push(await row.innerText())

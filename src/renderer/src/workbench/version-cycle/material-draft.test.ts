@@ -3,7 +3,8 @@ import { MaterialDraftController } from './material-draft'
 
 const base = { schema_version: 3 as const, version: 'v1', cycleId: 'one', title: 'initial' }
 describe('material draft concurrency', () => {
-  it('keeps an unsaved new document editable while no file exists', async () => {
+  // 环 4 ratchet 对冲：相邻两条空文档边界用例合并为一条，断言原样保留。
+  it('keeps an unsaved new document editable while no file exists and reports deletion of an existing document', async () => {
     let remote: { document: typeof base; revision: string } | null = null
     const controller = new MaterialDraftController<typeof base>(
       {
@@ -24,20 +25,19 @@ describe('material draft concurrency', () => {
     expect(controller.value).toMatchObject({ document: base, expectedRevision: null, dirty: true })
     expect(controller.value?.remote).toBeUndefined()
     expect(controller.value?.error).toBeUndefined()
-  })
-  it('reports deletion of an existing document without treating it as new', async () => {
-    const controller = new MaterialDraftController<typeof base>(
+
+    const deleted = new MaterialDraftController<typeof base>(
       {
         read: async () => null,
         save: async (input) => ({ document: input.document, revision: 'saved' })
       },
       () => {}
     )
-    controller.restore({ document: base, expectedRevision: 'existing', dirty: true })
-    await controller.refresh()
-    expect(controller.value?.remote).toBeNull()
-    expect(controller.value?.expectedRevision).toBe('existing')
-    expect(controller.value?.error).toBeTruthy()
+    deleted.restore({ document: base, expectedRevision: 'existing', dirty: true })
+    await deleted.refresh()
+    expect(deleted.value?.remote).toBeNull()
+    expect(deleted.value?.expectedRevision).toBe('existing')
+    expect(deleted.value?.error).toBeTruthy()
   })
   it('invalidates reads even when a cached object is restored again', async () => {
     let finish!: (value: { document: typeof base; revision: string }) => void

@@ -1,3 +1,4 @@
+import { answersBotSend } from '../../../../orchestration/federation/peer-mail/bot-reply-link'
 import {
   removeOffers,
   claimReplyFiles
@@ -47,6 +48,13 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
         continue
       }
       const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
+      if (payload.success && !answersBotSend(runtime, db, conversation, payload.data, true)) {
+        through.set(
+          item.conversationId,
+          Math.max(through.get(item.conversationId) ?? 0, item.sequence)
+        )
+        continue
+      }
       if (payload.success) {
         if (payload.data.notice && ctx.pairedDeviceId) {
           removeOffers(runtime, ctx.pairedDeviceId, payload.data.notice.requestId)

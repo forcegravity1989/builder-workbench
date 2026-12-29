@@ -1,4 +1,6 @@
 import { mkdir, writeFile, mkdtemp, readdir, readFile, rename, rm } from 'node:fs/promises'
+import { writeFileSync, existsSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,11 +105,169 @@ describe('bots made from Workbench templates', () => {
       'welink-push'
     ])
     const preamble = buildBotPreamble({ name: 'Blank', agent: 'claude', soul: null, memory: null })
-    expect(preamble).toContain('skills/welink-push/SKILL.md')
-    expect(preamble).toContain('restore the skill')
-    for (const cue of ['还没提醒', '手动 @', '文件还没发', 'spaceId', '不重复投递', '个人账号']) {
-      expect(preamble).toContain(cue)
-      expect(botRulesBlock('claude')).toContain(cue)
+    for (const entry of [preamble, botRulesBlock('claude')]) {
+      expect(entry).toContain('skills/welink-push/SKILL.md')
+      expect(entry).toContain('skills/group-history/SKILL.md')
+      expect(entry).toContain('恢复技能')
+      expect(entry).toContain('读取无需群空间')
+      expect(entry).toContain('个人账号')
+      expect(entry).toContain('不重复投递')
+      expect(entry).not.toMatch(/atAccountList|\/group-space|history\.mjs|X-Monica-Push/)
+    }
+    const blankSkills = join(root, blank.folder, 'skills')
+    const pushDir = join(blankSkills, 'welink-push')
+    const defaultPush = await readFile(join(pushDir, 'SKILL.md'), 'utf8')
+    const resolver = 'scripts/resolve-member.mjs'
+    expect(defaultPush).toContain(resolver)
+    expect(await readFile(join(pushDir, resolver), 'utf8')).toContain('query-group-member')
+    const shared = 'references/shared/welink-group-space.md'
+    expect(defaultPush).toContain(`](${shared})`)
+    const upload = await readFile(join(pushDir, shared), 'utf8')
+    expect(upload).toContain('POST /group-space')
+    expect(upload).toContain('文件还没发')
+    expect(upload).toContain('spaceId')
+    for (const command of [
+      'auth status',
+      'onebox node-search',
+      'onebox file-upload',
+      'onebox file-share-link-get'
+    ]) {
+      expect(upload).toContain(`welink-cli ${command}`)
+    }
+    expect(defaultPush).not.toContain('onebox-archive/SKILL.md')
+    expect(defaultPush).toContain('skills/group-history/SKILL.md')
+    for (const cue of ['无需再查记忆', 'Unavailable', '还没提醒', '手动 @', '引用提醒还没确认']) {
+      expect(defaultPush).toContain(cue)
+    }
+    // A 409 still carries the gateway's delivery status. Read the installed sender, not the prompt.
+    expect(defaultPush).toContain('scripts/push.ps1')
+    const sender = await readFile(join(pushDir, 'scripts', 'push.ps1'), 'utf8')
+    expect(sender.match(/\.PostAsync\(/g)).toHaveLength(1)
+    expect(sender).not.toMatch(/Invoke-RestMethod|EnsureSuccessStatusCode/)
+    expect(sender).toContain('$known -ccontains $result.error')
+    expect(sender).toContain("'MEDIA_PENDING'")
+    expect(sender).toContain("'MEDIA_SUBMITTED_MENTION_UNCONFIRMED'")
+    expect(sender).toContain("$code = 'UNKNOWN'")
+    const historyDir = join(blankSkills, 'group-history')
+    expect(await readFile(join(historyDir, 'SKILL.md'), 'utf8')).toContain('history.mjs forward')
+    const script = join(historyDir, 'scripts', 'history.mjs')
+    const { history: query, forward } = await import(/* @vite-ignore */ pathToFileURL(script).href)
+    const group = '9876543210987654321'
+    const content =
+      '/:um_begin{https://clouddrive.huawei.com/f/demo|File|3|a.txt||;;testToken|md5:900150983cd24fb0d6963f7d28e17f72}/:um_end'
+    const raw = JSON.stringify({
+      resultCode: 0,
+      respData: {
+        chatInfo: [
+          { groupId: group, msgId: group, sender: 'human', atAccountList: ['target'], content },
+          { groupId: '42', msgId: '1', content: 'other' }
+        ]
+      }
+    }).replaceAll(`"${group}"`, group)
+    expect(query([group], () => raw).messages).toEqual([
+      { msgId: group, sender: 'human', atAccountList: ['target'], text: '[附件1 a.txt]' }
+    ])
+    const args = [group, 'latest', group, '1']
+    const submitted: string[] = []
+    const request = async (_url: string, init: RequestInit) => {
+      submitted.push(init.method!)
+      if (init.method === 'HEAD') {
+        return new Response(null, { status: 204, headers: { 'X-Monica-Push': '1' } })
+      }
+      expect(JSON.parse(String(init.body))).toEqual({
+        assistant: 'new',
+        groupId: group,
+        text: content,
+        atAccountList: ['target']
+      })
+      return Response.json({ success: true })
+    }
+    await expect(forward([...args, 'new', 'target'], () => raw, request)).resolves.toEqual({
+      success: true
+    })
+    await expect(
+      forward(
+        [...args, 'new'],
+        () => raw,
+        async () => new Response()
+      )
+    ).rejects.toThrow('网关不可用')
+    await expect(forward([group, 'latest', '1', '1', 'new'], () => raw, request)).rejects.toThrow()
+    expect(submitted).toEqual(['HEAD', 'POST'])
+    const variant = content
+      .replace('clouddrive.huawei.com', 'CloudDrive.HUAWEI.com:443')
+      .replace('a.txt', '预算{乙}📎.txt')
+      .replace('|3|', '|67108865|')
+    const mixed = () => raw.replace(content, content + variant)
+    for (const bad of [
+      '/p/demo',
+      '/F/demo',
+      '/f/demo?x=1',
+      '/f/demo#x',
+      '/f/../demo',
+      '/f/demo/'
+    ]) {
+      expect(query([group], () => raw.replace('/f/demo', bad)).messages[0].text).toContain('不可用')
+    }
+    expect(query([group], mixed).messages[0].text).toContain('[附件2 预算{乙}📎.txt]')
+    const second = [group, 'latest', group, '2']
+    expect(() => query(second, mixed)).toThrow('64 MiB')
+    await expect(
+      forward([...second, 'new'], mixed, async (_url: string, init: RequestInit) => {
+        if (init.method === 'HEAD') {
+          return new Response(null, { status: 204, headers: { 'X-Monica-Push': '1' } })
+        }
+        expect(JSON.parse(String(init.body)).text).toBe(variant)
+        return Response.json({ success: true })
+      })
+    ).resolves.toEqual({ success: true })
+    await expect(forward([...args, 'new', 'a@b'], () => raw, request)).rejects.toThrow('参数')
+    expect(submitted).toEqual(['HEAD', 'POST'])
+    for (const invalid of ['expire: 1', ' MD5:bad', 'objectId: abc']) {
+      expect(
+        query([group], () => raw.replace('md5:', `${invalid};md5:`)).messages[0].text
+      ).toContain('不可用')
+    }
+    const image = content.replace('|File|', '|Img|')
+    const captionArgs = [...args, 'new', '--caption', '周五发布']
+    await expect(forward(captionArgs, () => raw, request)).rejects.toThrow('仅图片')
+    const imageHistory = () => raw.replace(content, image)
+    await expect(
+      forward([...args, 'new', '--caption', '/:um_begin{'], imageHistory, request)
+    ).rejects.toThrow('配文格式')
+    const calls: string[] = []
+    await expect(
+      forward(captionArgs, imageHistory, async (_url: string, init: RequestInit) => {
+        calls.push(String(init.method))
+        if (init.method === 'HEAD') {
+          return new Response(null, { status: 204, headers: { 'X-Monica-Push': '1' } })
+        }
+        expect(JSON.parse(String(init.body))).toEqual({
+          assistant: 'new',
+          groupId: group,
+          text: `周五发布${image}`
+        })
+        return Response.json({ success: true })
+      })
+    ).resolves.toEqual({ success: true })
+    expect(calls).toEqual(['HEAD', 'POST'])
+    let dir = ''
+    let bytes = 'bad'
+    const run = (command: string[]) => {
+      if (command[0] === 'im') {
+        return raw
+      }
+      dir = command[5]
+      writeFileSync(join(dir, 'a.txt'), bytes)
+      return ''
+    }
+    expect(() => query(args, run)).toThrow('下载或校验失败')
+    expect(existsSync(dir)).toBe(false)
+    bytes = 'abc'
+    try {
+      expect(query(args, run)).toEqual({ path: join(dir, 'a.txt'), size: 3, md5: '已核对' })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
     }
     await rm(join(root, blank.folder, 'skills', 'welink-push'), { recursive: true })
     await upgradeBundleSkills(blank, root)
@@ -131,29 +291,10 @@ describe('bots made from Workbench templates', () => {
     })
     const directory = join(root, bot.folder, 'skills')
     expect((await readdir(directory)).sort()).toEqual([...skills].sort())
-    const push = await readFile(join(directory, 'welink-push', 'SKILL.md'), 'utf8')
-    // The gateway returns { success: false, error } on HTTP 409. Preserve the body.
-    expect(push.match(/\.PostAsync\(/g)).toHaveLength(1)
-    expect(push).not.toMatch(/Invoke-RestMethod|EnsureSuccessStatusCode/)
-    expect(push).toContain('$known -ccontains $result.error')
-    expect(push).toContain("'MEDIA_PENDING'")
-    expect(push).toContain("'MEDIA_SUBMITTED_MENTION_UNCONFIRMED'")
-    expect(push).toContain("$code = 'UNKNOWN'")
-    for (const cue of [
-      '无 CLI',
-      '无匹配',
-      '重名',
-      '复用',
-      '/p/',
-      '/f/',
-      '引用提醒还没确认',
-      '访问码'
-    ]) {
-      expect(push).toContain(cue)
-    }
-    expect(await readFile(join(directory, 'onebox-archive', 'SKILL.md'), 'utf8')).toContain(
-      '文件还没发'
-    )
+    expect(await readFile(join(directory, 'welink-push', 'SKILL.md'), 'utf8')).toBe(defaultPush)
+    const archive = join(directory, 'onebox-archive')
+    expect(await readFile(join(archive, 'SKILL.md'), 'utf8')).toContain(`](${shared})`)
+    expect(await readFile(join(archive, shared), 'utf8')).toBe(upload)
     for (const skill of skills) {
       expect(await readFile(join(directory, skill, 'SKILL.md'), 'utf8')).toContain(`name: ${skill}`)
     }
@@ -205,11 +346,16 @@ describe('bots made from Workbench templates', () => {
       await writeFile(join(skills, 'project-bot-conduct', 'SKILL.md'), 'custom')
       const push = join(skills, 'welink-push', 'SKILL.md')
       await upgradeBundleSkills(makeBot(), root)
-      expect(await readFile(push, 'utf8')).toContain('文件还没发')
-      await writeFile(push, 'old')
+      expect(await readFile(push, 'utf8')).toContain('references/shared/welink-group-space.md')
+      expect(await readFile(join(skills, 'welink-push', 'scripts', 'push.ps1'), 'utf8')).toContain(
+        'X-Monica-Push'
+      )
+      // Simulate an interruption with the new tree staged and the intact old tree backed up.
       const interrupted = await mkdtemp(join(root, bot.folder, '.monica-upgrade-'))
-      await mkdir(join(interrupted, 'skills', 'welink-push'), { recursive: true })
-      await rename(join(skills, 'welink-push'), join(interrupted, 'welink-push'))
+      await mkdir(join(interrupted, 'skills'))
+      await rename(join(skills, 'welink-push'), join(interrupted, 'skills', 'welink-push'))
+      await mkdir(join(interrupted, 'welink-push'))
+      await writeFile(join(interrupted, 'welink-push', 'SKILL.md'), 'old')
       await Promise.all([upgradeBundleSkills(bot, root), upgradeBundleSkills(bot, root)])
       expect(await readFile(push, 'utf8')).toContain('name: welink-push')
       expect(await readFile(join(skills, 'project-bot-conduct', 'SKILL.md'), 'utf8')).toBe('custom')

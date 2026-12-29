@@ -148,7 +148,7 @@ export function TeamSettingsFooter({
     <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" onClick={onPreviewFile}>
-          查看群空间文件
+          预览当前目录
         </Button>
       </div>
       <div className="flex items-center gap-2.5">
@@ -177,6 +177,7 @@ type TeamSettingsProjectsSectionProps = {
   selectedProjectIds: string[]
   projectRegisterOpen: boolean
   busy: boolean
+  continuing?: boolean
   saving: boolean
   editedLocally: boolean
   canRegister: boolean
@@ -196,6 +197,7 @@ export function TeamSettingsProjectsSection({
   selectedProjectIds,
   projectRegisterOpen,
   busy,
+  continuing,
   saving,
   editedLocally,
   canRegister,
@@ -240,7 +242,7 @@ export function TeamSettingsProjectsSection({
                 ) : (
                   <Plus className="size-3.5" />
                 )}
-                {sharing ? '确认登记' : '添加'}
+                确认登记
                 {selectedProjectIds.length ? `（${selectedProjectIds.length}）` : ''}
               </Button>
             </>
@@ -258,19 +260,27 @@ export function TeamSettingsProjectsSection({
           )}
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        登记后，群成员能在项目墙的本群分区找到项目。选中的个人项目会转为团队项目，已连接本机的成员可按权限查看。登记不上传代码。
+      </p>
       {sharing && (
         <div className="space-y-1 text-xs text-muted-foreground" aria-live="polite">
-          <p>团队可从项目墙找到项目。首次登记只提交项目名和仓库清单，不上传代码或本机归档。</p>
+          <p>多仓项目首次登记只提交项目名和仓库清单，不上传本机归档。</p>
           <p>团队成员可查看和更新项目资料。代码仓权限不变。</p>
         </div>
       )}
       {projectRegisterOpen && (
         <fieldset
           className="max-h-48 space-y-2 overflow-y-auto scrollbar-sleek rounded-md border p-3"
-          disabled={busy}
+          disabled={busy || continuing}
         >
           <legend className="px-1 text-sm">选择本机项目</legend>
 
+          {continuing && (
+            <p className="text-sm text-muted-foreground">
+              请先完成登记，或点「取消」后再修改。取消不会撤销群里已有的登记。
+            </p>
+          )}
           {availableProjects.length === 0 && (
             <p className="text-sm text-muted-foreground">没有可登记的本机 Git 项目。</p>
           )}
@@ -278,7 +288,7 @@ export function TeamSettingsProjectsSection({
             <label key={repo.id} className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={selectedProjectIds.includes(repo.id)}
-                disabled={busy}
+                disabled={busy || continuing}
                 onCheckedChange={(checked) => onToggleProject(repo.id, Boolean(checked))}
               />
               <span className="truncate">{repo.displayName}</span>
@@ -367,24 +377,42 @@ export function TeamSettingsProjectsSection({
 export function TeamDirectoryFilePreviewDialog({
   open,
   directory,
+  review,
   onOpenChange
 }: {
   open: boolean
   directory: TeamDirectory
+  review?: { exists: boolean; onLoad: () => void }
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>团队目录文件</DialogTitle>
-          <DialogDescription className="sr-only">
-            当前团队目录将写入群空间的内容。
+          <DialogTitle>{review ? '群空间最新目录' : '预览当前目录'}</DialogTitle>
+          <DialogDescription>
+            {review
+              ? review.exists
+                ? '本次修改尚未确认。下方是刚从群空间读回的目录，返回后仍可编辑原稿。'
+                : '群空间中未找到目录文件。返回后仍可编辑原稿。'
+              : '这里显示本机当前目录，包含未保存的主机修改，不含尚未登记的勾选项目。'}
           </DialogDescription>
         </DialogHeader>
-        <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
-          {JSON.stringify(directory, null, 2)}
-        </pre>
+        {review && !review.exists ? null : (
+          <pre className="max-h-[50vh] overflow-auto scrollbar-sleek rounded-md bg-muted p-3 text-xs">
+            {JSON.stringify(directory, null, 2)}
+          </pre>
+        )}
+        {review ? (
+          <div className="flex justify-end gap-2">
+            {review.exists ? (
+              <Button variant="outline" onClick={review.onLoad}>
+                放弃本机修改并载入最新目录
+              </Button>
+            ) : null}
+            <Button onClick={() => onOpenChange(false)}>返回编辑</Button>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   )
