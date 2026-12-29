@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/bot-session-instructions.ts",
+  "scenes": ["本机技能复用", "本机 Bot 接入 WeLink"],
+  "comparison": "共同祖先无同路径，双方均新增",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/11513479b2e33dfdc1e457e44f1b698a8efae2f9 https://github.com/forcegravity1989/builder-workbench/issues/1328",
+  "category": "patch_traced",
+  "source": "按需复制本机技能或为 Bot 单独选用",
+  "journey": "关联支撑",
+  "reason": "技能目录、桌面调用与 Bot 会话指令。 记录启动时该 Bot 的 WeLink 身份，供后续轮次比对。"
+}

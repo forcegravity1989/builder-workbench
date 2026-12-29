@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/maintenance/update-card/UpdateCardStateContent.tsx",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "本次新增定制",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1140",
+  "category": "patch_traced",
+  "source": "下载完成只在允许自动安装时保持进度状态，Monica 显示重启入口。",
+  "journey": "已有场景",
+  "reason": "按 M006 核对确认重启和保存失败，回归用例 UpdateCard.test.tsx。"
+}

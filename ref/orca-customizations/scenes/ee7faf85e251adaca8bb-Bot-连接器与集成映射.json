@@ -1,0 +1,6 @@
+{
+  "name": "Bot 连接器与集成映射",
+  "scope": "Bots 设置与连接器",
+  "acceptance": "在单 Bot 和全局设置检查新连接入口仅提供 Google、GitHub、Slack、Webhooks，既有其他连接仍可识别。",
+  "references": "[主干改动 #892](https://github.com/forcegravity1989/builder-workbench/pull/892)"
+}

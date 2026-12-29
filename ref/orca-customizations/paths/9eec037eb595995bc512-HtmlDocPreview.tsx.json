@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/workspace-doc/HtmlDocPreview.tsx",
+  "scenes": ["缺失目录入口文档的预览恢复"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/772",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | +    filePath, | v1.4.287 0947a42f14c0439e93276fd0c77bc23db29fc90a → 17224797bf6 a67d2bf95b5c09ac7e280e7ab7a3ce108ed19cf8",
+  "journey": "已定位",
+  "reason": "现行调用命中 DocPreview。结合原差异和同名场景核对。"
+}

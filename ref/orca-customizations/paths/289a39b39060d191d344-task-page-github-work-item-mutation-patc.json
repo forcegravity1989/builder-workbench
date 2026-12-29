@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/github/mutations/task-page-github-work-item-mutation-patches.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore artifact sharing and CodeHub workspace entry points | https://github.com/forcegravity1989/builder-workbench/commit/477bcbfab3e1699ce5e8bc32aae156f5f7eb0a11 | +  | { type: 'toggleLabel'; label: string } | +    case 'toggleLabel': { | +      // Labels are plain strings, so a whole-field patch carries the full",
+  "journey": "已定位",
+  "reason": "原补丁核对 toggleLabel。任务页面和创建器沿同一来源契约搜索、筛选、选择 CodeHub 及 GitHub。提交后检查所选仓、宿主与任务关联，标签变化和版本筛选不写错来源。"
+}

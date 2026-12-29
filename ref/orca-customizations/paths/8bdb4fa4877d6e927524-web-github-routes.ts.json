@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/web/preload-api/github/web-github-routes.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): reconnect task accounts, project cards and existing UI checks | https://github.com/forcegravity1989/builder-workbench/commit/468becfb2ac8881cbfde4b073716670b3d965827 | +  | 'repoViewer' | +  | 'github.repoViewer' | +  repoViewer: 'github.repoViewer',",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 repoViewer。任务页经预检、preload 或客户端 RPC 读来源宿主与仓库账户。明确本机任务账户时使用本机，批量查询和 Web 不支持返回保持不同。"
+}

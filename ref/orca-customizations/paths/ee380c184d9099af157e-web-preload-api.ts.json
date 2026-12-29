@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/web/web-preload-api.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L171 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/709",
+  "category": "patch_traced",
+  "source": "Restore BW browser and shared host behavior after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/76a98db3faacd5e5f9044d21e239eab67aa48d36 | -import { webRuntimeState } from './runtime/client/web-runtime-session' | -  webRuntimeState.activeEnvironment = readStoredWebRuntimeEnvironment() | +import { | +  manuallyDisconnectedEnvironmentIds, | +  webRuntimeState | v1.4.287 81e5fb6eefa2407238dd7d419a8cf77190d3138e → 17224797bf6 d6bf52264fb31611778f6123bf4437dd105c8544",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 manuallyDisconnectedEnvironment。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/register-lazy-mobile-handlers.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 fa94ddb5cef81d7a0d9daf0508c9bb85e78a7bfb → 17224797bf6 00eec81038cd515e947f5772e0d73bd217254fce | +import type { MobileHandlerDependencies } from './mobile' | +  'mobile:getRuntimeAccessLinkUrl', | +  'mobile:restoreRuntimePairingUrl',",
+  "journey": "变更关联",
+  "reason": "从配对、设备权限和重连入口核对访问模式与凭据轮换。Mobile UI 文件的默认值、提示及实际可达性应与独立移动产品排除范围一起检查。"
+}

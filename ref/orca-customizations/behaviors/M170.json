@@ -1,0 +1,31 @@
+{
+  "revision": "c8077086b543cfa24f430eedcd63c9f040ca767faf6c4abf69429cd442374602",
+  "id": "M170",
+  "group": "智能体与历史",
+  "title": "切换 Windows 上的 Antigravity 账户后核对登录身份",
+  "action": "在 Windows 设置 → AI 提供商账户 → Antigravity 切到第二个测试账户，重启后用新聊天和 agy 核对身份。",
+  "environment": "同一 Windows 用户、同一运行模式，准备隔离的两套测试登录记录和 agy。",
+  "gap": "",
+  "sources": ["1083", "1117"],
+  "scenes": ["Windows Antigravity 凭据目标兼容"],
+  "orca": "Orca 在 Windows 按登录标记选择 Antigravity 登录记录。Monica 曾适配新版登录记录，现沿用 Orca 的选择与切换流程。",
+  "feature": "切换 Windows 上的 Antigravity 账户后核对登录身份",
+  "intent": "我希望在 Windows 切换账户后，聊天和命令行使用同一身份。",
+  "changes": {
+    "identity": {
+      "label": "按登录标记切换账户",
+      "type": "Orca 原生改造",
+      "origin": "曾适配新版登录记录，现由 Orca 按有效登录标记选用记录。",
+      "expected": "启用统一登录且有新版标记时读新版，否则按旧版读取。仅有新版却无标记时不擅自认作新版已登录。切换后重启，Monica 和 agy 显示同一账户，并发变化不能盲目覆盖。",
+      "source": "1083",
+      "owner": "Orca",
+      "exit": "确认原生在标记、并发写入与重启后双入口身份一致的场景均满足，再由人决定是否退出。",
+      "conditions": {
+        "legacy": "仅旧登录记录",
+        "flag": "带标记的新版，含两版并存",
+        "unmarked": "只有新版却无标记时核对实际登录状态",
+        "race": "切换期间登录记录被外部修改"
+      }
+    }
+  }
+}

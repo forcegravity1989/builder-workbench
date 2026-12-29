@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotSidebarRow.tsx",
+  "scenes": ["同名 Bot 的显示身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/905",
+  "category": "confirmed_product_change",
+  "source": "同名 Bot 的显示身份 https://github.com/forcegravity1989/builder-workbench/commit/0cf59020edcb253fbc41cf85fbae8819f1a61709 | v1.4.287 566e99352229b21de6a88b17e8a0f7f335b02139 → 17224797bf6 fab1a029aa3a45e1f59efb90c53a06749b5f7435",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/905；按对应主干用户场景复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/telemetry/telemetry-event-registry.ts",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: bwAssistantRequestSentSchema, | bwPackageBuildSchema, | bwTaskStartSchema, | v1.4.287 5e14ed1c56efdb340da722653a43cdacfe55cdc1 → 17224797bf6 7a8ca6bfeb398ed2c1ba449eac71cc55fd8840a7",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 bwPackageBuildSchema。保留上报授权、Monica 事件归类及出口。新上游 awake 策略和事件按各自配置生效。"
+}

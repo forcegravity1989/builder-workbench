@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/development/launch/run-electron-vite-dev.mjs",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): reconnect verification and desktop build dependencies | https://github.com/forcegravity1989/builder-workbench/commit/3d1b1d88af5f322d159e5d182fd8366f03bdcadb | -import { createHash } from 'node:crypto' | -import { | -  existsSync, | +import { prepareMacDevElectronApp } from '../electron-bundle-cache/prepare-mac-dev-electron-app.mjs' | +import { existsSync, renameSync, rmSync } from 'node:fs' | +  createDevDockTitle,",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

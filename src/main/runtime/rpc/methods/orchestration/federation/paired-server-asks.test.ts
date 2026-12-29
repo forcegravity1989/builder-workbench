@@ -256,8 +256,21 @@ describe('agents on a paired server messaging an agent on this computer', () => 
 
   it('returns text and uploaded answers, settling file claims once even after a lost ACK', async () => {
     await allowed()
-    const sent = await ask()
-    await vi.waitFor(() => expect(rig.computer.db.getUnreadMessages(DOCS_HOME)).toHaveLength(1))
+    const sent = await ask({ body: 'Please send the guide path.' })
+    const pending = await ask({ subject: 'A separate question' })
+    expect(pending.message.id).not.toBe(sent.message.id)
+    await vi.waitFor(() => {
+      const delivered = rig.computer.db.getUnreadMessages(DOCS_HOME)
+      expect(delivered).toHaveLength(2)
+      expect(delivered).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: sent.message.id, body: 'Please send the guide path.' }),
+          expect.objectContaining({ id: pending.message.id })
+        ])
+      )
+    })
+    const outstanding = awaiting(pending.message.id)
+    expect(outstanding).toBeTruthy()
 
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a test double carrying only the fields the code under test reads.
     await ORCHESTRATION_REPLY_METHOD.handler({ id: sent.message.id, body: 'docs/install.md' }, {
@@ -267,6 +280,7 @@ describe('agents on a paired server messaging an agent on this computer', () => 
 
     await vi.waitFor(() => expect(askerMail()).toEqual(['docs/install.md']))
     expect(awaiting(sent.message.id)).toBeNull()
+    expect(awaiting(pending.message.id)).toBe(outstanding)
     await checkUploadedReplies(rig)
   })
 

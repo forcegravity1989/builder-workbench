@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/feature-wall/setup/feature-wall-setup-progress.ts",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: workbenchShell?: boolean | (input.workbenchShell || setupGuideAgentCapabilitiesDone(input)) && | const setupSteps = getFeatureWallSetupSteps(input.workbenchShell) | v1.4.287 a176a58932ff3cf86f0fe0418b50c9438b2dfea9 → 17224797bf6 6c2d1daa39b850b4826ba145f8a1a10256b678ad",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 setupGuide。"
+}

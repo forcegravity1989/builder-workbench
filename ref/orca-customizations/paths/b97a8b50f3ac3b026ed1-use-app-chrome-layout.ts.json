@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | v1.4.287 ef4ebf68236792e6001028ff4707967696c39c6d → 17224797bf6 c07419faf3270a42b3a1d1768d07ec81d59d266c",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 selectAppRailVisible。保留 Monica 导航布局。新版原生 rail 页面可在各自窗口条件下使用。"
+}

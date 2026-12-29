@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/git/clone/clone-target-check.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/52c07888db27e47043fd7f98df1f678c689d521c",
+  "category": "confirmed_product_change",
+  "source": "本机克隆按请求标识传递 Git 阶段进度和导入状态。",
+  "journey": "已定位",
+  "reason": "从添加项目的本机克隆窗口复验 M026。"
+}

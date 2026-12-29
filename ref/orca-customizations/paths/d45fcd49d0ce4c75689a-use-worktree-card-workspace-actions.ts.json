@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/controller/use-worktree-card-workspace-actions.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore Workbench sidebar controls and workspace actions | https://github.com/forcegravity1989/builder-workbench/commit/d5c2825efc81142865ca9ceb86a72c8143c4b20f | -        runWorktreeDelete(worktree.id, worktree.hostId ? { expectedHostId: worktree.hostId } : {}) | -    [folderWorkspaceId, worktree.hostId, showDeleteQuickAction, worktree.id] | +import { collectTwinHostsAlsoSlept } from '../../workspace-actions/sleep/sleep-twin-confirmation' | +import { runSleepWorktrees } from '../../workspace-actions/sleep/sleep-worktree-flow' | +        runWorktreeDelete(worktree.id, { | v1.4.287 f6cd074cd0327f23af5e1b8be403c7179a33456e → 17224797bf6 8cdc8e16ee889e61e4a57c43125aec8c4756c7bd",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 collectTwinHostsAlsoSlept。工作区卡片保留固定、休眠、移除和身份确认。上游图标及订阅优化不决定操作可用性。"
+}

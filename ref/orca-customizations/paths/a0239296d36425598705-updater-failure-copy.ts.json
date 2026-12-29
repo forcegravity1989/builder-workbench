@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/updater/updater-failure-copy.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "增量差异见 #1151",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "重启前检查多个窗口，避免把副窗失败误报为当前窗口。",
+  "journey": "已有场景",
+  "reason": "按应用更新入口与会话保存场景复验。"
+}

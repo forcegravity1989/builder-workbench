@@ -1,0 +1,40 @@
+{
+  "revision": "dc9c991e45050eb4327a62af86f209ed5b092899be57e0b1da4a42462efad590",
+  "id": "M010",
+  "group": "入门与帮助",
+  "title": "探索目录",
+  "action": "从帮助进入探索，依次选择方向、计划、构建、验收、效果",
+  "environment": "桌面配置已有可打开的项目和版本。",
+  "gap": "",
+  "sources": [
+    "cdbe3189252",
+    "e35720b4ba0",
+    "bde37191f58",
+    "4593c4a96ff",
+    "e5557a7fcee",
+    "f059fb286be",
+    "14a3b388e28"
+  ],
+  "scenes": ["Monica 使用助手与探索入口"],
+  "orca": "Orca 可从功能墙浏览功能和引导。Monica 按方向、计划、构建、验收和效果组织演示，提供进入实际页面的入口。",
+  "feature": "探索 Monica",
+  "intent": "我想先看演示，再找到实际操作页面。",
+  "changes": {
+    "journeys": {
+      "label": "查看五段工作旅程",
+      "type": "Monica 独立新增",
+      "origin": "入门目录按实际工作顺序组织内容，避免把仍在建设的部分当成可用功能。",
+      "expected": "可分章节查看已有演示，从介绍进入真实页面，建设中的内容有明确说明。",
+      "source": "cdbe3189252",
+      "owner": "Monica",
+      "exit": "不再提供独立探索目录时可申请退出。",
+      "conditions": {
+        "direction": "明确方向",
+        "plan": "制定计划",
+        "build": "构建交付",
+        "acceptance": "版本验收",
+        "outcome": "查看效果"
+      }
+    }
+  }
+}

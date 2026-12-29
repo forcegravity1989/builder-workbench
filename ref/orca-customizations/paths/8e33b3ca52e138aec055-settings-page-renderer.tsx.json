@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/page/settings-page-renderer.tsx",
+  "scenes": ["设置的宿主作用域", "智能体模型接入", "全局能力与项目侧栏分区"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L173 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1129 https://github.com/forcegravity1989/builder-workbench/pull/1277",
+  "category": "confirmed_product_change",
+  "source": "Host scope and product exceptions; ref/upstream.md §2.3 settings scope. | v1.4.287 bcce7ab27f89ce9ef13c1ae3058c66dca351c010 → 17224797bf6 0bc4051cd5fae35d526accc41d0d8934ec8bce67 | #1129 本机供应商管理与接入设置的注册、桥接或呈现。 Monica 主窗口的项目设置按原应用栏占位居中。",
+  "journey": "已定位",
+  "reason": "现行调用命中 SettingsHostScopePicker。结合原差异和同名场景核对。 按 M036 切换应用栏，对照 v1.5.1「通用」整行的位置和行内间距。"
+}

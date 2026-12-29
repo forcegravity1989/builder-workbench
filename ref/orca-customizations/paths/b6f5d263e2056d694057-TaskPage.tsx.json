@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/TaskPage.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L187 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L249 https://github.com/forcegravity1989/builder-workbench/pull/876",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 5e683fe9f47 [AI] fix(task-page): 远端 CodeHub 项目进入 CodeHub 任务页，不再降级到 GitHub (#876) (#878) 5e683fe9f47 [AI] fix(task-page): 远端 CodeHub 项目进入 CodeHub 任务页，不再降级到 GitHub (#876) (#878)",
+  "journey": "已定位",
+  "reason": "原补丁核对 CodeHub。任务页面和创建器沿同一来源契约搜索、筛选、选择 CodeHub 及 GitHub。提交后检查所选仓、宿主与任务关联，标签变化和版本筛选不写错来源。"
+}

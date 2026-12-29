@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/maintenance/update-card/UpdateCard.tsx",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L202 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench updater behavior during main sync | https://github.com/forcegravity1989/builder-workbench/commit/b84b0946f8328ebc8c0fe174ca3c8912868b0c6b | -  const requestInstall = useCallback((target: RetainedUpdateTarget | null): void => { | -    if (installRequestPending.current) { | -      return | +  const requestInstall = useCallback( | +    (target: RetainedUpdateTarget | null, discardUnsavedSession = false): void => { | +      if (installRequestPending.current) { | v1.4.287 74d5733b647cf5e1528d89438a9eff5972b83f68 → 17224797bf6 d47f64d141c221c2d2fef01fb309490a4c1becd0",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

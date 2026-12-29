@@ -1,0 +1,6 @@
+{
+  "name": "版本计划与验收的会话草稿",
+  "scope": "W02 制定版本计划、W04 验收成果",
+  "acceptance": "在版本页点开始计划或开始验收，确认所属工作树、完整 Skill 包和未发送草稿。手动进入版本流程后查看自动化列表，确认未创建额外定时项。",
+  "references": "[入口与接线](../../src/renderer/src/workbench/open-workflow-draft.ts) · [实现或消费者](../../src/main/automations/dispatch/automation-dispatch-request.ts) · [稳定依据](../../docs/06-module/会话与执行.md)"
+}

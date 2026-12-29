@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/work-items/task-repo-selection.ts",
+  "scenes": ["任务页项目筛选"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/913",
+  "category": "confirmed_product_change",
+  "source": "任务页项目筛选 https://github.com/forcegravity1989/builder-workbench/commit/ba787ac2d0bebadb35a270c08ebfa643a0741fe0",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/913；按对应主干用户场景复验。"
+}

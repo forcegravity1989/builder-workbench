@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/workspace-attachments/workspace-reference-identity.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: throw new Error('Expected a CodeHub issue or merge request URL.') | v1.4.287 89d89e1db2019e764a19516afb493dc4ca66a4be → 17224797bf6 c1e38547691946d1917e4e5571b9d53a10afc059",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 codeHub。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

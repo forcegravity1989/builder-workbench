@@ -3,7 +3,6 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { readInventory } from './inventory.mjs'
-import { catalog } from '../orca-sync/scripts/catalog.mjs'
 
 const hash = (text) => createHash('sha256').update(text).digest('hex')
 const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
@@ -119,10 +118,10 @@ function route(item, hint) {
   return { role: roles.join('、'), limit, images }
 }
 
-export function review({ root, revision, tool, versions, ids, runs, source }) {
+export function review({ root, revision, tool, versions, ids, runs, view }) {
   const folder = path.join(root, 'reviews')
   mkdirSync(folder, { recursive: true })
-  const { behaviors, digest } = catalog(source)
+  const { behaviors, digest } = view
   const catalogIds = [...behaviors.keys()]
   const checklist = readChecklist(root, versions.base, digest, behaviors)
   const inventory = readInventory(root, versions.base, catalogIds, revision)

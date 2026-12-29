@@ -1,0 +1,51 @@
+{
+  "revision": "6f278f5f1073ec10d88b21381dee68d54b6918418b0901359a46cf9b15361403",
+  "id": "M124",
+  "group": "Bots 与自动化",
+  "title": "从 Bot 连接器进入本机集成",
+  "action": "打开 Bot 设置，分别从「连接器」和空的「谁可以提问」打开本机集成。再查看 Bot 侧面板的连接器。",
+  "environment": "桌面。准备可编辑的本机 Bot，远端和只读场景另需配对或共享。",
+  "gap": "",
+  "sources": ["822", "892"],
+  "scenes": ["Bot 连接器与集成映射"],
+  "orca": "Orca 提供连接器和账号管理。Monica 的 Bot 入口说明集成归属，仅可编辑的本机 Bot 可跳到本机集成。",
+  "feature": "从 Bot 查看执行机集成",
+  "intent": "知道助手使用哪台电脑的集成，在本机配置时能直接打开正确的设置页。",
+  "changes": {
+    "open": {
+      "label": "从本机 Bot 打开集成设置",
+      "type": "Orca 原生改造",
+      "origin": "Bot 使用执行机上的集成，远端配置不能引向本机账号。",
+      "expected": "显示 Bot 沿用执行机集成的说明。本机可编辑时点击「打开集成设置」进入代码托管等本机集成，不显示原生添加连接器按钮。其他主机或只读时不提供本机跳转。",
+      "source": "822",
+      "owner": "Monica",
+      "exit": "原生连接器各入口都能按执行机和编辑权限引导到正确集成页。",
+      "conditions": {
+        "settings": "本机 Bot 设置中的连接器",
+        "empty": "本机 Bot 的「谁可以提问」尚无可用连接器",
+        "panel": "本机 Bot 右侧面板的连接器",
+        "remote": "配对主机上的 Bot",
+        "readonly": "共享助手的只读连接器面板"
+      },
+      "dependencies": {
+        "MonicaIntegrations": "BotNoConnectors 和 BotConnectorsSection 共用说明，依据执行机和只读状态决定是否显示跳转。"
+      }
+    },
+    "catalog": {
+      "label": "限制 Bot 设置中可提供的连接器",
+      "type": "Orca 原生改造",
+      "origin": "设置搜索和连接器统计需要沿用团队启用的服务范围。",
+      "expected": "可提供的服务仅限 Google、GitHub、Slack 和 Webhooks，仍受服务可用性限制。设置搜索只用可提供的账号连接器做关键词，不把 Webhooks 当账号，不把未启用服务作为新增选项。",
+      "source": "892",
+      "owner": "Monica",
+      "exit": "原生设置搜索、可选清单及统计可沿用相同的服务范围和可用性限制。",
+      "conditions": {
+        "search": "在设置里按账号连接器名称搜索已有 Bot",
+        "count": "已有连接的 Bot 查看连接器数量，含未启用服务和不可用的 Webhooks"
+      },
+      "dependencies": {
+        "OFFERED_ACCOUNT_CONNECTORS": "设置搜索只列启用的账号项，useBotConnectorState 另按服务开关和 Webhooks 可用性计算清单。"
+      }
+    }
+  }
+}

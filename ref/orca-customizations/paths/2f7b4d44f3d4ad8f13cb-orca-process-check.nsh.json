@@ -1,0 +1,11 @@
+{
+  "path": "config/nsis/orca-process-check.nsh",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "本次新增定制",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1137",
+  "category": "patch_traced",
+  "source": "Monica 下载完成后等待确认重启，安装器自动清理进程。",
+  "journey": "已有场景",
+  "reason": "核对更新卡片与手动覆盖安装。"
+}

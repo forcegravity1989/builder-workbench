@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/contextual-tours/contextual-tour-step-copy.ts",
+  "scenes": ["Monica 使用助手与探索入口", "内置浏览器首次登录引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/929",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: type WorkbenchTourStepId = (typeof WORKBENCH_CONTEXTUAL_TOURS)[number]['steps'][number]['id'] | } satisfies Record<Exclude<ContextualTourStepId, WorkbenchTourStepId>, StepCopyThunk>；新增主干补丁 内置浏览器首次登录引导 https://github.com/forcegravity1989/builder-workbench/commit/125969f629ae281e8cad13bb4cb30419fd9afc92",
+  "journey": "已定位",
+  "reason": "现行调用命中 WorkbenchTourStepId。结合原差异和同名场景核对。；https://github.com/forcegravity1989/builder-workbench/pull/929；按对应主干用户场景复验。"
+}

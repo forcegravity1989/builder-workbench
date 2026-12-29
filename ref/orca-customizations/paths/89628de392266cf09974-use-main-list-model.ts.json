@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/use-main-list-model.ts",
+  "scenes": ["工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 0f3188c40bb0445dec66249651b6ff773aa60858 → 17224797bf6 e4c429951cf1a5586d45f9ee8e18ae87698f0593 | +import { collectRenderedSidebarRowKeys } from './rendered-row-keys' | +  const renderedSidebarRowKeys = useMemo( | +    () => collectRenderedSidebarRowKeys(sectionRows),",
+  "journey": "变更关联",
+  "reason": "从项目组侧栏检查实际渲染的行键与项目组仓库操作菜单。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/web/preload-api/runtime/web-runtime-environments-api.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L171 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore BW browser and shared host behavior after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/76a98db3faacd5e5f9044d21e239eab67aa48d36 | -  saveStoredWebRuntimeEnvironment | +  saveStoredWebRuntimeEnvironment, | +  updateStoredEnvironmentReconnectOnLaunch | +        const disconnected = updateStoredEnvironmentReconnectOnLaunch(environment, false)",
+  "journey": "已定位",
+  "reason": "原补丁核对 updateStoredEnvironmentReconnectOnLaunch。团队认证、清理中止及宿主目录更新依真实调用身份。双机复验成员、访问等级、主动重连与镜像草稿安全。"
+}

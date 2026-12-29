@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/release/operations/setup-adhoc-release-repo.sh",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 1d88649ac78a36a0438825119e316fffd58d573d → 17224797bf6 968aa4e08d75d06c3f6910e77c4fd02b9a843f70 | -     (keep orca-hourly selected; all dev channels use this one App) | +     (keep orca-hourly/orca-daily selected; all dev channels use this one App) | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "核对 mac 发布任务等待上限及 adhoc、hourly 工作流凭据脚本，沿用 Monica 自身发包入口。"
+}

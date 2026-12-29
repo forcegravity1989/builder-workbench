@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lazy-modal-mount-state.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "Orca 基线等于共同祖先",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/811",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811)",
+  "journey": "变更关联",
+  "reason": "原差异所列 #811 的用户结果与场景一致，逐路径调用见原证据。"
+}

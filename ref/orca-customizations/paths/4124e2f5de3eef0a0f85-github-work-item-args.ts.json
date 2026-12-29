@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/source-control/github-work-item-args.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve local GitHub account routing and integration contracts | https://github.com/forcegravity1989/builder-workbench/commit/cd9109d8dc2102a4ecd70171a624ec51f201492f | -type LocalGitExecOptions = { | -  wslDistro?: string | +import type { LocalGitExecOptions } from '../../github/repositories/github-repository-identity'",
+  "journey": "已定位",
+  "reason": "补丁与现行调用均出现 LocalGitExecOptions。"
+}

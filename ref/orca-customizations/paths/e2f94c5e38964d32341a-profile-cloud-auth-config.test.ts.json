@@ -1,0 +1,11 @@
+{
+  "path": "src/main/orca-profiles/cloud-auth/profile-cloud-auth-config.test.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/822 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "engineering",
+  "source": "S→M text diff in test, fixture, or generated contract: f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822)",
+  "journey": "关联支撑",
+  "reason": "原差异所列 #822 的用户结果与场景一致，逐路径调用见原证据。"
+}

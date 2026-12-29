@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/browser/browser-session-profile-ipc.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Keep W3 session separate from ordinary browser cookie imports | https://github.com/forcegravity1989/builder-workbench/commit/0a609bf79460d9a74e965e4a1dbbbfa67e46b856 | -    return browserSessionRegistry.listProfiles() | -      if (!profile) { | -      if (!profile) { | +    return browserSessionRegistry.listUserProfiles() | +      if (!profile || profile.internal) { | +      if (!profile || profile.internal) { | v1.4.287 c0f183f9f00fd7a260b768f7e16574724aefb981 → 17224797bf6 f23be9b19d38483a1cbe73974b657785e6de1faa",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 listUserProfiles。"
+}

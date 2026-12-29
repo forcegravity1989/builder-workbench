@@ -1,0 +1,29 @@
+{
+  "revision": "48ec287900611a7f8159a74e2425b8c08f528a26acd353ff16eeb50139f2c4fc",
+  "id": "M152",
+  "group": "智能体与历史",
+  "title": "从超长 DSH 日志续回原会话",
+  "action": "打开 Windows 会话历史，选中一条有超长压缩日志的 DSH 会话并点击继续。",
+  "environment": "Windows，保留有效会话头和真实对话，后接解码超过 10 MiB 的记录，准备压缩和明文两份。",
+  "gap": "",
+  "sources": ["939"],
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "orca": "Orca 提供会话历史和继续入口。Monica 读取 DSH 明文及压缩日志时保留会话编号和原目录，超长记录截断后仍能继续。",
+  "feature": "从超长 DSH 日志续回原会话",
+  "intent": "我想在 DSH 日志里有超长记录时继续之前的对话。",
+  "changes": {
+    "large": {
+      "label": "继续包含超长记录的会话",
+      "type": "Monica 功能扩展",
+      "origin": "预览截断仍应保留可恢复身份。",
+      "expected": "过长的单条记录可被截断，其他对话仍可识别，继续时使用原编号和目录。",
+      "source": "939",
+      "owner": "Monica",
+      "exit": "原生两类日志均能保留编号和目录并续聊时可接管。",
+      "conditions": {
+        "compressed": "压缩日志",
+        "plain": "明文日志"
+      }
+    }
+  }
+}

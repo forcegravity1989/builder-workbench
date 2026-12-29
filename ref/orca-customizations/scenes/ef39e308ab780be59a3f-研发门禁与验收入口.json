@@ -1,0 +1,6 @@
+{
+  "name": "研发门禁与验收入口",
+  "scope": "研发保障",
+  "acceptance": "远端走 Workbench PR 白名单及对应特性验收入口。按受影响的工作旅程验证真实结果，测试或配置文件只提供相应门禁。",
+  "references": "[入口与接线](../../tests/playwright.config.ts) · [实现或消费者](../../tests/e2e/workbench-allowlist.ts) · [稳定依据](../../docs/development.md#验收依据)"
+}

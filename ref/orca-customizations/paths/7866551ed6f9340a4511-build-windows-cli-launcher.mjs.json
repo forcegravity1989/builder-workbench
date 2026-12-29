@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/native-build/windows/build-windows-cli-launcher.mjs",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore Workbench Windows launcher packaging | https://github.com/forcegravity1989/builder-workbench/commit/e1e7aa3a95b6fc431afcd94c130b04d7d17da589 | -  const output = readArg('--output') ?? join(crateRoot, '.build', 'orca.exe') | -        ORCA_LAUNCHER_FILENAME: `${binName}.exe` | +  const workbench = process.env.ORCA_PRODUCT_NAME === 'Workbench' | +  const buildDirectory = join(crateRoot, '.build', ...(workbench ? ['workbench'] : [])) | +  const output = readArg('--output') ?? join(buildDirectory, 'orca.exe')",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 targetDirectory。从发布工作流或 build:win:workbench 读回触发条件和构建产物。旧 Orca 计划发布依靠仓库门控，Windows 启动器用实际产品名定位安装包旁的 exe。"
+}
