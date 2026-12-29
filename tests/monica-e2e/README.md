@@ -22,7 +22,7 @@ M001 在隔离 Windows 测试机完成安装后，按实际路径执行 `powersh
 
 在 Windows 有 NSIS 编译器时，指定环境变量 `MAKENSIS` 为 `makensis.exe` 的绝对路径，执行 `pnpm exec vitest run --config config/vitest.config.ts src/main/updater/install-user-content-preserve.test.ts -t M001/guard`。它用安装器原有的目录保护逻辑在临时目录检查空目录能继续、有 Git 项目的目录和仅残留安装位置的项目目录被拒绝。只使用随机测试登记，覆盖静默安装这一段。没有编译器会跳过。
 
-M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node config/scripts/verify-workbench-update-download.mjs` 看断网续传，加 `--damaged-prefix` 单跑损坏片段遇完整响应。回环服务只发测试字节，不执行安装。检查命令退出码和 `test-results/workbench-update-download/run-*/result.json` 的请求记录。两项均不计桌面脚本或安装版实测。
+M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node config/scripts/verify-workbench-update-download.mjs` 看断网续传，加 `--corrupt-range` 核对坏片段续传时校验失败、清理残片，重试时整包下载并校验。加 `--damaged-prefix` 单跑损坏片段遇完整响应。回环服务只发测试字节，不执行安装。检查命令退出码和 `test-results/workbench-update-download/run-*/result.json` 的请求记录。这三种检查均不计桌面脚本或安装版实测。
 
 ## 如何看结果
 

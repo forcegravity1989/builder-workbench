@@ -79,6 +79,17 @@ test(
     const connection = await fullDesktopPair(pair, hostName)
     try {
       const environment = await connection.connect(false)
+      const grants = () =>
+        pair.host.page.evaluate(async () =>
+          (await window.api.mobile.listRuntimeAccessGrants()).grants.map(
+            ({ deviceId, accessMode }) => ({
+              deviceId,
+              accessMode
+            })
+          )
+        )
+      const original = await grants()
+      expect(original.map((grant) => grant.accessMode)).toEqual(['full'])
       const remoteTree = await selectMain(page, project, environment)
       const localTree = await selectMain(page, project, null)
       const otherTree = await selectMain(page, control.name, null)
@@ -137,7 +148,8 @@ test(
         }
         await expect(card(otherTree)).toHaveCount(0)
         await expect(rows).toHaveCount(single ? 1 : 2)
-        return `项目筛选保留两个登记来源，工作区显示 ${await rows.count()} 行，含资料协作机，不含对照项目。`
+        expect(await grants()).toEqual(original)
+        return `配对授权仍为原设备完全访问。项目筛选保留两个登记来源，工作区显示 ${await rows.count()} 行，含资料协作机，不含对照项目。`
       }
       const changeHost = async (single: boolean) => {
         await open(/^(主机|Hosts)$/i)
@@ -218,7 +230,7 @@ test(
         )
         await proof.check(
           restore,
-          '恢复两台主机的手册工作区，仍不显示对照项目。',
+          '恢复两台主机的手册工作区，仍不显示对照项目，原设备授权不变。',
           sidebar,
           () => changeHost(false),
           ['M038/scope/host']

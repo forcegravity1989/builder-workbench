@@ -45,7 +45,10 @@ function isolatedTaskEnv(project: string) {
 
 // One disposable Electron process. Keep project selection, request routing and list caches real.
 // Like installOverviewMembershipFixture, replace only provider replies, here for both forges.
-export function taskSources(app: ElectronApplication, ids: { A: string; B: string }) {
+export function taskSources(
+  app: ElectronApplication,
+  ids: { A: string; B: string; nativePreflight?: boolean }
+) {
   return app.evaluateHandle(({ ipcMain }, repos) => {
     const state: {
       revision: number
@@ -82,11 +85,13 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
         return reply(args)
       })
     }
-    install('preflight:check', () => ({
-      git: { installed: true },
-      gh: { installed: true, authenticated: true },
-      glab: { installed: false, authenticated: false }
-    }))
+    if (!repos.nativePreflight) {
+      install('preflight:check', () => ({
+        git: { installed: true },
+        gh: { installed: true, authenticated: true },
+        glab: { installed: false, authenticated: false }
+      }))
+    }
     install('gh:viewer', () => null)
     install('gh:repoViewer', () => null)
     install('gh:repoSlug', ({ repoId }: { repoId: string }) => (repoId === repos.A ? source : null))

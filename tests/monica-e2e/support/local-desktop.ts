@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { reserveFreeLoopbackPort } from '../../e2e/app-fixtures/headless-paired-runtime-host'
 import path from 'node:path'
@@ -14,7 +14,63 @@ import {
 } from '../../e2e/desktop/electron-fixtures/electron-process-shutdown'
 import { removeUserDataDirAfterShutdown } from '../../e2e/app-fixtures/windows-ime-profile-cleanup'
 import { workbenchFrameFlags } from '../../e2e/app-fixtures/workbench-launch-args'
+import { writeWindowsCliLaunchers } from '../../e2e/app-fixtures/windows-cli-launchers'
 import { observePage } from './evidence'
+
+const providers = ['gh', 'glab', 'codehub-cli', 'welink-cli', 'cb']
+
+// A failed version probe tries later Windows PATH entries. An absent glab may also probe WSL.
+export function writeOfflineProviders(bin: string) {
+  mkdirSync(bin)
+  writeWindowsCliLaunchers(bin, providers)
+  for (const name of providers) {
+    writeFileSync(
+      path.join(bin, `${name}-fixture.cjs`),
+      `if (['--version', 'version'].includes(process.argv[2])) console.log('2.51.0')
+else process.exitCode = 1
+`
+    )
+  }
+}
+
+export function offlineProviderEnv(bin: string, root: string) {
+  const key = Object.keys(process.env).find((name) => name.toLowerCase() === 'path') ?? 'Path'
+  const remaining = (process.env[key] ?? '')
+    .split(path.delimiter)
+    .filter(
+      (dir) =>
+        path.isAbsolute(dir) &&
+        !dir.includes('%') &&
+        !providers.some((name) =>
+          ['', '.cmd', '.exe', '.bat', '.com', '.ps1'].some((ext) =>
+            existsSync(path.join(dir, name + ext))
+          )
+        )
+    )
+  const env = {
+    [key]: [bin, ...remaining].join(path.delimiter),
+    GH_CONFIG_DIR: path.join(root, 'gh'),
+    GLAB_CONFIG_DIR: path.join(root, 'glab'),
+    GH_TOKEN: '',
+    GITHUB_TOKEN: '',
+    GITLAB_TOKEN: '',
+    GLAB_TOKEN: '',
+    HTTP_PROXY: 'http://127.0.0.1:1',
+    HTTPS_PROXY: 'http://127.0.0.1:1',
+    NO_PROXY: 'localhost,127.0.0.1'
+  }
+  const child = { env: { ...process.env, ...env }, windowsHide: true }
+  const where = path.join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'where.exe')
+  for (const name of providers) {
+    const exe = path.join(bin, `${name}.exe`)
+    const found = execFileSync(where, [name], child).toString().trim().split(/\r?\n/)
+    if (found.length !== 1 || path.relative(found[0], exe) !== '') {
+      throw new Error(`无法确认 ${name} 仅从隔离目录解析`)
+    }
+    execFileSync(exe, [name === 'cb' ? 'version' : '--version'], child)
+  }
+  return env
+}
 
 export type LocalDesktop = {
   page: Page
@@ -36,28 +92,7 @@ export async function withLocalDesktop(
   const { ELECTRON_RUN_AS_NODE: unused, ...inheritedEnv } = process.env
   void unused
   if (fixtureBin) {
-    // Keep the offline CLI directory and the two desktops' account homes separate across restarts.
-    const key = Object.keys(inheritedEnv).find((name) => name.toLowerCase() === 'path') ?? 'Path'
-    // The native detector can fall through a failed version probe to another copy on PATH.
-    const commands = ['gh', 'codehub-cli', 'welink-cli', 'cb']
-    const remaining = (inheritedEnv[key] ?? '')
-      .split(path.delimiter)
-      .filter(
-        (dir) =>
-          path.isAbsolute(dir) &&
-          !commands.some((name) =>
-            ['', '.cmd', '.exe', '.bat', '.com', '.ps1'].some((ext) =>
-              existsSync(path.join(dir, name + ext))
-            )
-          )
-      )
-    inheritedEnv[key] = [fixtureBin, ...remaining].join(path.delimiter)
-    inheritedEnv.GH_CONFIG_DIR = path.join(userDataDir, 'gh')
-    inheritedEnv.GH_TOKEN = ''
-    inheritedEnv.GITHUB_TOKEN = ''
-    inheritedEnv.HTTP_PROXY = 'http://127.0.0.1:1'
-    inheritedEnv.HTTPS_PROXY = 'http://127.0.0.1:1'
-    inheritedEnv.NO_PROXY = 'localhost,127.0.0.1'
+    Object.assign(inheritedEnv, offlineProviderEnv(fixtureBin, userDataDir))
   }
   const { env } = createElectronHomeIsolation({
     inheritedEnv,

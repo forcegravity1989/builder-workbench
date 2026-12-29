@@ -33,7 +33,7 @@ test(
     try {
       await proof.check(
         '查看左侧导航',
-        '项目墙和版本工作区在列表左侧，显示当前项在同一栏。',
+        '项目墙和版本工作区在列表左侧，显示当前项在同一栏，活动入口可见，主进程两项均已开启。',
         ui.rail,
         ui.left,
         ['M036/layout/rail']
@@ -127,7 +127,7 @@ test(
       )
       await proof.check(
         '只选项目甲',
-        '两个区域各剩项目甲一张卡片，项目乙两张均消失。',
+        '两个区域各剩项目甲一张卡片，项目乙两张均消失，两项目均仍只固定草稿。',
         ui.sidebar,
         ui.select,
         [...both, 'M038/rows/clear']
@@ -139,9 +139,13 @@ test(
         () => jumpThrough(2),
         ['M038/keys/selected']
       )
-      await proof.check('清除项目筛选', '原先四张卡片都回到各自区域。', ui.sidebar, ui.clear, [
-        'M038/rows/clear'
-      ])
+      await proof.check(
+        '清除项目筛选',
+        '四张卡片回到各自原分组，只有两张草稿仍固定。',
+        ui.sidebar,
+        ui.clear,
+        ['M038/rows/clear']
+      )
       await proof.check(
         '清除筛选后按顺序切换四张卡片',
         '数字快捷键 1 至 4 依次选中屏幕从上到下的四张卡片，活动工作区与高亮行一致。',

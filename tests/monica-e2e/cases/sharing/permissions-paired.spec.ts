@@ -495,12 +495,16 @@ test(
 )
 
 test(
-  'M091-02 · 给在线的甲升权再收回，访问日志只记录甲的两次变化',
+  'M091-02 · 临时授权仅甲能写，收权后两人只能读，日志中只有甲的两次改权',
   {
     annotation: [
       ...pointNotes('M091', ['audit']),
       ...prerequisites,
-      { type: '场景', description: '主人只调整甲的权限，对照两次操作时间与主机日志，乙始终只读。' }
+      {
+        type: '场景',
+        description:
+          '主人只调整甲的权限，两人通过原连接读写同一份临时文件，对照主机磁盘、拒绝记录和两次改权时间。'
+      }
     ]
   },
   async ({ pair, projects }, info) => {
@@ -512,6 +516,73 @@ test(
       ] as const
       const row = memberRow(list, a)
       const times: { start: number; end: number }[] = []
+      const relativePath = 'member-access-check.txt'
+      const file = join(projects.A, relativePath)
+      writeFileSync(file, '原始内容', { flag: 'wx' })
+      const clients = [
+        { page: pair.guest.page, member: a },
+        { page: other.guest.page, member: b }
+      ]
+      // Repeated denials for the same device and method are coalesced for a minute.
+      const audited = new Set<string>()
+      async function checkFileAccess(granted: boolean) {
+        const expected = '甲获授权后写入'
+        expect(readFileSync(file, 'utf8')).toBe(granted ? '原始内容' : expected)
+        for (const { page, member } of clients) {
+          const allowed = granted && member === a
+          const since = await host.evaluate(() => Date.now())
+          const response = await page.evaluate(
+            async ({ selector, worktree, relativePath, content }) => {
+              const reply = await window.api.runtimeEnvironments.call({
+                selector,
+                method: 'files.write',
+                params: { worktree, relativePath, content }
+              })
+              return reply.ok ? 'saved' : reply.error.code
+            },
+            {
+              selector: member.target.environmentId,
+              worktree: `id:${member.tree}`,
+              relativePath,
+              content: allowed ? expected : `${member.name}只读写入尝试`
+            }
+          )
+          expect(response, member.name).toBe(allowed ? 'saved' : 'forbidden')
+          if (!allowed && !audited.has(member.target.deviceId)) {
+            await expect
+              .poll(() =>
+                host.evaluate(
+                  async ({ since, deviceId, memberId }) => {
+                    const { entries } = await window.api.mobile.listRuntimeAccessAudit({ since })
+                    return entries
+                      .filter(
+                        (e) =>
+                          e.at >= since &&
+                          e.deviceId === deviceId &&
+                          e.memberId === memberId &&
+                          e.method === 'files.write'
+                      )
+                      .map((e) => [e.accessMode, e.result])
+                  },
+                  { since, deviceId: member.target.deviceId, memberId: member.memberId }
+                )
+              )
+              .toEqual([['team-read', 'denied']])
+            audited.add(member.target.deviceId)
+          }
+          expect(readFileSync(file, 'utf8')).toBe(expected)
+        }
+        for (const { page, member } of clients) {
+          const readBack = await callEnvironment(page, member.target.environmentId, 'files.read', {
+            worktree: `id:${member.tree}`,
+            relativePath
+          })
+          expect(readBack).toMatchObject({ content: expected })
+        }
+        return granted
+          ? '主机保存甲的内容，乙的写入被主机只读拒绝，两人均读到甲的新内容。'
+          : '主机拒绝甲乙的写入，磁盘未变，两人仍能读到甲此前写入的内容。'
+      }
       for (const action of actions) {
         await proof.check(
           `在甲的成员行${action.text}`,
@@ -526,6 +597,15 @@ test(
             times.push({ start, end: await host.evaluate(() => Date.now()) })
             return `主机与甲确认${action.text}，乙保持只读。`
           }
+        )
+        const granted = action.mode === 'full'
+        await proof.check(
+          granted ? '升权后甲乙依次写入并读回同一份主机文件' : '收权后甲乙再次写入并读回原文件',
+          granted
+            ? '只有甲写入成功，乙被主机只读拒绝，两人均能读到新内容。'
+            : '主机分别拒绝甲乙的写入，两人均能读到原文，主机文件保持不变。',
+          list,
+          () => checkFileAccess(granted)
         )
       }
       const section = dialog
