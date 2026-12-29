@@ -1,0 +1,12 @@
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>WeLink 群内点名验证</title>
+<style>body{max-width:850px;margin:5vh auto;padding:0 6vw;color:#162736;background:#fff;font:17px/1.65 system-ui}h1{font-size:clamp(26px,4vw,38px);line-height:1.3}h2{font-size:21px}b{color:#005953}section{border-top:2px solid #28535a;margin-top:24px}p{margin:12px 0}small{font-size:15px}</style>
+<b>MONICA　/　内部集成　·　#1397</b><h1>按姓名核实 WeLink 群成员</h1>
+<p>群成员接口给出账号和成员类型，缺少姓名。新脚本先限定目标群，再批量查询姓名，只有唯一匹配才交给推送步骤。</p>
+<section><h2>真实群只读验证</h2>
+<p><b>真人姓名</b>　唯一匹配，成员类型为群主。</p>
+<p><b>数字员工名称</b>　唯一匹配，成员类型为助手。再次查询命中本群缓存。</p>
+<p>实测出现 429 后，脚本返回 limited，冷却期间停止查询。未调用消息发送接口。</p></section>
+<section><h2>模拟接口验证</h2>
+<p>小群首次查找调用两次接口，一分钟内重复命中无需请求。大群检索排除群外同名人，另批查数字员工。目录结果截断且群超过 90 人时停止。</p>
+<p>同名、目标为自己、群号冲突、资料缺失和限流都未返回可用目标。记忆文件仅记录命中成员的必要信息。</p></section>
+<section><h2>验证范围</h2><small>自动测试覆盖技能打包、常驻提示和网关。未替换已安装的 Bot，未验证客户端实际提醒。截图为报告整页原图。</small></section></html>
