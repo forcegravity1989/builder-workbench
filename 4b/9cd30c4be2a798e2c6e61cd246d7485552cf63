@@ -1,0 +1,24 @@
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 111-115
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 452-457
+src/main/bots/welink-gateway/welink-prompt.ts
+  h_d0d195a8c70989 29
+src/shared/workbench/bot-skill-digests.json
+  h_d0d195a8c70989 2-7,37-39,65-66
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-7,9
+standard/skills/welink-push/SKILL.md
+  h_d0d195a8c70989 5,27,29-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "4b9cd30c4be2a798e2c6e61cd246d7485552cf63",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
