@@ -34,9 +34,11 @@ import {
 
 export function SharedVersionNav({
   project,
+  includeLocal,
   display
 }: {
   project: SharedProjectVersions
+  includeLocal: boolean
   display: VersionTreeDisplayInput
 }) {
   const repos = useAppStore((state) => state.repos)
@@ -47,7 +49,8 @@ export function SharedVersionNav({
   const confirm = useConfirmationDialog()
   // The private material repo is intentionally absent from the wall and the
   // ordinary visible tree list. Only its local owner may project its flow trees.
-  const materialId = project.anchorId ? projectMaterialRepoId(project.anchorId) : null
+  const materialId =
+    includeLocal && project.anchorId ? projectMaterialRepoId(project.anchorId) : null
   const registered = useWorktreesForRepo(materialId)
   const flows = useMemo(
     () =>

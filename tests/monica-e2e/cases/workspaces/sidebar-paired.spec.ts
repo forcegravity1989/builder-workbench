@@ -26,6 +26,16 @@ function clone(source: string, marker: string) {
     windowsHide: true,
     stdio: 'pipe'
   })
+  // A local clone path has no cross-host identity. Give both copies the same Git remote.
+  execFileSync(
+    'git',
+    ['remote', 'set-url', 'origin', 'http://127.0.0.1:1/team/shared-manual.git'],
+    {
+      cwd: dir,
+      windowsHide: true,
+      stdio: 'pipe'
+    }
+  )
   writeFileSync(join(dir, filename), marker, { flag: 'wx' })
   writeFileSync(join(dir, `${marker}.txt`), '', { flag: 'wx' })
   return dir
@@ -56,7 +66,7 @@ test(
       {
         type: '前提',
         description:
-          '回环全权限配对，两个副本均在 main 分支，owner.txt 内容不同。保持默认全部团队。'
+          '回环全权限配对，配对主机共享团队项目。两个副本指向同一 Git 远端，均在 main 分支，owner.txt 内容不同。保持默认全部团队。'
       },
       {
         type: '范围',
@@ -71,6 +81,11 @@ test(
     const remoteMarker = 'REMOTE-MANUAL'
     const local = await register(page, clone(projects.A, localMarker))
     const remote = await register(pair.host.page, clone(projects.A, remoteMarker))
+    const visibility = await pair.host.page.evaluate(async (repoId) => {
+      await window.api.repos.update({ repoId, updates: { projectVisibility: 'team' } })
+      return (await window.api.repos.list()).find((row) => row.id === repoId)?.projectVisibility
+    }, remote.id)
+    expect(visibility).toBe('team')
     const control = await register(page, projects.B)
     expect(local.name).toBe(project)
     expect(remote.name).toBe(project)
