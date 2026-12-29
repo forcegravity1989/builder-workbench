@@ -1,0 +1,19 @@
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_5fee8c9b324840::t_87df972a0a3010 111,119-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "df3afd32e0c283365d9fe70e6cbd2e02a46cadc3",
+  "prompts": {},
+  "sessions": {
+    "s_5fee8c9b324840": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c114-a8ae-7062-bb1e-9f8fe2f6ac9c",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
