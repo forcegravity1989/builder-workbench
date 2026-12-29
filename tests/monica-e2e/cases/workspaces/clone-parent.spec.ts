@@ -1,9 +1,11 @@
+import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { projectTest } from '../../support/project-links'
 import { handleStatusNotice } from '../../support/status-notice'
-import { notes } from '../../support/version-projects'
+import { git, notes } from '../../support/version-projects'
 
 const create = '从项目墙打开创建新项目，填写项目名'
 const clone = '返回添加项目，打开从 URL 克隆'
@@ -13,19 +15,22 @@ const localParent = [
   '再查看本机单独指定的克隆位置'
 ]
 const clear = '清空父文件夹，再修改仓库地址'
+const change = '把父文件夹改为 chosen，克隆本机临时仓库 project-B'
+const enter = '在项目墙点击刚克隆的 project-B'
 
 projectTest(
-  'M025-01 · 新建和克隆推荐同一位置，本机单独指定目录时优先使用',
+  'M025-01 · 新建和克隆推荐同一位置，修改目录后从新位置打开项目',
   notes(
     'M025',
     {
       'parent/url': [create, clone],
       'parent/override': [...customParent, ...localParent],
-      'edit/clear': [clone, clear]
+      'edit/clear': [clone, clear],
+      'edit/change': [change, enter]
     },
-    '清空克隆位置后，依次切换自定义目录和本机目录，对照新建项目和克隆位置。',
+    '清空克隆位置后，依次切换自定义目录和本机目录，对照新建与克隆推荐，再改到另一目录完成克隆。',
     '项目墙已有本机项目。隔离配置从 team/workspaces 改为自定义 code，最后给本机单独指定 desktop-only。',
-    '按不同目录配置核对新建预览、克隆推荐和手动清空。未提交克隆，未验真实落盘、修改设置的界面或远端墙卡。',
+    '按不同目录配置核对新建预览、克隆推荐和手动清空。从隔离的本机 Git 仓库克隆并读回提交和工作树路径，未连接外部服务或验证远端墙卡。',
     false,
     {
       M003: {
@@ -172,6 +177,69 @@ projectTest(
           ['M025/parent/override']
         )
       }
+      const chosen = path.join(root, 'chosen')
+      const target = path.join(chosen, 'project-B')
+      mkdirSync(chosen, { recursive: true })
+      // Both temporary projects may share their empty seed commit.
+      git(projects.B, 'commit', '--allow-empty', '-m', 'Only in project-B')
+      const head = git(projects.B, 'rev-parse', 'HEAD')
+      const card = page.locator('[data-workbench-project-id]').filter({
+        has: page.locator('button.pcard-name', { hasText: /^project-B$/ })
+      })
+      await proof.check(
+        change,
+        '项目墙出现新卡片。仓库保存在刚填的 chosen 下，本机推荐位置没有多出副本。',
+        card,
+        async () => {
+          await url.fill(pathToFileURL(projects.B).href)
+          await field.fill(chosen)
+          await field.press('Tab')
+          await expect(field).toHaveValue(chosen)
+          await expect(submit).toBeEnabled()
+          await submit.click()
+          await expect(dialog).toBeHidden({ timeout: 30000 })
+          await expect(card).toBeVisible()
+          expect(existsSync(path.join(target, '.git'))).toBe(true)
+          expect(git(target, 'rev-parse', 'HEAD')).toBe(head)
+          expect(existsSync(path.join(local, 'project-B'))).toBe(false)
+          const id = await card.getAttribute('data-workbench-project-id')
+          const saved = await page.evaluate(
+            async (id) => (await window.api.repos.list()).find((repo) => repo.id === id)?.path,
+            id
+          )
+          expect(path.normalize(saved ?? '')).toBe(target)
+          return '项目墙和磁盘均指向 chosen/project-B，最新提交与源仓一致。'
+        },
+        ['M025/edit/change']
+      )
+      const active = page.locator(
+        '[data-worktree-sidebar-container] [role="option"][data-worktree-id][aria-current="page"]'
+      )
+      await proof.check(
+        enter,
+        '左栏选中刚刚克隆的项目，当前工作树来自 chosen 下的本机仓库。',
+        active,
+        async () => {
+          await card.locator('button.pcard-name').click()
+          await expect(card).toBeHidden()
+          await expect(active).toBeVisible()
+          await expect
+            .poll(async () => {
+              const folder = await active.evaluate((node) => {
+                const state = window.__store!.getState()
+                const repo = state.repos.find((r) => r.id === state.activeRepoId)
+                const tree =
+                  repo &&
+                  state.worktreesByRepo[repo.id]?.find((w) => w.id === state.activeWorktreeId)
+                return tree && tree.id === node.getAttribute('data-worktree-id') ? tree.path : null
+              })
+              return path.normalize(folder ?? '')
+            })
+            .toBe(target)
+          return '从项目墙打开了 chosen/project-B 的主工作树。'
+        },
+        ['M025/edit/change']
+      )
     } finally {
       await proof.close()
     }

@@ -10,6 +10,7 @@ import { pointNotes } from '../../support/point-notes'
 
 const inspectStyle = '核对上级目录的主题和图标'
 const inspectRead = '查看网页尝试读取同一份主题文件的结果'
+const inspectFrame = '在预览中点击「加载上级目录网页」，对照同目录网页'
 
 async function localPreview(dir: string, heading: string) {
   const style = 'h1 { color: rgb(14, 109, 97) }'
@@ -17,15 +18,27 @@ async function localPreview(dir: string, heading: string) {
     '<svg xmlns="http://www.w3.org/2000/svg" width="37" height="28"><circle cx="14" cy="14" r="12" fill="#0e6d61"/></svg>'
   await writeFile(path.join(dir, '..', 'theme.css'), style, { flag: 'wx' })
   await writeFile(path.join(dir, '..', 'badge.svg'), icon, { flag: 'wx' })
+  const frame = (label: string) =>
+    `<meta charset="utf-8"><body>${label}<script>parent.postMessage(document.body.innerText, '*')</script>`
+  await writeFile(path.join(dir, 'inside.html'), frame('同目录内容'), { flag: 'wx' })
+  await writeFile(path.join(dir, '..', 'outside.html'), frame('上级目录内容'), { flag: 'wx' })
   return `<meta charset="utf-8"><link rel="stylesheet" href="../theme.css">
     <h1>${heading}</h1><img src="../badge.svg" alt="项目标记">
     <p id="read">正在尝试读取主题文件</p>
     <script>
+      window.addEventListener('message', event => {
+        for (const frame of document.querySelectorAll('iframe')) {
+          if (frame.contentWindow === event.source) frame.dataset.content = event.data
+        }
+      })
       fetch('../theme.css').then(
         () => document.querySelector('#read').textContent = '网页收到了文件响应',
         () => document.querySelector('#read').textContent = '网页读取主题文件被拒绝'
       )
-    </script>`
+    </script>
+    <iframe id="inside" height="50" src="inside.html"></iframe>
+    <p><button onclick="document.querySelector('#outside').src='../outside.html'">加载上级目录网页</button></p>
+    <iframe id="outside" height="50"></iframe>`
 }
 
 const modes = [
@@ -53,7 +66,7 @@ for (const entry of ['editor', 'tree'] as const) {
     const steps = [setup, action, ...(current ? [back] : [])]
     const ids = [`M096/${condition}`]
     test(
-      `M096-${id} · ${action}，在${destination}查看 HTML${assets ? ' 并加载上级目录的样式和图标' : ''}`,
+      `M096-${id} · ${action}，在${destination}查看 HTML${assets ? '，加载上级目录样式和图标，拒绝内嵌上级目录网页' : ''}`,
       {
         annotation: [
           ...pointNotes(
@@ -61,20 +74,24 @@ for (const entry of ['editor', 'tree'] as const) {
             { [condition]: steps },
             assets
               ? {
-                  M241: { 'assets/load': inspectStyle, 'assets/fetch': [inspectStyle, inspectRead] }
+                  M241: {
+                    'assets/load': inspectStyle,
+                    'assets/fetch': [inspectStyle, inspectRead],
+                    'assets/frame': inspectFrame
+                  }
                 }
               : {}
           ),
           { type: '场景', description: `${action}，核对网页正文和原${source}。` },
           {
             type: '前提',
-            description: `临时项目包含一份本地 HTML。${assets ? '上级目录有主题文件和图标，网页还会尝试直接读取主题文件。' : ''}${start}。`
+            description: `临时项目包含一份本地 HTML。${assets ? '同目录和上级目录各有可内嵌的网页。上级目录另有主题文件和图标，网页会尝试直接读取主题文件。' : ''}${start}。`
           },
           { type: '环境', description: '本机工作树' },
           {
             type: '范围',
             description: assets
-              ? '核对网页位置、样式、图标、脚本读取限制和原终端。跨目录内嵌网页另验。'
+              ? '核对网页位置、样式、图标、脚本读取限制、内嵌网页的目录限制和原终端。字体、音视频另验。'
               : '核对本地 HTML 的打开位置、原标签和工作树。远端文件及未保存内容另验。'
           }
         ]
@@ -162,6 +179,49 @@ for (const entry of ['editor', 'tree'] as const) {
                 return await readStatus()
               },
               ['M241/assets/fetch']
+            )
+            await proof.check(
+              inspectFrame,
+              '同目录正文可见，上级目录的子页面请求被浏览器拦截。',
+              check.web,
+              async () => {
+                const contents = () =>
+                  check.web.evaluate((guest: Electron.WebviewTag) =>
+                    guest.executeJavaScript(`Array.from(document.querySelectorAll('iframe'),
+                      frame => frame.checkVisibility() ? frame.dataset.content ?? '' : null)`)
+                  )
+                await expect.poll(contents).toEqual(['同目录内容', ''])
+                const code = await check.web.evaluate((guest: Electron.WebviewTag) => {
+                  const target = new URL('../outside.html', guest.getURL()).href
+                  return new Promise<number>((resolve, reject) => {
+                    const cleanup = () => {
+                      window.clearTimeout(timer)
+                      guest.removeEventListener('did-fail-load', onFail)
+                    }
+                    const onFail = (event: Electron.DidFailLoadEvent) => {
+                      if (event.isMainFrame === false && event.validatedURL === target) {
+                        cleanup()
+                        resolve(event.errorCode)
+                      }
+                    }
+                    const timer = window.setTimeout(() => {
+                      cleanup()
+                      reject(new Error('未收到上级目录子页面的加载失败事件'))
+                    }, 5000)
+                    guest.addEventListener('did-fail-load', onFail)
+                    guest
+                      .executeJavaScript('document.querySelector("button").click()')
+                      .catch(() => {
+                        cleanup()
+                        reject(new Error('未能点击加载上级目录网页'))
+                      })
+                  })
+                })
+                expect(code).toBe(-20) // net::ERR_BLOCKED_BY_CLIENT
+                expect(await contents()).toEqual(['同目录内容', ''])
+                return `同目录正文仍为「同目录内容」，上级目录子页面被拦截（错误码 ${code}）。`
+              },
+              ['M241/assets/frame']
             )
           }
           if (current) {

@@ -4,11 +4,13 @@ import { dirname, join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { openFileExplorer } from '../../../e2e/editor/file-explorer/file-explorer'
+import { checkDeleteAction } from '../../support/card'
 import { evidence } from '../../support/evidence'
 import { fullDesktopPair } from '../../support/full-desktop-pair'
 import { selectMain } from '../../support/paired-worktree'
 import { pointNotes } from '../../support/point-notes'
 import { test } from '../../support/read-only-pair'
+import { git } from '../../support/version-projects'
 
 const project = 'shared-manual'
 const hostName = '资料协作机'
@@ -18,6 +20,9 @@ const narrow = '只看资料协作机'
 const restore = '重新选择所有主机'
 const localFile = '从本机工作区打开同名文件'
 const remoteFile = '从配对工作区打开同名文件'
+const online = '悬停资料协作机上的手册草稿工作树'
+const disconnect = '断开资料协作机连接，查看原草稿卡片'
+const offline = '再次悬停同一张草稿卡片'
 
 function clone(source: string, marker: string) {
   const dir = join(dirname(source), marker, project)
@@ -53,25 +58,28 @@ async function register(page: Page, path: string) {
 
 test.use({ trace: 'off' })
 test(
-  'M038-03 · 同仓只选一次，按主机缩小再恢复范围，从两行分别读回各自文件',
+  'M038-03 · 同仓按主机筛选后分别读回文件，断开协作机后不能快捷删除其草稿工作树',
   {
     annotation: [
       ...pointNotes(
         'M038',
         { 'scope/workspace': select, 'scope/host': [select, narrow, restore] },
-        { M200: { 'identity/hosts': [select, localFile, remoteFile] } }
+        {
+          M200: { 'identity/hosts': [select, localFile, remoteFile] },
+          M039: { 'delete/offline': [online, disconnect, offline] }
+        }
       ),
       { type: '场景', description: '两端各登记同一临时仓库的独立副本，本机另有一项不相关项目。' },
       { type: '环境', description: '本机双进程' },
       {
         type: '前提',
         description:
-          '回环全权限配对，配对主机共享团队项目。两个副本指向同一 Git 远端，均在 main 分支，owner.txt 内容不同。保持默认全部团队。'
+          '回环全权限配对，协作机共享团队项目并显示外部工作树。两个副本指向同一 Git 远端，均在 main 分支，owner.txt 内容不同。保持默认全部团队。读完文件后协作机另建手册草稿工作树。'
       },
       {
         type: '范围',
         description:
-          '只验工作区项目及主机筛选和同名行打开。未验活动、群目录登记、跨群去重或物理双机。'
+          '核对项目与主机筛选、同名行打开和主动断开前后的快捷删除入口。未执行删除，未验断网、活动、群目录登记、跨群去重或物理双机。'
       }
     ]
   },
@@ -80,12 +88,17 @@ test(
     const localMarker = 'LOCAL-MANUAL'
     const remoteMarker = 'REMOTE-MANUAL'
     const local = await register(page, clone(projects.A, localMarker))
-    const remote = await register(pair.host.page, clone(projects.A, remoteMarker))
+    const remotePath = clone(projects.A, remoteMarker)
+    const remote = await register(pair.host.page, remotePath)
     const visibility = await pair.host.page.evaluate(async (repoId) => {
-      await window.api.repos.update({ repoId, updates: { projectVisibility: 'team' } })
-      return (await window.api.repos.list()).find((row) => row.id === repoId)?.projectVisibility
+      await window.api.repos.update({
+        repoId,
+        updates: { projectVisibility: 'team', externalWorktreeVisibility: 'show' }
+      })
+      const saved = (await window.api.repos.list()).find((row) => row.id === repoId)
+      return [saved?.projectVisibility, saved?.externalWorktreeVisibility]
     }, remote.id)
-    expect(visibility).toBe('team')
+    expect(visibility).toEqual(['team', 'show'])
     const control = await register(page, projects.B)
     expect(local.name).toBe(project)
     expect(remote.name).toBe(project)
@@ -263,6 +276,72 @@ test(
           lines,
           () => read(remoteTree, remoteMarker, environment),
           ['M200/identity/hosts']
+        )
+        const draft = join(dirname(remotePath), 'manual-draft')
+        git(remotePath, 'worktree', 'add', '-b', 'manual-draft', draft, 'HEAD')
+        const trees = () => git(remotePath, 'worktree', 'list', '--porcelain')
+        const before = trees()
+        expect(before).toContain('branch refs/heads/manual-draft')
+        const findDraft = () =>
+          page.evaluate(async (id) => {
+            const store = window.__store!
+            await store.getState().fetchWorktrees(id)
+            const trees = store.getState().worktreesByRepo[id]
+            return trees?.find(
+              (w) => !w.isMainWorktree && w.branch?.replace(/^refs\/heads\//, '') === 'manual-draft'
+            )?.id
+          }, remote.id)
+        await expect.poll(findDraft, { timeout: 30000 }).toBeTruthy()
+        const draftId = await findDraft()
+        if (!draftId || draftId === remoteTree) {
+          throw new Error('访客未读到资料协作机的普通草稿工作树')
+        }
+        const row = card(draftId)
+        const badge = row.locator('[data-worktree-card-slot="offline"]')
+        const transport = () =>
+          page.evaluate(async (id) => {
+            const snapshots = await window.api.runtimeEnvironments.getStatusSnapshots()
+            return snapshots.find((s) => s.environmentId === id)?.transport
+          }, environment)
+        const condition = ['M039/delete/offline']
+        await proof.check(
+          online,
+          '在线时草稿卡片的快捷删除可用。',
+          row,
+          async () => {
+            await expect.poll(transport).toBe('ready')
+            await expect(badge).toHaveCount(0)
+            return checkDeleteAction(row, true)
+          },
+          condition
+        )
+        await proof.check(
+          disconnect,
+          '连接已断开，原草稿卡片仍显示并标记离线，配对授权保留。',
+          row,
+          async () => {
+            await card(localTree).hover()
+            await page.evaluate(async (selector) => {
+              await window.api.runtimeEnvironments.disconnect({ selector })
+            }, environment)
+            await expect.poll(transport).toBe('disconnected')
+            await expect(badge).toBeVisible()
+            expect(await grants()).toEqual(original)
+            return `资料协作机连接已断开，授权未变，草稿卡片显示「${await badge.innerText()}」。`
+          },
+          condition
+        )
+        await proof.check(
+          offline,
+          '原卡片仍显示休眠，没有快捷删除，协作机两棵工作树保持原样。',
+          row,
+          async () => {
+            const result = await checkDeleteAction(row, false)
+            expect(await transport()).toBe('disconnected')
+            expect(trees()).toBe(before)
+            return `${result}连接仍断开，协作机 Git 工作树列表未变。`
+          },
+          condition
         )
       } finally {
         await proof.close()

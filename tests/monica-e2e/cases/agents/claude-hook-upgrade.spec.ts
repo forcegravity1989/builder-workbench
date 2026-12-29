@@ -7,6 +7,8 @@ import { evidence, test as base } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 import { withRestart, type RestartShell } from '../../support/restart'
 
+type FixtureHook = { type: 'command'; command: string; args?: string[]; timeout: number }
+
 function prepare(dir: string) {
   const home = realpathSync.native(join(dir, 'home'))
   const entry = join(home, '.orca', 'agent-hooks', 'claude-hook.cmd')
@@ -21,13 +23,13 @@ function prepare(dir: string) {
   mkdirSync(dirname(entry), { recursive: true })
   mkdirSync(dirname(settings), { recursive: true })
   writeFileSync(entry, '@echo off\r\nexit /b 1\r\n')
-  const legacy = {
+  const legacy: FixtureHook = {
     type: 'command',
     command: join(dirname(entry), 'orca-agent-hook.exe'),
     args: ['claude', entry],
     timeout: 17
   }
-  function config(hook: object) {
+  function config(hook: FixtureHook) {
     return {
       permissions: { allow: ['Read'], deny: ['Bash(git push:*)'] },
       hooks: {
