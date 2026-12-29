@@ -2,10 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { RpcDispatcher } from '../dispatcher'
 import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { parsePairingCode } from '../../../../shared/remote-runtime/pairing/pairing'
 import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { OrcaRuntimeService } from '../../orca-runtime'
+import { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import { runWithActiveRpcCaller } from '../callers/active-call'
 import { noteCallerOpenedTerminal } from './pairing/paired-terminal-creators'
 import { DeviceRegistry } from './pairing/device-registry'
@@ -48,16 +50,21 @@ describe('revoking a paired client', () => {
 
   it('allows only the owner to list safe metadata and revoke a client and the links it minted', async () => {
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-offer-creator-revoke-'))
+    // Revocation can access orchestration state. Give this server its own database
+    // so Windows can release the temporary host profile after the connection closes.
+    const runtime = new OrcaRuntimeService()
+    const db = new OrchestrationDb(':memory:')
+    runtime.setOrchestrationDb(db)
     const server = new OrcaRuntimeRpcServer({
-      runtime: new OrcaRuntimeService(),
+      runtime,
       userDataPath,
       enableWebSocket: true,
       wsPort: 0
     })
-    await server.start()
     const connections: RemoteRuntimeSharedControlConnection[] = []
     const offerCanFinish = Promise.withResolvers<void>()
     try {
+      await server.start()
       const offer = (args: { name: string; createdByDeviceId?: string }) => {
         const made = server.createPairingOffer({ address: '127.0.0.1', scope: 'runtime', ...args })
         if (!made.available) {
@@ -108,6 +115,71 @@ describe('revoking a paired client', () => {
         expect(JSON.stringify(list)).not.toContain(device.token)
       }
 
+      // M091: downgrade the live client. Even a regression must never run an upgrade or delete chats.
+      expect(registry.setAccessMode(teammate.deviceId, 'team-read')).toBe(true)
+      const actions = {
+        'workspaceCleanup.deleteOldOrcaChats': {
+          previewId: '555ad402-d19d-41c0-8bd5-f440de57d16b',
+          replyBy: Date.now() + 5000
+        },
+        'accounts.antigravityRename': {
+          target: { runtime: 'host' },
+          accountId: 'fixture',
+          displayName: 'Renamed'
+        },
+        'pairedServerAsks.setServerAccess': { environmentId: 'env_s', allowed: true },
+        'agentCliUpdate.autoRun': { agent: 'claude', requestId: 'fixture', targetVersion: '1.2.3' }
+      }
+      const original = RpcDispatcher.prototype.dispatchStreamingObjects
+      const dispatch = vi
+        .spyOn(RpcDispatcher.prototype, 'dispatchStreamingObjects')
+        .mockImplementation(async function (this: RpcDispatcher, request, reply, options) {
+          if (Object.hasOwn(actions, request.method)) {
+            reply({
+              id: request.id,
+              ok: false,
+              error: {
+                code: 'unexpected_dispatch',
+                message: 'Management request reached the dispatcher'
+              },
+              _meta: { runtimeId: 'fixture' }
+            })
+            return
+          }
+          await original.call(this, request, reply, options)
+        })
+      try {
+        for (const [method, params] of Object.entries(actions)) {
+          expect(await client.request(method, params, 5000), method).toMatchObject({
+            ok: false,
+            error: { code: 'forbidden' }
+          })
+        }
+        // The server appends audit records asynchronously to this test's temporary profile.
+        await vi.waitFor(
+          async () => {
+            const denied = await server.getRuntimeAccessAudit().list({ result: 'denied' })
+            for (const method of Object.keys(actions)) {
+              expect(denied).toContainEqual(
+                expect.objectContaining({
+                  deviceId: teammate.deviceId,
+                  accessMode: 'team-read',
+                  method,
+                  result: 'denied'
+                })
+              )
+            }
+          },
+          { timeout: 3000 }
+        )
+        expect(
+          dispatch.mock.calls.filter(([request]) => Object.hasOwn(actions, request.method))
+        ).toHaveLength(0)
+      } finally {
+        dispatch.mockRestore()
+        registry.setAccessMode(teammate.deviceId, 'full')
+      }
+
       const offerStarted = Promise.withResolvers<void>()
       const exposure = vi.spyOn(server, 'ensureNetworkExposure').mockImplementation(async () => {
         offerStarted.resolve()
@@ -150,7 +222,11 @@ describe('revoking a paired client', () => {
       for (const connection of connections) {
         connection.close()
       }
-      await server.stop()
+      try {
+        await server.stop()
+      } finally {
+        db.close()
+      }
       rmSync(userDataPath, { recursive: true, force: true })
     }
   })

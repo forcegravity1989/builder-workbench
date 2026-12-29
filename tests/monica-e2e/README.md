@@ -14,9 +14,13 @@ node tests/monica-e2e/inventory.mjs
 python tests/monica-e2e/run-windows.py M039-01
 ```
 
-Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-02`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行普通单实例用例。真实到期用例需单独指定 `python tests/monica-e2e/run-windows.py M084-03`，保持测试机唤醒，预留约 65 分钟。双进程和三进程用例需显式给出编号。三进程使用一个隔离宿主和两个访客，优先在内存充足的测试机运行。多进程运行方式，例如 `python tests/monica-e2e/run-windows.py M093-02`。按业务域或行为筛选时会提示省略项。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
+Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-02`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行普通单实例用例。真实到期用例需单独指定 `python tests/monica-e2e/run-windows.py M084-03`，保持测试机唤醒，预留约 65 分钟。双进程和三进程用例需显式给出编号。Windows 联接文件复开用例 `M204-01` 会实际等待 605 秒，单独运行并预留 16 分钟。三进程使用一个隔离宿主和两个访客，优先在内存充足的测试机运行。多进程运行方式，例如 `python tests/monica-e2e/run-windows.py M093-02`。按业务域或行为筛选时会提示省略项。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
 
 默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
+
+M001 在隔离 Windows 测试机完成安装后，按实际路径执行 `powershell.exe -NoProfile -NonInteractive -File tests/monica-e2e/support/installed-monica.ps1 -AppPath 'D:\Monica\Workbench.exe' -InstallerPath 'D:\Downloads\monica-windows-setup.exe'`。默认检查当前用户，全机安装加 `-Scope AllUsers`。只读核对未隐藏的安装登记、开始菜单和桌面快捷方式的名称和归属，以及程序和安装包的图标。不打开系统应用列表，不运行安装包，不验证向导、目录选择或升级。
+
+在 Windows 有 NSIS 编译器时，指定环境变量 `MAKENSIS` 为 `makensis.exe` 的绝对路径，执行 `pnpm exec vitest run --config config/vitest.config.ts src/main/updater/install-user-content-preserve.test.ts -t M001/guard`。它用安装器原有的目录保护逻辑在临时目录检查空目录能继续、有 Git 项目的目录和仅残留安装位置的项目目录被拒绝。只使用随机测试登记，覆盖静默安装这一段。没有编译器会跳过。
 
 M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node config/scripts/verify-workbench-update-download.mjs` 看断网续传，加 `--damaged-prefix` 单跑损坏片段遇完整响应。回环服务只发测试字节，不执行安装。检查命令退出码和 `test-results/workbench-update-download/run-*/result.json` 的请求记录。两项均不计桌面脚本或安装版实测。
 

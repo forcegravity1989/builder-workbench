@@ -72,6 +72,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M019/windows": [
     "M019-01"
   ],
+  "M020/consent": [
+    "M036-03"
+  ],
+  "M020/consent/policy": [
+    "M036-03"
+  ],
   "M025/edit": [
     "M025-01"
   ],
@@ -191,6 +197,16 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M036/sections/order": [
     "M036-11"
   ],
+  "M036/settings": [
+    "M036-02",
+    "M036-03"
+  ],
+  "M036/settings/footer": [
+    "M036-03"
+  ],
+  "M036/settings/rail": [
+    "M036-02"
+  ],
   "M036/upgrade": [
     "M036-05",
     "M036-06",
@@ -284,6 +300,15 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M038/rows/pinned": [
     "M038-01"
+  ],
+  "M038/scope": [
+    "M038-03"
+  ],
+  "M038/scope/host": [
+    "M038-03"
+  ],
+  "M038/scope/workspace": [
+    "M038-03"
   ],
   "M039/delete": [
     "M039-03",
@@ -559,6 +584,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M069/cmd": [
     "M019-01"
   ],
+  "M069/missing": [
+    "M019-01"
+  ],
+  "M069/missing/codehub": [
+    "M019-01"
+  ],
   "M070/restore": [
     "M070-01"
   ],
@@ -667,6 +698,9 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
     "M085-01"
   ],
   "M085/resume/connect": [
+    "M085-01"
+  ],
+  "M085/startup": [
     "M085-01"
   ],
   "M086/choose": [
@@ -1461,6 +1495,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   "M199/fallback/team": [
     "M199-01"
   ],
+  "M200/identity": [
+    "M038-03"
+  ],
+  "M200/identity/hosts": [
+    "M038-03"
+  ],
   "M201/window": [
     "M201-01"
   ],
@@ -1472,6 +1512,12 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M201/window/write": [
     "M201-01"
+  ],
+  "M204/junction": [
+    "M204-01"
+  ],
+  "M204/junction/current": [
+    "M204-01"
   ],
   "M205/hierarchy": [
     "M205-01"

@@ -110,6 +110,7 @@ test(
   {
     annotation: [
       ...pointNotes('M085', {
+        startup: held,
         'hold/desktop': [disconnect, held],
         'resume/connect': [reconnect, resumed]
       }),
@@ -126,7 +127,7 @@ test(
       {
         type: '范围',
         description:
-          '主机连续记录接入，客户端从原工作树读回文件。计时从打开设置开始，未核对权限命令与操作重叠。未验编辑器展示、双机、网页、重新配对和旧版升级。'
+          '主机连续记录接入，客户端从原工作树读回文件。仅验证重启后设置能打开和切页，未测完整启动时长或设定性能阈值，未核对权限命令与操作重叠。未验编辑器展示、双机、网页、重新配对和旧版升级。'
       }
     ]
   },
@@ -242,7 +243,7 @@ test(
       await before.close()
     }
 
-    const second = await restart()
+    const second = await desktop.restart()
     const after = await evidence(second, info)
     try {
       await after.check(
@@ -263,6 +264,7 @@ test(
             .click()
           await expect(row(second)).toBeVisible()
           const elapsed = Date.now() - start
+          await verifyRuntimeListener(desktop.userDataDir, desktop.pid)
           await offline(second)
           const now = await counts()
           expect(now.accepted).toBe(initial.accepted)
@@ -272,7 +274,7 @@ test(
             .getByText(/^(已断开连接|Disconnected|无法访问|Unreachable)$/)
             .innerText()}」，可点「${await connect(second).innerText()}」。主机累计接入 ${initial.accepted} → ${now.accepted} 次。`
         },
-        ['M085/hold/desktop']
+        ['M085/startup', 'M085/hold/desktop']
       )
       await after.check(
         reconnect,

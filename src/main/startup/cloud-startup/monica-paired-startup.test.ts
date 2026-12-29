@@ -1,3 +1,11 @@
+import '../../../shared/remote-runtime/host-store/environment-store-worker-test-fixture'
+import { getEnvironmentStorePath } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
+import {
+  type ExecutionHostId,
+  toRuntimeExecutionHostId
+} from '../../../shared/execution-host/execution-host'
+import { readKnownRuntimeHostIds } from '../../ipc/runtime-environments/catalog/runtime-known-host-ids'
+import { reconcileOrphanedRuntimeSessions } from '../../ipc/runtime-environments/catalog/runtime-environment-session-reconcile'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -33,10 +41,17 @@ it('配对主机查询不等待云登录，有旧共享记录时暂缓清理历�
   vi.stubEnv('WORKBENCH_SHELL', '1')
   vi.mocked(getProfileUserDataPath).mockReturnValue(profile)
   try {
-    for (const legacy of [false, true]) {
+    const paired = toRuntimeExecutionHostId('paired-server')
+    const gone = toRuntimeExecutionHostId('removed-server')
+    writeFileSync(
+      getEnvironmentStorePath(profile),
+      JSON.stringify({ version: 1, environments: [{ id: 'paired-server', kind: 'future' }] })
+    )
+    // Even a valid, empty legacy file means Monica cannot prove which shared hosts were removed.
+    for (const legacy of [null, '{"v":1,"shares":[],"declined":[]}', 'unreadable old data']) {
       setSharedHosts(null)
       if (legacy) {
-        writeFileSync(join(profile, 'shared-bot-hosts.json'), 'unreadable old data')
+        writeFileSync(join(profile, 'shared-bot-hosts.json'), legacy)
       }
       const waiting = sharedHostsReady()
       installMainProcessConnectorCloud(false)
@@ -44,6 +59,19 @@ it('配对主机查询不等待云登录，有旧共享记录时暂缓清理历�
       expect(installConnectorHost).not.toHaveBeenCalled()
       expect(listSharedHostEnvironments()).toEqual([])
       expect(await keptSharedHostEnvironmentIds()).toEqual(legacy ? null : new Set())
+      const known = await readKnownRuntimeHostIds(profile)
+      expect(known).toEqual(legacy ? null : new Set(['paired-server']))
+      const sessions = new Set<ExecutionHostId>([paired, gone])
+      reconcileOrphanedRuntimeSessions(
+        {
+          getWorkspaceSessionHostIds: () => [...sessions],
+          removeWorkspaceSessionHost: (id) => {
+            sessions.delete(id)
+          }
+        },
+        known
+      )
+      expect([...sessions]).toEqual(legacy ? [paired, gone] : [paired])
     }
   } finally {
     setSharedHosts(null)

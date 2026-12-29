@@ -21,9 +21,10 @@ const test = versionTest((repo) => {
     mkdirSync(bin)
     // External provider responses only. Both preflight and task IPC must locate and execute
     // the real .cmd through their own Windows command resolution, including the space in PATH.
+    // Reserve the command name so even the missing-tool check cannot resolve a personal CLI.
     writeFileSync(
       path.join(bin, 'codehub-cli.cmd'),
-      '@echo off\r\n"%MONICA_FIXTURE_NODE%" "%~dp0provider.cjs" %*\r\n'
+      '@echo off\r\n1>&2 echo codehub-cli is not installed or not on PATH\r\nexit /b 1\r\n'
     )
     writeFileSync(
       path.join(bin, 'provider.cjs'),
@@ -71,24 +72,66 @@ else process.exitCode=1
   }
 })
 
+const missing = '打开项目 A 的任务页，查看命令返回未安装错误时的提示'
+const retry = '换入可用的命令脚本，留在 CodeHub 任务页刷新'
 const setup =
-  'Windows 隔离项目的启动 PATH 只给 CodeHub 提供带空格目录中的 codehub-cli.cmd。脚本返回固定外部数据，不接入账号和真实服务。'
+  '隔离目录里的命令先返回未安装错误，再换为能列出测试议题的 .cmd。目录名含空格，不访问真实账号或服务。'
 test(
-  'M019-01 · Windows 仅有 CodeHub 命令脚本，集成页能识别，任务页能读取项目议题',
+  'M019-01 · Windows 换入可用的 CodeHub 命令脚本后，任务页刷新能看到议题，集成页也能识别',
   notes(
     'M019',
     { windows: '打开集成设置并重新检查 CodeHub' },
-    '在集成设置重新检查 CodeHub，再查看项目 A 的第 31 号议题。',
+    '任务页给出缺失工具提示，换入可用脚本，刷新后显示第 31 号议题。再到集成页重新检查。',
     setup,
-    '只验 Windows 命令脚本检测和读取。不安装 npm 包，不验双机切换或真实登录。',
+    '只验 Windows 命令脚本报错后的提示、刷新恢复和集成检测。未验系统找不到可执行文件、npm 安装、双机切换或真实登录。',
     false,
-    { M069: { cmd: '打开全部任务查看当前项目的议题' } }
+    { M069: { cmd: retry, 'missing/codehub': [missing, retry] } }
   ),
   async ({ workbenchPage: page, projects }, info) => {
     await handleStatusNotice(page)
     const proof = await evidence(page, info)
     const card = page.locator('#integrations-codehub')
+    const filters = page.locator('[data-contextual-tour-target="tasks-search-presets"]')
+    const refresh = filters.getByRole('button', { name: /^(刷新 CodeHub|Refresh CodeHub)$/ })
+    const alert = page.getByText(
+      /^project-A — CodeHub (?:找不到 codehub-cli|Cannot find codehub-cli)/i
+    )
+    const item = page.getByRole('heading', { name: 'Windows CMD fixture 31', exact: true })
     try {
+      await proof.check(
+        missing,
+        '项目 A 的 CodeHub 提示找不到工具，建议检查安装和 PATH。',
+        alert,
+        async () => {
+          await page.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
+          await expect(refresh).toBeVisible()
+          await expect(alert).toBeVisible({ timeout: 30000 })
+          await expect(alert).toContainText('PATH')
+          await expect(item).toHaveCount(0)
+          return await alert.innerText()
+        },
+        ['M069/missing/codehub']
+      )
+      await proof.check(
+        retry,
+        '无需重启，缺失提示消失，项目 A 显示第 31 号议题。',
+        item,
+        async () => {
+          const bin = binFor(projects.A)
+          writeFileSync(
+            path.join(bin, 'codehub-cli.cmd'),
+            '@echo off\r\n"%MONICA_FIXTURE_NODE%" "%~dp0provider.cjs" %*\r\n'
+          )
+
+          const count = calls(projects.A).length
+          await refresh.click()
+          await expect(item).toBeVisible({ timeout: 30000 })
+          await expect(alert).toHaveCount(0)
+          expect(calls(projects.A).slice(count)).toContain('issues')
+          return `命令脚本收到项目 A 的议题请求，错误已清除，列表显示 ${await item.innerText()}`
+        },
+        ['M069/cmd', 'M069/missing/codehub']
+      )
       await proof.check(
         '打开集成设置并重新检查 CodeHub',
         '卡片显示已连接，重新检查再次执行同一脚本的版本和登录探测。',
@@ -100,7 +143,7 @@ test(
             state.openSettingsPage()
           })
           const connected = card.getByText(/^(已连接|Connected)$/i)
-          await expect(connected).toBeVisible({ timeout: 30000 })
+          await expect(card).toBeVisible()
           const expand = card
             .locator('button[aria-expanded="false"]')
             .filter({ hasText: 'CodeHub' })
@@ -118,26 +161,6 @@ test(
           return `脚本收到版本和登录检查，CodeHub 卡片显示${await connected.innerText()}`
         },
         ['M019/windows']
-      )
-      await page.keyboard.press('Escape')
-      await expect(card).toBeHidden()
-      const item = page.getByRole('heading', { name: 'Windows CMD fixture 31', exact: true })
-      await proof.check(
-        '打开全部任务查看当前项目的议题',
-        '项目 A 的 CodeHub 列表显示命令脚本返回的第 31 号议题。',
-        item,
-        async () => {
-          await page.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
-          await expect(
-            page
-              .locator('[data-contextual-tour-target="tasks-search-presets"]')
-              .getByRole('combobox', { name: /^(项目|Projects)$/ })
-          ).toContainText('project-A')
-          await expect(item).toBeVisible({ timeout: 30000 })
-          expect(calls(projects.A)).toContain('issues')
-          return `命令脚本收到指定主机和项目的 issue list，列表显示 ${await item.innerText()}`
-        },
-        ['M069/cmd']
       )
     } finally {
       await proof.close()

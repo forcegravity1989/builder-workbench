@@ -3,7 +3,7 @@ import { expectListOnRailPage, prepareRailPages } from '../../support/rail-visib
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
-import { projectTest as test } from '../../support/project-links'
+import { projectTest } from '../../support/project-links'
 import { navigationLayout } from '../../support/sidebar-layout'
 
 const destinations = [
@@ -15,6 +15,14 @@ const destinations = [
 ]
 
 for (const rail of [true, false]) {
+  const test: typeof projectTest = rail
+    ? projectTest
+    : projectTest.extend({
+        launchEnv: async ({ launchEnv }, provide) => provide({ ...launchEnv, DO_NOT_TRACK: '1' })
+      })
+  const privacy = '在隐私与遥测中查看环境禁用提示和原有统计偏好'
+  const projectKey = rail ? 'settings/rail' : 'settings/footer'
+  const measureProject = '从项目操作菜单进入项目设置，对照 v1.5.1 的通用行位置和间距'
   const layout = rail ? 'Rail' : 'Footer'
   const versions = '在通用设置的更新卡上对照产品版本和社区版本'
   const source = rail ? '左侧应用栏' : '列表底部'
@@ -38,28 +46,33 @@ for (const rail of [true, false]) {
           'M036',
           {
             ...Object.fromEntries(routes.map((item) => [item.condition, item.actions])),
-            [`pages/settings${layout}`]: openSettings
+            [`pages/settings${layout}`]: openSettings,
+            [projectKey]: measureProject
           },
-          rail ? { M004: { 'identity/updates': versions } } : {}
+          rail
+            ? { M004: { 'identity/updates': versions } }
+            : { M020: { 'consent/policy': privacy } }
         ),
         {
           type: '场景',
-          description: `从${source}逐页查看项目墙、项目总览、全部任务、自动化、知识库和设置。`
+          description: `从${source}逐页查看项目墙、项目总览、全部任务、自动化、知识库和设置。返回工作区后从项目操作菜单打开项目设置，核对通用行。`
         },
         { type: '环境', description: '本机工作树' },
         {
           type: '前提',
-          description: '临时项目的主工作树已选中，任务与自动化入口可用，工作区列表展开。'
+          description: `临时项目的主工作树已选中，任务与自动化入口可用，工作区列表展开。对照仅测主窗口 1440 × 900、100% 缩放。${
+            rail ? '' : '隔离配置原已开启共享使用数据，启动环境设置 DO_NOT_TRACK=1。'
+          }`
         },
         {
           type: '范围',
           description: rail
-            ? '核对开发壳的页面、列表和更新卡片，对照本次构建的版本配置。系统关于、安装版和下载另验。'
-            : '仅查主窗页面与列表的联动，未验各页数据、历史记录和独立窗口。'
+            ? '核对开发壳的页面、列表和更新卡片，对照本次构建的版本配置。项目设置位置对照 Windows v1.5.1。系统关于、安装版和下载另验。'
+            : '核对页面、列表和环境禁用时的统计偏好。项目设置位置对照 Windows v1.5.1。未验管理策略、主动关闭后的重启或网络传输。'
         }
       ]
     },
-    async ({ workbenchPage: page }, info) => {
+    async ({ workbenchPage: page, electronApp }, info) => {
       await prepareRailPages(page)
       const ui = await navigationLayout(page)
       const list = page.locator('[data-worktree-sidebar-container]')
@@ -212,7 +225,104 @@ for (const rail of [true, false]) {
             },
             ['M004/identity/updates']
           )
+        } else {
+          const section = page.locator('[data-settings-section="privacy"]')
+          await proof.check(
+            privacy,
+            '已保存的共享偏好仍为开启，环境限制使实际统计停用，开关不可操作并说明原因。',
+            section,
+            async () => {
+              await settings.getByText(/^(隐私与遥测|Privacy & Telemetry)$/i).click()
+              const toggle = section.getByRole('switch', {
+                name: /^(共享使用数据|Share usage data)$/i
+              })
+              await expect(toggle).toBeChecked()
+              await expect(toggle).toBeDisabled()
+              await expect(toggle).toHaveAccessibleDescription(/DO_NOT_TRACK/)
+              await expect(section.locator('#privacy-pane-blocked-helper')).toBeVisible()
+              const state = await page.evaluate(async () => {
+                const saved = (await window.api.settings.get()).telemetry
+                return {
+                  preference: saved?.optedIn,
+                  applied: saved?.workbenchDefaultOnApplied,
+                  consent: await window.api.telemetryGetConsentState()
+                }
+              })
+              expect(state).toEqual({
+                preference: true,
+                applied: true,
+                consent: { effective: 'disabled', reason: 'do_not_track' }
+              })
+              return '主进程保留已开启偏好和一次迁移标志，实际状态为禁用。界面显示 DO_NOT_TRACK 并锁定开关。'
+            },
+            ['M020/consent/policy']
+          )
         }
+        const row = page
+          .locator('button[data-settings-row]')
+          .filter({ has: page.getByText(/^(通用|General)$/i) })
+        await proof.check(
+          measureProject,
+          '1440 × 900、100% 缩放下，通用行左右缘为 533 和 1211，顶端为 189。图标框与标题相距 14，箭头右对齐。',
+          row,
+          async () => {
+            await settings.getByRole('button', { name: /^(返回应用|Back to app)$/i }).click()
+            await expect(settings).toBeHidden()
+            await expect.poll(view).toBe('terminal')
+            await expect(list).toBeInViewport()
+            const win = await electronApp.browserWindow(page)
+            await win.evaluate((window) => window.setContentSize(1440, 900))
+            await expect
+              .poll(() => page.evaluate(() => [innerWidth, innerHeight]))
+              .toEqual([1440, 900])
+            await expect(panel).toBeInViewport()
+            await expect(rail ? ui.footer : ui.rail).toHaveCount(0)
+            await page.evaluate(() => window.__store!.getState().setGroupBy('repo'))
+            const header = list.locator('[data-repo-header-id][aria-expanded]')
+            await header.hover()
+            const menu = header
+              .locator('xpath=ancestor::*[@data-worktree-virtual-row][1]')
+              .locator('[data-repo-header-actions-menu-trigger]')
+            await menu.click()
+            await page.getByRole('menuitem', { name: /^(项目设置|Project Settings)$/i }).click()
+            await expect(row).toBeInViewport()
+            await expect(
+              row.getByText(/显示名称、图标、Jira|Display name, icon, Jira/i)
+            ).toBeVisible()
+            expect(await win.evaluate((window) => window.webContents.getZoomFactor())).toBe(1)
+            // #1277 measured the icon's enclosing square and the arrow viewport in CSS pixels.
+            const measure = () =>
+              row.evaluate(async (el) => {
+                await document.fonts.ready
+                const box = el.getBoundingClientRect()
+                const icon = el.querySelector(':scope > span:first-child:has(svg)')
+                const title = el.querySelector(
+                  ':scope > span:nth-child(2) > span > span:first-child'
+                )
+                const arrow = el.querySelector(':scope > svg:last-child')
+                if (!icon || !title || !arrow) {
+                  throw new Error('项目设置通用行缺少图标、标题或箭头')
+                }
+                return [
+                  innerWidth,
+                  innerHeight,
+                  box.left,
+                  box.right,
+                  box.top,
+                  title.getBoundingClientRect().left - icon.getBoundingClientRect().right,
+                  box.right - arrow.getBoundingClientRect().right
+                ].map(Math.round)
+              })
+            const baseline = [1440, 900, 533, 1211, 189, 14, 0]
+            await expect.poll(measure).toEqual(baseline)
+            const result = await measure()
+            expect(result).toEqual(baseline)
+            return `100% 缩放，按 CSS 像素读出窗口宽、高、行左缘、右缘、顶端、图文间距、箭头右侧间距依次为 ${result.join(
+              '、'
+            )}。`
+          },
+          [`M036/${projectKey}`]
+        )
       } finally {
         await proof.close()
       }
