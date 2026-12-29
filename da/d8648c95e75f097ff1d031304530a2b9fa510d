@@ -1,0 +1,69 @@
+docs/04-design-system/guidance.md
+  s_0381a03654e432::t_79a3ab0806b826 117
+  s_0381a03654e432::t_b5a49580a42d5c 118
+src/renderer/src/lib/workspace/activation/worktree-activation-gated-empty-reseed.ts
+  s_0381a03654e432::t_cac0beae14d2d4 29-37
+  s_0381a03654e432::t_c63d22f8b0b16c 48-49
+tests/monica-e2e/cases/workspaces/main-session.spec.ts
+  s_0381a03654e432::t_20fcc785c5c499 35-41,46-48,50,54-55,57-65,69-74,77-82,92-119,121-144,146-152,155,172-222,225
+  s_0381a03654e432::t_9864f3d8081651 49,51-53,154
+  s_0381a03654e432::t_229836bb96e9cf 83-88
+  s_0381a03654e432::t_ad656b9ef93811 145,153,156-160,162-166,168-171
+  s_0381a03654e432::t_9bbbaf3084d241 3,56,68,75-76,89-91,223,226
+  s_0381a03654e432::t_2fefcc3ad3bc5a 1-2,4-34,42-45,66-67,224
+  s_0381a03654e432::t_8010d3374aad25 161,167
+  s_0381a03654e432::t_e585febd2827fd 120
+src/renderer/src/lib/workspace/activation/initial-surface/worktree-initial-terminal-seeding.ts
+  s_0381a03654e432::t_c156e58343b062 42,72,238,242-243,245-251,259-261
+  s_0381a03654e432::t_6ea49a1d31c876 253-258
+  s_0381a03654e432::t_cac0beae14d2d4 1,244,252
+ref/orca-customizations/paths.tsv
+  s_0381a03654e432::t_79a3ab0806b826 338-342
+  s_0381a03654e432::t_1ecad055bd9fab 859
+src/renderer/src/lib/workspace/activation/worktree-activation.ts
+  s_0381a03654e432::t_c63d22f8b0b16c 71-72
+  s_0381a03654e432::t_c156e58343b062 147
+  s_0381a03654e432::t_cac0beae14d2d4 1,73
+ref/orca-customizations/case-index.js
+  s_0381a03654e432::t_20fcc785c5c499 40-48,51-53
+  s_0381a03654e432::t_3031d37e53858d 39,49-50
+ref/orca-customizations/README.md
+  s_0381a03654e432::t_79a3ab0806b826 70
+src/renderer/src/lib/workspace/activation/worktree-activation-store-contract.ts
+  s_0381a03654e432::t_cac0beae14d2d4 70-71
+src/renderer/src/workbench/first-main-workspace.ts
+  s_0381a03654e432::t_c63d22f8b0b16c 36-37,42,49,60-62
+  s_0381a03654e432::t_cac0beae14d2d4 14,16,19,21-22,25-26,41,55-59,82
+  s_0381a03654e432::t_c156e58343b062 2-13,15,17-18,20,23-24,27-35,38-40,43-48,50-54,63-75,77-81,83-91
+  s_0381a03654e432::t_e32609877f7312 1,76
+src/renderer/src/workbench/continue-project-work.ts
+  s_0381a03654e432::t_c63d22f8b0b16c 59-60,62
+  s_0381a03654e432::t_cac0beae14d2d4 61
+docs/05-features/project-intake/spec.md
+  s_0381a03654e432::t_cac0beae14d2d4 39
+ref/orca-customizations/behaviors.js
+  s_0381a03654e432::t_79a3ab0806b826 71-121,380
+src/renderer/src/components/sidebar/project-admission/completion/ProjectAddedDialog.tsx
+  s_0381a03654e432::t_cac0beae14d2d4 3,86
+  s_0381a03654e432::t_53d55d530b9bf4 85
+  s_0381a03654e432::t_c63d22f8b0b16c 87-90
+src/renderer/src/components/sidebar/project-admission/create/useCreateRepo.ts
+  s_0381a03654e432::t_c63d22f8b0b16c 190-191
+  s_0381a03654e432::t_cac0beae14d2d4 5,189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "dad8648c95e75f097ff1d031304530a2b9fa510d",
+  "prompts": {},
+  "sessions": {
+    "s_0381a03654e432": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bcc4-f6f8-7f52-9478-824d0e91c665",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

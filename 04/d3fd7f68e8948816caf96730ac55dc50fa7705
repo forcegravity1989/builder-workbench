@@ -1,0 +1,18 @@
+src/renderer/src/components/browser-pane/host-guest/lifecycle/bind-browser-page-webview-listeners.ts
+  h_d0d195a8c70989 33,134,174-178,181,232-239,307
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.test.ts
+  h_d0d195a8c70989 120,281-312
+src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.ts
+  h_d0d195a8c70989 70,277-297,331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "04d3fd7f68e8948816caf96730ac55dc50fa7705",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

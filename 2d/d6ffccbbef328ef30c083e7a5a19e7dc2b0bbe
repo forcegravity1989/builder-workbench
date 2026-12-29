@@ -1,0 +1,19 @@
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_0381a03654e432::t_74efb21bc24b8b 234-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2dd6ffccbbef328ef30c083e7a5a19e7dc2b0bbe",
+  "prompts": {},
+  "sessions": {
+    "s_0381a03654e432": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bcc4-f6f8-7f52-9478-824d0e91c665",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
