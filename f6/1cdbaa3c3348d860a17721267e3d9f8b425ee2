@@ -1,0 +1,19 @@
+report.html
+  s_b241f2744440aa::t_3c4f0d527c2202 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f61cdbaa3c3348d860a17721267e3d9f8b425ee2",
+  "prompts": {},
+  "sessions": {
+    "s_b241f2744440aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c7-6137-7281-94c5-cea86d213780",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
