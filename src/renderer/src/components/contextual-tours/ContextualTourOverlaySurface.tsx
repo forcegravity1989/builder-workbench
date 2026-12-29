@@ -184,7 +184,7 @@ export function ContextualTourOverlaySurface({
     <section
       ref={panelRef}
       aria-live="polite"
-      aria-label={workspaceCopy.title ?? renderState.title}
+      aria-label={renderState.title}
       data-contextual-tour-panel={activeTourId}
       data-placement={floatingPosition?.panelPlacement ?? undefined}
       role="dialog"
@@ -227,7 +227,7 @@ export function ContextualTourOverlaySurface({
           {renderState.badge === 'new' ? (
             <Badge variant="secondary">{t('components.contextualTours.badgeNew', 'New')}</Badge>
           ) : null}
-          <span className="min-w-0">{workspaceCopy.title ?? renderState.title}</span>
+          <span className="min-w-0">{renderState.title}</span>
         </h2>
         <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
           {workspaceCopy.body ?? renderState.body}

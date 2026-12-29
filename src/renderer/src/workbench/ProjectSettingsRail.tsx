@@ -234,36 +234,19 @@ export function ProjectSettingsRail({
             </button>
           )}
           {charter ? (
-            <>
-              {dirty && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="wb-btn wb-btn-ghost"
-                      disabled={model.busy || !model.form?.value.name.trim()}
-                      onClick={() => void charter(false)}
-                    >
-                      本地保存
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>仅在本机更新项目名片，团队看不到本次修改。</TooltipContent>
-                </Tooltip>
-              )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="wb-btn wb-btn-primary"
-                    disabled={model.busy || !model.form?.value.name.trim()}
-                    onClick={() => void charter(true)}
-                  >
-                    提交到通用区
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{shareTip('charter')}</TooltipContent>
-              </Tooltip>
-            </>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="wb-btn wb-btn-primary"
+                  disabled={model.busy || !model.form?.value.name.trim()}
+                  onClick={() => void charter()}
+                >
+                  {model.busy ? '提交中…' : '提交'}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{shareTip('charter')}</TooltipContent>
+            </Tooltip>
           ) : model.merged ? (
             <button
               type="button"
