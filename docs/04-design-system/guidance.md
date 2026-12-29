@@ -124,7 +124,7 @@ F06 的[模型提供商导入](../05-features/agent-model-connection/spec.md#导
 
 F06 的[模型接入扩展](../05-features/agent-model-connection/spec.md#详情设置与-diff)沿原设置路径，开关左侧「预览配置差异」打开后只显示新增和删除行；档位名称旁保留原生命令，模型列表下方保留失效提示；不增加首启必做项、教程或演示。[启动迁移](../05-features/agent-model-connection/spec.md#启动迁移)不要求进入设置或额外确认，失败沿用轻量通知。OpenCode 1.x／2.x 共享配置时复用同一个「模型列表」，默认模型和小模型锁定，未保存过名单的老接入先全选，不在打开或刷新时写文件。Grok Build 缺少所选提供商的专用密钥时在详情前提示补充或另选；现行实现与实际验收边界见[特性状态](../05-features/agent-model-connection/STATUS.md)。
 
-F24 的[配对 Bot 协作](../05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件)从 Bot 待办进入，在设置 → Bots → 本机分别管理接任务和发文件。F29 的私聊提醒只引导回桌面处理。双机与提醒待验。
+F24 的[配对 Bot 协作](../05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件)在单个 Bot 设置的「Bot 可见范围」解释默认个人、团队可发现和主动联系时的身份展示。首次接单从 Bot 待办进入，在设置 → Bots → 本机分别管理接任务和发文件。F29 的私聊提醒只引导回桌面处理。双机与提醒待验。
 
 F29 的本机 Bot 在「设置 → WeLink」选配接入。已有普通 Bot 与项目助手的双 Bot 收发、重启续聊待内网验证，见[内部集成规格](../05-features/connectors/spec.md#bots-使用集成)。群聊串行/并行由同一处的「群聊并行」开关决定，默认串行；开关未读回时禁用（未知不装作已关），行内说明写清并行含义与「任一方向切换后全员从头开始」，切换成功/失败各有回执。本期不为它新增操作引导或新功能提示，说明与恢复由行内文字和回执承载。
 

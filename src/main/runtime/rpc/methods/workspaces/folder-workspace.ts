@@ -1,3 +1,4 @@
+import { teamReadOnly } from '../../../../bots/team-bot-visibility'
 import { defineMethod } from '../../core'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../callers/workspace-creator-context'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
@@ -20,9 +21,15 @@ export const FOLDER_WORKSPACE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: null,
-    handler: (_params, { runtime }) => ({
-      folderWorkspaces: runtime.listVisibleFolderWorkspaces()
-    })
+    handler: (_params, context) => {
+      const { runtime } = context
+      const folders = runtime.listVisibleFolderWorkspaces()
+      if (!teamReadOnly(context)) {
+        return { folderWorkspaces: folders }
+      }
+      const homes = new Set(runtime.bots.list().map((bot) => bot.folderWorkspaceId))
+      return { folderWorkspaces: folders.filter((folder) => !homes.has(folder.id)) }
+    }
   }),
   defineMethod({
     name: 'folderWorkspace.show',

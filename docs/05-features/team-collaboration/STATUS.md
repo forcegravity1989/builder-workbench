@@ -2,6 +2,7 @@
 
 > 供设计评审、实现与验收者核对当前认可和证据。目标见 [意图](intent.md)，行为见 [规格](spec.md)，阶段和证据边界变化时更新。
 
+- [#1385](https://github.com/forcegravity1989/monica/issues/1385) 新旧 Bot 默认个人，显式设为团队后才向只读成员公布。待用同版双机核对升级、撤回、群组、主动联系后的回复与真实附件。
 - [#1243](https://github.com/forcegravity1989/monica/issues/1243) 接任务与发文件分开授权，沿用原生待办和设置。Windows 双机、单向连接回传、升级与 WeLink 私聊待实测。
 - [#791 团队切换原型](prototype.html?review=791) 已认可：绑定 ID 以文本展示、显式切换、刷新当前团队提示，以及成功、失败和取消路径。真实 WeLink 双团队及重启读回待内网验收。
 - 主单 [#342](https://github.com/forcegravity1989/builder-workbench/issues/342) 已记录群空间承载团队目录、跨主机项目聚合、团队项目默认只读、整机单独授权和宿主留痕方向。

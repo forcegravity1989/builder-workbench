@@ -1,3 +1,4 @@
+import { teamDirectoryOnly } from './orchestration/messaging/team-bot-turn'
 // `bots.items.*`: a bot's items over RPC. Reads take `--bot` (whose list) or the calling chat's or
 // run's bot; writes live in bots-items-write-methods, the owner's panel in bots-items-owner-methods.
 import {
@@ -58,6 +59,9 @@ const LIST = defineMethod({
   handler: async (params, context) => {
     const { runtime } = context
     runtime.bots.assertEnabled()
+    if (await teamDirectoryOnly(context, params.callerSessionId)) {
+      throw new BotItemError('invalid_argument', '协作请求不能查看主人的事项。')
+    }
     const bot = itemsReader(params, context)
     const statuses: readonly BotItemStatus[] = params.statuses?.length
       ? botItemStatusesForClient(params.statuses, context)
@@ -102,6 +106,9 @@ const SHOW = defineMethod({
     const { runtime } = context
     runtime.bots.assertEnabled()
     const store = runtime.botItems.store()
+    if (await teamDirectoryOnly(context)) {
+      throw new BotItemError('invalid_argument', '协作请求不能查看主人的事项。')
+    }
     const record = await resolveItem(store, params.item)
     const after = params.after !== undefined ? parseBotItemEventId(params.after) : 0
     if (after === null) {
@@ -234,7 +241,8 @@ const REASSIGN = defineMethod({
         fail('invalid_argument', '--chat goes with a bot target, not owner.')
       }
     } else {
-      const targetBot = botNamed(to, writer.bot, runtime.bots.list())
+      const restricted = await teamDirectoryOnly(context, writer.sessionId)
+      const targetBot = botNamed(to, writer.bot, runtime.bots.list(), restricted)
       if (targetBot.id !== writer.bot.id && targetBot.paused) {
         fail(
           'invalid_argument',
@@ -242,6 +250,9 @@ const REASSIGN = defineMethod({
         )
       }
       target = await resolveBotReassignTarget(runtime, item, targetBot, params.chat)
+      if (restricted) {
+        botNamed(targetBot.id, writer.bot, runtime.bots.list(), true)
+      }
     }
     return runReassign(
       context,

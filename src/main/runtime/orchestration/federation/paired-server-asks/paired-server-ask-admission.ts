@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
 import { receiveFiles } from './peer-file-transfer'
 import { filePrompt, settleFiles } from './outgoing-files'
 // An ask a paired server's agent sent an agent here is admitted as the owner's own mail, through
@@ -66,6 +67,14 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
   const server = device
     ? null
     : await runtime.resolveOrchestrationWorkerServer(row.environment_id).catch(() => null)
+  const canReceive = () =>
+    runtime.bots
+      .list()
+      .some((bot) => bot.id === row.bot_id && (server?.sharedHost === true || isTeamBot(bot)))
+  if (!canReceive()) {
+    decline()
+    return
+  }
   const serverName = device
     ? (runtime.readPairedDeviceName(device) ?? '')
     : server
@@ -91,7 +100,7 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
             pairing,
             row.message_id,
             ask.fileOffer,
-            () => getPairedServerAsk(db, row.message_id)?.state === 'admit'
+            () => canReceive() && getPairedServerAsk(db, row.message_id)?.state === 'admit'
           )
         : undefined
     const routed = await deliverPeerMailToBot(
@@ -118,7 +127,11 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
       {
         environmentId: row.environment_id,
         serverName,
+        teamOnly: !server?.sharedHost,
         alsoOnAdmitted: () => {
+          if (!canReceive()) {
+            throw new AskNoLongerAdmitted()
+          }
           if (dropped) {
             return
           }

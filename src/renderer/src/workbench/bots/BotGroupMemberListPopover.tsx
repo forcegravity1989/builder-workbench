@@ -1,3 +1,4 @@
+import { useExecutionAccess } from '../use-execution-access'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { ChevronRight, Users } from 'lucide-react'
 import { BotAvatar } from '@/components/bots/BotAvatar'
@@ -49,6 +50,7 @@ export function BotGroupMemberListPopover({
   onManageMembers?: () => void
   manageDisabled?: boolean
 }): React.JSX.Element {
+  const { denied } = useExecutionAccess()
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const catalogBots = useBots(providedBots === undefined)
@@ -85,8 +87,8 @@ export function BotGroupMemberListPopover({
         purposes,
         hostLabels,
         resolveRemoteHostId: perspective?.ownerEnvToViewerHost
-      }),
-    [group, bots, liveHostIds, workingSessionIds, purposes, hostLabels, perspective]
+      }).filter((entry) => !denied.has(entry.hostId) || entry.bot?.teamVisibility === 'team'),
+    [denied, group, bots, liveHostIds, workingSessionIds, purposes, hostLabels, perspective]
   )
 
   const statusLabel = (status: BotGroupMemberStatus): string => {
@@ -179,7 +181,7 @@ export function BotGroupMemberListPopover({
                       />
                       <span>{statusLabel(entry.status)}</span>
                     </span>
-                    {entry.bot ? (
+                    {entry.bot && !denied.has(entry.hostId) ? (
                       <ChevronRight
                         className="size-3.5 text-muted-foreground/60 transition-transform group-hover/member:translate-x-0.5"
                         aria-hidden
@@ -189,7 +191,7 @@ export function BotGroupMemberListPopover({
                 </>
               )
 
-              if (entry.bot) {
+              if (entry.bot && !denied.has(entry.hostId)) {
                 const targetBot = entry.bot
                 return (
                   <button

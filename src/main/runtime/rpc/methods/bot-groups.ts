@@ -1,3 +1,4 @@
+import { teamReadOnly } from '../../../bots/team-bot-visibility'
 import {
   BotGroupCreate,
   BotGroupRead,
@@ -55,8 +56,11 @@ export const BOT_GROUP_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: null,
-    handler: (_params, { runtime }) => ({
-      groups: runtime.bots.enabled() ? runtimeBotGroups(runtime).store.listing() : []
+    handler: (_params, context) => ({
+      groups:
+        !teamReadOnly(context) && context.runtime.bots.enabled()
+          ? runtimeBotGroups(context.runtime).store.listing()
+          : []
     })
   }),
   defineMethod({

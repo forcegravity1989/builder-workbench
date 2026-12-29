@@ -1,5 +1,7 @@
+import { forgetAsksOf } from '../../orchestration/federation/paired-server-asks/paired-server-ask-removal'
 // `bots.update`: the owner-only fields refused to anyone else, then the update and what follows it.
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
+import { isPersonRpcCaller } from '../callers/rpc-caller-identity'
 import { checkBotLocalSkills, ownerOnly } from './bots-caller-gates'
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
@@ -26,6 +28,19 @@ import { telegramConnectorOn } from '../../../telegram/telegram-switch'
 export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   const u = params.updates
   const isTeammate = Boolean(botShareScopeOf(context))
+  const checkVisibility = () => {
+    if (
+      u.teamVisibility !== undefined &&
+      (!isPersonRpcCaller(context) ||
+        isTeammate ||
+        (context.caller?.kind === 'paired-device' &&
+          (context.currentPairedAccess ? context.currentPairedAccess() : context.accessMode) !==
+            'full'))
+    ) {
+      throw new InvalidArgumentError('请在有完全访问权限的桌面上更改 Bot 可见范围。')
+    }
+  }
+  checkVisibility()
   if (u.slackMirror !== undefined) {
     const refusal = 'Only the owner can change what posts to Slack'
     ownerOnly(context, refusal)
@@ -77,15 +92,23 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   if (u.localSkillIds !== undefined) {
     await checkBotLocalSkills(context, u.localSkillIds, params.botId)
   }
+  let invalidateTasks = false
   let projectChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const bot = await context.runtime.bots.update(params.botId, (current) => {
+    checkVisibility()
+    invalidateTasks =
+      u.teamVisibility !== undefined &&
+      (current.teamVisibility !== 'team' || u.teamVisibility !== 'team')
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
     const normalized = normalizeBotProjectUpdate(current.projectId, params.updates)
     projectChanged =
       params.updates.projectId !== undefined && current.projectId !== normalized.projectId
     return normalized
   })
+  if (invalidateTasks) {
+    forgetAsksOf(context.runtime, bot.id, true)
+  }
   const launchChanged =
     params.updates.launch !== undefined &&
     prior.setup !== null &&

@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
 import { removeOffers } from './peer-file-transfer'
 import { filePrompt, settleFiles, clearExpiredFiles } from './outgoing-files'
 // A person's choice about a paired server: Allow once delivers that one ask and leaves the switch
@@ -104,6 +105,19 @@ export async function decidePairedServerAsk(
   // The last await, as for the switch.
   if (!(await computerPaired(runtime, card.environment_id))) {
     return false
+  }
+  if (
+    !filePrompt(card) &&
+    !runtime.bots.list().some((bot) => bot.id === card.bot_id && isTeamBot(bot))
+  ) {
+    const server = incomingDevice(card.environment_id)
+      ? null
+      : await runtime.resolveOrchestrationWorkerServer(card.environment_id).catch(() => null)
+    if (!server?.sharedHost) {
+      declineHeldPairedServerAsk(runtime, card, { kind: 'no_active_bot' })
+      notifyPairedServerCardsChanged(runtime)
+      return false
+    }
   }
   if (decision === 'once') {
     if (!admitPairedServerCard(db, messageId)) {
