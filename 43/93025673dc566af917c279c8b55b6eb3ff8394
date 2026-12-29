@@ -1,0 +1,30 @@
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 153-186
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  h_d0d195a8c70989 469-493
+src/main/bots/welink-gateway/welink-business.ts
+  h_d0d195a8c70989 86-96,99-105,111,116-117,125
+src/main/workbench/team-collaboration/onebox-group-space-client.ts
+  h_d0d195a8c70989 107-115,146,187
+src/shared/team-name.test.ts
+  h_d0d195a8c70989 153-160
+src/shared/workbench/bot-skill-digests.json
+  h_d0d195a8c70989 9-10
+src/shared/workbench/project-bot-skill-package.json
+  h_d0d195a8c70989 4-7,9
+standard/skills/group-history/SKILL.md
+  h_d0d195a8c70989 5,18-19
+standard/skills/group-history/scripts/history.mjs
+  h_d0d195a8c70989 18-28,31-37,41,46-47,52,124-126,166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "4393025673dc566af917c279c8b55b6eb3ff8394",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
