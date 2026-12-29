@@ -1,0 +1,11 @@
+{
+  "path": "src/main/agent-hooks/installation/commands/windows-native-hook-guard-command.ts",
+  "scenes": ["Windows Cursor 读取 Claude 共享钩子"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对主干补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/973",
+  "category": "confirmed_product_change",
+  "source": "6de36d201ea 核对 System32 的 cmd.exe、已知参数结构、agent 及实际可执行文件路径。",
+  "journey": "变更关联",
+  "reason": "核对 System32 的 cmd.exe、已知参数结构、agent 及实际可执行文件路径。"
+}

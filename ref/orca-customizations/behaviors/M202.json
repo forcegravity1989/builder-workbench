@@ -1,0 +1,49 @@
+{
+  "revision": "f49abb69134b047d2731af87f52cd8241ba3c14f49f6d86089bf6acdd3386aa0",
+  "id": "M202",
+  "group": "智能体与历史",
+  "title": "为已安装的智能体换模型，再恢复原配置",
+  "action": "在主窗设置 → 智能体 → 已安装打开支持项，开启模型接入并确认预览，修改模型、新开会话，再关闭并确认。",
+  "environment": "本机支持的客户端与兼容模型，隔离配置，另备 Windows 默认 WSL 环境。",
+  "gap": "",
+  "sources": ["1129", "1117", "1273"],
+  "scenes": ["智能体模型接入"],
+  "orca": "Orca 可选择已安装的智能体及其可用模型。Monica 可预览并写入不同智能体的本机配置，解除接入时恢复受管字段。",
+  "feature": "为已安装的智能体换模型，再恢复原配置",
+  "intent": "我想为本机智能体换模型，停用后仍能恢复个人配置。",
+  "changes": {
+    "apply": {
+      "label": "开启并解除模型接入",
+      "type": "Monica 功能扩展",
+      "origin": "使用客户端原生配置，限定受管字段。",
+      "expected": "首次开启和关闭均先预览确认，取消保持原值。后续有效选项自动保存，新会话使用所选模型。解除时恢复受管字段并保留其他配置，Windows 默认 WSL 时隐藏入口。",
+      "source": "1129",
+      "owner": "Monica",
+      "exit": "原生具备预览、可逆写入和新会话生效时可接管。",
+      "conditions": {
+        "enable": "首次开启并预览",
+        "cancel": "取消预览",
+        "save": "改有效选项后新建会话",
+        "disable": "关闭前预览，确认后核对原配置",
+        "wsl": "Windows 默认运行在 WSL"
+      }
+    },
+    "clients": {
+      "label": "检查各客户端的模型名单和配置",
+      "type": "Monica 功能扩展",
+      "origin": "客户端使用不同配置文件和可选模型范围。",
+      "expected": "Claude 核对启动迁移、固定模型名单、顾问与 Fable 字段顺序、两处认证值都要遮住，已保存的差异可以再次打开查看。两版 OpenCode 共用模型名单，锁定默认与小模型，旧接入初次显示全选且不改文件。Copilot CLI 核对默认模型与登记双文件。Grok Build 使用专用密钥，保留 TOML 的原有模型。",
+      "source": "1273",
+      "owner": "Monica",
+      "exit": "原生覆盖这些客户端的模型名单、旧数据和配置保护时可接管。",
+      "conditions": {
+        "claude": "Claude 启动迁移和模型字段",
+        "auth": "Claude 两处认证值保密与只读差异",
+        "open": "两版 OpenCode 的共同名单与锁定项",
+        "legacy": "OpenCode 旧接入首次打开",
+        "copilot": "Copilot CLI 两份文件",
+        "grok": "Grok Build 专用密钥和原模型"
+      }
+    }
+  }
+}

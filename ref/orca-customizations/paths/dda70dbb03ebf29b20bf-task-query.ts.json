@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/work-items/task-query.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "任务查询保留原始词法标记 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -function tokenizeSearchQueryWithRaw(rawQuery: string): SearchQueryToken[] { | +export function tokenizeSearchQueryWithRaw(rawQuery: string): SearchQueryToken[] { | v1.4.287 d4a2165bdd302c4386a9aac9ec93120b2c9c9fa9 → 17224797bf6 2f185ab6a6f054b6b446de36d0c5acf3ea2326c1",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 tokenizeSearchQueryWithRaw。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

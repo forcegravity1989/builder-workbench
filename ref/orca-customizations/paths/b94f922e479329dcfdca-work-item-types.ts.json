@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/github/work-items/work-item-types.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve BW shared contracts across native runtime upgrade | https://github.com/forcegravity1989/builder-workbench/commit/c5cfedd2b14985d66ce5f36a9db94e7333757ed5 | +  mergedAt?: string | null | v1.4.287 377f46b59c2d2987b583d2de4c340ef2a403a9bc → 17224797bf6 4ea38f743237cf1b92380f9fcf2b4723c413b547",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 mergedAt。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

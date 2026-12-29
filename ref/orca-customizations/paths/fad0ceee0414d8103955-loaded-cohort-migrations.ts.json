@@ -1,0 +1,11 @@
+{
+  "path": "src/main/persistence/loading-store/profile-loading/loaded-cohort-migrations.ts",
+  "scenes": ["全局能力与项目侧栏分区", "Activity 收件箱"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1276",
+  "category": "confirmed_product_change",
+  "source": "Monica 首次迁移旧档时一次性开启应用栏和活动中心，此后保留手动选择。",
+  "journey": "已定位",
+  "reason": "按 M036、M151 核对旧档默认和已保存选择。"
+}

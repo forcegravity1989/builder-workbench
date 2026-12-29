@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/repositories/runtime-repository-settings-controller.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: } from '../../../shared/workbench/repo-removal' | v1.4.287 ee7df74064ab463edaad17cf3569fe91ba132468 → 17224797bf6 7c3339cc955e12295a299ebbe5c1c5a8da3f2ef9",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 repo-removal。"
+}

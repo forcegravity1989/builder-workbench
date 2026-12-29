@@ -1,0 +1,6 @@
+{
+  "name": "团队配对、重连与访问等级",
+  "scope": "W01 跨主机项目接入、W03 跨主机协作的前置",
+  "acceptance": "停用 Orca Cloud 时，按 M207–M212 分别复验智能体委派、消息与请求、智能体和模型检测、子工作区清理、Markdown 读写及历史会话保留。用两台实际设备读取团队目录，从团队链接登记或重认证，检查身份、访问等级和项目归属。手动断开后重开桌面或刷新 Web，再由用户主动连回。通过目录联接打开当前工作树文件，过期或改写后重读，核对外部和只读文件的权限。",
+  "references": "[入口与接线](../../src/main/workbench/team-collaboration/team-host-sync.ts) · [实现或消费者](../../src/main/runtime/rpc/server/pairing/device-registry.ts) · [稳定依据](../../docs/05-features/team-collaboration/STATUS.md) · [终端文件归属](../../src/renderer/src/components/terminal-pane/host-files/terminal-host-workspace-file.ts)"
+}

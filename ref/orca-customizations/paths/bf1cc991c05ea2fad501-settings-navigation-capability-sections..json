@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts",
+  "scenes": ["原生 Bots 与内外部连接", "智能体模型接入"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L102 https://github.com/forcegravity1989/builder-workbench/pull/822 https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/1129",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 159733940900aee163a775c19fe30a38e5fc0992 → 17224797bf6 2f314c9c99d2ddcf12c5377bed8204604180242f | #1129 本机供应商管理与接入设置的注册、桥接或呈现。",
+  "journey": "变更关联",
+  "reason": "原差异包含 Monica Bots 接入通用 WeLink，关联同名场景。"
+}

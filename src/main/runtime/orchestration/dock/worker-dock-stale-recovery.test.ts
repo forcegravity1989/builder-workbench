@@ -408,6 +408,27 @@ it('keeps the only unresolved local worker actionable past an hour until its exi
   expect(db.getWorkerTerminalResourceByOwner(dispatchId)?.ownership_state).toBe('released')
   expect(current()).toEqual([])
   expect(await checkClearBlocked()).toBeNull()
+
+  const directory = mkdtempSync(join(tmpdir(), 'dock-retry-'))
+  try {
+    const path = join(directory, 'orchestration.db')
+    db.db.prepare('VACUUM INTO ?').run(path)
+    const reopened = new OrchestrationDb(path)
+    try {
+      expect(reopened.getWorkerDispatch(dispatchId)?.state).toBe('stopped')
+      expect(reopened.getWorkerTerminalResourceByOwner(dispatchId)?.ownership_state).toBe(
+        'released'
+      )
+      expect(
+        readWorkerDock(reopened, { party, direction: 'around', currentOnly: true }).rows
+      ).toEqual([])
+      expect(await checkClearBlocked(reopened)).toBeNull()
+    } finally {
+      reopened.close()
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 it('re-probes timed-out starting and stopping dispatches before reclaiming, keeping live processes visible, owned, and blocking /clear while reclaiming proven-exited ones', async () => {

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/queue/use-structured-agent-session-queued-messages.test.tsx",
+  "scenes": ["远程工作区的持续只读"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "只读共享连接收到排队消息快照后，区分本机重试状态与远端拒绝。",
+  "journey": "关联支撑",
+  "reason": "远程工作区的持续只读"
+}

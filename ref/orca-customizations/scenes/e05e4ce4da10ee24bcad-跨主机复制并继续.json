@@ -1,0 +1,6 @@
+{
+  "name": "跨主机复制并继续",
+  "scope": "W03 工作树交接",
+  "acceptance": "从可读源复制到可写目标；分别核对完整复制、仅交接和后台重试（M093–M095）。",
+  "references": "[主干改动 #1007](https://github.com/forcegravity1989/builder-workbench/pull/1007)"
+}

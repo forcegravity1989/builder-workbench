@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orchestration/db/federation/federation-relay-ack.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1364",
+  "category": "confirmed_product",
+  "source": "单向回传附件待接收、回执重试及两端结果。",
+  "journey": "已定位／已有场景",
+  "reason": "M208 配对电脑协作与附件传输。"
+}

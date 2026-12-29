@@ -1,0 +1,11 @@
+{
+  "path": "cloud/packages/push-contract/package.json",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore test imports and align connector schema dependencies | https://github.com/forcegravity1989/builder-workbench/commit/5b0844b923a6a70b8085c95b3d58d61c0f23f2f0 | -  \"version\": \"0.0.0\", | -  \"exports\": { | -    \".\": { | +  \"version\": \"0.0.0\", | +    \"@types/node\": \"^24.10.0\", | +    \"typescript\": \"^5.9.3\",",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

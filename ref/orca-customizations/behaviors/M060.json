@@ -1,0 +1,47 @@
+{
+  "revision": "abbb22a3aa872df3703916be42bafac15e24cceced1864548f20ae2581b78ba6",
+  "id": "M060",
+  "group": "验收与发布",
+  "title": "从验收页启动出包，下载平台最新制品",
+  "action": "在 GitHub 非默认验收分支和已接入的内网 CodeHub 项目分别进「验收准备」，选流水线点「出包」，核对构建记录后点「下载」并选目录。",
+  "environment": "桌面 / 内网。限专用项目，CodeHub 需已接入项目的流水线和浏览器制品访问权限。",
+  "gap": "",
+  "sources": ["360", "366"],
+  "scenes": ["验收与发布", "GitHub、CodeHub 与内部集成凭据"],
+  "orca": "Orca 能在终端执行项目构建命令。Monica 在验收页直接提供 GitHub 和指定 CloudDragon 项目的出包与下载入口，分别核对运行和最新制品。",
+  "feature": "从验收页启动出包，下载平台最新制品",
+  "intent": "我想核对本版出包运行，并分辨下载到的最新制品来源。",
+  "changes": {
+    "package": {
+      "label": "从验收页启动出包，下载平台最新制品",
+      "type": "Monica 独立新增",
+      "origin": "本机验收可直接启动项目出包。GitHub 用当前工作树的分支，CodeHub 只接入指定的内网 CloudDragon 项目。",
+      "expected": "本机 GitHub 只列文件名以 bw-package 开头的工作流，按当前验收工作树分支启动，未检出分支时拒绝启动。核对受理、构建结果和所选目录的文件。最新包取仓库发布记录，含预发布，不保证来自本次构建。",
+      "source": "360",
+      "owner": "Monica",
+      "exit": "项目不再提供「从验收页启动出包，下载平台最新制品」且已处理存量资料时，可撤销该项看护。",
+      "conditions": {
+        "list": "识别工作流",
+        "dispatch": "在非默认分支受理启动",
+        "detached": "未检出分支拒绝启动",
+        "build": "独立核对构建结果",
+        "release": "含预发布的最新包来源",
+        "file": "所选目录中的文件"
+      }
+    },
+    "cloud": {
+      "label": "内网项目出包与下载",
+      "type": "Monica 独立新增",
+      "origin": "我想核对本版出包运行，并分辨下载到的最新制品来源。",
+      "expected": "核对指定 CloudDragon 项目流水线受理、真实构建结果和浏览器下载到所选目录的文件。",
+      "source": "366",
+      "owner": "Monica",
+      "exit": "项目不再提供「从验收页启动出包，下载平台最新制品」且已处理存量资料时，可撤销该项看护。",
+      "conditions": {
+        "run": "受理出包",
+        "result": "构建结果",
+        "download": "浏览器下载"
+      }
+    }
+  }
+}

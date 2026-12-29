@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/telemetry/schemas/telemetry-property-schemas.ts",
+  "scenes": ["CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位对应工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/964",
+  "category": "engineering",
+  "source": "在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 872518487ab44e2ddb0a5e19c0ba921583826d54 → 17224797bf6 7f55f115abcf374ed3e88233413ec31229106510",
+  "journey": "关联支撑",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/964 · 支撑 CodeAgent 用户场景，按实际入口复验。"
+}

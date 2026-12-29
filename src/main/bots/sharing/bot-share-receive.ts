@@ -1,3 +1,4 @@
+import { isHostedBotId } from '../../../shared/workbench/share-server'
 // A shared link, received: the version it serves now, downloaded and read through the archive reader,
 // and the files of the reviewed content written into a new home.
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -59,7 +60,8 @@ export async function fetchSharedBot(
     temporaryRoot: policy.temporaryRoot,
     allowedOrigins: policy.allowedOrigins,
     requireHttps: policy.requireHttps,
-    fetcher: policy.fetcher
+    fetcher: policy.fetcher,
+    ...(isHostedBotId(shareId) ? client.hosted?.downloadPolicy : undefined)
   })
   const directory = await mkdtemp(join(policy.temporaryRoot, 'bot-share-'))
   try {

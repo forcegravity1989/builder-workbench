@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/automations/authoring/use-automation-editor-actions.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | -  const openCreateDialog = (template?: AutomationTemplate): void => { | -    const target = getDefaultTarget() | -    setDraft(nextDraft) | +import { hostStableKey } from '../../../../../shared/automations/ownership/automation-owner-key' | +import type { AutomationEditorRequest } from '../automation-editor-request' | +  const openCreateDialog = (",
+  "journey": "已定位",
+  "reason": "原补丁核对 getDefaultTarget。自动化编辑器联动创建键、草稿、理由和目标主机。选择 Bot 或工作区后回读保存定义，来源显示和单次运行条件按当前作用域核对。"
+}

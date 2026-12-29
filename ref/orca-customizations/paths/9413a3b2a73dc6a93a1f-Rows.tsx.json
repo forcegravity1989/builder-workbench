@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/github/listing/Rows.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: model.workbenchScope && item.type === 'issue' | scope: model.workbenchScope, | v1.4.287 9fb0928cfbd990a8666761b2dcdcb070a3d02e01 → 17224797bf6 4ff3d5d5bc0b75eb4e49d4a0f4720f369c91ebe4",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 resolveTaskRowWorkspace。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

@@ -8,7 +8,8 @@ import { computeAgentSessionPayloadFingerprint } from '../../../shared/agent-ses
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import { readBotConversationActsFor } from '../bot-conversation-acts-for'
 import { seedFinishedTurn } from './seed-finished-turn.test-support'
-import { sessionCreator, startWorker } from './home-worker-start.test-support'
+import { runtimeBotAutomationSessions } from '../bot-automation-sessions'
+import { bot, sessionCreator, startWorker } from './home-worker-start.test-support'
 import { C, O, rig, settleTeammateRig, stubUserData, TEAMMATE } from './teammate-tabs.test-support'
 
 afterEach(settleTeammateRig)
@@ -16,10 +17,10 @@ afterEach(settleTeammateRig)
 type Rig = Awaited<ReturnType<typeof rig>>
 
 /** The owner's fork of C, through the create handler as his window's Fork and /btw send it. */
-async function ownerFork(r: Rig): Promise<string> {
+async function ownerFork(r: Rig) {
   stubUserData()
   const throughItemId = await seedFinishedTurn(r, C)
-  r.host.deps.adapter.copyConversation = async () => ({ sessionId: 'provider-copy' })
+  r.host.deps.adapter.copyConversation = async () => ({ sessionId: randomUUID() })
   const sessionId = randomUUID()
   const worktree = `id:${r.workspace}`
   const forkFrom = { sessionId: C, throughItemId }
@@ -39,7 +40,7 @@ async function ownerFork(r: Rig): Promise<string> {
     agent: 'claude',
     forkFrom
   })
-  return sessionId
+  return { sessionId, forkFrom }
 }
 
 /** The owner's chat launch, as the new-agent shortcut, a menu, a Quick Command and the CLI send it. */
@@ -73,7 +74,22 @@ it('lands the workers of every chat the owner creates in his shared agent’s Ho
   })
   await r.reveal('owner-desk', O)
   const created = await r.create('owner-desk')
-  const forked = await ownerFork(r)
+  const { sessionId: forked, forkFrom } = await ownerFork(r)
+  const side = await runtimeBotAutomationSessions(r.runtime).startConversation(
+    { ...bot(r), agent: 'claude' },
+    {
+      text: 'How long is the sprint?',
+      title: 'Side question',
+      actsFor: { actsFor: [...OWNER_ACTS_FOR] },
+      forkFrom
+    }
+  )
+  expect(r.host.isSessionTabVisible(side.sessionId)).toBe(false)
+  expect(r.host.deps.store.getRecord(side.sessionId)?.forkedFrom?.sessionId).toBe(C)
+  expect(
+    await (await r.host.journalReads(side.sessionId)).submission(side.clientMessageId)
+  ).toBeTruthy()
+  expect(await (await r.host.journalReads(C)).submission(side.clientMessageId)).toBeFalsy()
   const launched = await ownerLaunch(r)
 
   for (const chat of [created, forked, launched]) {

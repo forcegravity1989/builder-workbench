@@ -1,0 +1,6 @@
+{
+  "name": "Monica 使用上报与同意设置",
+  "scope": "运营能力",
+  "acceptance": "从隐私设置切换上报选择，在授权环境核对发送目的地、批次和恢复后的选择。反馈与崩溃另外走实际用户提交入口。",
+  "references": "[入口与接线](../../src/main/telemetry/client.ts) · [实现或消费者](../../src/main/telemetry/posthog-transport.ts) · [稳定依据](../../docs/05-features/monica-product-usage/spec.md)"
+}

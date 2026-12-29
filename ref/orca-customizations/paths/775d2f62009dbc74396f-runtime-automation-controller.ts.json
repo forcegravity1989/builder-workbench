@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/integrations/automations/runtime-automation-controller.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -  async runNow(id: string, expectedOwner?: AutomationOwnerPrecondition): Promise<AutomationRun> { | +  async runNow( | +    id: string, | +    expectedOwner?: AutomationOwnerPrecondition, | v1.4.287 38ac36d110ea260b98c098869e6103204a1bad4c → 17224797bf6 6e9beb401895b52041dc55be0efc27e181796131",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 AutomationOwnerPrecondition。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Windows Cursor 系统证书配置",
+  "scope": "W03 Windows 智能体执行准备",
+  "acceptance": "在 Windows 用干净配置启动 Cursor，检查系统证书环境变量。已有用户值和主动删除后的选择可读回。",
+  "references": "[主干改动 #959](https://github.com/forcegravity1989/builder-workbench/pull/959)"
+}

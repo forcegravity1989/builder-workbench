@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ai-vault/parse-cache/session-parse-cache-schema.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "sync_delta",
+  "source": "DSH 启动与 Windows 历史恢复 | #1117 仅首次升级时重新解析已有 DSH 记录以补齐模型信息。",
+  "journey": "关联支撑",
+  "reason": "DSH 启动与 Windows 历史恢复 过滤标识或工作目录无效的本机历史并让缓存重建。"
+}

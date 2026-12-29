@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/release/operations/run-release-mac-build-workflow.mjs",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 ffbb8b5aa99dc91fe237916df1377549d1650d2f → 17224797bf6 1d656a1795e02173df60f3fa6c1519c945d59df2 | -// Cover release-mac-build.yml's 95-minute job timeout plus runner queue time; a shorter deadline | -// rejects a build that is still allowed to finish and upload. | -const DEFAULT_TIMEOUT_MINUTES = 110 | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "核对 mac 发布任务等待上限及 adhoc、hourly 工作流凭据脚本，沿用 Monica 自身发包入口。"
+}

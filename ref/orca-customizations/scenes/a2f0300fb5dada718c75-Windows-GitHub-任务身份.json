@@ -1,0 +1,6 @@
+{
+  "name": "Windows GitHub 任务身份",
+  "scope": "Windows 任务页",
+  "acceptance": "留在任务页完成 GitHub 登录，无需重启或手动刷新，旧认证提示会自动消失；普通预检也能读到恢复后的登录状态。",
+  "references": "[主干改动 #960](https://github.com/forcegravity1989/builder-workbench/pull/960)"
+}

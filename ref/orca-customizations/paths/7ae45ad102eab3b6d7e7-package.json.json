@@ -1,0 +1,11 @@
+{
+  "path": "package.json",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691 https://github.com/forcegravity1989/builder-workbench/pull/747",
+  "category": "patch_traced",
+  "source": "fix(workbench): reconnect verification and desktop build dependencies | https://github.com/forcegravity1989/builder-workbench/commit/3d1b1d88af5f322d159e5d182fd8366f03bdcadb | -    \"audit:code-quality:native\": \"oxlint --config config/oxlint-code-quality-native-plugins.json src config tests mobile --deny-warnings\", | -    \"build:desktop:assets\": \"pnpm run build:wsl-guest && pnpm run build:cli && pnpm run build:electron-vite && pnpm run verify:built-skills-cli && pnpm run build:web-from-renderer | -    \"build:release\": \"pnpm run build:wsl-guest && pnpm run build:native && pnpm run verify:computer-native && pnpm run build:cli && pnpm run build:electron-vite && pnpm run verify | +    \"audit:code-quality:native\": \"oxlint --config config/oxlint-code-quality-native-plugins.json src config tests --deny-warnings\", | +    \"check:vitest-count-ratchet\": \"node config/scripts/check-vitest-count-ratchet.mjs\", | +    \"dev:workbench\": \"node config/scripts/workspace-package-build/build-workspace-packages.mjs && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime= | v1.4.287 15871ea5aebb2f90f8947197b84d39dc55c41658 → 17224797bf6 c2114fb05e3d3c7bc30abfdf9f08d90acc85a976",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

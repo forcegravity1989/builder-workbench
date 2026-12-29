@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { Blocked, requireFixture } from './support.mjs'
+import { skipOnboarding } from './help-group-shell.mjs'
 import { prepareFixture } from './wall-fixture.mjs'
 import { exerciseWallOverview } from './wall-overview.mjs'
 
@@ -36,17 +37,7 @@ async function survey(ctx, selected) {
   await page.evaluate(async (directory) => {
     await window.__store.getState().updateSettings({ workspaceDir: directory })
   }, workspace)
-  const onboarding = await page.evaluate(() => window.api.onboarding.get())
-  if (onboarding.closedAt === null) {
-    const dialog = page.locator('[data-onboarding-modal]')
-    await dialog.waitFor()
-    await page.keyboard.press('Escape')
-    await page
-      .getByRole('dialog', { name: /\u8df3\u8fc7.*\u5f15\u5bfc|Skip onboarding/ })
-      .getByRole('button', { name: /^(\u8df3\u8fc7|Skip)$/ })
-      .evaluate((button) => button.click())
-    await dialog.waitFor({ state: 'hidden' })
-  }
+  await skipOnboarding(page)
   const button = (name, el = page) => el.getByRole('button', nameMatch(name))
   const item = (name) => page.getByRole('menuitem', nameMatch(name))
   const findCard = (name) => page.locator('.pcard').filter({ has: button(name) })

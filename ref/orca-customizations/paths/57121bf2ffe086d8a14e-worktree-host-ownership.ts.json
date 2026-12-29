@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/worktrees/listing/worktree-host-ownership.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/270",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | -export function resolveRepoOwnershipEvidence(repo: Repo): RepoOwnershipEvidence { | +export function resolveRepoOwnershipEvidence( | +  repo: Pick<Repo, 'executionHostId' | 'connectionId'> | +): RepoOwnershipEvidence { | v1.4.287 288f3567630a9ce0aa3126030dd9b660ca97dd02 → 17224797bf6 e47c8795b99ba44c6408456b23452a4e4890b4f8",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 resolveRepoOwnershipEvidence。"
+}

@@ -1,9 +1,5 @@
 // Sharing a bot by link: build the candidate, publish it, move or stop the bot's one link.
 import type { Bot } from '../../../../shared/bot-types'
-import {
-  SharingUnavailableOnHostError,
-  WORKBENCH_PUBLISHING_UNAVAILABLE_MESSAGE
-} from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host'
 import { isWorkbenchProduct } from '../../../startup/workbench-product'
 import {
   BotSharePartView,
@@ -40,15 +36,8 @@ function assertLegacyShareManagementAllowed(context: RpcContext): void {
   assertTrustedCaller(context)
 }
 
-function assertPublishingAllowed(context: RpcContext): void {
-  if (isWorkbenchProduct()) {
-    throw new SharingUnavailableOnHostError(WORKBENCH_PUBLISHING_UNAVAILABLE_MESSAGE, [])
-  }
-  assertTrustedCaller(context)
-}
-
 function authorizedBot(context: RpcContext, botId: string): Bot {
-  assertPublishingAllowed(context)
+  assertTrustedCaller(context)
   return botOf(context.runtime, botId)
 }
 

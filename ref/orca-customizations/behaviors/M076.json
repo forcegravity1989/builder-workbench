@@ -1,0 +1,44 @@
+{
+  "revision": "91c677198cd662d02f42495a0f976998daca6e49f1113e4a9f5e507331765e51",
+  "id": "M076",
+  "group": "任务与开工",
+  "title": "终端里按住 Alt 点链接，直接看任务详情",
+  "action": "将「文件与 URL 链接点击」的单击设为「显示操作」，在主窗口终端先单击，再按住 Alt（Mac 用 Option）单击 GitHub 议题、CodeHub 合并请求和普通网址。",
+  "environment": "桌面 / 内网",
+  "gap": "",
+  "sources": ["936", "701", "883"],
+  "scenes": ["终端链接菜单与任务入口"],
+  "orca": "Orca 可以从终端打开网址。Monica 增加任务菜单项和 Alt 或 Option 单击直达任务详情，普通网址仍照原方式处理。",
+  "feature": "终端里按住 Alt 点链接，直接看任务详情",
+  "intent": "我想从终端直达任务，也能照常打开普通网址。",
+  "changes": {
+    "direct": {
+      "label": "按住 Alt 或 Option 直达任务",
+      "type": "Orca 原生改造",
+      "origin": "终端已有网址处理，需要按链接识别任务并保留其他按键用途。",
+      "expected": "仅任务链接可直达主窗口对应仓库、类型和编号的详情。",
+      "source": "936",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「按住 Alt 或 Option 直达任务」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "github": "GitHub 议题",
+        "codehub": "CodeHub 合并请求",
+        "web": "普通网址不打开任务"
+      }
+    },
+    "menu": {
+      "label": "在终端菜单区分任务和网页",
+      "type": "Orca 原生改造",
+      "origin": "我想从终端直达任务，也能照常打开普通网址。",
+      "expected": "只有任务链接有「在任务中打开」和快捷键提示，网页菜单没有重复的新标签选项。",
+      "source": "936",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「在终端菜单区分任务和网页」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "task": "任务有入口与按键提示",
+        "web": "普通网页没有任务项",
+        "newTab": "网页没有重复新标签操作"
+      }
+    }
+  }
+}

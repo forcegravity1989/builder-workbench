@@ -1,0 +1,6 @@
+{
+  "name": "任务来源与集成设置",
+  "scope": "W01 准备接入、W03 任务交付",
+  "acceptance": "在任务设置检查 GitHub、CodeHub 两个来源，沿各自入口进入对应集成设置。确认任务卡片只提示 GitHub 和 CodeHub，首次引导仍提示 WeLink。",
+  "references": "[任务来源 #896](https://github.com/forcegravity1989/builder-workbench/pull/896) · [独立翻译键 #966](https://github.com/forcegravity1989/builder-workbench/pull/966)"
+}

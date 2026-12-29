@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/browser/annotations/browser-annotation-output.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | +      if (annotation.author) { | +        lines.push(`**Reviewer:** ${inlineText(annotation.author)}`) | +      }",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 annotation.author。打开浮窗后沿现有草稿接线与终端就绪事件交接批注。关闭重开检查位置；本机与远端分别读回收件会话、同行作者和未发送草稿。"
+}

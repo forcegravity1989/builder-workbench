@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/setup-guide/SetupGuideSidebarEntryBody.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 ee0ffda5b71ac61f250ac8ef145b962e580f5174 → 17224797bf6 f05d37c2c11dc995a1f20d52593bede66ff51d11 | +import { isWorkbenchShell } from '@/workbench/is-workbench-shell' | -    getFirstIncompleteFeatureWallSetupStepId(renderedProgress.stepDone) | +    getFirstIncompleteFeatureWallSetupStepId(renderedProgress.stepDone, isWorkbenchShell())",
+  "journey": "变更关联",
+  "reason": "从侧栏开始设置，检查 BW 入门步骤使用该产品的首个未完成步骤。"
+}

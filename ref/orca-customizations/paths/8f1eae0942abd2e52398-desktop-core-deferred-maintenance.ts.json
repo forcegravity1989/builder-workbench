@@ -1,0 +1,11 @@
+{
+  "path": "src/main/core-desktop/desktop-core-deferred-maintenance.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 a4231c6473367005e10ef507b0aa4e9c246b7ada → 17224797bf6 1f14ea76754fa3af8165b2f6bae8248f02271e3c | +import { isWorkbenchProduct } from '../startup/workbench-product' | -  registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => { | -    const starNag = await ensureStarNag()",
+  "journey": "变更关联",
+  "reason": "从 BW 启动与账号 IPC 注册追踪，保留 GitHub 查询能力，并检查 Orca star 提醒未在 BW 注册或启动。"
+}

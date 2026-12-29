@@ -12,6 +12,7 @@ import {
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
+import { isHostedBotId } from '../../../../../shared/workbench/share-server'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botPackageName, type BotOwnedShare } from '../../../../../shared/bots/bot-share-status'
 import { BotAvatar } from '../BotAvatar'
@@ -153,13 +154,13 @@ export function BotSharedLinksList({
               key={share.id}
               share={share}
               bot={bot}
-              withdrawalOnly={withdrawalOnly}
+              withdrawalOnly={withdrawalOnly && !isHostedBotId(share.id)}
               onAct={(start) => setActing({ share, bot, start })}
             />
           )
         })}
       </ul>
-      {acting && (withdrawalOnly || !acting.bot) ? (
+      {acting && ((withdrawalOnly && !isHostedBotId(acting.share.id)) || !acting.bot) ? (
         <BotShareStopDialog
           name={acting.share.displayName ?? acting.share.name}
           shareId={acting.share.id}

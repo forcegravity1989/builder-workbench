@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/navigation/use-pending-reveal.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/762 https://github.com/forcegravity1989/builder-workbench/pull/777",
+  "category": "patch_traced",
+  "source": "侧栏布局、列表和版本工作区定位 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | +import { getKnownSidebarWorktreeById } from './folder-reveal' | +import { getVersionTreeRevealTarget } from './version-tree-reveal-target' | +    if (",
+  "journey": "已定位",
+  "reason": "补丁明确说明 侧栏布局、列表和版本工作区定位。按同名场景检查仍生效的调用。"
+}

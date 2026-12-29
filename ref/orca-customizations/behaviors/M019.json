@@ -1,0 +1,45 @@
+{
+  "revision": "b30282c4a9ee27fe8de9ce4614eead635017b16d5d33570cc528e5016c4ad694",
+  "id": "M019",
+  "group": "账号与服务",
+  "title": "打开同事的项目，四张集成卡仍显示本机状态",
+  "action": "在 Monica 桌面 A 打开配对主机 B 的项目，准备两机可区分的工具或登录状态，在设置页头先后选 A、B，分别查看「集成」中的 GitHub、CodeHub、WeLink 和 CloudBuild。Windows 另以 PATH 仅有 npm 安装的 codehub-cli.cmd 验证。",
+  "environment": "两台已授权配对的测试机，使用可安装工具的独立用户，结束后还原。",
+  "gap": "",
+  "sources": ["5827bd81a0f", "40f7425a8b7", "4a1f13e0994"],
+  "scenes": ["设置的宿主作用域", "GitHub、CodeHub 与内部集成凭据"],
+  "orca": "沿用 Orca 的主机设置，Monica 单独区分本机集成与远端工具。",
+  "feature": "桌面集成",
+  "intent": "我在同事的项目里也想管理自己电脑上的工具和登录。",
+  "changes": {
+    "desktop": {
+      "label": "查看和连接本机工具",
+      "type": "Orca 原生改造",
+      "origin": "设置页切换主机时，Monica 会保留本机集成页，避免去同事电脑上查账号或打开登录终端。",
+      "expected": "无论选 A 还是 B，四张卡都显示 A 的状态。缺工具可在 A 安装，登录终端在 A 打开，完成后复查与 A 实际状态一致。",
+      "source": "5827bd81a0f",
+      "owner": "Monica",
+      "exit": "上游可将桌面集成的检测、安装和登录固定到当前电脑时可移除适配。",
+      "conditions": {
+        "github": "GitHub 卡",
+        "codehub": "CodeHub 卡",
+        "welink": "WeLink 卡",
+        "cloudbuild": "CloudBuild 卡",
+        "install": "在缺少工具时安装",
+        "login": "登录并复查状态"
+      },
+      "dependencies": {
+        "desktop-integration-preflight.tsx": "检测和卡内登录终端都要使用桌面本机，不跟随当前项目主机。"
+      }
+    },
+    "windows": {
+      "label": "识别 Windows 命令入口",
+      "type": "Orca 原生改造",
+      "origin": "npm 安装的工具可能只有命令脚本入口。",
+      "expected": "PATH 仅有 npm 安装的 codehub-cli.cmd 时也能识别已安装的 CodeHub。",
+      "source": "40f7425a8b7",
+      "owner": "Monica",
+      "exit": "上游检测能识别 Windows 的 npm 命令脚本后可撤掉适配。"
+    }
+  }
+}

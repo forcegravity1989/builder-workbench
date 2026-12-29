@@ -1,0 +1,11 @@
+{
+  "path": "tests/e2e/AGENTS.md",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/749 https://github.com/forcegravity1989/builder-workbench/pull/747 https://github.com/forcegravity1989/builder-workbench/pull/742",
+  "category": "engineering",
+  "source": "C→M changed Monica repo workflow, test harness or contributor instructions: # AGENTS.md — Workbench E2E test locations and rules | Workbench has exactly three test kinds: | 2. **Feature acceptance E2E** — one feature's user-visible acceptance boundary, under `tests/e2e/workbench/acceptance/`.",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

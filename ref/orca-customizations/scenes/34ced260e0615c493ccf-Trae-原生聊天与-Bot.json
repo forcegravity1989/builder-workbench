@@ -1,0 +1,6 @@
+{
+  "name": "Trae 原生聊天与 Bot",
+  "scope": "W03 本机聊天和 Bot",
+  "acceptance": "在已登录并有 CLI 权益的电脑启动 Trae 聊天，切换模型和权限，连续发送两轮。创建指定身份的 Trae Bot，重开并核对身份和回复。",
+  "references": "[启动](../../src/main/trae/trae-acp-launch-spec.ts) · [同步取舍](../upstream.md)"
+}

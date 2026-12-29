@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -43,6 +43,24 @@ function resumed(offset: number): Response {
       ? { 'Content-Range': `bytes ${offset}-${content.length - 1}/${content.length}` }
       : {}
   })
+}
+
+// Resume after an interrupted download whose partial file was damaged on disk.
+async function damagedPrefix() {
+  const cacheDir = await cache()
+  const options = {
+    cacheDir,
+    signal: new AbortController().signal,
+    retries: 0,
+    onChunk: async () => {}
+  }
+  await expect(
+    downloadResumableUpdate(artifact, { ...options, fetch: async () => interrupted() })
+  ).rejects.toThrow(/MISMATCH/)
+  const files = await readdir(cacheDir)
+  expect(files).toHaveLength(1)
+  await writeFile(join(cacheDir, files[0]!), Buffer.alloc(4096))
+  return options
 }
 
 describe('resumable update byte protocol', () => {
@@ -122,16 +140,40 @@ describe('resumable update byte protocol', () => {
   })
 
   it('removes corrupt cached bytes so a manual retry can recover', async () => {
-    const cacheDir = await cache()
+    const fresh = await cache()
     await expect(
       downloadResumableUpdate(artifact, {
-        cacheDir,
+        cacheDir: fresh,
         signal: new AbortController().signal,
         onChunk: async () => {},
         fetch: async () => new Response(Buffer.alloc(content.length))
       })
     ).rejects.toThrow(/SHA-512/)
-    expect(await readdir(cacheDir)).toEqual([])
+    expect(await readdir(fresh)).toEqual([])
+
+    const options = await damagedPrefix()
+    await expect(
+      downloadResumableUpdate(artifact, {
+        ...options,
+        fetch: async (_, init) => {
+          expect(new Headers(init.headers).get('range')).toBe('bytes=4096-')
+          return resumed(4096)
+        }
+      })
+    ).rejects.toThrow(/SHA-512/)
+    expect(await readdir(options.cacheDir)).toEqual([])
+    const chunks: Uint8Array[] = []
+    await downloadResumableUpdate(artifact, {
+      ...options,
+      onChunk: async (chunk) => {
+        chunks.push(chunk)
+      },
+      fetch: async (_, init) => {
+        expect(new Headers(init.headers).get('range')).toBeNull()
+        return resumed(0)
+      }
+    })
+    expect(Buffer.concat(chunks)).toEqual(content)
   })
 
   it('stops on cancellation and leaves the partial download available', async () => {

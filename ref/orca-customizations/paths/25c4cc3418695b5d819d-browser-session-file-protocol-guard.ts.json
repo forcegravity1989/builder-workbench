@@ -1,0 +1,11 @@
+{
+  "path": "src/main/browser/sessions/partition-policies/browser-session-file-protocol-guard.ts",
+  "scenes": ["内置浏览器导航与刷新"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/0f3abe8c50",
+  "category": "confirmed_product",
+  "source": "本机 HTML 跨目录静态资源和拒绝边界。",
+  "journey": "已定位／已有场景",
+  "reason": "从内置浏览器打开本机 HTML。"
+}

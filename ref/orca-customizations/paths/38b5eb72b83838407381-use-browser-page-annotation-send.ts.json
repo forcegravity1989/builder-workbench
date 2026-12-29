@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/annotate/delivery/use-browser-page-annotation-send.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: } from '@/workbench/pr-review-notifications/use-prototype-review-annotations' | v1.4.287 19817f31ecde572c12e4cad262ee09b99d90fde0 → 17224797bf6 b949034cb721bc9df8126746143de2a26f7a03a1",
+  "journey": "已定位",
+  "reason": "现行调用命中 Annotation。结合原差异和同名场景核对。"
+}

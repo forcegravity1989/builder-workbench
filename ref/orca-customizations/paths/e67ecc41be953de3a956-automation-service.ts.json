@@ -1,0 +1,11 @@
+{
+  "path": "src/main/automations/automation-service.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -  async runNow(automationId: string): Promise<AutomationRun> { | -    this.launchInLane(automation, run, target, generation) | -    afterCreate?: () => Promise<unknown> | +  async runNow(automationId: string, oneShotPrompt?: string): Promise<AutomationRun> { | +    this.launchInLane(automation, run, target, generation, { oneShotPrompt }) | +    options?: { afterCreate?: () => Promise<unknown>; oneShotPrompt?: string } | v1.4.287 77ef5e7fe19aeb3ca029eab6981ae316ab7b4963 → 17224797bf6 b12261d98ad89a3b9a70118a5448fcea0dc7e8e8",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 oneShotPrompt。"
+}

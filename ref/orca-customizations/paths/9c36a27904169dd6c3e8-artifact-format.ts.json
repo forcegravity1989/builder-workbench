@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/artifacts/artifact-format.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore Workbench help and existing desktop contracts after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/b29a12f216ad6cf5530fc7340d8e319ba865c1ac | -import type { ArtifactListItem, ArtifactListPage } from '../../shared/artifacts/artifacts' | -export function formatArtifactList(artifacts: readonly ArtifactListItem[]): string { | -  if (artifacts.length === 0) { | +import type { ShareListEntry, SharePublishResult } from '../../shared/workbench/share' | +export function formatSharedLinkList(entries: readonly ShareListEntry[]): string { | +  if (entries.length === 0) {",
+  "journey": "已定位",
+  "reason": "原补丁核对 SharePublishResult。CLI 和产物面板走同一自管分享协议，格式化及列表显示真实链接。复验发布、更新、撤回与重启读回。"
+}

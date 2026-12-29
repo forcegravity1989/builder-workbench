@@ -1,0 +1,39 @@
+{
+  "revision": "be284a9de0ca4d39ae6a8f88213cb5e6e9bff675ab60ec3c8525d36b3d53d929",
+  "id": "M099",
+  "group": "内置浏览器",
+  "title": "F5 刷新当前网页",
+  "action": "点一下内置网页正文，分别按 F5 和 Ctrl+R（Mac 用 Cmd+R）。再编辑地址，先不提交，按 F5。",
+  "environment": "桌面内置浏览器，默认快捷键，网页正文能区分刷新前后。",
+  "gap": "",
+  "sources": ["722", "1104"],
+  "scenes": ["内置浏览器导航与刷新"],
+  "orca": "Orca 默认用 Ctrl+R（Mac 用 Cmd+R）。Monica 额外允许单按 F5 刷新网页。",
+  "feature": "内置网页刷新快捷键",
+  "intent": "用熟悉的快捷键刷新当前网页，编辑地址时不丢草稿。",
+  "changes": {
+    "refresh": {
+      "label": "刷新当前网页",
+      "type": "Orca 同步回归修复",
+      "origin": "同步后曾只剩原生刷新键。恢复 F5，同时保留 Ctrl+R（Mac 用 Cmd+R）。",
+      "expected": "焦点在网页正文时，每按一次快捷键只普通刷新当前网页一次，正文更新，Monica 窗口不重载。",
+      "source": "1104",
+      "owner": "Monica",
+      "exit": "原生默认同时支持两个快捷键，确认各自只触发一次普通刷新且不重载窗口后，可撤掉额外绑定。",
+      "conditions": {
+        "f5": "正文收到 F5",
+        "native": "正文收到 Ctrl+R 或 Mac 的 Cmd+R",
+        "background": "另有打开的网页标签"
+      }
+    },
+    "address": {
+      "label": "编辑地址时保留草稿",
+      "type": "Orca 原生改造",
+      "origin": "F5 是网页快捷键，输入未提交的新地址时不能误刷新原网页。",
+      "expected": "在地址栏输入草稿后按 F5，焦点和草稿保留，原网页不重新请求，窗口不重载。",
+      "source": "722",
+      "owner": "Monica",
+      "exit": "原生支持 F5 且能确认地址栏实际收到按键后仍保留草稿、不刷新网页时，可随额外绑定一起退出。"
+    }
+  }
+}

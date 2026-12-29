@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/keybindings/definitions-core-3.ts",
+  "scenes": ["内置浏览器导航与刷新"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/52c07888db27e47043fd7f98df1f678c689d521c",
+  "category": "confirmed_product_change",
+  "source": "普通刷新保留 Mod+R 和 F5 默认绑定。",
+  "journey": "已定位",
+  "reason": "从内置浏览器网页与地址栏复验 M099。"
+}

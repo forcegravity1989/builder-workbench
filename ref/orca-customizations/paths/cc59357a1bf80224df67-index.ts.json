@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/specs/index.ts",
+  "scenes": ["版本计划与验收的会话草稿"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/382 https://github.com/forcegravity1989/builder-workbench/pull/266",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: ...WORKBENCH_MATERIAL_COMMAND_SPECS, | ...WORKBENCH_MEETING_COMMAND_SPECS, | v1.4.287 0a9f3bab0811cbbea1e56cc00123cde4767a0eb6 → 17224797bf6 8c917402dc831eb1fe7c0749bd8dd6a90e2b486f",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 WORKBENCH_MATERIAL_COMMAND_SPECS。"
+}
