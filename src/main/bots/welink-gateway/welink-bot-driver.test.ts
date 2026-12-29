@@ -21,6 +21,10 @@ import { createWelinkPushServer } from './welink-push-server'
 import { sidePoint } from './welink-side-point'
 vi.mock('./welink-side-point', () => ({ sidePoint: vi.fn() }))
 
+const sideHost: WelinkBotDriverDeps['sessionHost'] = () =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The mocked sidePoint only needs a non-null host and never accesses host methods.
+  ({}) as NonNullable<ReturnType<WelinkBotDriverDeps['sessionHost']>>
+
 const IMAGE_TEXT =
   '/:um_begin{https://clouddrive.example/file123|Img|20480|screenshot.png|tail;EC0DE}/:um_end'
 
@@ -109,7 +113,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   ])('插问 %s 回原聊天，续聊仍发给主任务', async (command, group) => {
     await driver.handleInvoke(chatInvoke('主问题', group))
     deps.turnRunning = () => !!group
-    deps.sessionHost = () => ({}) as NonNullable<ReturnType<typeof deps.sessionHost>>
+    deps.sessionHost = sideHost
     vi.mocked(sidePoint).mockResolvedValue('answer')
     const start = vi
       .spyOn(deps.sessions, 'startConversation')
@@ -132,7 +136,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   it('并行群插问隔离发送者，重置后拒绝交付', async () => {
     writeWelinkGroupParallel('bot-1', true, folder)
     await driver.handleInvoke(chatInvoke('主问题', 'group'))
-    deps.sessionHost = () => ({}) as NonNullable<ReturnType<typeof deps.sessionHost>>
+    deps.sessionHost = sideHost
     vi.mocked(sidePoint).mockResolvedValue('answer')
     const start = vi.spyOn(deps.sessions, 'startConversation')
     const other = chatInvoke('/btw 插问', 'group')
