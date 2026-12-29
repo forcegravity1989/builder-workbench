@@ -109,7 +109,7 @@ describe('office-pdf-converter', () => {
   it('passes paths via UTF-8 Base64, disables macros, and releases COM objects in finally', async () => {
     const dir = await makeTempDir()
     const trickyName = "team's \u2018review\u2019;calc.pptm"
-    const pptxPath = path.join(dir, trickyName)
+    const pptxPath = path.join(dir, trickyName).replaceAll('\\', '/')
     await fsp.writeFile(pptxPath, Buffer.from('PK\x03\x04pptm-mock'))
 
     let capturedScript = ''
@@ -136,7 +136,7 @@ describe('office-pdf-converter', () => {
     expect(capturedScript).not.toContain(trickyName)
     expect(capturedScript).not.toContain('\u2018')
     expect(capturedScript).not.toContain('\u2019')
-    expect(decodePsAssignedPath(capturedScript, '$inFile')).toBe(pptxPath)
+    expect(decodePsAssignedPath(capturedScript, '$inFile')).toBe(pptxPath.replaceAll('/', '\\'))
     expect(capturedScript).toContain('$app.AutomationSecurity = 3')
     expect(capturedScript).toContain('ReleaseComObject($pres)')
     expect(capturedScript).toContain('ReleaseComObject($app)')

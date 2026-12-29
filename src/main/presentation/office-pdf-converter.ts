@@ -77,7 +77,8 @@ function encodePsUtf8Base64(value: string): string {
 }
 
 function buildConvertPdfScript(inputPath: string, outputPath: string): string {
-  const inB64 = encodePsUtf8Base64(inputPath)
+  // PowerPoint can reject D:/... with 0x80070002 even when Node can stat it.
+  const inB64 = encodePsUtf8Base64(inputPath.replaceAll('/', '\\'))
   const outB64 = encodePsUtf8Base64(outputPath)
   return [
     '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
