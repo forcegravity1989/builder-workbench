@@ -113,6 +113,9 @@ test.describe('BW first-run project handoff', () => {
       workbenchPage.locator('[data-tour-add-project] button:visible').first()
     ).toBeVisible()
     await tour.getByRole('button', { name: /下一步|Next/ }).click()
+    await expect(tour).toContainText('新建工作区')
+    await expect(tour).toContainText('工作树')
+    await tour.getByRole('button', { name: /下一步|Next/ }).click()
     await expect(tour).toContainText('在新聊天中恢复')
     await expect(tour).toContainText('在新终端中恢复')
     await expect(
