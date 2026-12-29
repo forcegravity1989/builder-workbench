@@ -1,0 +1,439 @@
+src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultSessionDetails.tsx
+  s_a295c20206baa9::t_377565352b9376 195
+src/preload/api-types.ts
+  s_a295c20206baa9::t_377565352b9376 19,135
+src/renderer/src/workbench/version-cycle/current-cycle-workspace.test.ts
+  s_a295c20206baa9::t_377565352b9376 30-31,33
+src/shared/feature-education/feature-education-telemetry.ts
+  s_a295c20206baa9::t_377565352b9376 21,45
+src/renderer/src/workbench/agent-model-connection/AgentModelConnection.tsx
+  s_a295c20206baa9::t_377565352b9376 33,404
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.test.ts
+  s_a295c20206baa9::t_377565352b9376 1-523
+src/renderer/src/workbench/version-cycle/ManagedArchive.tsx
+  s_a295c20206baa9::t_377565352b9376 6,8-9,15,36-38,44-59,64-67,72-73,77-81,85-97,99,101-103,105-109,111,113,116-117,127-136,139,141,143,146-148,151-152,161,163,166-179
+src/shared/bots/bot-agents.ts
+  s_a295c20206baa9::t_377565352b9376 33-34
+src/main/runtime/rpc/methods/bots-items-write-methods.ts
+  s_a295c20206baa9::t_377565352b9376 21,129-134,209-211
+src/main/ipc/team-collaboration-validation.ts
+  s_a295c20206baa9::t_377565352b9376 94-135
+src/main/native-chat/agent-session-wire/host/structured-agent-session-host-types.ts
+  s_a295c20206baa9::t_377565352b9376 192
+src/main/workbench/reporting/welink-cli-executable.ts
+  s_a295c20206baa9::t_377565352b9376 3,7,60-67,77-97,99,104,109
+src/renderer/src/workbench/first-launch/use-first-launch.ts
+  s_a295c20206baa9::t_377565352b9376 2,8,13-15,17,19-22,31-32,62,87,107,119-134,150-154
+docs/05-features/first-launch/prototype/build.mjs
+  s_a295c20206baa9::t_377565352b9376 18-19
+src/main/workbench/agent-model-connection/provider-store.ts
+  s_a295c20206baa9::t_377565352b9376 69-70,77
+src/shared/agent-session/view/structured-session-background-tasks-view.ts
+  s_a295c20206baa9::t_377565352b9376 7-11,60,62-68,70-81,90,92-96
+src/main/window/ownership/secondary-full-window-opener.ts
+  s_a295c20206baa9::t_377565352b9376 16,190
+src/main/runtime/agent-session/installation/runtime-structured-agent-session-bootstrap.ts
+  s_a295c20206baa9::t_377565352b9376 20,22-23,40,147-180,260-261
+src/main/workbench/agent-model-connection/provider-icon-network.ts
+  s_a295c20206baa9::t_377565352b9376 1-78
+src/renderer/src/components/bots/NewBotWelinkProjectFields.tsx
+  s_a295c20206baa9::t_377565352b9376 5,57,62-63,78-83,107-110
+src/renderer/src/workbench/TeamHostMenu.tsx
+  s_a295c20206baa9::t_377565352b9376 32-35
+src/shared/feature-education/interactions/feature-interaction-categories.ts
+  s_a295c20206baa9::t_377565352b9376 26
+src/shared/team-host-refresh.test.ts
+  s_a295c20206baa9::t_377565352b9376 4,38-51
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_a295c20206baa9::t_377565352b9376 97-100,102-104,110-136
+electron.vite.config.ts
+  s_a295c20206baa9::t_377565352b9376 236
+src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx
+  s_a295c20206baa9::t_377565352b9376 84-87
+src/main/startup/main-process-ready-foundation.ts
+  s_a295c20206baa9::t_377565352b9376 2,101-103
+src/main/workbench/quick-links-store.test.ts
+  s_a295c20206baa9::t_377565352b9376 1-106
+src/renderer/src/assets/main.css
+  s_a295c20206baa9::t_377565352b9376 6208-6213
+docs/05-features/agent-model-connection/intent.md
+  s_a295c20206baa9::t_377565352b9376 23-24,27
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command.ts
+  s_a295c20206baa9::t_377565352b9376 130-131,133,145
+src/main/runtime/agent-session/installation/structured-agent-session-host-assembly.ts
+  s_a295c20206baa9::t_377565352b9376 133-135
+src/main/window/window-title-status.ts
+  s_a295c20206baa9::t_377565352b9376 8-9,65-67,85
+src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewerChrome.tsx
+  s_a295c20206baa9::t_377565352b9376 17,19,24,32-34,38,55,59-60,63,65-66
+src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.tsx
+  s_a295c20206baa9::t_377565352b9376 339
+src/renderer/src/workbench/managed-milestones.ts
+  s_a295c20206baa9::t_377565352b9376 2,111-113
+src/renderer/src/components/contextual-tours/ContextualTourOverlay.tsx
+  s_a295c20206baa9::t_377565352b9376 36,98-99
+src/shared/bots/bot-skill-projects.ts
+  s_a295c20206baa9::t_377565352b9376 55-56
+src/shared/workbench/agent-model-connection.ts
+  s_a295c20206baa9::t_377565352b9376 18-22,139-147,151-152,506-508
+docs/06-module/会话与执行.md
+  s_a295c20206baa9::t_377565352b9376 29-30
+src/main/acp/timeline/acp-prompt-turns.ts
+  s_a295c20206baa9::t_377565352b9376 12,20,93-139
+src/main/trae/trae-acp-launch-spec.ts
+  s_a295c20206baa9::t_377565352b9376 1-89
+src/renderer/src/workbench/TeamHostRefreshMenuItem.tsx
+  s_a295c20206baa9::t_377565352b9376 1,4-5,7,10,12-22,30,38-47,50-55,61,63-64,68-74,78-79,81,84,86-87,89,91,94,97-106
+docs/05-features/team-collaboration/STATUS.md
+  s_a295c20206baa9::t_377565352b9376 11
+src/shared/workbench/improvement-skill-package.json
+  s_a295c20206baa9::t_377565352b9376 4-7,9
+src/main/ipc/team-collaboration.test.ts
+  s_a295c20206baa9::t_377565352b9376 9,21-22,29,153-195,293,307,329,355-364,740,746,770-771
+src/renderer/src/workbench/agent-model-connection/AgentConnectionDetails.tsx
+  s_a295c20206baa9::t_377565352b9376 26
+src/main/ipc/team-collaboration-write.test.ts
+  s_a295c20206baa9::t_377565352b9376 21,24,38,40-41,47-48,78-80,85-92,102,110-118,176
+src/renderer/src/workbench/use-milestone-planning.ts
+  s_a295c20206baa9::t_377565352b9376 341
+src/renderer/src/components/right-sidebar/ai-vault/session-list/SessionRowTrailingActions.tsx
+  s_a295c20206baa9::t_377565352b9376 245-247
+src/main/workbench/team-collaboration/team-directory-client.ts
+  s_a295c20206baa9::t_377565352b9376 10,30,34,57-60,74,82-85,96,102-106,114-115,121,125-128,133-138,157-158,162-167,188-193,195,211,247-257,265-273,277,283,293-295,305-306,393,402,454
+src/shared/agent-launch/permissions/agent-chat-permission-support.test.ts
+  s_a295c20206baa9::t_377565352b9376 22,60
+docs/05-features/quick-links/design.md
+  s_a295c20206baa9::t_377565352b9376 9-14,20-21,23,28,33-38,42-44,49
+src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewer.tsx
+  s_a295c20206baa9::t_377565352b9376 314
+src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultResumeInNewChatButton.tsx
+  s_a295c20206baa9::t_377565352b9376 17
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  s_a295c20206baa9::t_377565352b9376 77,79-80,270,297-303
+docs/05-features/connectors/spec.md
+  s_a295c20206baa9::t_377565352b9376 15-16
+src/renderer/src/i18n/locales/en.json
+  s_a295c20206baa9::t_377565352b9376 23289,23348,23350,25704,31153-31166,34005-34007
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_a295c20206baa9::t_377565352b9376 2,24,175-185,188-191,193-197,201-202,204-206,208,214-217,219-222,288-314,344-347,362-365
+src/main/workbench/agent-model-connection/connection-plan.ts
+  s_a295c20206baa9::t_377565352b9376 49,451-452
+src/renderer/src/components/bots/SidebarBotsEmptyState.tsx
+  s_a295c20206baa9::t_377565352b9376 48
+src/renderer/src/workbench/WorkbenchSidebarSectionHeader.tsx
+  s_a295c20206baa9::t_377565352b9376 88
+src/renderer/src/workbench/TeamHostSyncOnStart.tsx
+  s_a295c20206baa9::t_377565352b9376 2,11-13
+docs/05-features/project-intake/multi-repo.html
+  s_a295c20206baa9::t_377565352b9376 71-75,146-151,176-177
+src/main/runtime/rpc/methods/orchestration/worker-dock-methods.ts
+  s_a295c20206baa9::t_377565352b9376 28-33,57,64-66,131,153-185,190,193
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  s_a295c20206baa9::t_377565352b9376 2,18-20,26,32-34,36-82
+src/renderer/src/components/sidebar/chrome/sidebar-header-actions.tsx
+  s_a295c20206baa9::t_377565352b9376 129,169
+src/renderer/src/workbench/quick-links/quick-links-store.ts
+  s_a295c20206baa9::t_377565352b9376 2-4,6,8,10,15,18,24
+src/shared/workbench/quick-links.ts
+  s_a295c20206baa9::t_377565352b9376 3,30-109
+src/renderer/src/workbench/workspace-resume-target.ts
+  s_a295c20206baa9::t_377565352b9376 1-23
+docs/05-features/agent-model-connection/prototype/connection/ReviewDiffDialog.tsx
+  s_a295c20206baa9::t_377565352b9376 10,67
+.bw/metrics/snapshots/version-ops.json
+  s_a295c20206baa9::t_377565352b9376 4,10,14-15,151
+docs/05-features/first-launch/prototype/optimized.jsx
+  s_a295c20206baa9::t_377565352b9376 4,44,68,95-102,104-108,128,134-142,144,147-156,248,265,298,635,638-644,648,653,655-658,670,672-713,722,726,765,769
+src/main/workbench/agent-model-connection/claude.ts
+  s_a295c20206baa9::t_377565352b9376 9-14,49-51,83,86,89-90
+src/preload/api/agent-model-connection-bridge.ts
+  s_a295c20206baa9::t_377565352b9376 57-58
+tests/monica-e2e/cases/settings/provider-icons.spec.ts
+  s_a295c20206baa9::t_377565352b9376 1-280
+src/shared/feature-education/contextual-tours/workbench-contextual-tours.ts
+  s_a295c20206baa9::t_377565352b9376 4-46
+src/main/workbench/team-collaboration/team-member-session.ts
+  s_a295c20206baa9::t_377565352b9376 1,42,71-76,78-80,86,92-105,107
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.ts
+  s_a295c20206baa9::t_377565352b9376 18,42,103-120,142-154
+src/main/ipc/team-collaboration.ts
+  s_a295c20206baa9::t_377565352b9376 7-8,20,51-52,63-64,250-253,276,293,335,354-390,392-407,410-411,413-415,417-469,471-473,475-499,502-511,516,518-519
+src/main/acp/launch/acp-launch-registry.ts
+  s_a295c20206baa9::t_377565352b9376 53,220-221
+src/main/workbench/agent-model-connection/connection-diff.ts
+  s_a295c20206baa9::t_377565352b9376 148
+src/renderer/src/workbench/agent-model-connection/ProviderIconField.tsx
+  s_a295c20206baa9::t_377565352b9376 1-3,5-28,30-54,56-67,70-73,75-81,83-95,98-104,106-109,112-119,123-129,131-196,198,200
+src/renderer/src/workbench/milestone-review-button.tsx
+  s_a295c20206baa9::t_377565352b9376 87
+src/main/runtime/orchestration/dock/worker-dock-stale-recovery.ts
+  s_a295c20206baa9::t_377565352b9376 1-461
+src/renderer/src/workbench/project-material-session.ts
+  s_a295c20206baa9::t_377565352b9376 117
+src/main/acp/launch/acp-visuals-instructions.ts
+  s_a295c20206baa9::t_377565352b9376 86,103-108
+src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.test.ts
+  s_a295c20206baa9::t_377565352b9376 1-245
+docs/05-features/agent-model-connection/STATUS.md
+  s_a295c20206baa9::t_377565352b9376 7-12,21-22
+docs/05-features/quick-links/spec.md
+  s_a295c20206baa9::t_377565352b9376 12-13,21,33-49
+src/renderer/src/workbench/agent-model-connection/ModelProviderEditor.tsx
+  s_a295c20206baa9::t_377565352b9376 43,70,294,386-398,443-467
+src/main/workbench/agent-model-connection/provider-icon-loader.ts
+  s_a295c20206baa9::t_377565352b9376 1-103
+docs/05-features/README.md
+  s_a295c20206baa9::t_377565352b9376 31,35-36
+docs/05-features/first-launch/spec.md
+  s_a295c20206baa9::t_377565352b9376 9,11,15,25-29
+src/renderer/src/components/contextual-tours/contextual-tour-step-actions.ts
+  s_a295c20206baa9::t_377565352b9376 46-51
+src/renderer/src/workbench/first-launch/Projects.tsx
+  s_a295c20206baa9::t_377565352b9376 2,18-19,24-26,35,37,39,44,56,63-71,85
+src/renderer/src/workbench/use-managed-charter.ts
+  s_a295c20206baa9::t_377565352b9376 3,30,73,75
+src/main/acp/timeline/acp-timeline-translator.ts
+  s_a295c20206baa9::t_377565352b9376 216-217,253
+src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts
+  s_a295c20206baa9::t_377565352b9376 29-32
+src/main/acp/acp-dialects/acp-dialect.ts
+  s_a295c20206baa9::t_377565352b9376 229-232
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_a295c20206baa9::t_377565352b9376 27-28,262-265
+src/main/link-preview/link-preview-page-fetch.ts
+  s_a295c20206baa9::t_377565352b9376 2,25,27-28,35,41,61-66,70,139-141
+src/main/runtime/orchestration/dock/worker-dock-read.ts
+  s_a295c20206baa9::t_377565352b9376 27,145-148,172-173,209,243-246
+src/main/ipc/welink-qr.ts
+  s_a295c20206baa9::t_377565352b9376 1-141
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  s_a295c20206baa9::t_377565352b9376 46,237
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_a295c20206baa9::t_377565352b9376 35-36,41-42,72,103,154,159-163,165-170,178-179,184,204,206,218-227
+docs/05-features/agent-model-connection/prototype/provider-icon/index.html
+  s_a295c20206baa9::t_377565352b9376 1-13
+src/main/runtime/agent-session/naming/structured-chat-naming-runtime.ts
+  s_a295c20206baa9::t_377565352b9376 100-101
+src/renderer/src/components/contextual-tours/ContextualTourOverlaySurface.tsx
+  s_a295c20206baa9::t_377565352b9376 1,134-135,143-147,207,209-219,232-234
+src/renderer/src/workbench/quick-links/QuickLinksStatusSegment.tsx
+  s_a295c20206baa9::t_377565352b9376 14,16-17,47,60,66-68,72-75,77-83,85,89,107,309,311-318
+src/renderer/src/workbench/version-acceptance/AcceptanceSections.tsx
+  s_a295c20206baa9::t_377565352b9376 101
+src/preload/api/welink-project-bot-api.ts
+  s_a295c20206baa9::t_377565352b9376 2,10
+src/renderer/src/workbench/version-cycle/native-session.test.ts
+  s_a295c20206baa9::t_377565352b9376 40-41,56
+src/shared/network/proxy-bypass-rules.ts
+  s_a295c20206baa9::t_377565352b9376 35-36,45-47,69-70,79-81,90-93
+src/shared/plugins/languages/protected-copy-keys.json
+  s_a295c20206baa9::t_377565352b9376 1179,1181-1183
+src/renderer/src/i18n/locales/zh.json
+  s_a295c20206baa9::t_377565352b9376 24333,24735,24737,31563-31576,33229-33231
+src/main/ipc/team-collaboration.test-fixture.ts
+  s_a295c20206baa9::t_377565352b9376 65-67,84-87,93-102,105-108
+docs/05-features/agent-model-connection/spec.md
+  s_a295c20206baa9::t_377565352b9376 17-35,58,108,110,131-139,141,145,152,160,204-209
+src/main/acp/launch/acp-session-meta.ts
+  s_a295c20206baa9::t_377565352b9376 1-2,47-57,65,71-75,84-91
+docs/05-features/agent-model-connection/prototype/provider-icon/review.css
+  s_a295c20206baa9::t_377565352b9376 1-4
+src/shared/feature-education/contextual-tours/contextual-tours.ts
+  s_a295c20206baa9::t_377565352b9376 23,36
+src/shared/team-directory.ts
+  s_a295c20206baa9::t_377565352b9376 15-17
+src/main/link-preview/link-preview-page-fetch.test.ts
+  s_a295c20206baa9::t_377565352b9376 1-101
+src/renderer/src/workbench/first-launch/first-launch.css
+  s_a295c20206baa9::t_377565352b9376 30,37,43-44,47,50
+src/renderer/src/workbench/explore/BwExploreLayout.tsx
+  s_a295c20206baa9::t_377565352b9376 23
+src/shared/team-host-refresh.ts
+  s_a295c20206baa9::t_377565352b9376 3-13
+src/preload/api/quick-links-bridge.ts
+  s_a295c20206baa9::t_377565352b9376 1-7
+docs/05-features/team-collaboration/design.md
+  s_a295c20206baa9::t_377565352b9376 7-9
+ref/orca-customizations/README.md
+  s_a295c20206baa9::t_377565352b9376 30-31,52-137
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  s_a295c20206baa9::t_377565352b9376 237-249
+docs/05-features/team-collaboration/intent.md
+  s_a295c20206baa9::t_377565352b9376 13
+src/main/workbench/agent-model-connection/native-config.ts
+  s_a295c20206baa9::t_377565352b9376 21,108,124-139,148-200,206,220-225,228-229,231,234,240-249,256-257,266,268-274,277-283
+docs/05-features/quick-links/intent.md
+  s_a295c20206baa9::t_377565352b9376 9,41-45
+src/main/workbench/team-collaboration/team-directory-write.ts
+  s_a295c20206baa9::t_377565352b9376 49,70,77-85,89-99,123,134
+src/renderer/src/components/right-sidebar/ai-vault/scope/ai-vault-panel-transient-state.ts
+  s_a295c20206baa9::t_377565352b9376 56
+src/main/trae/trae-model-listing.ts
+  s_a295c20206baa9::t_377565352b9376 1-36
+docs/05-features/agent-model-connection/prototype/provider-icon/entry.tsx
+  s_a295c20206baa9::t_377565352b9376 1-6,8-18,20-21,23-41,43-47,49-58,60-77,79-99,101-111,113-153,155-160,163-164
+docs/05-features/agent-model-connection/prototype/connection/review-fixtures.ts
+  s_a295c20206baa9::t_377565352b9376 2,83,174-205
+src/main/acp/session/start/acp-structured-handshake.ts
+  s_a295c20206baa9::t_377565352b9376 35,94
+src/main/runtime/orchestration/db/worker-dock-eligibility.ts
+  s_a295c20206baa9::t_377565352b9376 17-20
+src/main/startup/workbench-product.ts
+  s_a295c20206baa9::t_377565352b9376 3,20-24
+src/renderer/src/workbench/TeamBindingForm.tsx
+  s_a295c20206baa9::t_377565352b9376 55,76,105-110
+src/renderer/src/components/contextual-tours/use-contextual-tour.ts
+  s_a295c20206baa9::t_377565352b9376 22
+docs/05-features/agent-model-connection/prototype.html
+  s_a295c20206baa9::t_377565352b9376 131
+src/main/window/full-window-title.ts
+  s_a295c20206baa9::t_377565352b9376 1-10
+src/main/workbench/agent-model-connection/connections.ts
+  s_a295c20206baa9::t_377565352b9376 21,24-35,222-225,227-228,230-235,237-242,245,257-267,271,280-283,314
+src/renderer/src/workbench/agent-model-connection/ModelConnectionDiffView.tsx
+  s_a295c20206baa9::t_377565352b9376 2-5,13-24,28,38
+src/renderer/src/workbench/project-milestones.tsx
+  s_a295c20206baa9::t_377565352b9376 137,158,510-524
+src/renderer/src/workbench/team-host-labels.ts
+  s_a295c20206baa9::t_377565352b9376 53-61
+src/preload/api/welink-project-bot-bridge.ts
+  s_a295c20206baa9::t_377565352b9376 6
+src/shared/feature-education/interactions/feature-interaction-catalog.ts
+  s_a295c20206baa9::t_377565352b9376 5,82
+src/shared/native-chat/input/commands/native-chat-agent-profiles.ts
+  s_a295c20206baa9::t_377565352b9376 163-164
+tests/monica-e2e/cases/chat/image-preview.spec.ts
+  s_a295c20206baa9::t_377565352b9376 1-65
+src/shared/agent-session/options/model-catalog/agent-model-catalog-ownership.ts
+  s_a295c20206baa9::t_377565352b9376 23,27
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  s_a295c20206baa9::t_377565352b9376 592
+src/shared/native-chat/tools/native-chat-diff.ts
+  s_a295c20206baa9::t_377565352b9376 28
+tests/monica-e2e/support/provider-icon-proxy.ts
+  s_a295c20206baa9::t_377565352b9376 1-85
+src/main/ipc/welink-project-bot.ts
+  s_a295c20206baa9::t_377565352b9376 1,136
+src/main/workbench/quick-links-store.ts
+  s_a295c20206baa9::t_377565352b9376 1-223
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_a295c20206baa9::t_377565352b9376 15-20,23-24,36,100,189,217-223
+src/renderer/src/workbench/use-workspace-guide.ts
+  s_a295c20206baa9::t_377565352b9376 1-2,4-40
+src/renderer/src/workbench/team-hosts.ts
+  s_a295c20206baa9::t_377565352b9376 5,134-140,146-148,154,162,180-204,206-210,212-226,228-239,243,245-250,253-266,268-270
+docs/05-features/agent-model-connection/prototype/provider-icon/vite.config.mjs
+  s_a295c20206baa9::t_377565352b9376 1-19
+src/main/startup/profile-startup/dev-instance-identity.ts
+  s_a295c20206baa9::t_377565352b9376 4-5,60-61,63-64,71
+docs/05-features/agent-model-connection/prototype/provider-icon/review-icon-data.ts
+  s_a295c20206baa9::t_377565352b9376 1-42
+docs/04-design-system/guidance.md
+  s_a295c20206baa9::t_377565352b9376 50-63,114,121-122,125,129-130
+src/main/workbench/reporting/welink-onebox-client.test.ts
+  s_a295c20206baa9::t_377565352b9376 6-7,48-58,431-461
+src/renderer/src/workbench/WorkbenchScreenGuide.tsx
+  s_a295c20206baa9::t_377565352b9376 39,169-177
+src/preload/index.ts
+  s_a295c20206baa9::t_377565352b9376 28,154
+docs/05-features/team-collaboration/spec.md
+  s_a295c20206baa9::t_377565352b9376 27,29,190-191
+src/shared/agent-session/view/structured-session-background-tasks-view.test.ts
+  s_a295c20206baa9::t_377565352b9376 58-126
+ref/upstream.md
+  s_a295c20206baa9::t_377565352b9376 197,246,317-344
+ref/orca-customizations/behaviors.js
+  s_a295c20206baa9::t_377565352b9376 29-61,161-175,199-363,377,405,407,410,417-418,514,588-589,604
+.bw/metrics/snapshots/pr-delivery.json
+  s_a295c20206baa9::t_377565352b9376 4,10,14-15,104,119-121,174-181,183-184
+docs/05-features/project-intake/spec.md
+  s_a295c20206baa9::t_377565352b9376 17-18
+ref/orca-customizations/case-index.js
+  s_a295c20206baa9::t_377565352b9376 33-38
+src/main/acp/launch/acp-session-meta.test.ts
+  s_a295c20206baa9::t_377565352b9376 2,17-32
+src/main/workbench/team-collaboration/team-member-profiles.ts
+  s_a295c20206baa9::t_377565352b9376 1-423
+src/renderer/src/workbench/SharedVersionNav.tsx
+  s_a295c20206baa9::t_377565352b9376 2,22,147-150,153
+src/renderer/src/workbench/agent-model-connection/provider-icon-images.ts
+  s_a295c20206baa9::t_377565352b9376 1-9,11-13,16-23,26-31,34-59,61-72
+src/renderer/src/workbench/version-planning/PlanningSections.tsx
+  s_a295c20206baa9::t_377565352b9376 150
+src/renderer/src/components/right-sidebar/RightSidebar.tsx
+  s_a295c20206baa9::t_377565352b9376 202-205
+src/renderer/src/workbench/agent-model-connection/agent-model-connection.css
+  s_a295c20206baa9::t_377565352b9376 271-312,319-323
+src/renderer/src/components/bots/NewBotDialog.tsx
+  s_a295c20206baa9::t_377565352b9376 149,189,208-212,276,278,283-287,290-305,307-309,311-317,372-383,385-457,459-463,466-472,474-518
+src/main/workbench/quick-links-ipc.ts
+  s_a295c20206baa9::t_377565352b9376 1-54
+docs/05-features/first-launch/intent.md
+  s_a295c20206baa9::t_377565352b9376 5
+src/main/acp/launch/acp-instructions.ts
+  s_a295c20206baa9::t_377565352b9376 28
+src/main/workbench/team-collaboration/team-directory-parse.ts
+  s_a295c20206baa9::t_377565352b9376 154-184
+src/renderer/src/workbench/agent-model-connection/provider-icon-mark.ts
+  s_a295c20206baa9::t_377565352b9376 1-57
+src/main/native-chat/agent-session-wire/operations/structured-agent-session-host-mutations.ts
+  s_a295c20206baa9::t_377565352b9376 8-9,168,172-175,323-335
+src/renderer/src/components/bots/WelinkQr.tsx
+  s_a295c20206baa9::t_377565352b9376 1-156
+ref/orca-customizations/paths.tsv
+  s_a295c20206baa9::t_377565352b9376 117,316,319,321,323,337-338,379-381,405-406,423,432,493,499,524,692-693,1022,1031,1160-1161,1315,1348-1369
+src/main/runtime/rpc/methods/orchestration/worker-dock-owner-recovery.ts
+  s_a295c20206baa9::t_377565352b9376 1-479
+src/shared/agent-launch/permissions/agent-chat-permission-support.ts
+  s_a295c20206baa9::t_377565352b9376 59-60,100-101
+tests/monica-e2e/support/chat-image.ts
+  s_a295c20206baa9::t_377565352b9376 1-46
+.bw/metrics/snapshots/manifest.json
+  s_a295c20206baa9::t_377565352b9376 3,7-9,13-15
+docs/05-features/quick-links/STATUS.md
+  s_a295c20206baa9::t_377565352b9376 7,11-18,26-27,29
+src/main/runtime/orchestration/dock/worker-dock-current.test.ts
+  s_a295c20206baa9::t_377565352b9376 8-9,167-181
+src/main/bots/bot-session-instructions-each-start.test.ts
+  s_a295c20206baa9::t_377565352b9376 24
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  s_a295c20206baa9::t_377565352b9376 1,316
+src/renderer/src/workbench/version-nav-group.tsx
+  s_a295c20206baa9::t_377565352b9376 7-10,117
+src/shared/workbench/provider-icon.ts
+  s_a295c20206baa9::t_377565352b9376 1-72
+src/shared/workbench/welink-project-bot.ts
+  s_a295c20206baa9::t_377565352b9376 8-12
+src/main/workbench/reporting/welink-cli-pacing.ts
+  s_a295c20206baa9::t_377565352b9376 1,3-9,18-19,34-35,37,108-183,185-187,200,202-204,216,236,250,279,281,284,290,295,301-304,306
+src/main/ipc/register-core-handlers/register-core-handlers.ts
+  s_a295c20206baa9::t_377565352b9376 33,197
+src/main/startup/windows-startup/workbench-shortcut-ids.ts
+  s_a295c20206baa9::t_377565352b9376 1-29
+src/main/workbench/agent-model-connection/claude-env.ts
+  s_a295c20206baa9::t_377565352b9376 1-26
+src/main/trae/trae-timeline.test.ts
+  s_a295c20206baa9::t_377565352b9376 1-67
+src/main/trae/trae-model-listing.test.ts
+  s_a295c20206baa9::t_377565352b9376 1-23
+src/main/runtime/agent-session/installation/structured-agent-session-runtime-contract.ts
+  s_a295c20206baa9::t_377565352b9376 131
+src/renderer/src/components/contextual-tours/contextual-tour-overlay-measurement.ts
+  s_a295c20206baa9::t_377565352b9376 1,145-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "bd38ccde25888df378ed754a263e0bd805ad1008",
+  "prompts": {},
+  "sessions": {
+    "s_a295c20206baa9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1c7-167e-7c51-bc65-2e8430c61dd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
