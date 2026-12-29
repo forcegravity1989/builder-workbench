@@ -29,7 +29,7 @@ import { charterSourceKey } from './charter-snapshot'
 import { useAppStore } from '@/store'
 import { closeProjectPage, openAddProject } from './project-page-state'
 import { continueProjectWork } from './continue-project-work'
-import { isWallRowVisible } from './workbench-wall-projects'
+import { isWallRowVisible, wallProjectTypeRows } from './workbench-wall-projects'
 import { buildWallHostFact } from './wall-host-facts'
 import { useWallCharters } from './use-wall-charters'
 import { useTeamMemberAvatars } from './use-team-member-avatars'
@@ -290,7 +290,8 @@ export function ProjectWallPage() {
     memberReveal &&
     cards.find(
       ({ project }) =>
-        project.group &&
+        project.group?.id === memberReveal.groupId &&
+        getRepoExecutionHostId(project.group) === memberReveal.hostId &&
         project.rows.some(
           (row) =>
             row.id === memberReveal.repoId &&
@@ -538,7 +539,7 @@ export function ProjectWallPage() {
           <ProjectSettingsRail
             key={charterSourceKey(selectedCard.primaryRepo)}
             repo={selectedCard.primaryRepo}
-            rows={selectedCard.project.rows}
+            rows={wallProjectTypeRows(selectedCard.project)}
             displayName={selectedCard.displayName}
             {...railProps}
           />

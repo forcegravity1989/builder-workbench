@@ -1,3 +1,5 @@
+import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
+import { projectSectionIndex } from './project-sections'
 import { describe, expect, it } from 'vitest'
 import { normalizeGitRemoteUrl } from '../../../shared/git/remotes/git-remote-identity'
 import { versionCatalogSources } from './version-catalog-source'
@@ -8,6 +10,7 @@ import {
   isWallRowVisible,
   pairedProjectId,
   unregisteredRepoAction,
+  wallProjectTypeRows,
   wallProjectVisibility,
   wallProjectVersionRows
 } from './workbench-wall-projects'
@@ -235,6 +238,27 @@ describe('buildWallProjects', () => {
       'group:local::g',
       'group:runtime:e1::g'
     ])
+    const remoteA = { ...remote, id: 'other-a', gitRemoteIdentity: appIdentity() }
+    const localB = { ...local, id: 'b', path: '/b', gitRemoteIdentity: undefined }
+    const remoteD = { ...remote, id: 'd', path: '/remote/d' }
+    const groups = [
+      group({ id: 'g', name: 'Local' }),
+      group({ id: 'g', name: 'Remote', executionHostId: 'runtime:e1' })
+    ]
+    const memberships = (rows: Repo[]) =>
+      buildWallProjects(rows, groups).map((card) => [card.name, card.repoIds])
+    expect(memberships([local, localB, remoteA, remoteD])).toEqual([
+      ['Local', ['a', 'b', 'other-a']],
+      ['Remote', ['d']]
+    ])
+    expect(memberships([remoteA, local, localB, remoteD])).toEqual([
+      ['Local', ['b']],
+      ['Remote', ['a', 'other-a', 'd']]
+    ])
+    const remoteGroup = buildWallProjects([remoteA, local, localB, remoteD], groups)[1]
+    expect(remoteGroup.slots.map((slot) => slot.repo)).toEqual([remoteA, remoteD])
+    expect(wallProjectTypeRows(remoteGroup)).toEqual([remoteA, remoteD])
+    expect(wallProjectTypeRows(buildWallProjects([remoteA, local], [])[0])).toEqual([local])
     const upstream = { owner: 'acme', repo: 'app' }
     const fork = repo({
       id: 'fork',
@@ -247,7 +271,19 @@ describe('buildWallProjects', () => {
         remoteUrl: 'https://github.com/me/app.git'
       }
     })
-    const [merged] = buildWallProjects([{ ...local, upstream }, fork], [])
+    const forkRows = [{ ...local, upstream }, fork]
+    expect(buildWallProjects(forkRows, [])).toHaveLength(2)
+    const { projects: catalog, setups } = projectHostSetupProjectionFromRepos(forkRows)
+    const [merged] = buildWallProjects(
+      forkRows,
+      [],
+      null,
+      projectSectionIndex({
+        projects: catalog,
+        projectHostSetups: setups,
+        groupingSettings: { mode: 'repository' }
+      })
+    )
     expect(merged.rows).toHaveLength(2)
     expect(wallProjectVersionRows(merged).map((row) => row.id)).toEqual(['a'])
   })

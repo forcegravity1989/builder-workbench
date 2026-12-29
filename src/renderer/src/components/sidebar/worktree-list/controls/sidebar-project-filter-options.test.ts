@@ -1,3 +1,5 @@
+import { projectHostSetupProjectionFromRepos } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
+import { projectSectionIndex } from '../../../../workbench/project-sections'
 import { describe, expect, it } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { setProjectsHiddenHosts } from '../../../../../../shared/project/catalog/hidden-projects'
@@ -104,7 +106,7 @@ describe('buildSidebarProjectFilterOptions', () => {
     expect(remoteOnly.map((option) => option.displayName)).toEqual(['Remote Only'])
   })
 
-  it('merges cross-host same-project and same-name repos into a single option preferring local', () => {
+  it('merges by project, never by name, and respects separate checkout settings', () => {
     const remoteFirst = makeRepo({
       id: 'remote-bw',
       displayName: 'builder-workbench',
@@ -140,9 +142,25 @@ describe('buildSidebarProjectFilterOptions', () => {
       defaultHostId: LOCAL_EXECUTION_HOST_ID
     })
 
-    expect(options).toHaveLength(1)
+    expect(options).toHaveLength(2)
     expect(options[0].repo.id).toBe('local-bw')
-    expect(options[0].repoIds).toEqual(['remote-bw', 'local-bw', 'remote-bw-2'])
+    expect(options[0].repoIds).toEqual(['remote-bw', 'local-bw'])
+    expect(options[1].repoIds).toEqual(['remote-bw-2'])
+    const repos = [remoteFirst, localCopy]
+    const { projects, setups } = projectHostSetupProjectionFromRepos(repos)
+    const index = projectSectionIndex({
+      projects,
+      projectHostSetups: setups,
+      groupingSettings: { mode: 'separate' }
+    })
+    expect(
+      buildSidebarProjectFilterOptions({
+        repos,
+        index,
+        visibleHostIdSet: null,
+        defaultHostId: 'local'
+      }).map((option) => option.repoIds)
+    ).toEqual([['remote-bw'], ['local-bw']])
   })
 
   it('selects, matches, and removes all cross-host repoIds together even under narrow host scope', () => {
@@ -159,8 +177,16 @@ describe('buildSidebarProjectFilterOptions', () => {
       projectVisibility: 'team'
     })
 
+    const gitRemoteIdentity = {
+      remoteName: 'origin',
+      canonicalKey: 'github.com/acme/app',
+      remoteUrl: 'https://github.com/acme/app.git'
+    }
     const [option] = buildSidebarProjectFilterOptions({
-      repos: [localCopy, remoteCopy],
+      repos: [
+        { ...localCopy, gitRemoteIdentity },
+        { ...remoteCopy, gitRemoteIdentity }
+      ],
       visibleHostIdSet: new Set(['local']),
       defaultHostId: LOCAL_EXECUTION_HOST_ID
     })

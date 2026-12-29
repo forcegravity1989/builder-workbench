@@ -8,11 +8,9 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import {
-  getProjectIdentityKey,
-  isHostLocalProjectId
-} from '../../../shared/project/host-setup/project-host-setup-projection'
-import { wallRemoteKey, projectVersionKey } from './project-remote-key'
+import type { ProjectGroupingIndex } from '../../../shared/sidebar-list/sections/project-section-grouping'
+import { projectSections } from './project-sections'
+import { projectVersionKey } from './project-remote-key'
 import { remoteUrlToWebHref, repoLinkLabel } from './wall-repo-links'
 
 export type WallRepoAction = Pick<WallRepoSlot, 'name' | 'href' | 'remoteUrl' | 'hostIds'> & {
@@ -34,7 +32,7 @@ export function unregisteredRepoAction(repository: string, local = false): WallR
 }
 
 export type WallRepoSlot = {
-  /** 展示行(优先本机注册)的 repo id。 */
+  /** 组内成员取实际入组的登记，单仓优先本机。 */
   repoId: string
   repo: Repo
   name: string
@@ -93,7 +91,7 @@ export function isWallRowHostCurrent(repo: Repo, hosts: WallHostCatalog): boolea
  * 再对同一在册主机内的双份注册(同 id 或同路径)只留先入的一行。
  * `hosts` 为 null 时不做环境过滤(测试与本机-only 调用方)。
  */
-function dedupeWallRows(repos: readonly Repo[], hosts: WallHostCatalog | null): Repo[] {
+export function dedupeWallRows(repos: readonly Repo[], hosts: WallHostCatalog | null): Repo[] {
   const seenIdentities = new Set<string>()
   const seenPaths = new Set<string>()
   const rows: Repo[] = []
@@ -120,12 +118,6 @@ function dedupeWallRows(repos: readonly Repo[], hosts: WallHostCatalog | null): 
   return rows
 }
 
-/** 稳定身份键:远端身份键可跨主机匹配;host-local 项目各主机不可匹配,退化为按行独立。 */
-export function wallIdentityKey(repo: Repo): string {
-  const key = wallRemoteKey(getProjectIdentityKey(repo))
-  return isHostLocalProjectId(key) ? `row:${rowHostId(repo)}::${repo.id}` : `id:${key}`
-}
-
 export function wallProjectVersionRows(project: WallProject): Repo[] {
   const primary = project.rows[0]
   const identity = projectVersionKey(primary)
@@ -147,9 +139,10 @@ function distinctHostIds(repos: readonly Repo[]): string[] {
   return ordered
 }
 
-export function toSlotFromRows(rows: readonly Repo[]): WallRepoSlot {
-  // 展示优先本机注册行(有删除入口、路径对用户最有意义),否则首行。
-  const preferred = rows.find(isLocalRow) ?? rows[0]
+export function toSlotFromRows(
+  rows: readonly Repo[],
+  preferred = rows.find(isLocalRow) ?? rows[0]
+): WallRepoSlot {
   const remoteUrl = preferred.gitRemoteIdentity?.remoteUrl
     ? stripCredentialsFromMessage(preferred.gitRemoteIdentity.remoteUrl)
     : null
@@ -182,11 +175,6 @@ function sortComponentRows(rows: readonly Repo[], indexById: Map<string, number>
   })
 }
 
-type UnionFind = {
-  find: (key: string) => string
-  union: (a: string, b: string) => void
-}
-
 const rowKey = (repo: Repo): string => `${rowHostId(repo)}::${repo.id}`
 const groupKey = (group: ProjectGroup): string => `${getRepoExecutionHostId(group)}::${group.id}`
 const rowGroupKey = (repo: Repo): string => `${rowHostId(repo)}::${repo.projectGroupId}`
@@ -211,154 +199,66 @@ export function isWallRowVisible(repo: Repo): boolean {
   )
 }
 
+export function wallProjectTypeRows({ group, rows }: WallProject): Repo[] {
+  return group
+    ? rows.filter(
+        (row) => row.projectGroupId === group.id && rowHostId(row) === getRepoExecutionHostId(group)
+      )
+    : [rows[0]]
+}
+
 export function wallProjectVisibility(project: WallProject): 'personal' | 'team' {
-  const ownRows = project.rows.filter(
-    (row) => parseExecutionHostId(rowHostId(row))?.kind !== 'runtime'
-  )
-  return (ownRows.length ? ownRows : project.rows).every((row) => row.projectVisibility === 'team')
+  return wallProjectTypeRows(project).every((row) => row.projectVisibility === 'team')
     ? 'team'
     : 'personal'
 }
 
-function createUnionFind(): UnionFind {
-  const parent = new Map<string, string>()
-  const find = (key: string): string => {
-    let root = key
-    while ((parent.get(root) ?? root) !== root) {
-      root = parent.get(root)!
-    }
-    // 路径压缩
-    let cursor = key
-    while ((parent.get(cursor) ?? cursor) !== cursor) {
-      const next = parent.get(cursor)!
-      parent.set(cursor, root)
-      cursor = next
-    }
-    return root
-  }
-  const union = (a: string, b: string): void => {
-    const ra = find(a)
-    const rb = find(b)
-    if (ra === rb) {
-      return
-    }
-    // 以字典序较小者为根,保证与输入顺序无关的确定性。
-    if (ra < rb) {
-      parent.set(rb, ra)
-    } else {
-      parent.set(ra, rb)
-    }
-  }
-  return { find, union }
-}
-
-/**
- * Build wall projects (G3):
- * - 只纳入当前配对主机目录内的注册行;已删主机残留行不上墙(重复注册去重)。
- * - 同一主机内同 id/同路径的重复注册只算一行。
- * - 同一代码仓身份(远端身份键)跨多主机归并为一张卡;用户 projectGroup 也归并。
- * - 卡片按代码仓身份去重成槽;本机注册槽可删,仅 Builder 主机注册不可删。
- *
- * `hosts` 省略时不做环境过滤(纯函数默认全在册,便于测试与本机-only 场景)。
- */
 export function buildWallProjects(
   repos: readonly Repo[],
   groups: readonly ProjectGroup[],
-  hosts: WallHostCatalog | null = null
+  hosts: WallHostCatalog | null = null,
+  index?: ProjectGroupingIndex | null
 ): WallProject[] {
   const rows = dedupeWallRows(repos, hosts)
-  const indexById = new Map<string, number>()
-  rows.forEach((repo, index) => indexById.set(rowKey(repo), index))
+  const indexById = new Map(rows.map((repo, i) => [rowKey(repo), i]))
+  const groupById = new Map(groups.map((group) => [groupKey(group), group]))
+  const cards = new Map<
+    string,
+    { group: ProjectGroup | null; slots: ReturnType<typeof projectSections> }
+  >()
 
-  const groupById = new Map(groups.map((g) => [groupKey(g), g]))
-  const uf = createUnionFind()
-
-  // 先让每行自成一个集合。
-  for (const repo of rows) {
-    uf.find(rowKey(repo))
-  }
-  // 按代码仓身份归并(跨主机同一仓)。
-  const firstRowByIdentity = new Map<string, Repo>()
-  for (const repo of rows) {
-    const identity = wallIdentityKey(repo)
-    const prior = firstRowByIdentity.get(identity)
-    if (prior) {
-      uf.union(rowKey(prior), rowKey(repo))
-    } else {
-      firstRowByIdentity.set(identity, repo)
-    }
-  }
-  // 按用户项目组归并(仅当组仍存在,避免引用已删组的悬挂 id 造成错误归并)。
-  const firstRowByGroup = new Map<string, Repo>()
-  for (const repo of rows) {
-    const groupId = rowGroupKey(repo)
-    if (!repo.projectGroupId || !groupById.has(groupId)) {
-      continue
-    }
-    const prior = firstRowByGroup.get(groupId)
-    if (prior) {
-      uf.union(rowKey(prior), rowKey(repo))
-    } else {
-      firstRowByGroup.set(groupId, repo)
-    }
-  }
-
-  // 收集连通分量。
-  const components = new Map<string, Repo[]>()
-  for (const repo of rows) {
-    const root = uf.find(rowKey(repo))
-    const bucket = components.get(root)
-    if (bucket) {
-      bucket.push(repo)
-    } else {
-      components.set(root, [repo])
-    }
+  // As in Orca's project tree, only the section anchor determines group placement.
+  for (const section of projectSections(rows, index)) {
+    const { anchor } = section
+    const group = anchor.projectGroupId ? (groupById.get(rowGroupKey(anchor)) ?? null) : null
+    const key = group ? `group:${groupKey(group)}` : `solo:${section.key}`
+    const card = cards.get(key) ?? { group, slots: [] }
+    card.slots.push(section)
+    cards.set(key, card)
   }
 
   const projects: WallProject[] = []
-  for (const componentRows of components.values()) {
-    const sorted = sortComponentRows(componentRows, indexById)
-    // 组件对应的组:取成员里 tabOrder 最小、名字最小的现存组(确定性)。
-    const memberGroupIds = [
-      ...new Set(sorted.filter((r) => r.projectGroupId).map(rowGroupKey))
-    ] as string[]
-    const componentGroups = memberGroupIds
-      .map((id) => groupById.get(id))
-      .filter((g): g is ProjectGroup => Boolean(g))
-      .sort(
-        (a, b) =>
-          Number(getRepoExecutionHostId(b) === 'local') -
-            Number(getRepoExecutionHostId(a) === 'local') ||
-          a.tabOrder - b.tabOrder ||
-          a.name.localeCompare(b.name)
-      )
-    const group = componentGroups[0] ?? null
-
-    // 槽:按代码仓身份去重(同一仓多主机 → 一槽)。
-    const slotRowsByIdentity = new Map<string, Repo[]>()
-    for (const repo of sorted) {
-      const identity = wallIdentityKey(repo)
-      const bucket = slotRowsByIdentity.get(identity)
-      if (bucket) {
-        bucket.push(repo)
-      } else {
-        slotRowsByIdentity.set(identity, [repo])
-      }
-    }
-    const slots = [...slotRowsByIdentity.values()].map(toSlotFromRows)
-
-    const primaryRepoId = sorted.find(isLocalRow)?.id ?? sorted[0].id
-    const soloIdentity = wallIdentityKey(sorted.find(isLocalRow) ?? sorted[0])
+  for (const [key, { group, slots }] of cards) {
+    const sorted = sortComponentRows(
+      slots.flatMap((slot) => slot.rows),
+      indexById
+    )
+    const rank = new Map(sorted.map((row, i) => [row, i]))
+    const members = slots.map(({ anchor, rows }) => {
+      rows.sort((a, b) => rank.get(a)! - rank.get(b)!)
+      return toSlotFromRows(rows, group ? anchor : rows[0])
+    })
+    members.sort((a, b) => rank.get(a.repo)! - rank.get(b.repo)!)
     projects.push({
-      key: group ? `group:${groupKey(group)}` : `solo:${soloIdentity}`,
-      groupId: group ? group.id : null,
+      key,
+      groupId: group?.id ?? null,
       group,
-      name: group ? group.name : (sorted.find(isLocalRow) ?? sorted[0]).displayName || '未命名项目',
-      primaryRepoId,
-      repoIds: [...new Set(sorted.map((r) => r.id))],
+      name: group ? group.name : sorted[0].displayName || '未命名项目',
+      primaryRepoId: sorted[0].id,
+      repoIds: [...new Set(sorted.map((row) => row.id))],
       rows: sorted,
       hostIds: distinctHostIds(sorted),
-      slots
+      slots: members
     })
   }
 
