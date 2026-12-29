@@ -4,6 +4,7 @@ import {
 } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
 import {
   digest,
+  fileKey,
   explicitFileInstruction
 } from '../../../../orchestration/federation/paired-server-asks/outgoing-files'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,6 +15,8 @@ import { agentSessionAttachmentStoreRoot } from '../../../../../native-chat/agen
 import { AgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store'
 import { setAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { clientAskPullStarted } from '../../../../orchestration/federation/client-asks/client-ask-listeners'
+import * as attachmentUpload from '../../../../../ipc/agent-attachments/agent-session-attachment-upload'
+import { setPairedServerAccess } from '../../../../orchestration/db/federation/paired-server-asks-store'
 import { replyOverPeerMail } from '../messaging/peer-mail-reply'
 import {
   ASKER,
@@ -168,6 +171,103 @@ export async function checkOneTimeOffer(rig: ReturnType<typeof usePairedServerRi
       explicitFileInstruction(`不要把${path}发给Laptop 的 bot:Docs`, [path], 'Laptop', 'bot:Docs')
     ).toBe(false)
   } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+// Use the same live client-ask rig as a text answer. Only the upload transport and journal
+// owner are replaced; request routing, return RPC, attachment store and both databases are real.
+export async function checkUploadedReplies(
+  rig: ReturnType<typeof usePairedServerRig>
+): Promise<void> {
+  const { computer, server } = rig
+  setPairedServerAccess(computer.db, {
+    serverKey: fileKey('fingerprint_s'),
+    environmentId: 'env_s',
+    state: 'allowed'
+  })
+  const dir = mkdtempSync(join(tmpdir(), 'uploaded-reply-'))
+  const path = join(dir, 'report.bin')
+  const bytes = Buffer.from([0, 13, 255, 10])
+  writeFileSync(path, bytes)
+  const chatId = sessionCaller(ASKER).orcaSessionId
+  const store = new AgentSessionAttachmentStore(agentSessionAttachmentStoreRoot(dir), {
+    hasSession: () => true,
+    claimingSessions: async () => [chatId]
+  })
+  const claim = vi.fn(async () => {})
+  setAgentSessionAttachmentStore(store, claim)
+  const upload = vi
+    .spyOn(attachmentUpload, 'uploadBufferWith')
+    .mockImplementation(async (_call, sessionId, name, buffer) => {
+      expect(sessionId).toBe(chatId)
+      return { path: await store.storeFile(name, buffer), name, byteLength: buffer.length }
+    })
+  const ack = vi.spyOn(computer.db, 'acknowledgeFederationRelay')
+  try {
+    for (const fail of [false, true]) {
+      const sent = await rig.ask({ subject: fail ? 'Claim refused' : 'Claim approved' })
+      const originalId = sent.message.id
+      await vi.waitFor(() => expect(computer.db.getPeerMailMessage(originalId)).toBeDefined())
+      const mutation = {
+        callerFingerprint: 'local',
+        requestId: originalId,
+        method: 'orchestration.reply',
+        payloadHash: 'upload'
+      }
+      const receipt = () =>
+        JSON.parse(computer.db.getMutationReceipt('local', originalId)?.receipt ?? 'null')
+      computer.db.beginMutationReceipt(mutation)
+      claim.mockClear()
+      if (fail) claim.mockRejectedValueOnce(new Error('claim refused'))
+      ack.mockClear()
+      ack.mockImplementationOnce(() => {
+        throw new Error('lost upload ACK')
+      })
+      const pending = await replyOverPeerMail({
+        runtime: computer.runtime,
+        original: computer.db.getMessageById(originalId)!,
+        route: computer.db.getPeerMailMessage(originalId)!,
+        params: { files: [path], body: 'Attached report' },
+        orchestrationCaller: sessionCaller(DOCS_HOME),
+        orchestrationMutation: mutation,
+        recordMutationReceipt: (value) => {
+          computer.db.completeMutationReceipt({ ...mutation, receipt: JSON.stringify(value) })
+        }
+      })
+      expect(pending).toMatchObject({
+        fileDelivery: 'pending',
+        warnings: [{ code: 'recipient_delivery_held' }]
+      })
+      await vi.waitFor(() => expect(receipt().fileDelivery).toBe(fail ? 'failed' : 'received'), {
+        timeout: 3500
+      })
+      const id = String(receipt().message.id)
+      const returned = server.db.getMessageById(id)!
+      expect(ack.mock.calls.length).toBeGreaterThanOrEqual(2)
+      expect(claim).toHaveBeenCalledOnce()
+      const notices = computer.db
+        .getUnreadMessages(DOCS_HOME)
+        .filter((row) => row.body.includes(id))
+      expect(notices).toHaveLength(1)
+      if (fail) {
+        expect(receipt().warnings[0].code).toBe('files_not_sent')
+        expect(notices[0]?.subject).toBe('附件未确认送达')
+        expect(returned.body).toContain('附件接收失败')
+        expect(returned.body).not.toContain('Attached report')
+      } else {
+        expect(receipt().warnings).toBeUndefined()
+        expect(notices[0]?.subject).toBe('对方已接收附件')
+        const stored = await upload.mock.results[0]!.value
+        expect(readFileSync(stored.path)).toEqual(bytes)
+        expect(returned.body).toContain(stored.path)
+      }
+    }
+    expect(upload).toHaveBeenCalledTimes(2)
+  } finally {
+    ack.mockRestore()
+    upload.mockRestore()
+    setAgentSessionAttachmentStore(null)
     rmSync(dir, { recursive: true, force: true })
   }
 }

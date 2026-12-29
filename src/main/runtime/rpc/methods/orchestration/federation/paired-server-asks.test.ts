@@ -1,4 +1,8 @@
-import { checkFileReply, checkOneTimeOffer } from './peer-file-reply.test-fixture'
+import {
+  checkFileReply,
+  checkOneTimeOffer,
+  checkUploadedReplies
+} from './peer-file-reply.test-fixture'
 import { decidePairedServerAsk } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-decisions'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { describe, expect, it, vi } from 'vitest'
@@ -250,7 +254,7 @@ describe('agents on a paired server messaging an agent on this computer', () => 
     expect(connectedClientRosters(rig.server.runtime)[0]?.bots).toEqual([])
   })
 
-  it('answers a delivered ask back to the asker and settles its question', async () => {
+  it('returns text and uploaded answers, settling file claims once even after a lost ACK', async () => {
     await allowed()
     const sent = await ask()
     await vi.waitFor(() => expect(rig.computer.db.getUnreadMessages(DOCS_HOME)).toHaveLength(1))
@@ -263,6 +267,7 @@ describe('agents on a paired server messaging an agent on this computer', () => 
 
     await vi.waitFor(() => expect(askerMail()).toEqual(['docs/install.md']))
     expect(awaiting(sent.message.id)).toBeNull()
+    await checkUploadedReplies(rig)
   })
 
   it.each(['not_now', 'deny'])(
@@ -499,7 +504,7 @@ describe('agents on a paired server messaging an agent on this computer', () => 
     const b = rig.computer
     vi.spyOn(b.runtime, 'readPairedDeviceName').mockReturnValue('Paired desktop')
     const id = 'msg_aaaabbbbcccc'
-    const send = () =>
+    const send = (to = 'bot:Docs', type: string | null = 'question') =>
       b.dispatcher.dispatch(
         {
           id: 'approval',
@@ -508,10 +513,10 @@ describe('agents on a paired server messaging an agent on this computer', () => 
           params: {
             conversationId: 'peerconv_aaaabbbbcccc',
             messageId: id,
-            to: 'bot:Docs',
+            to,
             senderLabel: ASKER,
             subject: 'Review',
-            type: 'question'
+            type: type ?? undefined
           },
           orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION
         },
@@ -522,7 +527,22 @@ describe('agents on a paired server messaging an agent on this computer', () => 
           accessMode: 'team-read'
         }
       )
+    expect(await send('term_guest', null)).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_argument' }
+    })
+    expect(await send('term_guest')).toMatchObject({
+      ok: false,
+      error: { code: 'invalid_argument' }
+    })
+    expect(b.db.getMessageById(id)).toBeUndefined()
     expect(await send()).toMatchObject({ ok: true })
+    expect(getPairedServerAsk(b.db, id)?.state).toBe('card')
+    const resolve = vi.spyOn(b.runtime, 'resolveOrchestrationWorkerServer')
+    await listening()
+    expect(resolve.mock.calls.some(([target]) => String(target).startsWith('incoming:'))).toBe(
+      false
+    )
     expect(getPairedServerAsk(b.db, id)?.state).toBe('card')
     expect(b.db.getUnreadMessages(DOCS_HOME)).toHaveLength(0)
     expect(await decidePairedServerAsk(b.runtime, id, 'once')).toBe(true)

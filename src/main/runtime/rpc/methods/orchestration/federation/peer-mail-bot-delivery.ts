@@ -1,4 +1,3 @@
-import { tookPart } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-import'
 import {
   getPairedServerAsk,
   dropPairedServerAsk
@@ -49,20 +48,6 @@ export async function deliverPeerMailToBot(
     botAddressReach(runtime, db, params.to, sender, { fromPairedComputer: true }).kind !== 'none'
   if (teammate) {
     await requireSharedBot(runtime, db, params.to, sender, teammate.botId)
-  }
-  if (
-    incomingDeviceId &&
-    reply &&
-    reach() &&
-    (!tookPart(db, params.conversationId, params.to) ||
-      !params.replyTo ||
-      !db.db
-        .prepare(
-          "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home' AND message_id=? AND json_extract(payload,'$.fromAddress')=?"
-        )
-        .get(params.conversationId, params.replyTo, params.to))
-  ) {
-    throw new OrchestrationError('invalid_argument', '请用新任务发送消息。')
   }
   if (reply || (!named && !reach())) {
     return { to: params.to }

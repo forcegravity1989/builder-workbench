@@ -1,28 +1,65 @@
-import { PeerMailRelayPayload } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import { z } from 'zod'
+import type { OrcaRuntimeService } from '../../../orca-runtime'
+import {
+  PeerMailRelayPayload,
+  type PeerMailAckParams
+} from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { MessageRow } from '../../db/orchestration-records'
 import { safeJson } from '../paired-server-asks/paired-server-ask-import'
 
-type Ack = {
-  conversationId: string
-  throughSequence: number
-  fileReceipts?: { messageId: string; received: boolean }[]
+type Ack = z.infer<typeof PeerMailAckParams>['acknowledgments'][number]
+export type FileReceipts = Map<string, NonNullable<Ack['fileReceipts']>>
+
+// Both transports report the persisted result, including when the previous ACK was lost.
+export function collectFileReceipt(
+  db: OrchestrationDb,
+  receipts: FileReceipts,
+  { conversationId, messageId }: { conversationId: string; messageId: string }
+): void {
+  const row =
+    db.getPeerMailMessage(messageId)?.conversation_id === conversationId
+      ? db.getMessageById(messageId)
+      : undefined
+  const status = z.object({ peerFileReceived: z.boolean() }).safeParse(safeJson(row?.payload ?? ''))
+  const group = receipts.get(conversationId) ?? []
+  group.push({ messageId, received: status.success && status.data.peerFileReceived })
+  receipts.set(conversationId, group)
+}
+
+export function acknowledgePeerReplies(
+  runtime: OrcaRuntimeService,
+  db: OrchestrationDb,
+  ack: Ack
+): void {
+  const notices: MessageRow[] = []
+  db.acknowledgeFederationRelay(
+    {
+      dispatchId: ack.conversationId,
+      direction: 'to_home',
+      throughSequence: ack.throughSequence
+    },
+    () => notices.push(...settleFileReplies(db, ack))
+  )
+  for (const notice of notices) {
+    runtime.notifyMessageArrived(notice.to_handle, notice.type)
+  }
 }
 
 // Run inside the ACK transaction, after authenticating the conversation. Only local queued
 // replies select the sender and receipt. A sequence alone never confirms file delivery.
-export function settleFileReplies(db: OrchestrationDb, ack: Ack): MessageRow[] {
+function settleFileReplies(db: OrchestrationDb, ack: Ack): MessageRow[] {
   const notices: MessageRow[] = []
   for (const row of db.listPendingFederationRelay(ack.conversationId, 'to_home')) {
     if (
       row.sequence > ack.throughSequence ||
       row.kind !== 'peer_mail' ||
-      !row.payload.includes('"fileOffer"')
+      (!row.payload.includes('"fileOffer"') && !row.payload.includes('"uploaded"'))
     ) {
       continue
     }
     const reply = PeerMailRelayPayload.safeParse(safeJson(row.payload))
-    if (!reply.success || !reply.data.fileOffer) {
+    if (!reply.success || (!reply.data.fileOffer && !reply.data.uploaded)) {
       continue
     }
     const id = row.message_id

@@ -1,3 +1,5 @@
+import { incomingDevice } from '../paired-server-asks/incoming-computer'
+import { collectFileReceipt, type FileReceipts } from './peer-file-receipts'
 import { claimReplyFiles, receiveFiles } from '../paired-server-asks/peer-file-transfer'
 import { safeJson } from '../paired-server-asks/paired-server-ask-import'
 import { z } from 'zod'
@@ -79,6 +81,10 @@ export class PeerMailRelay {
     for (const environmentId of targetEnvironmentId === undefined
       ? peerMailRelayEnvironments(db)
       : [targetEnvironmentId]) {
+      // Incoming devices have approvals but no dialable server. Only unpairing retires them.
+      if (incomingDevice(environmentId) !== null) {
+        continue
+      }
       const current = this.loops.get(environmentId)
       if (current && !current.stopped && current.db === db) {
         // A running loop announces on its next pull, under what the server says now.
@@ -244,7 +250,7 @@ export class PeerMailRelay {
       return
     }
     const through = new Map<string, number>()
-    const receipts = new Map<string, { messageId: string; received: boolean }[]>()
+    const receipts: FileReceipts = new Map()
     const stuck = new Map<string, unknown>()
     // One clock for the batch, and a held conversation stays skipped to its end: none of its later
     // items is imported, so the ack never passes the item it is waiting to retry.
@@ -338,7 +344,7 @@ export class PeerMailRelay {
     db: OrchestrationDb,
     environmentId: string,
     item: z.infer<typeof PulledPeerMail>['items'][number],
-    receipts: Map<string, { messageId: string; received: boolean }[]>,
+    receipts: FileReceipts,
     replyOptions?: { verifiedHostId?: string; stripBotIdentity?: boolean }
   ): Promise<{ to: string; type: MessageRow['type'] } | undefined> {
     if (remoteRunLinks.getRemoteRunLink(db, item.conversationId)) {
@@ -385,21 +391,8 @@ export class PeerMailRelay {
       ...replyOptions,
       fileReceived
     })
-    if (
-      payload.success &&
-      payload.data.fileOffer &&
-      db.getPeerMailMessage(item.messageId)?.conversation_id === item.conversationId
-    ) {
-      const row = stored ?? db.getMessageById(item.messageId)
-      const status = z
-        .object({ peerFileReceived: z.boolean() })
-        .safeParse(safeJson(row?.payload ?? ''))
-      const group = receipts.get(item.conversationId) ?? []
-      group.push({
-        messageId: item.messageId,
-        received: status.success && status.data.peerFileReceived
-      })
-      receipts.set(item.conversationId, group)
+    if (payload.success && payload.data.fileOffer) {
+      collectFileReceipt(db, receipts, item)
     }
     return stored ? { to: stored.to_handle, type: stored.type } : undefined
   }

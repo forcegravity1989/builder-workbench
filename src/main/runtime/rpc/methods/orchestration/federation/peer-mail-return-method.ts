@@ -11,6 +11,10 @@ import {
   clientEnvironmentParts,
   isClientEnvironment
 } from '../../../../orchestration/federation/client-asks/client-ask-environment'
+import {
+  collectFileReceipt,
+  type FileReceipts
+} from '../../../../orchestration/federation/peer-mail/peer-file-receipts'
 import { storePeerReply } from '../../../../orchestration/federation/peer-mail/peer-reply-store'
 import { workspaceTeammateOf } from '../../../../../bots/team-share/agent-workspace-tracker'
 import { requireRuntimePairing } from './peer-mail-methods'
@@ -29,6 +33,7 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
     const db = runtime.getOrchestrationDb()
     const through = new Map<string, number>()
     const gone = new Set<string>()
+    const receipts: FileReceipts = new Map()
     let returned = false
     for (const item of params.items) {
       const conversation = db.getPeerMailConversation(item.conversationId)
@@ -47,7 +52,8 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
           removeOffers(runtime, ctx.pairedDeviceId, payload.data.notice.requestId)
         }
         const stripBotIdentity = workspaceTeammateOf(ctx) !== null
-        if (payload.data.uploaded && !db.getMessageById(item.messageId)) {
+        let fileReceived: boolean | undefined
+        if (payload.data.uploaded && !db.getPeerMailMessage(item.messageId)) {
           if (
             stripBotIdentity ||
             !payload.data.replyTo ||
@@ -57,6 +63,11 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
               )
               .get(item.conversationId, payload.data.replyTo)
           ) {
+            // Consume the invalid item without delivering it or confirming its files.
+            through.set(
+              item.conversationId,
+              Math.max(through.get(item.conversationId) ?? 0, item.sequence)
+            )
             continue
           }
           try {
@@ -66,7 +77,9 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
               payload.data.uploaded,
               true
             )}`
+            fileReceived = true
           } catch {
+            fileReceived = false
             payload.data.body = '附件接收失败，请重新请求文件。'
             delete payload.data.botAnswer
           }
@@ -76,8 +89,12 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
             !stripBotIdentity && conversation.environment_id
               ? clientEnvironmentParts(conversation.environment_id)?.installationId
               : undefined,
-          stripBotIdentity
+          stripBotIdentity,
+          fileReceived
         })
+        if (payload.data.uploaded) {
+          collectFileReceipt(db, receipts, item)
+        }
         if (stored) {
           returned = true
           runtime.notifyMessageArrived(stored.to_handle, stored.type)
@@ -98,7 +115,8 @@ export const ORCHESTRATION_PEER_MAIL_RETURN_METHOD = defineOrchestrationMethod({
     return {
       acknowledgments: [...through].map(([conversationId, throughSequence]) => ({
         conversationId,
-        throughSequence
+        throughSequence,
+        ...(receipts.has(conversationId) ? { fileReceipts: receipts.get(conversationId) } : {})
       })),
       gone: [...gone]
     }

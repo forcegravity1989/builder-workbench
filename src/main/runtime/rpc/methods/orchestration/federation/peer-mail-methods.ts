@@ -1,5 +1,6 @@
+import { tookPart } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-import'
 import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
-import { settleFileReplies } from '../../../../orchestration/federation/peer-mail/peer-file-receipts'
+import { acknowledgePeerReplies } from '../../../../orchestration/federation/peer-mail/peer-file-receipts'
 import { downloadChunk } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
 import { prepareIncomingFiles } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
 import type { RpcContext } from '../../../core'
@@ -205,6 +206,28 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         return { message: { id: params.messageId, to: params.to } }
       }
       const { to, body = params.body } = routed
+      // A read-only peer may continue an admitted conversation. A fresh request must
+      // have gone through the bot path above, never the generic terminal/session mailbox.
+      if (
+        !teammate &&
+        (ctx.accessMode === 'team-read' || params.attachments?.length) &&
+        (params.type !== undefined ||
+          params.chat !== undefined ||
+          params.item !== undefined ||
+          !params.replyTo ||
+          !tookPart(db, params.conversationId, to) ||
+          !db.db
+            .prepare(
+              "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home' AND message_id=? AND json_extract(payload,'$.fromAddress')=?"
+            )
+            .get(params.conversationId, params.replyTo, to))
+      ) {
+        throw new OrchestrationError(
+          'invalid_argument',
+          '请向 Bot 发起新任务，或在原会话中回复。',
+          NOTHING_DELIVERED
+        )
+      }
       const landed = await storePeerMailForAgent(
         runtime,
         { ...params, to, body, peerFingerprint, senderSnapshot },
@@ -339,17 +362,14 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         if (conversation.role !== 'peer' && !asks) {
           continue
         }
-        const notices: ReturnType<typeof settleFileReplies> = []
-        db.acknowledgeFederationRelay(
-          {
+        if (asks) {
+          db.acknowledgeFederationRelay({
             dispatchId: ack.conversationId,
-            direction: asks ? 'to_worker' : 'to_home',
+            direction: 'to_worker',
             throughSequence: ack.throughSequence
-          },
-          asks ? undefined : () => notices.push(...settleFileReplies(db, ack))
-        )
-        for (const notice of notices) {
-          ctx.runtime.notifyMessageArrived(notice.to_handle, notice.type)
+          })
+        } else {
+          acknowledgePeerReplies(ctx.runtime, db, ack)
         }
       }
       return { acknowledged: params.acknowledgments.length }

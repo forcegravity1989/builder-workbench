@@ -151,7 +151,7 @@ export async function replyOverPeerMail(args: {
       {
         message: { id, subject },
         to: original.from_handle,
-        ...(transfer.fileOffer
+        ...(transfer.fileOffer || transfer.uploaded
           ? {
               fileDelivery: 'pending',
               warnings: [
