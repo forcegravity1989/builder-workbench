@@ -123,4 +123,4 @@ it('publishes a reviewed bot to bw-share and reads the pinned archive without Or
     await candidates.dispose()
     await server.close()
   }
-}, 30000)
+})

@@ -14,9 +14,11 @@ import { BotSharedVersionSchema, BotCloudOwnedShareSchema } from './bot-share-cl
 import type { NotedCandidate } from './bot-package-export'
 
 const api = `${SHARE_SERVER_URL}/api/bot-shares`
-const owned = BotCloudOwnedShareSchema.omit({ url: true })
-  .extend({ id: z.string().refine(isHostedBotId), pinnedVersionId: z.string() })
-  .transform((share) => ({ ...share, url: `${BOT_SHARE_PREFIX}${share.id}` }))
+const owned = z.lazy(() =>
+  BotCloudOwnedShareSchema.omit({ url: true })
+    .extend({ id: z.string().refine(isHostedBotId), pinnedVersionId: z.string() })
+    .transform((share) => ({ ...share, url: `${BOT_SHARE_PREFIX}${share.id}` }))
+)
 
 async function request(path: string, method: string, token?: string, body?: string) {
   const response = await fetchShare(api + path, {
