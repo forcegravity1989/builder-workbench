@@ -5,6 +5,11 @@ import { foldComparableGitHubHost } from '../git/remotes/git-remote-host-alias'
 import { splitGitRemoteKey } from '../git/remotes/git-remote-identity'
 import { isCodeHubHost } from '../codehub'
 
+export type WelinkQrResult =
+  | { state: 'waiting' | 'scanned'; image?: string }
+  | { state: 'confirmed'; ak: string; sk: string }
+  | { state: 'expired' | 'cancelled' | 'failed' | 'rejected' | 'timeout' }
+
 export type WelinkGatewayStatus =
   | { state: 'unconfigured' }
   | { state: 'connecting' }

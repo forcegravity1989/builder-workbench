@@ -33,10 +33,14 @@ async function checkWeLink() {
   )
 }
 export function Team({
+  choices,
+  setChoices,
   login,
   busy,
   run
 }: {
+  choices: TeamBindingSelection[]
+  setChoices: (next: TeamBindingSelection[]) => void
   login: (id: 'w3' | 'integrations') => void
   busy: boolean
   run: LaunchTask
@@ -47,7 +51,6 @@ export function Team({
   const [checked, setChecked] = useState(false)
   const [ready, setReady] = useState(false)
   const [teams, setTeams] = useState(rememberedTeamBindings)
-  const [choices, setChoices] = useState<TeamBindingSelection[]>([])
   const [retry, setRetry] = useState(false)
   useEffect(() => {
     let active = true
@@ -67,6 +70,7 @@ export function Team({
   const connected = !failed && ready && getWeLinkSetupState(status, false) === 'connected'
   async function verify() {
     if ((await w3.refresh()).state !== 'signed-in') {
+      setChoices([])
       throw new LaunchError('请先登录 W3。')
     }
     if (!(await checkWeLink().catch(() => false))) {
@@ -97,7 +101,7 @@ export function Team({
   async function bind() {
     await verify()
     const preloaded: PreloadedTeamDirectory[] = []
-    for (const { groupId, spaceId, name } of choices) {
+    for (const [index, { groupId, spaceId, name }] of choices.entries()) {
       if (isTeamBound(groupId, spaceId)) {
         throw new LaunchError('此群已绑定。')
       }
@@ -148,13 +152,23 @@ export function Team({
         throw new LaunchError('未能保存团队，请重试。')
       }
       setTeams(saved)
-      setChoices((prev) => prev.filter((c) => c.spaceId !== spaceId))
+      setChoices(choices.slice(index + 1))
       setRetry(true)
     }
     await sync(preloaded)
   }
+  const cancelSelection = choices.length > 0 && (
+    <Button variant="outline" disabled={busy} onClick={() => setChoices([])}>
+      取消选择
+    </Button>
+  )
   if (!w3.status || !checked) {
-    return <p>正在检查登录状态…</p>
+    return (
+      <div className="space-y-3">
+        <p>正在检查登录状态…</p>
+        {cancelSelection}
+      </div>
+    )
   }
   if (w3.status.state !== 'signed-in' || !connected) {
     const needW3 = w3.status.state !== 'signed-in'
@@ -176,6 +190,7 @@ export function Team({
         <Button disabled={busy} onClick={() => login(needW3 ? 'w3' : 'integrations')}>
           {needW3 ? '前往 W3 登录' : '前往集成设置登录 welink-cli'}
         </Button>
+        {cancelSelection}
       </div>
     )
   }
@@ -186,6 +201,9 @@ export function Team({
           已绑定 · {t.name || t.groupId}
         </p>
       ))}
+      {!!teams.length && (
+        <p className="text-sm text-muted-foreground">绑定群不会自动分享本机链接。</p>
+      )}
       {retry && (
         <Button
           variant="outline"
@@ -200,6 +218,7 @@ export function Team({
           重新同步主机
         </Button>
       )}
+      {cancelSelection}
       <TeamBindingForm
         multiple
         selections={choices}

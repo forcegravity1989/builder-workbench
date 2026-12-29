@@ -43,7 +43,7 @@ import {
   CONNECTION_ERROR,
   FailureDetails,
   formatBuiltInKeyStatus,
-  ProviderIcon,
+  SavedProviderIcon,
   type OperationFailure
 } from './model-connection-ui'
 import {
@@ -234,7 +234,7 @@ export function ModelProvidersSettings(): React.JSX.Element {
               onDelete={() => startDelete(provider)}
               identity={
                 <span className="amc-provider-identity">
-                  <ProviderIcon builtIn={!!provider.builtIn} />
+                  <SavedProviderIcon provider={provider} />
                   <span className="amc-provider-meta">
                     <span className="amc-heading block leading-5">{provider.name}</span>
                     <ProviderMetadata provider={provider} keyRead={keyRead} />

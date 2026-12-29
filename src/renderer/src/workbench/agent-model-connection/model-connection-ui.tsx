@@ -1,5 +1,5 @@
 import { Box } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import {
@@ -15,22 +15,71 @@ import type {
   ModelConnectionResult,
   NativeUnavailableReason,
   ProviderProbeResult,
-  ProviderProtocol
+  ProviderProtocol,
+  ProviderIcon as Icon,
+  ProviderSummary
 } from '../../../../shared/workbench/agent-model-connection'
 import {
   BUILT_IN_KEY_STATUS,
   formatBuiltInKeyStatus
 } from '../../../../shared/workbench/built-in-key-status'
+import { generatedProviderMark } from './provider-icon-mark'
 import maasMark from './maas-mark.svg'
 import './agent-model-connection.css'
 
 export { BUILT_IN_KEY_STATUS, formatBuiltInKeyStatus }
 
-export function ProviderIcon({ builtIn }: { builtIn: boolean }): React.JSX.Element {
-  return builtIn ? (
-    <img className="amc-provider-icon" src={maasMark} alt="" />
-  ) : (
+function PngProviderIcon({ src }: { src: string }): React.JSX.Element {
+  const [failed, setFailed] = useState(false)
+  return failed ? (
     <Box className="amc-provider-icon" aria-hidden="true" />
+  ) : (
+    <img
+      className="amc-provider-icon amc-provider-icon-image"
+      src={src}
+      alt=""
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
+export function ProviderIcon({
+  builtIn,
+  icon,
+  glyph
+}: {
+  builtIn?: boolean
+  icon?: Icon
+  glyph?: ReturnType<typeof generatedProviderMark>
+}): React.JSX.Element {
+  if (builtIn) {
+    return <img className="amc-provider-icon" src={maasMark} alt="" />
+  }
+  if (icon?.kind === 'image') {
+    return <PngProviderIcon key={icon.src} src={icon.src} />
+  }
+  if (glyph) {
+    const style: CSSProperties & { '--amc-icon-hue': number } = { '--amc-icon-hue': glyph.hue }
+    return (
+      <span
+        className="amc-provider-icon amc-provider-icon-initials"
+        style={style}
+        aria-hidden="true"
+      >
+        {glyph.text}
+      </span>
+    )
+  }
+  return <Box className="amc-provider-icon" aria-hidden="true" />
+}
+
+export function SavedProviderIcon({ provider }: { provider: ProviderSummary }): React.JSX.Element {
+  return (
+    <ProviderIcon
+      builtIn={!!provider.builtIn}
+      icon={provider.icon}
+      glyph={generatedProviderMark(provider.icon, provider)}
+    />
   )
 }
 

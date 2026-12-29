@@ -6205,3 +6205,9 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
 }
+
+/* Keep hover-only sidebar controls operable while their tour step is visible. */
+[data-tour-reveal] {
+  opacity: 1;
+  pointer-events: auto;
+}

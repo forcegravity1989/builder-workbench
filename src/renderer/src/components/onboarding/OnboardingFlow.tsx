@@ -35,7 +35,6 @@ import { useFirstLaunch } from '@/workbench/first-launch/use-first-launch'
 import { ClaudeSetup } from '@/workbench/first-launch/ClaudeSetup'
 import { Team } from '@/workbench/first-launch/Team'
 import { Projects } from '@/workbench/first-launch/Projects'
-import { Workspace } from '@/workbench/first-launch/Workspace'
 import { W3Login } from '@/workbench/internal-accounts/W3Login'
 import { useAppStore } from '@/store'
 import '@/workbench/first-launch/first-launch.css'
@@ -75,10 +74,10 @@ export default function OnboardingFlow({
     (launch.enabled
       ? launch.returnTo
         ? launch.returnTo === 'team'
-          ? t('components.onboarding.firstLaunch.backTeam', 'Back to team connection')
+          ? t('components.onboarding.firstLaunch.backTeam', 'Back to team settings')
           : t('components.onboarding.firstLaunch.backAgent', 'Back to agent selection')
-        : launch.page === 'workspace'
-          ? t('components.onboarding.firstLaunch.finish', 'Start using Monica')
+        : launch.page === 'team'
+          ? t('components.onboarding.firstLaunch.finish', 'Go to workspace')
           : t('components.onboarding.firstLaunch.continue', 'Continue')
       : currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
         ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
@@ -268,7 +267,7 @@ export default function OnboardingFlow({
                   {t('components.onboarding.theme.changeAnyTime', 'Change any time in Settings.')}
                 </p>
               ) : copy.subtitle ? (
-                <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+                <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">
                   {copy.subtitle}
                 </p>
               ) : null}
@@ -295,31 +294,19 @@ export default function OnboardingFlow({
               {launch.page === 'w3' ? (
                 <W3Login onPendingChange={launch.setLoginPending} />
               ) : launch.page === 'team' ? (
-                <Team login={launch.login} busy={!!busyLabel} run={launch.run} />
+                <Team
+                  choices={launch.choices}
+                  setChoices={launch.changeChoices}
+                  login={launch.login}
+                  busy={!!busyLabel}
+                  run={launch.run}
+                />
               ) : launch.page === 'projects' ? (
                 <Projects
                   busy={!!busyLabel}
-                  select={launch.select}
                   run={launch.run}
                   projects={launch.projects}
                   setProjects={launch.setProjects}
-                />
-              ) : launch.page === 'workspace' ? (
-                <Workspace
-                  key={launch.selected}
-                  select={launch.select}
-                  setup={launch.setup}
-                  repoId={launch.selected}
-                  busy={!!busyLabel}
-                  run={launch.run}
-                  finish={launch.finish}
-                  claude={
-                    flow.selectedAgent === 'claude' &&
-                    (flow.agentSurface === 'chat'
-                      ? !!flow.chatDetected?.includes('claude')
-                      : flow.detectedSet.has('claude') &&
-                        flow.settings?.terminalWindowsShell !== 'wsl.exe')
-                  }
                 />
               ) : (
                 <>

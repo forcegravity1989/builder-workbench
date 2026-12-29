@@ -6,6 +6,12 @@ import {
 } from '../../../shared/workbench/agent-model-connection'
 import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook-event-versions'
 import { resolveCommandOnLocalPath } from '../../ipc/command-path/command-path-resolver'
+import {
+  CLAUDE_AUTO_MODE_MODEL_FIELD,
+  CLAUDE_AUTO_MODE_SERVER_FIELD,
+  CLAUDE_SMALL_FAST_MODEL_FIELD,
+  CLAUDE_SUBAGENT_MODEL_FIELD
+} from './claude-env'
 import { resolveStockWindowsClaude } from './claude-windows-state'
 import {
   nativeEnvironmentNotices,
@@ -40,6 +46,9 @@ export function claudeModelFields(
   })
   const tierModel = (tier: (typeof CLAUDE_MODEL_TIERS)[number]) =>
     resolveConnectionModel(mappings?.[tier], model)
+  const classifierModel = mappings?.classifier
+    ? resolveConnectionModel(mappings.classifier, model)
+    : undefined
   const entry = (id: string, label: string) => ({
     model: id,
     label: providerName ? `${label} · ${providerName}` : label,
@@ -71,13 +80,14 @@ export function claudeModelFields(
     ...CLAUDE_MODEL_TIERS.map((tier) =>
       env(`ANTHROPIC_DEFAULT_${tier.toUpperCase()}_MODEL`, tierModel(tier))
     ),
-    env('ANTHROPIC_SMALL_FAST_MODEL', tierModel('haiku')),
+    env(CLAUDE_SMALL_FAST_MODEL_FIELD, tierModel('haiku')),
     ...(mappings?.subagent === undefined
       ? []
-      : [env('CLAUDE_CODE_SUBAGENT_MODEL', resolveConnectionModel(mappings.subagent, model))]),
+      : [env(CLAUDE_SUBAGENT_MODEL_FIELD, resolveConnectionModel(mappings.subagent, model))]),
     ...(mappings?.classifier === undefined
       ? []
-      : [env('CLAUDE_CODE_AUTO_MODE_MODEL', resolveConnectionModel(mappings.classifier, model))])
+      : [env(CLAUDE_AUTO_MODE_MODEL_FIELD, classifierModel)]),
+    ...(classifierModel ? [env(CLAUDE_AUTO_MODE_SERVER_FIELD, '0')] : [])
   ]
 }
 
