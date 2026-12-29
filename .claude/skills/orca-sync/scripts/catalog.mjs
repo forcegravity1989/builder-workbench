@@ -59,10 +59,57 @@ function validate(item, id, refs) {
   }
 }
 
+// A merge can give two unrelated rows the same ID in the base. Resolve only
+// an unambiguous renumbering. The new matrix must already pass catalog().
+function resolveBaseCollisions(data, behaviors) {
+  const rows = data.match(/^M\d+\t.+$/gm) ?? []
+  const split = []
+  const groups = Map.groupBy(rows, (line) => line.split('\t')[0])
+  for (const [id, lines] of groups) {
+    if (lines.length === 1) {
+      continue
+    }
+    const assigned = new Set()
+    for (const line of lines) {
+      const [, group, title, , , , , refs] = line.split('\t')
+      const matches = [...behaviors.values()].filter(
+        (row) =>
+          (row.id === id || !groups.has(row.id)) &&
+          row.group === group &&
+          row.title === title &&
+          row.sources.join(' ') === refs &&
+          row.verified
+      )
+      assert.equal(matches.length, 1, `重号基线必须逐条保留原分组、标题和来源 ${id}`)
+      const row = matches[0]
+      assert(!assigned.has(row.id), `重号基线未分开 ${id}`)
+      assigned.add(row.id)
+      split.push(row)
+      const heading = `  "${id}": {\n    "feature": ${JSON.stringify(row.feature)},`
+      assert.equal(data.split(heading).length, 2, `重号基线功能无法唯一对应 ${id}`)
+      if (row.id !== id) {
+        data = data
+          .replace(heading, () => heading.replace(id, row.id))
+          .replace(line, () => row.id + line.slice(id.length))
+      }
+    }
+    assert(assigned.has(id), `重号基线须保留原编号 ${id}`)
+  }
+  if (split.length) {
+    // Check the original point sources too. Swapping feature headings between
+    // the rows must not change which behavior each of them used to describe.
+    const before = details(data)
+    for (const row of split) {
+      validate(before[row.id], row.id, row.sources)
+    }
+  }
+  return data
+}
+
 export function checkTransition(previous, behaviors, retire = []) {
+  previous = resolveBaseCollisions(previous.replaceAll('\r', ''), behaviors)
   const old = new Map(
     previous
-      .replaceAll('\r', '')
       .split('\n')
       .filter((line) => /^M\d+\t/.test(line))
       .map((line) => {
@@ -71,9 +118,7 @@ export function checkTransition(previous, behaviors, retire = []) {
       })
   )
   assert(old.size, '未找到基线行为')
-  const verified = previous.includes('monicaBehaviorDisplay = JSON.parse(')
-    ? details(previous.replaceAll('\r', ''))
-    : {}
+  const verified = previous.includes('monicaBehaviorDisplay = JSON.parse(') ? details(previous) : {}
   const missing = []
   for (const id of old.keys()) {
     if (!behaviors.has(id)) {
