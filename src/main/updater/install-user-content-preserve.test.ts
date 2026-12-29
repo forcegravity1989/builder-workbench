@@ -196,11 +196,13 @@ SectionEnd`
         expect(readFileSync(head, 'utf8')).toBe('ref: refs/heads/main')
       }
       rejectProject()
+      const probeKey = `HKCU\\${key}`
+      expect(spawnSync('reg.exe', ['query', probeKey, '/reg:32']).status).toBe(1)
       writeFileSync(join(dir, 'stale'), '')
       try {
         rejectProject()
       } finally {
-        expect(spawnSync('reg.exe', ['delete', `HKCU\\${key}`, '/f', '/reg:32']).status).toBe(0)
+        expect(spawnSync('reg.exe', ['delete', probeKey, '/f', '/reg:32']).status).toBe(0)
       }
     } finally {
       rmSync(dir, { recursive: true, force: true, maxRetries: 6 })

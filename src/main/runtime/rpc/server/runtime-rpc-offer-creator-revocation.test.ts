@@ -226,8 +226,8 @@ describe('revoking a paired client', () => {
         await server.stop()
       } finally {
         db.close()
+        rmSync(userDataPath, { recursive: true, force: true, maxRetries: 6 })
       }
-      rmSync(userDataPath, { recursive: true, force: true })
     }
   })
 })
