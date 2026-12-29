@@ -18,10 +18,21 @@ import { createConnectionJournal, type ConnectionJournal } from './connection-jo
 import { createConnectionReview, planDiffs } from './connection-review'
 import { readCopilotRegistry } from './copilot-connection-plan'
 import { matchesCopilotRegistry } from './copilot-registry'
-import { planConnection } from './connection-plan'
+import { assertUnowned, planConnection } from './connection-plan'
 import { dshInputsStillCurrent } from './dsh-model-route'
 import { hasReachedAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
-import { canonicalNativePath, changedFields, renderConfig } from './native-config'
+import {
+  CLAUDE_AUTO_MODE_MODEL_FIELD,
+  CLAUDE_AUTO_MODE_SERVER_FIELD,
+  isOrderedClaudeEnvField
+} from './claude-env'
+import {
+  canonicalNativePath,
+  captureChanges,
+  changedFields,
+  MAX_NATIVE_CONFIG_BYTES,
+  renderConfig
+} from './native-config'
 import { managedCredentialMatches } from './native-credential-state'
 import type { NativeAvailability } from './native-target'
 import {
@@ -208,27 +219,30 @@ export function createModelConnections({
     }
   }
 
-  async function reorderSavedClaude(state: ConnectionJournal, entry: Plan['entry']): Promise<void> {
-    const { path } = entry.summary
-    const fable = entry.fields.find(
+  async function updateSavedClaude(state: ConnectionJournal, entry: Plan['entry']): Promise<void> {
+    const { path, mappings } = entry.summary
+    const classifier = mappings?.classifier
+    const ordered = entry.fields.filter(
       ({ path }) =>
-        path.length === 2 && path[0] === 'env' && path[1] === 'ANTHROPIC_DEFAULT_FABLE_MODEL'
+        isOrderedClaudeEnvField(path) ||
+        isDeepStrictEqual(path, ['env', 'ANTHROPIC_DEFAULT_FABLE_MODEL'])
     )
-    if (typeof fable?.after !== 'string') {
-      return
-    }
+    const ownsEnv = (key: string) => ordered.find(({ path }) => path[1] === key)
+    const addServer =
+      classifier !== undefined &&
+      classifier !== '$auto' &&
+      classifier === ownsEnv(CLAUDE_AUTO_MODE_MODEL_FIELD)?.after &&
+      !ownsEnv(CLAUDE_AUTO_MODE_SERVER_FIELD)
     const config = await readNativeConfig(path, 'claude')
-    const fields = entry.fields.map(({ path, after }) => ({ path, value: after }))
-    const contents = renderConfig(
-      config,
-      [{ path: fable.path, value: fable.after }],
-      [],
-      false,
-      true
-    )
-    if (contents === config.text) {
+    const server = addServer ? [{ path: ['env', CLAUDE_AUTO_MODE_SERVER_FIELD], value: '0' }] : []
+    assertUnowned(state, entry.summary, server)
+    const added = captureChanges(config, server, entry.fields, entry.missingParents)
+    const updates = [...ordered.map(({ path, after }) => ({ path, value: after })), ...server]
+    const contents = renderConfig(config, updates, [], false, updates)
+    if (!addServer && contents === config.text) {
       return
     }
+    const fields = entry.fields.map(({ path, after }) => ({ path, value: after }))
     const changes = changedFields(config, fields)
     const target = await resolveNativeTarget('claude')
     if (
@@ -240,10 +254,21 @@ export function createModelConnections({
     ) {
       throw new ModelConnectionFailure('conflict', { path, fields: changes })
     }
+    if (addServer && !hasReachedAppVersion(target.target.version, CLAUDE_CLASSIFIER_MIN)) {
+      throw new ModelConnectionFailure('unavailable')
+    }
+    if (contents !== null && Buffer.byteLength(contents) > MAX_NATIVE_CONFIG_BYTES) {
+      throw new ModelConnectionFailure('unknown', { path })
+    }
+    const next = {
+      ...entry,
+      fields: [...entry.fields, ...added.fields],
+      missingParents: added.missingParents
+    }
     await publish(
       state,
       {
-        entry,
+        entry: next,
         config,
         contents,
         key: undefined,
@@ -252,10 +277,10 @@ export function createModelConnections({
         pending: {
           agent: 'claude',
           path,
-          next: entry,
-          before: fields,
-          after: fields,
-          configStage: `${path}.monica-${randomUUID()}.staged`
+          next,
+          before: [...fields, ...added.fields.map(({ path, before }) => ({ path, value: before }))],
+          after: [...fields, ...server],
+          ...(contents !== config.text && { configStage: `${path}.monica-${randomUUID()}.staged` })
         }
       },
       false
@@ -286,7 +311,7 @@ export function createModelConnections({
           return
         }
         if (!needsMigration(old)) {
-          return reorderSavedClaude(state, old)
+          return updateSavedClaude(state, old)
         }
         const target = await resolveNativeTarget('claude')
         if (

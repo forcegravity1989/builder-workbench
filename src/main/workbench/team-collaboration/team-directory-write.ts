@@ -46,7 +46,7 @@ async function authorize(args: DirectoryWrite) {
   if (roster.currentMemberId !== args.memberId) {
     throw new Error('当前 WeLink 登录身份已变化，请重新打开团队设置。')
   }
-  return roster
+  return { roster, entry }
 }
 
 async function listTeamFile(route: WelinkRoute, space: string, folder: string) {
@@ -67,18 +67,36 @@ async function saveAttempt(
 ) {
   const { route, directory, baseDirectory, memberId, baseFileId } = args
   const { team_space_id: space, team_group_id: group } = directory
-  await authorize(args)
+  const { entry } = await authorize(args)
   const root = await listFolder(route, space, '0')
   const folders = root.folders.filter((entry) => entry.name === 'BW')
   if (folders.length > 1 || (!folders.length && baseFileId !== null)) {
     throw new Error(TEAM_DIRECTORY_WRITE_CONFLICT)
   }
   const folder = folders[0]?.id ?? (await createFolder(route, space, '0', 'BW'))
-  const before = await listTeamFile(route, space, folder)
+  // Reuse only a verified locator. Always download the bytes for the merge,
+  // then check the unique path, file ID and digest again before uploading.
+  const before =
+    baseFileId &&
+    /^\d+$/.test(baseFileId) &&
+    entry?.fileId === baseFileId &&
+    entry.bwFolderId === folder
+      ? { id: baseFileId }
+      : await listTeamFile(route, space, folder)
   if (baseFileId !== null && before?.id !== baseFileId) {
     throw new Error(TEAM_DIRECTORY_WRITE_CONFLICT)
   }
-  const saved = before && (await downloadTeamDirectoryFile(route, group, space, before.id))
+  const saved =
+    before &&
+    (await downloadTeamDirectoryFile(route, group, space, before.id).catch((error: unknown) => {
+      if (
+        error instanceof WelinkReportError &&
+        error.detail.includes('This file does not exist.')
+      ) {
+        throw new Error(TEAM_DIRECTORY_WRITE_CONFLICT)
+      }
+      throw error
+    }))
   const latest: unknown = saved ? JSON.parse(saved.raw) : { ...directory, hosts: [], projects: [] }
   const merged = mergeTeamDirectory(
     baseDirectory,
@@ -102,7 +120,7 @@ async function saveAttempt(
       throw new Error(TEAM_DIRECTORY_WRITE_CONFLICT)
     }
     if (merged === latest) {
-      const roster = await authorize(args)
+      const { roster } = await authorize(args)
       return {
         roster,
         directory: saved.directory,
@@ -113,7 +131,7 @@ async function saveAttempt(
     }
   }
 
-  const roster = await authorize(args)
+  const { roster } = await authorize(args)
   let uploaded: string | undefined
   try {
     uploaded = await uploadOneboxFile(route, space, folder, path, {

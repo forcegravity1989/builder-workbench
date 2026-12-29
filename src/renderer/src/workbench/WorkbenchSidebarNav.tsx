@@ -1,3 +1,4 @@
+import { PROJECT_GROUP_HEADER_INDENT } from '@/components/sidebar/worktree-list/rows/indentation'
 import { ManagedNewVersionDialog } from './NewVersionDialog'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import { nativeProjectManifest, projectRepositoryKey } from '../../../shared/workbench/team-project'
@@ -312,7 +313,7 @@ export function WorkbenchSidebarVersions({
       >
         版本
       </WorkbenchSidebarSectionHeader>
-      <div hidden={collapsed} className="pl-2">
+      <div hidden={collapsed} style={{ paddingLeft: PROJECT_GROUP_HEADER_INDENT }}>
         {available.map((project) => (
           <SharedVersionNav
             key={project.id + project.associationKey}
