@@ -46,6 +46,7 @@ export async function routeBotMail(
   input: Omit<Parameters<typeof sendToBot>[1], 'newChat' | 'chatPicked'> & {
     params: { chat?: string; item?: string; files?: string[] }
     /** From a paired Orca: files it uploaded to this Orca's store for the item's chat. */
+    localStoreCopy?: boolean
     attachments?: readonly string[]
   }
 ): Promise<{ to: string; body?: string } | { receipt: unknown }> {
@@ -111,7 +112,7 @@ async function chatUnlessClosed(
 
 /** `--item <n>` names the chat that owns item n while it takes mail, else the Home Chat, as the
  *  item's own change mail goes. */
-async function chatForItem(
+export async function chatForItem(
   runtime: OrcaRuntimeService,
   to: string,
   { chat, item }: { chat?: string; item?: string },

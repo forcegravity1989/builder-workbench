@@ -32,7 +32,8 @@ function normalizeHost(host: string): string {
 export function matchesProxyBypassRules(
   target: ProxyBypassTarget,
   rules: string,
-  style: 'chromium' | 'no-proxy'
+  style: 'chromium' | 'no-proxy',
+  targetScheme?: 'http' | 'https'
 ): boolean {
   const host = normalizeHost(target.host)
   const implicit = matchesImplicitBypassRules(host)
@@ -41,7 +42,9 @@ export function matchesProxyBypassRules(
     .map((rule) => rule.trim().toLowerCase())
     .filter(Boolean)
     .findLast((rule) =>
-      rule === '<-loopback>' ? implicit : matchesBypassRule(host, target.port, rule, style)
+      rule === '<-loopback>'
+        ? implicit
+        : matchesBypassRule(host, target.port, rule, style, targetScheme)
     )
   return decisive === undefined ? implicit : decisive !== '<-loopback>'
 }
@@ -63,7 +66,8 @@ function matchesBypassRule(
   host: string,
   port: number,
   rule: string,
-  style: 'chromium' | 'no-proxy'
+  style: 'chromium' | 'no-proxy',
+  targetScheme: 'http' | 'https' | undefined
 ): boolean {
   if (rule === '*') {
     return true
@@ -72,6 +76,9 @@ function matchesBypassRule(
     return !host.includes('.') && !host.includes(':')
   }
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//.exec(rule)?.[1]
+  if (scheme && targetScheme && scheme !== targetScheme) {
+    return false
+  }
   const withoutScheme = scheme ? rule.slice(scheme.length + 3) : rule
   const cidr = /^\[?([0-9a-f:.]+)\]?\/(\d{1,3})$/.exec(withoutScheme)
   if (cidr) {
@@ -80,9 +87,10 @@ function matchesBypassRule(
   const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(withoutScheme)
   const hostPort = bracketed ? null : /^([^:]+):(\d+)$/.exec(withoutScheme)
   const ruleHost = bracketed?.[1] ?? hostPort?.[1] ?? withoutScheme
-  // Tunnels carry host/port only, so schemes without an explicit port use their default port.
-  const rulePort = bracketed?.[2] ?? hostPort?.[2] ?? (scheme ? SCHEME_PORTS[scheme] : undefined)
-  if (scheme && rulePort === undefined) {
+  // Host/port-only callers use the scheme's default port as a best effort.
+  const rulePort =
+    bracketed?.[2] ?? hostPort?.[2] ?? (scheme && !targetScheme ? SCHEME_PORTS[scheme] : undefined)
+  if (scheme && !targetScheme && rulePort === undefined) {
     return false
   }
   if (rulePort !== undefined && Number(rulePort) !== port) {

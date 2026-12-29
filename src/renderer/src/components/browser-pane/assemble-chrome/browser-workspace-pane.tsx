@@ -33,6 +33,8 @@ import {
 import { useBrowserPageMountAdmissions } from '../host-guest/retention/browser-page-mount-admission'
 import { takeBackAllFromPhone } from '../../terminal-pane/viewport/take-back-all-from-phone'
 import { appStoreActions } from '@/store/actions'
+import { RemoteBrowserNotice } from '@/workbench/browser/RemoteBrowserNotice'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 
 const subscribeOwner = (listener: () => void) => subscribeAppStoreKeys(workspaceOwnerKeys, listener)
 const getStoreState = () => useAppStore.getState()
@@ -156,17 +158,27 @@ export default function BrowserPane({
           onSetUrl={setBrowserPageUrl}
         />
       ) : (
-        <RemoteBrowserPagePane
-          key={`${activeBrowserRuntimeEnvironmentId}:${activeBrowserPage.id}`}
-          browserTab={activeBrowserPage}
-          workspaceId={browserTab.id}
-          runtimeEnvironmentId={activeBrowserRuntimeEnvironmentId}
-          worktreeId={browserTab.worktreeId}
-          isActive={isActive}
-          chromeShortcutScope={resolvedChromeShortcutScope}
-          onUpdatePageState={updateBrowserPageState}
-          onSetUrl={setBrowserPageUrl}
-        />
+        <>
+          {isWorkbenchShell() && isActive && isWorktreeActive && !environmentHandle?.staged && (
+            <RemoteBrowserNotice
+              key={`notice:${activeBrowserRuntimeEnvironmentId}:${activeBrowserPage.id}`}
+              environmentId={activeBrowserRuntimeEnvironmentId}
+              workspaceId={browserTab.id}
+              pageId={activeBrowserPage.id}
+            />
+          )}
+          <RemoteBrowserPagePane
+            key={`${activeBrowserRuntimeEnvironmentId}:${activeBrowserPage.id}`}
+            browserTab={activeBrowserPage}
+            workspaceId={browserTab.id}
+            runtimeEnvironmentId={activeBrowserRuntimeEnvironmentId}
+            worktreeId={browserTab.worktreeId}
+            isActive={isActive}
+            chromeShortcutScope={resolvedChromeShortcutScope}
+            onUpdatePageState={updateBrowserPageState}
+            onSetUrl={setBrowserPageUrl}
+          />
+        </>
       )
     ) : (
       <div className="flex h-full min-h-0 flex-1 bg-background" />

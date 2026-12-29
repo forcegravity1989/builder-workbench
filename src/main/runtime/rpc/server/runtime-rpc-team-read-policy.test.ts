@@ -64,6 +64,7 @@ describe('team-read RPC policy', () => {
       'agentCliUpdate.autoRun',
       'agentCliUpdate.consentSet',
       'pairedServerAsks.setServerAccess',
+      'pairedServerAsks.decide',
       'agentSession.signInEnv',
       'browser.profileCookieRefreshSource',
       'browser.profileImportSitesFromBrowser',

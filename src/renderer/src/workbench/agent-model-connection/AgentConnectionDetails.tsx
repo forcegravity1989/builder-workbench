@@ -23,7 +23,7 @@ type Field = {
 }
 const optionalFields: Field[] = [
   { id: 'subagent', label: '子代理', nativeDefault: '由 Claude 自己挑选' },
-  { id: 'classifier', label: '自动模式分类器', nativeDefault: '由 Claude 自己挑选' },
+  { id: 'classifier', label: '自动模式', nativeDefault: '由 Claude 自己挑选' },
   { id: 'advisor', label: '顾问', command: '/advisor', nativeDefault: '关闭顾问' }
 ]
 const claudeFields: Field[] = [

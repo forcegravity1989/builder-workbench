@@ -1,6 +1,6 @@
 import { notifyWorkbenchError } from './error-feedback'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
-import { toast } from 'sonner'
+import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { parseProjectToml } from '../../../shared/workbench/project-charter'
 import {
   EDITABLE_CHARTER_FIELDS,
@@ -27,7 +27,7 @@ export function useManagedCharter(
     return null
   }
   const { data } = project
-  return async (share: boolean) => {
+  return async () => {
     if (busy) {
       return
     }
@@ -70,13 +70,9 @@ export function useManagedCharter(
       const value = parseProjectToml(content)
       onSaved(value)
       project.refresh()
-      if (share) {
-        await shareManagedMaterial(anchorId, manifest, saved.snapshot.head, edit.path)
-      } else {
-        toast.success('项目信息已保存在本机')
-      }
+      await shareManagedMaterial(anchorId, manifest, saved.snapshot.head, edit.path)
     } catch (cause) {
-      const reason = cause instanceof Error ? cause.message : String(cause)
+      const reason = readIpcErrorMessage(cause) ?? '请核对后重试。'
       notifyWorkbenchError(
         savedLocally ? '名片提交失败' : '名片保存失败',
         cause,

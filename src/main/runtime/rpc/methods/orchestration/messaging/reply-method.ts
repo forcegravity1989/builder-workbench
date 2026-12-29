@@ -68,6 +68,9 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
   ) => {
     const db = runtime.getOrchestrationDb()
     const { original } = access
+    if (params.files && !db.getPeerMailMessage(original.id)) {
+      throw new OrchestrationError('invalid_argument', '只有配对 Bot 请求可直接回传文件。')
+    }
     if (access.kind === 'helper') {
       const { question, answerer } = access
       const answered = db.answerQuestion({

@@ -210,15 +210,16 @@ export class WelinkBotDriver {
       this.pushText(turn, COPY.unavailable)
       return
     }
+    const privateAccount = groupId === null ? sender.trim() || undefined : undefined
     const entry = this.deps.conversations.get(toolSessionId)
+    const chat = { groupId, privateAccount, chatReceived: true }
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
       const now = Date.now()
       this.deps.conversations.put({
         toolSessionId,
         welinkSessionId,
-        groupId,
-        chatReceived: true,
+        ...chat,
         parallel,
         modeEpoch: mode.epoch,
         serialSessionId: null,
@@ -226,8 +227,12 @@ export class WelinkBotDriver {
         createdAt: now,
         lastUsedAt: now
       })
-    } else if (entry.groupId !== groupId || !entry.chatReceived) {
-      this.deps.conversations.put({ ...entry, groupId, chatReceived: true, lastUsedAt: Date.now() })
+    } else if (
+      entry.privateAccount !== privateAccount ||
+      entry.groupId !== groupId ||
+      !entry.chatReceived
+    ) {
+      this.deps.conversations.put({ ...entry, ...chat, lastUsedAt: Date.now() })
     } else {
       this.deps.conversations.touch(toolSessionId)
     }
@@ -512,8 +517,8 @@ export class WelinkBotDriver {
   }
 
   private readonly delivery: WelinkDelivery
-  push(groupId: string | null, text: string, atList?: string[]) {
-    return this.delivery.push(groupId, text, atList)
+  push(groupId: string | null, text: string, atList?: string[], owner?: string) {
+    return this.delivery.push(groupId, text, atList, owner)
   }
 
   /** In a parallel group every reply names its sender: the group is one stream carrying several
