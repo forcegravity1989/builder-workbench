@@ -9,6 +9,7 @@ import type { TeamDirectory } from '../../../../../shared/team-directory'
 import { teamDirectorySwrCache } from '../../../../../shared/team-settings-loading'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import { projectHostSetupProjectionFromRepos } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import type {
   ProjectServiceRequest,
   PublishedProject
@@ -85,10 +86,11 @@ function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'hos
       canonicalKey: 'example.test/demo/book'
     }
   }
+  const catalog = projectHostSetupProjectionFromRepos([single])
   useAppStore.setState({
     repos: [single, repo],
-    projects: [project],
-    projectHostSetups: [hostSetup]
+    projects: [...catalog.projects, project],
+    projectHostSetups: [...catalog.setups, hostSetup]
   })
   rememberTeamBinding(binding.groupId, binding.spaceId, binding.name)
   const initialRevision = teamDirectoryRevision()
