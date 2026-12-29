@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { pairedProjectId, isWallRowHostCurrent } from './workbench-wall-projects'
+import { linkedProjectSource } from './team-project-sources'
 import { sharedProjectId } from '../../../shared/workbench/team-project'
 import type { TeamDirectorySnapshot } from './use-team-directory-snapshots'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
   pruneProjectPreviews,
-  editableProjectId,
   projectExecutionRepos,
   useProjectAddresses,
   useEmptyFolderSources,
@@ -48,14 +48,6 @@ export function useWallProjectLinks(
   const projects = useSharedProjectVersions()
   const byId = useProjectAddresses()
   const folderSources = useEmptyFolderSources()
-  const anchorFor = (id: string) =>
-    repos.find(
-      (repo) =>
-        repo.id === byId.get(id) &&
-        repo.kind === 'folder' &&
-        getRepoExecutionHostId(repo) === 'local' &&
-        !repo.projectGroupId
-    )
   const byProject = new Map<string, string[]>()
   for (const project of projects) {
     const ids = projectExecutionRepos(project, repos).map((repo) => repo.id)
@@ -81,9 +73,8 @@ export function useWallProjectLinks(
     }
   }
   const projectFor = (remote: string) => {
-    const anchor = anchorFor(remote)
-    const id =
-      anchor || byId.get(remote)?.startsWith('shared:') ? editableProjectId(remote) : remote
+    const { anchor, anchorId } = linkedProjectSource(remote, byId, repos)
+    const id = anchorId ? `local:${anchorId}` : remote
     return { anchor, id, hosts: paired.get(remote) ?? [] }
   }
   for (const team of teams ?? []) {

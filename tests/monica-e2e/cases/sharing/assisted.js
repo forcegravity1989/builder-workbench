@@ -490,7 +490,8 @@ globalThis.monicaSharingChecks = JSON.parse(String.raw`
         {"action":"在甲群勾选本机 P，另一端刷新乙群并向甲群登记无关项目 Q，再提交本机选择。","expected":"独立读取两群 BW/team.json，甲保留 Q 并新增本机 P，乙未变。核对提交前重读了甲群，其他原有登记保持不变。","points":["register","merge"]},
         {"action":"再向乙群登记本机 P，重开两群详情，在项目墙查看每张 P 卡的主机来源。","expected":"两群各登记本机 P 一次，各有一张 P 卡可选本机和远程。两份目录都没有远程 P。","points":["register","wall/copies"]},
         {"action":"切到「远程」。","expected":"两群仍各有一张 P 卡，只含远程来源，「团队项目」没有多出 P。","points":["wall/location"]},
-        {"action":"恢复全部主机，在专用乙群测试目录把本机 P 的登记换为远程 P，刷新项目墙。","expected":"读回甲仍是本机 P，乙只有远程 P，两张卡的来源菜单各自只含对应主机。","points":["wall/changed"]}
+        {"action":"恢复全部主机，在专用乙群测试目录把本机 P 的登记换为远程 P，刷新项目墙。","expected":"读回甲仍是本机 P，乙只有远程 P，两张卡的来源菜单各自只含对应主机。","points":["wall/changed"]},
+        {"action":"另选只有本机一份的团队仓 A，登记到乙群。确认乙群有 A 卡后，让同事将包含 A、B、C 的多仓项目 ABC 登记到甲群。本机只关联 A。在全部主机、全部类型下刷新项目墙，等甲群 ABC 卡读出清单并识别到本机 A。","expected":"甲群显示 ABC，乙群的 A 卡仍在，点开 A 的来源只有本机。分别读回两群目录，甲未新增单仓 A，乙未新增 ABC。","points":["wall/manifest"]}
       ],
       "scope": "用两台真实授权主机核对目录与墙卡，未验证主机访问等级。"
     },
@@ -520,11 +521,12 @@ globalThis.monicaSharingChecks = JSON.parse(String.raw`
   "M200": [
     {
       "title": "按群、主机和项目筛工作树，无共同来源时列表为空",
-      "setup": "甲群登记本机 P、Q，乙群登记远程同仓 P。本机和远程 P 都有可见工作树。记下墙卡来源和当前授权。",
+      "setup": "甲群登记本机 P、Q，乙群登记远程同仓 P。三处都有工作树与可见版本。在活动中心只选 Q，确认能看到 Q 的活动。记下墙卡来源和当前授权。",
       "steps": [
-        {"action":"工作区选甲群和本机，先看全部项目，再只选 P。","expected":"先有 P、Q，再只剩本机 P 的工作树。","points":["filter/intersection"]},
-        {"action":"保持甲群，改选远程，项目恢复全部。","expected":"列表为空，未因远程有同仓项目而列出乙群工作树。","points":["filter/excluded"]},
-        {"action":"保持远程和全部项目，切到乙群，再核对项目墙和主机授权。","expected":"出现远程 P。两群墙卡分区、来源与主机授权仍和筛选前一致。","points":["filter/excluded"]}
+        {"action":"工作区选甲群和本机，先看全部项目，再只选 P。","expected":"先有 P、Q，再只剩本机 P 的工作树和 P 的版本入口。","points":["filter/intersection","filter/version"]},
+        {"action":"保持甲群，改选远程，项目恢复全部。","expected":"工作树和版本入口均为空，未带入乙群的同仓项目。","points":["filter/excluded","filter/version"]},
+        {"action":"保持远程和全部项目，切到乙群，再核对项目墙和主机授权。","expected":"出现远程 P 和 P 的版本入口。两群墙卡分区、来源与主机授权仍和筛选前一致。","points":["filter/excluded","filter/version"]},
+        {"action":"回到活动中心核对已选项目与列表。","expected":"仍只选 Q，能看到 Q 的活动。","points":["filter/activity"]}
       ],
       "scope": "验证主窗口筛选交集和对原有分区、授权的影响。"
     },
@@ -580,6 +582,17 @@ globalThis.monicaSharingChecks = JSON.parse(String.raw`
         {"action":"双方退出并用原配置重启，确认连接恢复，再刷新项目墙。","expected":"读回甲的父目录和群目录，编号仍相同且未变。乙仍看到同一张群卡和甲的来源。","points":["merge"]}
       ],
       "scope": "同群双来源与重启。跨群展示另查 M199。"
+    },
+    {
+      "title": "群内登记多仓 ABC，成员只在本机关联 A",
+      "setup": "甲把有正式版本的多仓 ABC 同时共享到群和配对主机。乙能读该群，在隔离配置中只关联 A，另一个群有不同版本的 XYZ。先在全部团队确认本机 A 与配对主机独立的 A 工作树都可见，记录群目录和授权。另备有本机虚拟项目及流程工作树、已登记本机实体父目录的两份配置。",
+      "steps": [
+        {"action":"乙只选 ABC 所在群，对照可读清单，查看工作区和版本入口，再读群目录和授权。","expected":"匹配本机 A 和 ABC 的正式版本。没有 B、C、独立远端 A 或 XYZ，目录和授权不变。","points":["scope/member"]},
+        {"action":"用虚拟项目配置查看全部主机，确认本机工作树和新建版本中的虚拟项目候选可见。只看配对主机，若仍有新建入口则打开检查。","expected":"配对主机的 ABC 版本仍在，本机业务和材料流程工作树隐藏。无其他可新建项目时不显示新建入口，否则候选不含本机虚拟项目。","points":["scope/paired"]},
+        {"action":"在有实体父目录的配置中仅移除本机父目录登记，保留项目地址。重启后直接进入工作区选群，记录请求目标与恢复结果。","expected":"请求该群的 ABC 预览。取得有效清单后恢复本机 A，不沿用移除的登记。","points":["scope/removed"]},
+        {"action":"分别用无清单和清单已过期的配置断开资料来源，查看工作区。恢复读取后再次查看。","expected":"无有效清单时不按名称纳入 A。恢复后只匹配实际关联的 A。","points":["scope/missing"]}
+      ],
+      "scope": "复核成员关联、主机切换与清单恢复，不更改真实成员的资料或权限。"
     }
   ],
   "M230": [
