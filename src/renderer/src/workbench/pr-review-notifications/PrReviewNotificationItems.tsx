@@ -221,8 +221,8 @@ export function OutgoingReviewItem({
             <ErrorDetails
               summary={`${summarizeReviewReadbackError(status.error)} · 查看详情`}
               detail={status.error}
+              footer={status.checkedAt ? `上次 ${formatTime(status.checkedAt)}` : undefined}
             />
-            {status.checkedAt ? `上次 ${formatTime(status.checkedAt)}` : ''}
           </div>
         </div>
       ) : note.readback === null ? (
@@ -353,8 +353,10 @@ export function IncomingReviewItem({
           <ErrorDetails
             summary={`${summarizeReviewReadbackError(readbackError)} · 查看详情`}
             detail={readbackError}
+            footer={
+              note.readback?.checkedAt ? `上次 ${formatTime(note.readback.checkedAt)}` : undefined
+            }
           />
-          {note.readback?.checkedAt ? `上次 ${formatTime(note.readback.checkedAt)}` : ''}
         </div>
       ) : null}
     </div>

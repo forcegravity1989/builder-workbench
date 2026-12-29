@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { sanitizeCrashReportString } from '../../../shared/crash-reporting/crash-report-redaction'
 import { hasRuntimeRpcErrorCode } from '../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
@@ -24,10 +25,12 @@ function diagnosticText(error: unknown): string {
 export function ErrorDetails({
   summary = '查看详情',
   detail,
+  footer,
   className
 }: {
   summary?: string
   detail: unknown
+  footer?: ReactNode
   className?: string
 }) {
   return (
@@ -36,6 +39,7 @@ export function ErrorDetails({
       <div className="scrollbar-sleek mt-1 max-h-48 max-w-full overflow-auto whitespace-pre-wrap break-words text-xs">
         {diagnosticText(detail)}
       </div>
+      {footer ? <div className="mt-1 text-[11px] opacity-80">{footer}</div> : null}
     </details>
   )
 }
