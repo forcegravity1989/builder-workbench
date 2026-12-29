@@ -90,10 +90,10 @@ const cases = [
 
 for (const [number, kind, title, setup] of cases) {
   test(
-    `M239-${number} · 首次进入主工作区，${title}`,
+    `M268-${number} · 首次进入主工作区，${title}`,
     {
       annotation: [
-        ...pointNotes('M239', [kind]),
+        ...pointNotes('M268', [kind]),
         { type: '场景', description: `从项目墙添加本地仓库，打开主工作区，${title}。` },
         {
           type: '环境',
