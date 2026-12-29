@@ -199,7 +199,7 @@ export function isWallRowVisible(repo: Repo): boolean {
   )
 }
 
-export function wallProjectTypeRows({ group, rows }: WallProject): Repo[] {
+export function wallProjectTypeRows({ group, rows }: Pick<WallProject, 'group' | 'rows'>): Repo[] {
   return group
     ? rows.filter(
         (row) => row.projectGroupId === group.id && rowHostId(row) === getRepoExecutionHostId(group)
