@@ -1,0 +1,67 @@
+src/renderer/src/workbench/SharedProjectCard.tsx
+  s_3e10798f39dc6d::t_38efc26f729a0f 225
+src/renderer/src/workbench/ProjectWallPage.tsx
+  s_3e10798f39dc6d::t_38efc26f729a0f 309
+  s_3e10798f39dc6d::t_03cad4282700ad 318-320
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_3e10798f39dc6d::t_38efc26f729a0f 202
+src/renderer/src/workbench/WorkbenchScreenGuide.tsx
+  s_3e10798f39dc6d::t_9cebb8a3cf151c 6,329-332,336-339,342-344
+  s_3e10798f39dc6d::t_03cad4282700ad 7-10,340-341
+  s_3e10798f39dc6d::t_4d18ee9f8922ac 333-335
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  s_3e10798f39dc6d::t_38efc26f729a0f 164,166-167
+ref/orca-customizations/behaviors/M090.json
+  s_3e10798f39dc6d::t_5fe1e7b0ca466e 6,21-22,72,75-79
+  s_3e10798f39dc6d::t_23df306b7365ea 2
+src/renderer/src/workbench/WorkbenchRail.tsx
+  s_3e10798f39dc6d::t_82f63d4318edeb 222
+  s_3e10798f39dc6d::t_03cad4282700ad 223-224
+src/shared/feature-education/contextual-tours/workbench-contextual-tours.ts
+  s_3e10798f39dc6d::t_59c0c6a2722677 62
+  s_3e10798f39dc6d::t_d0c614f87603bd 68
+  s_3e10798f39dc6d::t_f225bd146fd7f6 54,59-61,63-67,69-70,73-81,87
+src/main/workbench/team-collaboration/team-membership-client.ts
+  s_3e10798f39dc6d::t_9cebb8a3cf151c 8,13,37-43
+src/shared/team-collaboration-error.ts
+  s_3e10798f39dc6d::t_9cebb8a3cf151c 3-4
+  s_3e10798f39dc6d::t_03cad4282700ad 155-157
+docs/04-design-system/guidance.md
+  s_3e10798f39dc6d::t_5fe1e7b0ca466e 114
+  s_3e10798f39dc6d::t_52a13ac03f12f9 77-113,115
+docs/05-features/project-intake/spec.md
+  s_3e10798f39dc6d::t_5fe1e7b0ca466e 104,108
+ref/orca-customizations/behaviors/M199.json
+  s_3e10798f39dc6d::t_5fe1e7b0ca466e 6,19
+  s_3e10798f39dc6d::t_52a13ac03f12f9 9
+  s_3e10798f39dc6d::t_23df306b7365ea 2
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_3e10798f39dc6d::t_38efc26f729a0f 245,263-265,268
+src/renderer/src/workbench/TeamSettingsDirectoryBody.tsx
+  s_3e10798f39dc6d::t_03cad4282700ad 127-129
+  s_3e10798f39dc6d::t_9cebb8a3cf151c 123
+src/renderer/src/workbench/ProjectWallCard.tsx
+  s_3e10798f39dc6d::t_38efc26f729a0f 104,130,270
+  s_3e10798f39dc6d::t_03cad4282700ad 24-27,33-37,121-129
+docs/05-features/team-collaboration/spec.md
+  s_3e10798f39dc6d::t_5fe1e7b0ca466e 19
+  s_3e10798f39dc6d::t_52a13ac03f12f9 179-190
+tests/monica-e2e/cases/sharing/assisted.js
+  s_3e10798f39dc6d::t_a79c813ab807c6 291,293-296,544
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a39243eebef561b52905d83b5779f65e8731fd42",
+  "prompts": {},
+  "sessions": {
+    "s_3e10798f39dc6d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c114-34ae-74d2-abb8-6aea111cb31f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
