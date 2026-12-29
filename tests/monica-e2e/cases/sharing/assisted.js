@@ -490,7 +490,8 @@ globalThis.monicaSharingChecks = JSON.parse(String.raw`
         {"action":"在甲群勾选本机 P，另一端刷新乙群并向甲群登记无关项目 Q，再提交本机选择。","expected":"独立读取两群 BW/team.json，甲保留 Q 并新增本机 P，乙未变。核对提交前重读了甲群，其他原有登记保持不变。","points":["register","merge"]},
         {"action":"再向乙群登记本机 P，重开两群详情，在项目墙查看每张 P 卡的主机来源。","expected":"两群各登记本机 P 一次，各有一张 P 卡可选本机和远程。两份目录都没有远程 P。","points":["register","wall/copies"]},
         {"action":"切到「远程」。","expected":"两群仍各有一张 P 卡，只含远程来源，「团队项目」没有多出 P。","points":["wall/location"]},
-        {"action":"恢复全部主机，在专用乙群测试目录把本机 P 的登记换为远程 P，刷新项目墙。","expected":"读回甲仍是本机 P，乙只有远程 P，两张卡的来源菜单各自只含对应主机。","points":["wall/changed"]}
+        {"action":"恢复全部主机，在专用乙群测试目录把本机 P 的登记换为远程 P，刷新项目墙。","expected":"读回甲仍是本机 P，乙只有远程 P，两张卡的来源菜单各自只含对应主机。","points":["wall/changed"]},
+        {"action":"另选只有本机一份的团队仓 A，登记到乙群。确认乙群有 A 卡后，让同事将包含 A、B、C 的多仓项目 ABC 登记到甲群。本机只关联 A。在全部主机、全部类型下刷新项目墙，等甲群 ABC 卡读出清单并识别到本机 A。","expected":"甲群显示 ABC，乙群的 A 卡仍在，点开 A 的来源只有本机。分别读回两群目录，甲未新增单仓 A，乙未新增 ABC。","points":["wall/manifest"]}
       ],
       "scope": "用两台真实授权主机核对目录与墙卡，未验证主机访问等级。"
     },

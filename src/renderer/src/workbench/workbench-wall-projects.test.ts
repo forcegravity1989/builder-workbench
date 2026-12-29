@@ -3,6 +3,7 @@ import { projectSectionIndex } from './project-sections'
 import { describe, expect, it } from 'vitest'
 import { normalizeGitRemoteUrl } from '../../../shared/git/remotes/git-remote-identity'
 import { matchTeamProjectSources, repoTeamSourceKey } from './team-project-sources'
+import { standaloneWallProjects } from './wall-project-members'
 import { versionCatalogSources } from './version-catalog-source'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -215,6 +216,24 @@ describe('buildWallProjects', () => {
     expect([...selected]).toEqual([repoTeamSourceKey(sharedCopy)])
     expect(selected.has(repoTeamSourceKey(own))).toBe(false)
     expect(selected.has(repoTeamSourceKey(privateCopy))).toBe(false)
+
+    // Loading ABC in one group cannot erase A's registration in another group.
+    const [a] = buildWallProjects([{ ...own, projectVisibility: 'team' }], [])
+    const [peer] = buildWallProjects([sharedCopy], [])
+    const alpha = { ...a, key: `team:alpha:${a.key}` }
+    const beta = { ...a, key: `team:beta:${a.key}` }
+    const sections = [
+      { id: 'alpha', projects: [alpha] },
+      { id: 'beta', projects: [beta] }
+    ]
+    const shared = [{ section: 'alpha', id: 'abc' }]
+    const links = new Map([['abc', [own.id]]])
+    expect(standaloneWallProjects(sections, shared, new Map(), () => true)).toEqual([alpha, beta])
+    expect(standaloneWallProjects(sections, shared, links, () => true)).toEqual([beta])
+    expect(
+      standaloneWallProjects([{ id: 'team', projects: [a, peer] }], shared, links, () => true)
+    ).toEqual([peer])
+    expect(standaloneWallProjects(sections, [], links, () => false)).toEqual([alpha, beta])
     const workbenchProjectId = '4aad31dd-8a09-420d-892e-aa292b15aa30'
     expect(pairedProjectId({ ...privateCopy, kind: 'folder', workbenchProjectId })).toBeNull()
     expect(pairedProjectId({ ...sharedCopy, kind: 'folder', workbenchProjectId })).toBe(

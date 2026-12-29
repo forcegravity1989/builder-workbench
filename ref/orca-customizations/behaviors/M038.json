@@ -1,5 +1,5 @@
 {
-  "revision": "175ceb29d0d45a95bb15e11afb9cdae1ccc7a854bc19238bf8bcca5650832ec8",
+  "revision": "4379ee2acf138770bc8a03193d3b69770a865d812795f19ce959fdf6d2a79227",
   "id": "M038",
   "group": "工作区与版本侧栏",
   "title": "按项目和主机筛选固定项、普通工作区与活动",
@@ -27,10 +27,11 @@
         "activityHost": "活动只看一台主机",
         "names": "比较两份同名异仓候选",
         "separate": "切换分开显示偏好",
-        "clear": "仅看一台主机时清除跨主机选择"
+        "clear": "仅看一台主机时清除跨主机选择",
+        "teamClear": "全部团队选中合并项目，切到只登记一份的群，再移除该项目，恢复全部团队后无该项目残留选择"
       },
       "dependencies": {
-        "buildSidebarProjectFilterOptions": "合并两处的仓库记录，区分全部可选来源与当前主机范围。"
+        "buildSidebarProjectFilterOptions": "按 Orca 分段，按群确定可选来源，按主机决定显示。移除时清掉同一分段在切群前被选中的其他副本。"
       }
     },
     "rows": {

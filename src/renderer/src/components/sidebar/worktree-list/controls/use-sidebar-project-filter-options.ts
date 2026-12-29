@@ -3,7 +3,6 @@ import { useCurrentWindowProjectScope } from '@/lib/workspace/ownership/window-o
 import { useProjectSectionIndex } from '@/workbench/use-project-section-index'
 import { useWorkspaceTeamSources } from '@/workbench/workspace-team-filter'
 import { buildWallHostFact } from '@/workbench/wall-host-facts'
-import { repoTeamSourceKey } from '@/workbench/team-project-sources'
 import { useAppStore } from '@/store'
 import {
   getSettingsFocusedExecutionHostId,
@@ -56,7 +55,8 @@ export function useSidebarProjectFilterOptions({
   return useMemo(
     () =>
       buildSidebarProjectFilterOptions({
-        repos: team ? repos.filter((repo) => team.has(repoTeamSourceKey(repo))) : repos,
+        repos,
+        teamSources: team,
         index,
         hostLabel: (id) => buildWallHostFact(id, runtimeEnvironments, new Map(), sshLabels).label,
         includeHidden,

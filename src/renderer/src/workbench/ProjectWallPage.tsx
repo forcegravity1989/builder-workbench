@@ -44,6 +44,7 @@ import {
   type WallSettingsTarget
 } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
+import { standaloneWallProjects } from './wall-project-members'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
 import { useTeamDirectoryRevision } from './team-hosts'
 import { refreshProjectWall, useWallRefresh } from './wall-refresh'
@@ -84,32 +85,10 @@ export function ProjectWallPage() {
   const matches = useWallNameFilter(query)
   const visibleShared = sharedRows.filter((row) => matches(row.name, row.id))
   const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
-  const localAnchors = new Set<string>()
-  if (location !== 'remote') {
-    for (const row of visibleShared) {
-      if (row.anchor) {
-        localAnchors.add(row.anchor.id)
-      }
-      for (const id of byProject.get(row.id) ?? []) {
-        localAnchors.add(id)
-      }
-    }
-    for (const project of projects) {
-      const anchor = project.rows[0]
-      if (
-        !anchor ||
-        project.group ||
-        anchor.kind !== 'folder' ||
-        getRepoExecutionHostId(anchor) !== 'local' ||
-        !matches(project.name, anchor)
-      ) {
-        continue
-      }
-      for (const id of byProject.get(`local:${anchor.id}`) ?? []) {
-        localAnchors.add(id)
-      }
-    }
-  }
+  const standalone =
+    location === 'remote'
+      ? projects
+      : standaloneWallProjects(sections, visibleShared, byProject, matches)
   const statuses = useAppStore(
     useShallow((state) => {
       const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
@@ -158,27 +137,19 @@ export function ProjectWallPage() {
       avatar: hostId === 'local' ? localAvatar : avatarByName.get(fact.label)
     }
   }
-  const cards: WallCardView[] = projects
-    .filter(
-      (project) =>
-        project.group ||
-        project.rows.some(
-          (row) => getRepoExecutionHostId(row) !== 'local' || !localAnchors.has(row.id)
-        )
-    )
-    .map((project) => {
-      const charter = charters.values[project.key] ?? null
-      const owner = charter?.owner?.trim()
-      return {
-        project,
-        primaryRepo: project.rows[0],
-        charter,
-        ownerAvatar: owner ? avatarByName.get(owner) : undefined,
-        displayName: project.group?.name || charter?.name?.trim() || project.name,
-        readings: { kind: 'loading' },
-        hostTags: project.hostIds.map(hostTag)
-      }
-    })
+  const cards: WallCardView[] = standalone.map((project) => {
+    const charter = charters.values[project.key] ?? null
+    const owner = charter?.owner?.trim()
+    return {
+      project,
+      primaryRepo: project.rows[0],
+      charter,
+      ownerAvatar: owner ? avatarByName.get(owner) : undefined,
+      displayName: project.group?.name || charter?.name?.trim() || project.name,
+      readings: { kind: 'loading' },
+      hostTags: project.hostIds.map(hostTag)
+    }
+  })
   const managed = selected?.project
   const selectedCard = managed
     ? undefined

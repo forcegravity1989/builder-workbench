@@ -13,6 +13,7 @@ import {
   getRepoDisplayLabelsByPath
 } from '../../../../../../shared/repository/appearance/repo-display-labels'
 import { projectSections } from '../../../../workbench/project-sections'
+import { repoTeamSourceKey } from '../../../../workbench/team-project-sources'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { filterReposForVisibleHosts } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import { dedupeWallRows, isWallRowVisible } from '../../../../workbench/workbench-wall-projects'
@@ -23,8 +24,10 @@ export type SidebarProjectFilterOption = {
   /** Preferred representative repo (local host first, then first visible registration). */
   repo: Repo
   displayName: string
-  /** All wall-visible repo IDs across hosts belonging to this merged project. */
+  /** Selectable repo IDs across hosts within the current team scope. */
   repoIds: string[]
+  /** A selection made before switching teams may also contain hidden copies. */
+  removalRepoIds?: string[]
   /** Repo IDs present on the currently visible hosts. */
   visibleRepoIds: string[]
   /** Unique repo paths across visible hosts for search matching. */
@@ -33,6 +36,7 @@ export type SidebarProjectFilterOption = {
 
 export type BuildSidebarProjectFilterOptionsArgs = {
   repos: readonly Repo[]
+  teamSources?: ReadonlySet<string> | null
   index?: ProjectGroupingIndex | null
   hostLabel?: (id: ExecutionHostId) => string
   includeHidden?: boolean
@@ -44,6 +48,7 @@ export type BuildSidebarProjectFilterOptionsArgs = {
 
 export function buildSidebarProjectFilterOptions({
   repos,
+  teamSources,
   index,
   hostLabel,
   includeHidden = false,
@@ -58,7 +63,10 @@ export function buildSidebarProjectFilterOptions({
   const order = new Map(wallRepos.map((row, i) => [row, i]))
   const options: SidebarProjectFilterOption[] = []
   for (const { key, rows } of projectSections(wallRepos, index)) {
-    const visibleRows = filterReposForVisibleHosts(rows, visibleHostIdSet, defaultHostId)
+    const selectable = teamSources
+      ? rows.filter((row) => teamSources.has(repoTeamSourceKey(row)))
+      : rows
+    const visibleRows = filterReposForVisibleHosts(selectable, visibleHostIdSet, defaultHostId)
     if (visibleRows.length === 0) {
       continue
     }
@@ -70,7 +78,8 @@ export function buildSidebarProjectFilterOptions({
       key,
       repo: preferred,
       displayName: preferred.displayName,
-      repoIds: [...new Set(rows.map((repo) => repo.id))],
+      repoIds: [...new Set(selectable.map((repo) => repo.id))],
+      removalRepoIds: selectable.length < rows.length ? rows.map((repo) => repo.id) : undefined,
       visibleRepoIds: [...new Set(visibleRows.map((repo) => repo.id))],
       paths: [...new Set(visibleRows.map((repo) => repo.path).filter(Boolean))]
     })
@@ -113,15 +122,15 @@ export function selectProjectFilterOption(
 
 export function removeProjectFilterOption(
   filterRepoIds: readonly string[],
-  option: Pick<SidebarProjectFilterOption, 'repoIds'>
+  option: Pick<SidebarProjectFilterOption, 'repoIds' | 'removalRepoIds'>
 ): string[] {
-  const removeSet = new Set(option.repoIds)
+  const removeSet = new Set(option.removalRepoIds ?? option.repoIds)
   return filterRepoIds.filter((id) => !removeSet.has(id))
 }
 
 export function toggleProjectFilterOption(
   filterRepoIds: readonly string[],
-  option: Pick<SidebarProjectFilterOption, 'repoIds'>
+  option: Pick<SidebarProjectFilterOption, 'repoIds' | 'removalRepoIds'>
 ): string[] {
   const selectedSet = new Set(filterRepoIds)
   return isProjectFilterOptionSelected(option, selectedSet)
