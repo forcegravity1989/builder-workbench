@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/ui/dialog.tsx",
+  "scenes": ["弹窗与通知提示的共用交互"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/793",
+  "category": "patch_traced",
+  "source": "Merge latest Workbench main into Orca Bot sync | https://github.com/forcegravity1989/builder-workbench/commit/6bf2db5f80255f2ccfe58a8b175fa844106552f1 | +          const target = event.detail.originalEvent.target | +          if (target instanceof Element && target.closest('[data-sonner-toaster]')) { | +            event.preventDefault() | v1.4.287 9b7b7c2e697653bbf724646567509cb799d9f3b7 → 17224797bf6 8f8f0b66d02bf413d7e1b92c508becc121a0d336",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 data-sonner-toaster。SidebarFeedbackDialog 同时使用 DialogContent 与 toast。点通知提示应保留当前弹窗，沿用正常点击弹窗外部的行为。"
+}

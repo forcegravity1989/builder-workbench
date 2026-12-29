@@ -1,0 +1,6 @@
+{
+  "name": "缺失目录入口文档的预览恢复",
+  "scope": "W03 评审通知 N14",
+  "acceptance": "从配对宿主的评审任务打开 HTML。重开时跨目录资源自动加载，工作树根仍需确认。授权资源缺失时仍能读入口和其余允许读取的资源。尝试越出允许范围，核对宿主和工作树校验。",
+  "references": "[入口与接线](../../src/main/browser/document-preview/doc-preview-grant-registry.ts) · [实现或消费者](../../src/shared/document-preview/doc-preview-file-access.ts) · [稳定依据](../../docs/05-features/pr-review-notify/spec.md#验收点)"
+}

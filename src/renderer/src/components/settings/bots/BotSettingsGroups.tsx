@@ -385,6 +385,7 @@ function LocalPairedServers(): React.JSX.Element | null {
           : server
       )}
       onChange={(server, allowed) => setAccess(server.environmentId, allowed)}
+      onFiles={(server, allowed) => setAccess(server.environmentId, allowed, true)}
     />
   )
 }

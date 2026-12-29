@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/use-task-page-store-bindings.ts",
+  "scenes": ["Windows GitHub 任务身份", "任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/960 https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "confirmed_product_change",
+  "source": "在 Windows 任务页完成 GitHub 认证后，提示会自动消失；普通预检也读到恢复后的登录状态。 https://github.com/forcegravity1989/builder-workbench/commit/3c7f6710755437d9f47a38227ba5b90b4847dd70",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/960；按对应主干用户旅程复验。 W03 M218 用同一份成员来源生成任务列表和仓库映射。"
+}

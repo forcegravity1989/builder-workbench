@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/IntegrationsStep.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L181 https://github.com/forcegravity1989/builder-workbench/pull/856 https://github.com/forcegravity1989/builder-workbench/pull/934",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 415915f760c [AI] fix(onboarding): 首次启动向导集成步补回 WeLink 引导卡 (#856) (#934) 415915f760c [AI] fix(onboarding): 首次启动向导集成步补回 WeLink 引导卡 (#856) (#934)",
+  "journey": "变更关联",
+  "reason": "原差异所列 #856、#934 的用户结果与场景一致，逐路径调用见原证据。"
+}

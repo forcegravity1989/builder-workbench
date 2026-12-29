@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/controls/SidebarRepositoryFilterSection.tsx",
+  "scenes": ["工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先没有同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1096",
+  "category": "patch_traced",
+  "source": "工作区列表的主机分组与行展示 | https://github.com/forcegravity1989/builder-workbench/pull/1096",
+  "journey": "关联支撑",
+  "reason": "工作区列表的主机分组与行展示"
+}

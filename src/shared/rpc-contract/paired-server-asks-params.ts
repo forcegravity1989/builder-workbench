@@ -26,6 +26,7 @@ export const PairedServerListItem = lazyZodSchema(() =>
     /** The platform its status named (`process.platform`); null until read, absent from older hosts. */
     platform: z.string().nullish(),
     /** No choice yet: its first ask asks a person once. */
+    fileAccess: z.enum(['allowed', 'dismissed']).nullable().optional(),
     access: z.enum(['allowed', 'dismissed']).nullable(),
     /** Whether its Orca can send asks; null until its status was read. */
     supported: z.boolean().nullable(),
@@ -41,7 +42,7 @@ export const PairedServerServersResult = lazyZodSchema(() =>
 export type PairedServerServersResult = z.infer<typeof PairedServerServersResult>
 
 export const PairedServerSetAccessParams = lazyZodSchema(() =>
-  z.object({ environmentId: ID, allowed: z.boolean() })
+  z.object({ environmentId: ID, allowed: z.boolean(), files: z.boolean().optional() })
 )
 
 /** A server's prompt: an agent on a paired server asked an agent here, and a person lets that
@@ -65,7 +66,7 @@ export const PairedServerAskCard = lazyZodSchema(() =>
     body: z.string(),
     createdAt: z.string(),
     /** One prompt per server, carrying none of its text; absent from older hosts' per-message cards. */
-    kind: z.literal('server_access').optional()
+    kind: z.enum(['server_access', 'file_send']).optional()
   })
 )
 export type PairedServerAskCard = z.infer<typeof PairedServerAskCard>

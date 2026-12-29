@@ -1,0 +1,11 @@
+{
+  "path": "src/main/claude/hook-service.ts",
+  "scenes": ["Windows Cursor 读取 Claude 共享钩子"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对主干补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/973",
+  "category": "confirmed_product_change",
+  "source": "6de36d201ea Windows 启动后刷新托管脚本并修复共享配置；核对升级后首次启动与重复启动。",
+  "journey": "变更关联",
+  "reason": "Windows 启动后刷新托管脚本并修复共享配置；核对升级后首次启动与重复启动。"
+}

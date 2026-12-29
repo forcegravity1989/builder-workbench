@@ -1,0 +1,39 @@
+{
+  "revision": "210f2acc5208a740935bfe1241972fa61bb7b5f0de186da672f4a2405f24e967",
+  "id": "M074",
+  "group": "任务与开工",
+  "title": "Windows 长议题和长评论能完整读回",
+  "action": "在 Windows 任务页向两平台测试仓新建长议题，给议题和已有评审加长评论，再选原因关闭 CodeHub 议题并重开详情。另验两平台新建评审的超长正文并单记结果。GitHub 长议题和评论作对照。",
+  "environment": "Windows / 内网",
+  "gap": "",
+  "sources": ["1011", "726"],
+  "scenes": ["CodeHub 任务和评审"],
+  "orca": "Orca 支持在 Windows 提交 GitHub 长议题和评论。Monica 让 CodeHub 长正文、评论和关闭说明也能避开命令行长度限制。",
+  "feature": "Windows 长议题和长评论能完整读回",
+  "intent": "我想在 Windows 上完整提交长正文、评论和关闭说明。",
+  "changes": {
+    "comment": {
+      "label": "Windows 长议题和长评论能完整读回",
+      "type": "Monica 功能扩展",
+      "origin": "Orca 已能提交 GitHub 长议题和评论。Monica 让 CodeHub 的议题正文、议题和评审评论避开命令长度限制，关闭说明也沿用这条路径。",
+      "expected": "独立读回超长评论，中文、引号、换行和末行完整，关闭说明与所选原因相符。",
+      "source": "1011",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「Windows 长议题和长评论能完整读回」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "issue": "CodeHub 议题评论",
+        "review": "CodeHub 评审评论",
+        "reason": "CodeHub 关闭说明"
+      }
+    },
+    "issue": {
+      "label": "提交长议题正文",
+      "type": "Monica 功能扩展",
+      "origin": "我想在 Windows 上完整提交长正文、评论和关闭说明。",
+      "expected": "CodeHub 长议题独立读回超过命令行长度限制的正文，中文、引号、换行和末行完整。",
+      "source": "726",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「提交长议题正文」且可按上述结果读回时，可撤掉本地适配。"
+    }
+  }
+}

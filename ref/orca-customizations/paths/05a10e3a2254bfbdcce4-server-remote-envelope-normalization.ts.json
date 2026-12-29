@@ -1,0 +1,11 @@
+{
+  "path": "src/main/agent-hooks/server/server-remote-envelope-normalization.ts",
+  "scenes": ["CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 5a672ca4db6806905a570dbf4c9b3c4d88270ea3 → 17224797bf6 847607e37619d5ff725c0d90ccd3119a8c52e472 | +import { usesClaudePromptTurns } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-prompt-turn-order' | +  const claudePromptTurns = source !== undefined && usesClaudePromptTurns(source) | -      source === 'claude'",
+  "journey": "变更关联",
+  "reason": "Claude 兼容 Agent 按 provider 判定 prompt turn；沿终端启动、事件持久化与远端回传核对同一会话。"
+}

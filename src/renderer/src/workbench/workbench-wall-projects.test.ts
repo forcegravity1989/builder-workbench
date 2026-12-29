@@ -1,5 +1,9 @@
+import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
+import { projectSectionIndex } from './project-sections'
 import { describe, expect, it } from 'vitest'
 import { normalizeGitRemoteUrl } from '../../../shared/git/remotes/git-remote-identity'
+import { matchTeamProjectSources, repoTeamSourceKey } from './team-project-sources'
+import { standaloneWallProjects } from './wall-project-members'
 import { versionCatalogSources } from './version-catalog-source'
 import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -8,6 +12,7 @@ import {
   isWallRowVisible,
   pairedProjectId,
   unregisteredRepoAction,
+  wallProjectTypeRows,
   wallProjectVisibility,
   wallProjectVersionRows
 } from './workbench-wall-projects'
@@ -192,6 +197,43 @@ describe('buildWallProjects', () => {
     const [project] = buildWallProjects([own, privateCopy, sharedCopy].filter(isWallRowVisible), [])
     expect(project.hostIds).toEqual(['local', 'runtime:e2'])
     expect(wallProjectVisibility(project)).toBe('personal')
+
+    // A merged wall card must not expand one team's membership to every copy of the repo.
+    const registration = {
+      repo_id: 'github.com/acme/app',
+      source: { member_id: 'peer', local_repo_id: sharedCopy.id }
+    }
+    const selected = matchTeamProjectSources(
+      {
+        binding: { groupId: 'group', spaceId: 'space', name: 'Team' },
+        currentMemberId: 'owner',
+        environmentIdsByMember: { peer: ['e2'] },
+        directory: { hosts: [], projects: [registration, registration] },
+        failed: false
+      },
+      [own, privateCopy, sharedCopy]
+    )
+    expect([...selected]).toEqual([repoTeamSourceKey(sharedCopy)])
+    expect(selected.has(repoTeamSourceKey(own))).toBe(false)
+    expect(selected.has(repoTeamSourceKey(privateCopy))).toBe(false)
+
+    // Loading ABC in one group cannot erase A's registration in another group.
+    const [a] = buildWallProjects([{ ...own, projectVisibility: 'team' }], [])
+    const [peer] = buildWallProjects([sharedCopy], [])
+    const alpha = { ...a, key: `team:alpha:${a.key}` }
+    const beta = { ...a, key: `team:beta:${a.key}` }
+    const sections = [
+      { id: 'alpha', projects: [alpha] },
+      { id: 'beta', projects: [beta] }
+    ]
+    const shared = [{ section: 'alpha', id: 'abc' }]
+    const links = new Map([['abc', [own.id]]])
+    expect(standaloneWallProjects(sections, shared, new Map(), () => true)).toEqual([alpha, beta])
+    expect(standaloneWallProjects(sections, shared, links, () => true)).toEqual([beta])
+    expect(
+      standaloneWallProjects([{ id: 'team', projects: [a, peer] }], shared, links, () => true)
+    ).toEqual([peer])
+    expect(standaloneWallProjects(sections, [], links, () => false)).toEqual([alpha, beta])
     const workbenchProjectId = '4aad31dd-8a09-420d-892e-aa292b15aa30'
     expect(pairedProjectId({ ...privateCopy, kind: 'folder', workbenchProjectId })).toBeNull()
     expect(pairedProjectId({ ...sharedCopy, kind: 'folder', workbenchProjectId })).toBe(
@@ -235,6 +277,27 @@ describe('buildWallProjects', () => {
       'group:local::g',
       'group:runtime:e1::g'
     ])
+    const remoteA = { ...remote, id: 'other-a', gitRemoteIdentity: appIdentity() }
+    const localB = { ...local, id: 'b', path: '/b', gitRemoteIdentity: undefined }
+    const remoteD = { ...remote, id: 'd', path: '/remote/d' }
+    const groups = [
+      group({ id: 'g', name: 'Local' }),
+      group({ id: 'g', name: 'Remote', executionHostId: 'runtime:e1' })
+    ]
+    const memberships = (rows: Repo[]) =>
+      buildWallProjects(rows, groups).map((card) => [card.name, card.repoIds])
+    expect(memberships([local, localB, remoteA, remoteD])).toEqual([
+      ['Local', ['a', 'b', 'other-a']],
+      ['Remote', ['d']]
+    ])
+    expect(memberships([remoteA, local, localB, remoteD])).toEqual([
+      ['Local', ['b']],
+      ['Remote', ['a', 'other-a', 'd']]
+    ])
+    const remoteGroup = buildWallProjects([remoteA, local, localB, remoteD], groups)[1]
+    expect(remoteGroup.slots.map((slot) => slot.repo)).toEqual([remoteA, remoteD])
+    expect(wallProjectTypeRows(remoteGroup)).toEqual([remoteA, remoteD])
+    expect(wallProjectTypeRows(buildWallProjects([remoteA, local], [])[0])).toEqual([local])
     const upstream = { owner: 'acme', repo: 'app' }
     const fork = repo({
       id: 'fork',
@@ -247,7 +310,19 @@ describe('buildWallProjects', () => {
         remoteUrl: 'https://github.com/me/app.git'
       }
     })
-    const [merged] = buildWallProjects([{ ...local, upstream }, fork], [])
+    const forkRows = [{ ...local, upstream }, fork]
+    expect(buildWallProjects(forkRows, [])).toHaveLength(2)
+    const { projects: catalog, setups } = projectHostSetupProjectionFromRepos(forkRows)
+    const [merged] = buildWallProjects(
+      forkRows,
+      [],
+      null,
+      projectSectionIndex({
+        projects: catalog,
+        projectHostSetups: setups,
+        groupingSettings: { mode: 'repository' }
+      })
+    )
     expect(merged.rows).toHaveLength(2)
     expect(wallProjectVersionRows(merged).map((row) => row.id)).toEqual(['a'])
   })

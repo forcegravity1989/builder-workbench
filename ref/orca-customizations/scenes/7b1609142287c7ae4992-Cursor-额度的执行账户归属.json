@@ -1,0 +1,6 @@
+{
+  "name": "Cursor 额度的执行账户归属",
+  "scope": "W03 执行准备的账户状态",
+  "acceptance": "从本机和配对宿主的 Agent 账户检查 Cursor 用量。切换账户后确认旧读数不会归给新账户，暂时无法识别当前账户时保留证据边界。",
+  "references": "[入口与接线](../../src/main/rate-limits/cursor-usage-account-policy.ts) · [实现或消费者](../../src/main/rate-limits/service/service-full-cycle-preparation.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/releases/updater-release-readiness.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | -const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/download' | -      /^https:\\/\\/github\\.com\\/stablyai\\/orca\\/releases\\/download\\//i.test(assetName)) | +import { MAIN_RELEASE_REPO } from '../../../shared/updater/release-channel' | +const RELEASES_DOWNLOAD_BASE = `https://github.com/${MAIN_RELEASE_REPO}/releases/download` | +      assetName.toLowerCase().startsWith(`${RELEASES_DOWNLOAD_BASE.toLowerCase()}/`)) | v1.4.287 8e17e63cda206eb54b0bb4e1c11ee9f8023aaeb3 → 17224797bf6 19e448052a63d580432e4e09a4ff3208cbd71993",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 MAIN_RELEASE_REPO。"
+}

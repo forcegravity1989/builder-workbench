@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/repos/repo-update-handler.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/595",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | +            | 'projectVisibility' | v1.4.287 c6e63d7408466e453b67a2631fa8d2e07297d32e → 17224797bf6 bc25b45043b5e4b463ab961bd54d065ae0719ef0",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 projectVisibility。"
+}

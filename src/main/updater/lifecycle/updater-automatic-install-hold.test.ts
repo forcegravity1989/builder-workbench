@@ -3,6 +3,8 @@ import { EventEmitter } from 'node:events'
 import type { WebContents } from 'electron'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type * as PrereleaseFeed from '../releases/updater-prerelease-feed'
+import { fetchNewerReleaseTagsWithReadiness } from '../releases/updater-prerelease-feed'
+import { AUTO_UPDATE_RETRY_INTERVAL_MS } from './updater-state'
 import { UpdaterSetup } from './updater-setup'
 
 const { autoUpdater, nativeUpdater, hasAutomaticInstallBlockingWork } = await vi.hoisted(
@@ -36,7 +38,9 @@ vi.mock('../linux-package/linux-update-package-type', () => ({
 vi.mock('../nudges/nudge-campaign', () => ({ fetchNudge: async () => null }))
 vi.mock('../releases/updater-prerelease-feed', async (original) => ({
   ...(await original<typeof PrereleaseFeed>()),
-  fetchNewerReleaseTagsWithReadiness: async () => ({ state: 'ready', tags: ['v1.1.0'] })
+  fetchNewerReleaseTagsWithReadiness: vi
+    .fn<typeof PrereleaseFeed.fetchNewerReleaseTagsWithReadiness>()
+    .mockResolvedValue({ state: 'ready', tags: ['v1.1.0'] })
 }))
 vi.mock('./automatic-install-blocking-work', () => ({ hasAutomaticInstallBlockingWork }))
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
@@ -60,7 +64,7 @@ vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
   preExtractDownloadedAppImageUpdate: async () => false
 }))
 
-describe('automatic install held for live sessions', () => {
+describe('Workbench release checks and installation', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.stubEnv('WORKBENCH_SHELL', '1')
@@ -82,6 +86,37 @@ describe('automatic install held for live sessions', () => {
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
     vi.useRealTimers()
+  })
+
+  it('waits for the newest stable release instead of offering the previous one, then retries', async () => {
+    const updater = new UpdaterSetup()
+    updater.setupAutoUpdater(null, {
+      getAutomaticUpdateMode: () => 'notify',
+      getLastUpdateCheckAt: Date.now
+    })
+    const lookup = vi.mocked(fetchNewerReleaseTagsWithReadiness)
+    lookup.mockClear()
+    lookup.mockResolvedValueOnce({ state: 'not-ready', tags: [], lastGoodTag: 'v1.0.9' })
+    autoUpdater.setFeedURL.mockClear()
+    autoUpdater.checkForUpdates.mockClear()
+
+    updater.checkForUpdatesFromMenu()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(updater.getUpdateStatus()).toMatchObject({
+      state: 'error',
+      messageCode: 'releaseNotReady',
+      userInitiated: true
+    })
+    expect(autoUpdater.setFeedURL).not.toHaveBeenCalled()
+    expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(AUTO_UPDATE_RETRY_INTERVAL_MS)
+    expect(lookup).toHaveBeenCalledTimes(2)
+    expect(autoUpdater.setFeedURL).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ url: expect.stringMatching(/\/releases\/download\/v1\.1\.0$/) })
+    )
+    expect(autoUpdater.checkForUpdates).toHaveBeenCalledOnce()
+    expect(updater.getUpdateStatus()).toMatchObject({ state: 'available', version: '1.1.0' })
   })
 
   it('keeps a held update ready, then installs it on a later check once sessions end', async () => {

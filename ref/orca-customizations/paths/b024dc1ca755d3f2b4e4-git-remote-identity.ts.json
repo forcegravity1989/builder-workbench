@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/git/remotes/git-remote-identity.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve BW shared contracts across native runtime upgrade | https://github.com/forcegravity1989/builder-workbench/commit/c5cfedd2b14985d66ce5f36a9db94e7333757ed5 | -function networkRemotesInPrimaryOrder(stdout: string) { | -  return parseGitRemoteVerboseOutput(stdout) | -  const selected = networkRemotesInPrimaryOrder(stdout)[0] | +import { stripCredentialsFromMessage } from './git-remote-error' | +  /** The checkout's origin when the preferred registration remote is upstream. */ | +  originUrl?: string | null",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 stripCredentialsFromMessage。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "会议助手与版本纪要",
+  "scope": "W02 / W04",
+  "acceptance": "版本会议按项目材料和目标同步，通用会议助手只生成待人发送的草稿。",
+  "references": "[当前依据](../../src/cli/handlers/workbench-meeting.ts) · [主干改动 #507](https://github.com/forcegravity1989/builder-workbench/pull/507)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/bots/BotSkillsSection.tsx",
+  "scenes": ["本机技能复用"],
+  "comparison": "共同祖先无同路径，双方均新增",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/11513479b2e33dfdc1e457e44f1b698a8efae2f9",
+  "category": "patch_traced",
+  "source": "按需复制本机技能或为 Bot 单独选用",
+  "journey": "关联支撑",
+  "reason": "技能目录、桌面调用与 Bot 会话指令。"
+}

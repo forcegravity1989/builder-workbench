@@ -1,0 +1,6 @@
+{
+  "name": "版本总览与项目级指标",
+  "scope": "W05 查看效果",
+  "acceptance": "从项目或版本入口打开总览。按项目切换指标选项，重启后读回选中项目的指标设置、目标数、未完成数和验收结论。",
+  "references": "[入口与接线](../../src/renderer/src/workbench/project-page-state.ts) · [实现或消费者](../../src/main/persistence/applying-settings/settings-update.ts) · [稳定依据](../../docs/05-features/version-overview/STATUS.md)"
+}

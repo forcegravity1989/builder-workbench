@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/repos/repo-catalog-merge.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L283 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/641",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore renderer consumers and original workflow contracts | https://github.com/forcegravity1989/builder-workbench/commit/0b970dc34956b2d5bea3103d642fbcaa5e67baaa | -  const repos = fetchedRepos.map((repo) => adoptFromEndpoint(target, { kind: 'repo', row: repo })) | +import { getRuntimeEnvironmentRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision' | +  const pairingRevision = | +    target.kind === 'environment' ? getRuntimeEnvironmentRevision(target.environmentId) : undefined",
+  "journey": "已定位",
+  "reason": "原补丁核对 getRuntimeEnvironmentRevision。团队认证、清理中止及宿主目录更新依真实调用身份。双机复验成员、访问等级、主动重连与镜像草稿安全。"
+}

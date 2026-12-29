@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/browser/commands/browser-profile-cookie-import.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "W3 登录与浏览器配置 | #1117 运行时导入须在发现浏览器或读取 Cookie 前拒绝内部配置，和本机入口一致。",
+  "journey": "关联支撑",
+  "reason": "W3 登录与浏览器配置"
+}

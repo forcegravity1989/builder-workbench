@@ -1,0 +1,31 @@
+{
+  "revision": "b8c6f25574cb4c7a38af25efa10bc098bed167c2be3fcf371fb6709310e37a1b",
+  "id": "M195",
+  "group": "智能体与历史",
+  "title": "不重启 Monica，让新终端和智能体读到 Windows 环境变化",
+  "action": "应用保持开启，保存 Windows 用户与系统测试变量，再点新建终端和新建结构化智能体并比较新旧进程读数。",
+  "environment": "Windows 本机，隔离账户和无敏感内容的用户、系统测试变量。排除 WSL 和 SSH，先启动旧进程，测试后恢复。",
+  "gap": "",
+  "sources": ["1071"],
+  "scenes": ["Windows 本机环境变量刷新"],
+  "orca": "Orca 会为终端和智能体创建本机子进程。Monica 在原生 Windows 上启动新进程时重新读取已保存的环境变量。",
+  "feature": "不重启 Monica，让新终端和智能体读到 Windows 环境变化",
+  "intent": "我希望改完 Windows 环境变量就能在新终端和智能体中使用。",
+  "changes": {
+    "env": {
+      "label": "在新进程读取已保存环境",
+      "type": "Orca 原生改造",
+      "origin": "本机创建子进程时重读 Windows 持久环境。",
+      "expected": "应用无需重启。新终端和新聊天可读新增或修改的变量，删除后新进程不再读到，已运行进程保持原值。",
+      "source": "1071",
+      "owner": "Monica",
+      "exit": "原生在两个启动入口同样反映新增、修改、删除且不改变旧进程时可接管。",
+      "conditions": {
+        "terminal": "本机新终端",
+        "chat": "新结构化智能体",
+        "removed": "变量已删除后再启动",
+        "running": "仍运行的原进程"
+      }
+    }
+  }
+}

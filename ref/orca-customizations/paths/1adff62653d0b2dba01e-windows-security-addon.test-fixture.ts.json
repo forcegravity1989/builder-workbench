@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/secure-storage/windows-security-addon.test-fixture.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "GitHub、CodeHub 与内部集成凭据 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "GitHub、CodeHub 与内部集成凭据"
+}

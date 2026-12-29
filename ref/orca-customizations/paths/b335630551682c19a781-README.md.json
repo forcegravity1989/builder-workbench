@@ -1,0 +1,11 @@
+{
+  "path": "README.md",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L133 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L298 https://github.com/forcegravity1989/builder-workbench/pull/817",
+  "category": "engineering",
+  "source": "S→M tracked change to CI, repo configuration or development/product documentation: 7baeb2e36bc Windows 安装包使用 Monica 名称，并在 README 说明产品定位 (#817) 7baeb2e36bc Windows 安装包使用 Monica 名称，并在 README 说明产品定位 (#817)",
+  "journey": "关联支撑",
+  "reason": "原差异所列 #817 的用户结果与场景一致，逐路径调用见原证据。"
+}

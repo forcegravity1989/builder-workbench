@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/orchestration/messaging/bot-item-mail-files.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/e958e9c81d2e5850349b9cfb91003ea8591ffe6c",
+  "category": "confirmed_product",
+  "source": "配对电脑的 Bot 接单、独立文件外发授权与原会话回传。",
+  "journey": "已定位／已有场景",
+  "reason": "M208 配对电脑协作与附件传输。"
+}

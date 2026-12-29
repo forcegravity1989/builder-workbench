@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/rpc-method-registry.ts",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/815 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) | v1.4.287 73a104584f8735748140c40fb229193e3fa9c299 → 17224797bf6 6d9f5f59d9833455a0e7892b46154088f6ba8e15",
+  "journey": "变更关联",
+  "reason": "原差异所列 #815 的用户结果与场景一致，逐路径调用见原证据。"
+}

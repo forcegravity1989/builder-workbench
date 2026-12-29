@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/runtime-environments/catalog/runtime-environment-registry-root.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先无同路径",
+  "status": "远程预览资源内联",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1103",
+  "category": "confirmed_product_change",
+  "source": "通过宿主接口读取配对目录，分享模块可在无 Electron 的运行时加载",
+  "journey": "已有场景",
+  "reason": "见 A19。"
+}

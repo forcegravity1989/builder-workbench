@@ -1,7 +1,10 @@
+import { linkedProjectSource, repoTeamSourceKey, workspaceTeamScope } from './team-project-sources'
 import { gitHubIdentityForTaskReference, resolveReferenceRepo } from './task-reference-repo'
 import { projectTaskRepos } from './shared-task-selection'
 import { expect, it, vi } from 'vitest'
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
+import { useAppStore } from '@/store'
+import { taskMemberWorkspaceTarget } from './scoped-task-workspace'
 import { taskSourceParent, taskSourceRepos } from './project-task-sources'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
@@ -313,6 +316,21 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     const sources = taskSourceRepos(catalog)
     expect(sources.map((row) => row.path)).toEqual([anchor.path, local.path, fork.path])
     expect(taskSourceParent(sources[2])).toBe(anchor)
+    const previous = useAppStore.getState().projectHostSetups
+    try {
+      useAppStore.setState({ projectHostSetups: catalog.projectHostSetups })
+      expect(taskMemberWorkspaceTarget(sources[2], undefined, 18, 'github')).toEqual({
+        initialRepoId: anchor.id,
+        initialWorkspaceTarget: {
+          projectId: project.id,
+          hostId: 'local',
+          projectHostSetupId: projection.setups[0].id
+        }
+      })
+      expect(taskMemberWorkspaceTarget(local, undefined, 18, 'github')).toEqual({})
+    } finally {
+      useAppStore.setState({ projectHostSetups: previous })
+    }
     expect(taskSourceRepos(catalog)).toBe(sources)
     expect(taskSourceRepos({ ...catalog, repos: [...catalog.repos, fork] })).toEqual([
       anchor,
@@ -350,6 +368,27 @@ it('uses the same checkout identity, then Orca host preference when no local cop
     normalizeProjectRepositories(['github.com:443/Acme/App', 'codehub.example.com:222/Acme/App'])
   ).toEqual(['github.com/acme/app', 'codehub.example.com/Acme/App'])
   const manifest = inventory([sameIdPeer, local])!
+  const sharedId = '12345678-1234-4123-abcd-123456789012'
+  const addresses = new Map([[sharedId, anchor.id]])
+  expect(linkedProjectSource(sharedId, addresses, [sameIdPeer, local]).anchorId).toBeUndefined()
+  expect(linkedProjectSource(sharedId, addresses, [anchor]).anchor).toBe(anchor)
+  const scope = (validUntil: number) =>
+    workspaceTeamScope(
+      {
+        binding: { groupId: 'team', spaceId: 'space', name: 'team' },
+        directory: { hosts: [], projects: [{ repo_id: `monica:project:${sharedId}` }] },
+        failed: false
+      },
+      [local, peer, sameIdPeer, anchor],
+      [{ id: 'local:parent', repositories: manifest.repositories, validUntil }],
+      addresses,
+      new Map()
+    )
+  expect(scope(Infinity).sources).toEqual(
+    new Set([repoTeamSourceKey(anchor), repoTeamSourceKey(local)])
+  )
+  expect(scope(Infinity).singles.size).toBe(0)
+  expect(scope(0).sources.has(repoTeamSourceKey(local))).toBe(false)
   const windows = { ...local, path: 'D:/Code/Web' }
   const duplicate = {
     id: 'rescan',

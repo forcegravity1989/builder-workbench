@@ -174,7 +174,7 @@ export class BotShareService {
     localBots: readonly Bot[],
     botId?: string
   ): Promise<SkillCloudOperation<BotOwnedShare[]>> {
-    const shares = await this.deps.client.listShares()
+    const shares = await this.deps.client.listShares(!botId)
     if (shares.status !== 'ok') {
       return shares
     }
@@ -240,6 +240,13 @@ export class BotShareService {
     note: string
   ): Promise<SkillCloudOperation<BotSharePublished>> {
     const candidate = await this.noted(bot, reviewedId, note)
+    this.checkSecrets(candidate)
+    if (this.deps.client.hosted) {
+      const value = await this.deps.client.hosted.publish(botPackageName(bot.id), candidate)
+      await this.remember(bot, candidate)
+      await this.deps.candidates.release(reviewedId)
+      return { status: 'ok', value }
+    }
     const { candidateId } = candidate.summary
     const version = await this.publishCandidate(bot, candidate)
     if (version.status !== 'ok') {
@@ -267,6 +274,13 @@ export class BotShareService {
     link: { shareId: string; expectedVersionId: string }
   ): Promise<SkillCloudOperation<BotSharePublished>> {
     const candidate = await this.noted(bot, reviewedId, note)
+    this.checkSecrets(candidate)
+    if (this.deps.client.hosted) {
+      const value = await this.deps.client.hosted.publish(botPackageName(bot.id), candidate, link)
+      await this.remember(bot, candidate)
+      await this.deps.candidates.release(reviewedId)
+      return { status: 'ok', value }
+    }
     const { candidateId } = candidate.summary
     const version = await this.publishCandidate(bot, candidate)
     if (version.status !== 'ok') {
@@ -325,15 +339,17 @@ export class BotShareService {
     return candidate
   }
 
-  private async publishCandidate(
-    bot: Bot,
-    candidate: NotedCandidate
-  ): Promise<SkillCloudOperation<BotCloudVersion>> {
+  private checkSecrets(candidate: NotedCandidate): void {
     const secrets = candidate.content.flags.filter((flag) => flag.kind === 'secret')
     if (secrets.length > 0) {
       const inNote = secrets.every((flag) => flag.where === 'bot.json#setupNote')
       throw new Error(inNote ? BOT_SHARE_ERRORS.noteSecret : BOT_SHARE_ERRORS.blocked)
     }
+  }
+  private async publishCandidate(
+    bot: Bot,
+    candidate: NotedCandidate
+  ): Promise<SkillCloudOperation<BotCloudVersion>> {
     const found = await this.deps.client.findPackageId(botPackageName(bot.id))
     if (found.status !== 'ok') {
       return found

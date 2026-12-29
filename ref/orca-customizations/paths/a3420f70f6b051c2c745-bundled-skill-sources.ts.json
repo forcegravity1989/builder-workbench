@@ -1,0 +1,11 @@
+{
+  "path": "src/main/skills/bundled-skill-install/bundled-skill-sources.ts",
+  "scenes": ["版本匹配的 CLI 指南与 Skill 分发"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 05000e2b35cf41ac430dfc7e1d4d89822e43fa86 → 17224797bf6 4983522e403b3f19cdcc4414cb108b123974e0ab | -  {\"name\":\"orchestration\",\"text\":\"---\\nname: orchestration\\ndescription: >-\\n  Run work in separate Orca worker agents and get their results back. Use when\\n  the user i | +  {\"name\":\"orchestration\",\"text\":\"---\\nname: orchestration\\ndescription: >-\\n  Run work in separate Orca worker agents and get their results back. Use when\\n  the user i",
+  "journey": "变更关联",
+  "reason": "从内置指南源追到安装副本核对 orchestration 文本；源文件需和对应 CLI 指南同步。"
+}

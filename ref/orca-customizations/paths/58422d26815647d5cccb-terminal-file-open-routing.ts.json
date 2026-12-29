@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/terminal-pane/links/files/terminal-file-open-routing.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "本次新增原生薄接线",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1013",
+  "category": "confirmed_product_change",
+  "source": "聊天文件落点沿 BW 偏好捕获源分组，不改变终端与宿主通用路由",
+  "journey": "已有场景",
+  "reason": "ref/upstream.md §2.7；terminal-chat-file-placement.test.ts 与同路真壳复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/navigation/settings-navigation-types.ts",
+  "scenes": ["W3 登录与浏览器配置", "智能体模型接入"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1129",
+  "category": "patch_traced",
+  "source": "Merge Workbench main and preserve W3 account on Orca v272 | https://github.com/forcegravity1989/builder-workbench/commit/44c765e56cc0e9710c41787f3969547c8d577f3a | +  'w3-account', | v1.4.287 52d87d2b18938e5fd4d24e5c34c867fb9bb52f53 → 17224797bf6 ba4e4c538dc835d9faa05e709587664e86852d79 | #1129 本机供应商管理与接入设置的注册、桥接或呈现。",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 w3-account。保留 W3 账号导航类型，新注册宿主工具设置与 W3 是独立入口。"
+}

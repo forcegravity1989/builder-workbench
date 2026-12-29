@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/privacy/PrivacyPane.tsx",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: 'Off by default. When enabled, feature usage and error counts are uploaded with your current WeLink account to the fixed BW user group space. The space may show the uploader.'",
+  "journey": "已定位",
+  "reason": "现行调用命中 Workbench。结合原差异和同名场景核对。"
+}

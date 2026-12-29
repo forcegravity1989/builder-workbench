@@ -1,0 +1,6 @@
+{
+  "name": "Bot 主聊天后台运行清理与 /clear 恢复",
+  "scope": "Bots 主聊天与运行栏",
+  "acceptance": "核对活跃回合、运行中或无法确认存活的子任务与未结清后台派发仍拦截 `/clear`（含 `workerTaskOpen`），且关闭失败、`ptyKilled: false`、结构化停止抛错或 10m `starting` / 60s `stopping` 超时但进程仍存活时保持可见、资源不释放、清空仍受阻；本机未知态超过一小时也保留「停止」重试入口；对已证明退出的 `stop_unknown`、`starting` 或超时 `stopping` 后台派发点击运行栏「停止」或取消关联工作项可落盘结清且重启不恢复，仅留 `workerDock` 空标记时不阻塞 `/clear`（M235）。",
+  "references": "[运行栏恢复](../../src/main/runtime/orchestration/dock/worker-dock-stale-recovery.ts) · [停止与工作项联动](../../src/main/runtime/rpc/methods/orchestration/worker-dock-owner-recovery.ts) · [监控视图](../../src/shared/agent-session/view/structured-session-background-tasks-view.ts) · [命令准入](../../src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.ts) · [稳定依据](../upstream.md#27-同步差异与看护) · [问题 #1311](https://github.com/forcegravity1989/builder-workbench/issues/1311)"
+}

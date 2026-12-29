@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/describe-page/browser-artifact-upload.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/851 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691",
+  "category": "confirmed_product_change",
+  "source": "#851 switches the browser artifact upload check to the Workbench share service content-size limit. 35a1049491e Merge pull request #851 from forcegravity1989/kanadead/issue-827-share-inline-images",
+  "journey": "变更关联",
+  "reason": "原差异所列 #851 的用户结果与场景一致，逐路径调用见原证据。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/hooks/composer-state/composer-submit-orchestration.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/383 https://github.com/forcegravity1989/builder-workbench/pull/389",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: workbenchCreation: target.composerTargetStore.workbenchCreation,",
+  "journey": "已定位",
+  "reason": "原补丁核对 workbenchCreation。任务页面和创建器沿同一来源契约搜索、筛选、选择 CodeHub 及 GitHub。提交后检查所选仓、宿主与任务关联，标签变化和版本筛选不写错来源。"
+}

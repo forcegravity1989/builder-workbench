@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/browser/navigation/browser-link-session.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore BW browser and shared host behavior after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/76a98db3faacd5e5f9044d21e239eab67aa48d36 | -  hostId: ExecutionHostId | -  const profile = resolveNewBrowserTabProfile(state, worktreeId, hostId) | +  hostId: ExecutionHostId, | +  allowW3Default = false | +  const profile = resolveNewBrowserTabProfile(state, worktreeId, hostId, allowW3Default)",
+  "journey": "已定位",
+  "reason": "原补丁核对 allowW3Default。工作区打开普通链接时按实际本机或配对宿主决定浏览器配置。W3 缺省值只在明确允许的本机路径生效。"
+}

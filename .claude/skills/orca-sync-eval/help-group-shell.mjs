@@ -61,10 +61,12 @@ export async function skipOnboarding(page, confirmRequired = false) {
   }
   const modal = page.locator('[data-onboarding-modal]')
   await modal.waitFor({ timeout: 20000 })
-  const confirm = page.getByRole('dialog', { name: /跳过.*引导|Skip onboarding/ })
+  const confirm = page.getByRole('dialog', {
+    name: /^(退出引导|跳过入门引导|Exit onboarding|Skip onboarding)[？?]$/i
+  })
   await page.keyboard.press('Escape')
-  const skip = confirm.getByRole('button', { name: /^(跳过|Skip)$/ })
-  await skip.evaluate((button) => button.click())
+  const skip = confirm.getByRole('button', { name: /^(退出引导|跳过|Exit onboarding|Skip)$/i })
+  await skip.click()
   await modal.waitFor({ state: 'hidden' })
   const closed = await until(async () => {
     const value = await page.evaluate(() => window.api.onboarding.get())

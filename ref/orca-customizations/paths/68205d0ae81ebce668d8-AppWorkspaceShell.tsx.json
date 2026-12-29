@@ -1,0 +1,16 @@
+{
+  "path": "src/renderer/src/app-shell/AppWorkspaceShell.tsx",
+  "scenes": [
+    "Monica 使用助手与探索入口",
+    "项目纳入与本机克隆",
+    "版本材料与协作",
+    "版本总览与项目级指标"
+  ],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L96 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L177 https://github.com/forcegravity1989/builder-workbench/pull/819 https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) | v1.4.287 cc2aa7aab8838f2e45888bc5b768a3517f187fec → 17224797bf6 b74997456304ed45d9222384d17bca7280377879",
+  "journey": "已定位",
+  "reason": "现行调用命中 Workbench。结合原差异和同名场景核对。 W01 M220、W02 M222、W04 M225 总览经 ProjectPageSource 按来源进入同一页面，核对单仓回退及 W05 M226 记分牌。"
+}

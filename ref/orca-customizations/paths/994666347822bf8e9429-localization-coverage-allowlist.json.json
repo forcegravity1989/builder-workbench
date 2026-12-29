@@ -1,0 +1,11 @@
+{
+  "path": "config/localization-coverage-allowlist.json",
+  "scenes": ["版本计划与验收的会话草稿"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/826 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/323",
+  "category": "engineering",
+  "source": "S→M tracked change to CI, repo configuration or development/product documentation: aeb359c36fa [AI] fix(workbench): 进入版本计划与验收时不再自动创建周期自动化 (#826) aeb359c36fa [AI] fix(workbench): 进入版本计划与验收时不再自动创建周期自动化 (#826) | v1.4.287 63c7a3db98a9db68c3691b3889a81b1a2c6747c1 → 17224797bf6 d5da6bce5832278261c9ca68a11d449fa11b04da",
+  "journey": "关联支撑",
+  "reason": "原差异所列 #826 的用户结果与场景一致，逐路径调用见原证据。"
+}

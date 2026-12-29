@@ -161,11 +161,13 @@ it('does not echo restored mirrors, and host closure retires only the mirror wit
   ]
   for (const partial of partialSnapshots) {
     apply(partial)
-    expect(openPaths()).toContain(cleanMirroredPath)
+    expect(openPaths().sort()).toEqual([ownPath, mirroredPath, cleanMirroredPath].sort())
+    expect(publish()).toEqual([ownPath])
     expect(restoredDraft()).toBe('unsaved edit from the client')
   }
 
   apply(hostOpen)
+  expect(openPaths().sort()).toEqual([ownPath, mirroredPath, cleanMirroredPath].sort())
   expect(restoredDraft()).toBe('unsaved edit from the client')
   expect(publish()).toEqual([ownPath])
 

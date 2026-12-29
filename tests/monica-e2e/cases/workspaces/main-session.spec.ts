@@ -88,12 +88,21 @@ const cases = [
   ]
 ] as const
 
+const behavior = 'M484894548690247553723940995644'
 for (const [number, kind, title, setup] of cases) {
+  const first = kind === 'cli' || kind === 'chat' ? `${kind}/first` : kind
+  const steps: Record<string, string> = { [first]: '首次进入主工作区' }
+  if (kind === 'cli') {
+    steps['cli/reopen'] = '返回项目墙并再次进入'
+  }
+  if (kind === 'chat') {
+    steps['chat/closed'] = '关闭聊天后返回项目墙并再次进入'
+  }
   test(
-    `M268-${number} · 首次进入主工作区，${title}`,
+    `${behavior}-${number} · 首次进入主工作区，${title}`,
     {
       annotation: [
-        ...pointNotes('M268', [kind]),
+        ...pointNotes(behavior, steps),
         { type: '场景', description: `从项目墙添加本地仓库，打开主工作区，${title}。` },
         {
           type: '环境',
@@ -136,7 +145,8 @@ for (const [number, kind, title, setup] of cases) {
               await expect(picker.getByRole('option', { name: /终端|Terminal/ })).toBeVisible()
               expect(await project.sessions()).toEqual([])
               return '可见终端选项，会话数量为零。'
-            }
+            },
+            [`${behavior}/${first}`]
           )
           return
         }
@@ -153,7 +163,8 @@ for (const [number, kind, title, setup] of cases) {
               await expect(close).toBeVisible()
               expect(await project.sessions()).toMatchObject([{ mode: 'agent-session' }])
               return 'Codex 聊天输入框可编辑，未发送消息。'
-            }
+            },
+            [`${behavior}/${first}`]
           )
           await proof.check(
             '关闭聊天后返回项目墙并再次进入',
@@ -169,7 +180,8 @@ for (const [number, kind, title, setup] of cases) {
               await expect(term).toBeHidden()
               expect(await project.sessions()).toEqual([])
               return '再次进入时没有会话。'
-            }
+            },
+            [`${behavior}/chat/closed`]
           )
           return
         }
@@ -185,7 +197,8 @@ for (const [number, kind, title, setup] of cases) {
                 .poll(project.sessions)
                 .toMatchObject([{ agent: undefined, mode: 'terminal', ptys: [expect.any(String)] }])
               return '普通终端已连接，没有关联智能体。'
-            }
+            },
+            [`${behavior}/${first}`]
           )
           return
         }
@@ -200,7 +213,8 @@ for (const [number, kind, title, setup] of cases) {
               { agent: 'codex', mode: 'terminal', ptys: [expect.any(String)] }
             ])
             return '已在唯一终端读到测试智能体就绪标记。'
-          }
+          },
+          [`${behavior}/${first}`]
         )
         if (kind !== 'cli') {
           return
@@ -216,7 +230,8 @@ for (const [number, kind, title, setup] of cases) {
             await waitForTerminalOutput(page, GOLDEN_STUB_READY_MARKER)
             expect(await project.sessions()).toEqual(original)
             return '终端会话仍为原来的一个，智能体输出保留。'
-          }
+          },
+          [`${behavior}/cli/reopen`]
         )
       } finally {
         await proof.close()

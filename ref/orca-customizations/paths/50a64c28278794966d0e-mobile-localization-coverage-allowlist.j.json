@@ -1,0 +1,11 @@
+{
+  "path": "config/mobile-localization-coverage-allowlist.json",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 e3bdc0aacab2184d35c4956d542ce502719b3626 → 17224797bf6 86776a80690870da69a3001af364e832db8dbd91 | -    \"filePath\": \"mobile/src/browser/pane-view/MobileBrowserPageKeys.tsx\", | -    \"kind\": \"object-property:label\", | +    \"filePath\": \"mobile/src/browser/pane-view/MobileBrowserKeyRow.tsx\", | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "Mobile 资源检查与打包脚本仍有独立差异。核对移动产品排除范围、桌面构建是否实际引用对应脚本。"
+}

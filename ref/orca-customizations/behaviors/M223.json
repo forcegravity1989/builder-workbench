@@ -1,0 +1,32 @@
+{
+  "revision": "ff2d98afa929fb579db70ce827af2cd0be13df12bf23617f98406bd81bd6e041",
+  "id": "M223",
+  "group": "任务与开工",
+  "title": "成员仓任务刷新和改写不串仓",
+  "action": "在 A、B 准备同号测试 Issue，B 仅登记为父目录成员。分别在 GitHub 和 CodeHub 中切换筛选，打开详情、编辑测试标题、刷新列表，再恢复原题。移除 B 后重新打开任务页并刷新。",
+  "environment": "桌面 / 内网",
+  "gap": "",
+  "sources": ["1248"],
+  "scenes": ["任务来源、详情与工作区开工", "任务页项目筛选"],
+  "orca": "Orca 在已登记仓库中查询和编辑任务。Monica 把这条路径延伸到仅随父目录加入的仓库，确保同号任务按所属仓读取和写回。",
+  "feature": "成员仓任务刷新和改写不串仓",
+  "intent": "我想改对仓库里的任务，移除成员后也不再读到过期结果。",
+  "changes": {
+    "identity": {
+      "label": "成员仓任务刷新和改写不串仓",
+      "type": "Orca 原生改造",
+      "origin": "未独立登记的仓也能提供任务，列表、详情和写入必须一直携带原来的仓库身份。",
+      "expected": "列表与详情始终对应原主机、仓和任务号。B 的更新不改 A，移除成员后旧缓存不再作为有效来源。",
+      "source": "1248",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「成员仓任务刷新和改写不串仓」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "github": "GitHub 列表和详情",
+        "codehub": "CodeHub 列表和详情",
+        "editGitHub": "改写 GitHub 后两仓独立读回",
+        "editCodeHub": "改写 CodeHub 后两仓独立读回",
+        "removed": "移除成员后刷新"
+      }
+    }
+  }
+}

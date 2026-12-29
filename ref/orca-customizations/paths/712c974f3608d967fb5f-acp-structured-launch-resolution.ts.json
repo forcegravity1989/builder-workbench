@@ -1,0 +1,11 @@
+{
+  "path": "src/main/acp/launch/acp-structured-launch-resolution.ts",
+  "scenes": ["Antigravity 请求优化"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1091",
+  "category": "confirmed_product_change",
+  "source": "给本机新会话接入压缩中继，启动失败保留直连。",
+  "journey": "已有场景",
+  "reason": "按「Antigravity 请求优化」复验。给本机新会话接入压缩中继，启动失败保留直连。"
+}
