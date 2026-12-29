@@ -350,6 +350,7 @@ describe('incoming review reconciliation', () => {
       badgeColor: '#000000',
       addedAt: 0,
       gitRemoteIdentity: {
+        remoteName: 'origin',
         canonicalKey: 'github.com/forcegravity1989/monica',
         originUrl: 'https://github.com/forcegravity1989/monica.git',
         remoteUrl: 'https://github.com/forcegravity1989/monica.git'
