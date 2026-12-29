@@ -1,0 +1,47 @@
+{
+  "revision": "50507ed92d6fa04aae24871f8e0209ed71eb95e0075b61195fbeb61b6d902b04",
+  "id": "M288632228371721700436724018731",
+  "group": "Bots 与自动化",
+  "title": "通过自建服务分享 Bot 副本",
+  "action": "发布、从链接创建、更新和撤回。",
+  "environment": "桌面",
+  "gap": "",
+  "sources": [
+    "c6a94ed0ff"
+  ],
+  "scenes": [
+    "Monica 壳的产品入口与服务出口"
+  ],
+  "orca": "Orca 使用云端服务，Monica 通过自建工件服务分享。",
+  "feature": "分享 Bot 副本",
+  "intent": "通过自建服务分享可独立使用的 Bot 副本。",
+  "changes": {
+    "publish": {
+      "label": "分享 Bot 副本",
+      "type": "Orca 原生改造",
+      "origin": "Orca 使用云端分享服务，Monica 使用自建工件服务。",
+      "expected": "扫描并确认后生成自建服务链接。",
+      "source": "c6a94ed0ff",
+      "owner": "Monica",
+      "exit": "Orca 支持等效的自建服务和设备授权。"
+    },
+    "receive": {
+      "label": "从链接创建",
+      "type": "Orca 原生改造",
+      "origin": "Orca 使用云端分享服务，Monica 使用自建工件服务。",
+      "expected": "仅接受自建链接，审核之后创建独立副本。",
+      "source": "c6a94ed0ff",
+      "owner": "Monica",
+      "exit": "Orca 支持等效的自建服务和设备授权。"
+    },
+    "manage": {
+      "label": "管理共享链接",
+      "type": "Orca 原生改造",
+      "origin": "Orca 使用云端分享服务，Monica 使用自建工件服务。",
+      "expected": "发布设备可更新或撤回，旧 Orca 链接仅可撤回。",
+      "source": "c6a94ed0ff",
+      "owner": "Monica",
+      "exit": "Orca 支持等效的自建服务和设备授权。"
+    }
+  }
+}
