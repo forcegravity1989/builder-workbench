@@ -150,6 +150,8 @@ describe('agent mail between paired Orca servers', () => {
         {
           authenticatedCallerFingerprint: aCredential,
           pairedDeviceId: 'device_a',
+          accessMode: 'full',
+          currentPairedAccess: () => 'full',
           clientKind: bClientKind
         }
       )) as RuntimeRpcResponse<unknown>

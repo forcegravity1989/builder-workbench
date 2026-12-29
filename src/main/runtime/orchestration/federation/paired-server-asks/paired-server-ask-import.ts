@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
 import { filePrompt, settleFiles } from './outgoing-files'
 // What this computer does with an item a paired server queued for it, decided once at import, in
 // one write, so a slow admission never holds the pull: an ask from an always-allowed server is
@@ -163,6 +164,24 @@ function knownConversation(db: OrchestrationDb, asks: PairedServerAsks, conversa
     : undefined
 }
 
+/** Only a reply to a message this recipient actually sent on this pairing. */
+export function answersParticipant(
+  db: OrchestrationDb,
+  conversationId: string,
+  to: string,
+  replyTo?: string | null
+): boolean {
+  return (
+    !!replyTo &&
+    tookPart(db, conversationId, to) &&
+    !!db.db
+      .prepare(
+        "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home' AND message_id=? AND json_extract(payload,'$.fromAddress')=?"
+      )
+      .get(conversationId, replyTo, to)
+  )
+}
+
 /** Whether the agent `to` names took part in the conversation: mail a person or an allowance admitted
  *  to it there. A decline, a withdraw or a held card names an agent without admitting anything. */
 export function tookPart(db: OrchestrationDb, conversationId: string, to: string): boolean {
@@ -208,7 +227,7 @@ function decideAsk(
     server_key: asks.serverKey,
     environment_id: asks.environmentId,
     root_session: ask.rootSession,
-    payload: JSON.stringify(ask)
+    payload: JSON.stringify({ ...ask, localShare: asks.sharedHost === true })
   }
   const decline = (reason: PairedServerDeclineReason) =>
     declinePairedServerAsk(
@@ -223,7 +242,7 @@ function decideAsk(
       reason
     )
   const access = getPairedServerAccess(db, asks.serverKey)?.state
-  if (!bot || bot.paused || !runtime.bots.enabled()) {
+  if (!bot || (!asks.sharedHost && !isTeamBot(bot)) || bot.paused || !runtime.bots.enabled()) {
     decline({ kind: 'no_active_bot' })
   } else if (access === 'allowed') {
     holdPairedServerAsk(db, { ...row, bot_id: bot.id, state: 'admit' })
@@ -297,7 +316,7 @@ export async function importPairedServerItem(
             verifiedHostId: asks.sharedHost ? undefined : asks.serverInstallationId,
             teammate: asks.sharedHost === true
           }),
-          admits: (to) => tookPart(db, item.conversationId, to),
+          admits: (to) => answersParticipant(db, item.conversationId, to, data.replyTo),
           keepLegacyAttachedRouting: true
         },
         () => (db.getPeerMailMessage(item.messageId) ? true : null)

@@ -1,3 +1,4 @@
+import { teamBotHomeDenial } from './team-bot-home'
 import {
   isQuietTeamReadDenial,
   teamReadDenialReason,
@@ -260,7 +261,10 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
 
     const teamReadDenial =
       teamReadDenialReason(accessMode, request.method) ??
-      teamReadParamsDenialReason(accessMode, request.method, request.params)
+      teamReadParamsDenialReason(accessMode, request.method, request.params) ??
+      (accessMode === 'team-read' && callerScope?.kind !== 'bot-share'
+        ? teamBotHomeDenial(this.runtime, request.params)
+        : null)
     if (teamReadDenial) {
       if (!isQuietTeamReadDenial(request.method)) {
         this.getRuntimeAccessAudit().record({

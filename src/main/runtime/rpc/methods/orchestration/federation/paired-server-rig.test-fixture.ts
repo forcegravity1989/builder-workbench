@@ -202,7 +202,10 @@ export function usePairedServerRig() {
     computer = openSide(
       'computer',
       "Alice's Mac",
-      [makeTestBot({ id: 'docs', name: 'Docs' }), makeTestBot({ id: 'notes', name: 'Notes' })],
+      [
+        makeTestBot({ id: 'docs', name: 'Docs', teamVisibility: 'team' }),
+        makeTestBot({ id: 'notes', name: 'Notes', teamVisibility: 'team' })
+      ],
       transport
     )
   })
@@ -244,6 +247,33 @@ export function usePairedServerRig() {
   async function allowed(): Promise<void> {
     await setAccess(true)
     await listening()
+  }
+
+  function deliver(
+    params: Record<string, unknown>,
+    accessMode: 'team-read' | 'full' = 'team-read'
+  ) {
+    return computer.dispatcher.dispatch(
+      {
+        id: 'approval',
+        authToken: 'a-device-token',
+        method: 'orchestration.peerMailDeliver',
+        params: {
+          conversationId: 'peerconv_aaaabbbbcccc',
+          senderLabel: ASKER,
+          subject: 'Review',
+          ...params
+        },
+        orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION
+      },
+      {
+        authenticatedCallerFingerprint: state.pairing,
+        pairedDeviceId: 'device_a',
+        clientKind: 'runtime',
+        accessMode,
+        currentPairedAccess: () => accessMode
+      }
+    )
   }
 
   async function ask(params: Record<string, unknown> = {}) {
@@ -313,6 +343,7 @@ export function usePairedServerRig() {
     listening,
     setAccess,
     allowed,
+    deliver,
     ask,
     cards,
     awaiting,
