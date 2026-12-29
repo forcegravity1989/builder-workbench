@@ -1,0 +1,141 @@
+.bw/metrics/snapshots/manifest.json
+  s_ad01c5530eb6ed::t_a8d81d83b78298 9,15
+docs/04-design-system/guidance.md
+  s_ad01c5530eb6ed::t_148425818cacda 121-122,125
+docs/05-features/README.md
+  s_ad01c5530eb6ed::t_dd882721818ee3 31,35-36
+docs/05-features/agent-model-connection/STATUS.md
+  s_ad01c5530eb6ed::t_6b3cfdd9bcb17b 7-12,21-22
+docs/05-features/agent-model-connection/intent.md
+  s_ad01c5530eb6ed::t_3152f65c9f0d0b 23-24,27
+docs/05-features/agent-model-connection/prototype.html
+  s_ad01c5530eb6ed::t_f6a1f881ada397 131
+docs/05-features/agent-model-connection/prototype/connection/ReviewDiffDialog.tsx
+  s_ad01c5530eb6ed::t_cefece4f2e6fa9 10,67
+docs/05-features/agent-model-connection/prototype/connection/review-fixtures.ts
+  s_ad01c5530eb6ed::t_38a9d690f68e93 2,83,174-205
+docs/05-features/agent-model-connection/prototype/provider-icon/entry.tsx
+  s_ad01c5530eb6ed::t_4bff99fa926938 1-164
+docs/05-features/agent-model-connection/prototype/provider-icon/index.html
+  s_ad01c5530eb6ed::t_608b87a883fde7 1-13
+docs/05-features/agent-model-connection/prototype/provider-icon/review-icon-data.ts
+  s_ad01c5530eb6ed::t_84d82c84d786c8 1-42
+docs/05-features/agent-model-connection/prototype/provider-icon/review.css
+  s_ad01c5530eb6ed::t_41d691bf3069b7 1-4
+docs/05-features/agent-model-connection/prototype/provider-icon/vite.config.mjs
+  s_ad01c5530eb6ed::t_fa2ea96d44736d 1-19
+docs/05-features/agent-model-connection/spec.md
+  s_ad01c5530eb6ed::t_6cd292f3178ab4 17-35,58,108,110,131-139,141,145,152,160,204-209
+docs/05-features/project-intake/multi-repo.html
+  s_ad01c5530eb6ed::t_a0666d7e1cbcc6 71-75,146-151,176-177
+docs/05-features/project-intake/spec.md
+  s_ad01c5530eb6ed::t_7d717221e49322 17-18
+docs/06-module/会话与执行.md
+  s_ad01c5530eb6ed::t_325f9eb2da8fba 29-30
+ref/orca-customizations/README.md
+  s_ad01c5530eb6ed::t_f8d7aac1864b12 30-31,52-137
+ref/orca-customizations/behaviors.js
+  s_ad01c5530eb6ed::t_f019cedd70e050 176,253-339,381,383,386,393,580
+ref/orca-customizations/case-index.js
+  s_ad01c5530eb6ed::t_138b4aa3492e07 36-38
+ref/orca-customizations/paths.tsv
+  s_ad01c5530eb6ed::t_ab3b32d5c6f85b 337-338
+ref/upstream.md
+  s_ad01c5530eb6ed::t_abcd45ef6ce2b3 342-344
+src/main/link-preview/link-preview-page-fetch.test.ts
+  s_ad01c5530eb6ed::t_7ebc26de89d183 1-101
+src/main/link-preview/link-preview-page-fetch.ts
+  s_ad01c5530eb6ed::t_09d4c0e8bf9394 2,25,27-28,35,41,61-66,70,139-141
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_ad01c5530eb6ed::t_154016277f70d4 27-28,262-265
+src/main/workbench/agent-model-connection/claude-env.ts
+  s_ad01c5530eb6ed::t_43a21f76fcb4d4 1-26
+src/main/workbench/agent-model-connection/claude.ts
+  s_ad01c5530eb6ed::t_ccfe0ac27f1cb0 9-14,49-51,83,86,89-90
+src/main/workbench/agent-model-connection/connection-diff.ts
+  s_ad01c5530eb6ed::t_abee69c29ac5f0 148
+src/main/workbench/agent-model-connection/connection-plan.ts
+  s_ad01c5530eb6ed::t_5c0335172c030b 49,451-452
+src/main/workbench/agent-model-connection/connections.ts
+  s_ad01c5530eb6ed::t_0118d76ccc463b 21,24-35,222-225,227-228,230-235,237-242,245,257-267,271,280-283,314
+src/main/workbench/agent-model-connection/native-config.ts
+  s_ad01c5530eb6ed::t_dc60717031157b 21,108,124-139,148-200,206,220-225,228-229,231,234,240-249,256-257,266,268-274,277-283
+src/main/workbench/agent-model-connection/provider-icon-loader.ts
+  s_ad01c5530eb6ed::t_8a8bf7f3bcd026 1-103
+src/main/workbench/agent-model-connection/provider-icon-network.ts
+  s_ad01c5530eb6ed::t_7deb7bffa270a1 1-78
+src/main/workbench/agent-model-connection/provider-store.ts
+  s_ad01c5530eb6ed::t_4cce05dd28c05e 69-70,77
+src/preload/api/agent-model-connection-bridge.ts
+  s_ad01c5530eb6ed::t_001e6417321b57 57-58
+src/renderer/src/workbench/ProjectSettingsRail.tsx
+  s_ad01c5530eb6ed::t_339d1dab97d637 237-249
+src/renderer/src/workbench/agent-model-connection/AgentConnectionDetails.tsx
+  s_ad01c5530eb6ed::t_8bc5847d3e718d 26
+src/renderer/src/workbench/agent-model-connection/AgentModelConnection.tsx
+  s_ad01c5530eb6ed::t_9a95d435b47330 33,404
+src/renderer/src/workbench/agent-model-connection/ModelConnectionDiffView.tsx
+  s_ad01c5530eb6ed::t_db39479af6aa38 2-5,13-24,28,38
+src/renderer/src/workbench/agent-model-connection/ModelProviderEditor.tsx
+  s_ad01c5530eb6ed::t_12bf2e13965bee 43,70,294,386-398,443-467
+src/renderer/src/workbench/agent-model-connection/ModelProvidersSettings.tsx
+  s_ad01c5530eb6ed::t_7562849c41c08d 46,237
+src/renderer/src/workbench/agent-model-connection/ProviderIconField.tsx
+  s_ad01c5530eb6ed::t_8c10983e4f2674 1-202
+src/renderer/src/workbench/agent-model-connection/agent-model-connection.css
+  s_ad01c5530eb6ed::t_e6b004db02410f 271-312,319-323
+src/renderer/src/workbench/agent-model-connection/model-connection-ui.tsx
+  s_ad01c5530eb6ed::t_85ee14ca4c677e 2,18-20,26,32-34,36-82
+src/renderer/src/workbench/agent-model-connection/provider-icon-images.ts
+  s_ad01c5530eb6ed::t_fa2ac94ae5a030 1-75
+src/renderer/src/workbench/agent-model-connection/provider-icon-mark.ts
+  s_ad01c5530eb6ed::t_323865f6bc5a71 1-57
+src/renderer/src/workbench/managed-milestones.ts
+  s_ad01c5530eb6ed::t_b339bb91de8d0b 2,111-113
+src/renderer/src/workbench/milestone-review-button.tsx
+  s_ad01c5530eb6ed::t_70d3ad4d91b47f 87
+src/renderer/src/workbench/project-material-session.ts
+  s_ad01c5530eb6ed::t_37a908b055d197 117
+src/renderer/src/workbench/project-milestones.tsx
+  s_ad01c5530eb6ed::t_d2cacd7a751e26 137,158,510-524
+src/renderer/src/workbench/use-managed-charter.ts
+  s_ad01c5530eb6ed::t_f50f3d41c0c792 3,30,73,75
+src/renderer/src/workbench/use-milestone-planning.ts
+  s_ad01c5530eb6ed::t_bafdde2c7224bf 341
+src/renderer/src/workbench/version-acceptance/AcceptanceSections.tsx
+  s_ad01c5530eb6ed::t_760da2a6ebeafb 101
+src/renderer/src/workbench/version-cycle/ManagedArchive.tsx
+  s_ad01c5530eb6ed::t_b56f0f6917ea2d 6,8-9,15,36-38,44-59,64-67,72-73,77-81,85-97,99,101-103,105-109,111,113,116-117,127-136,139,141,143,146-148,151-152,161,163,166-179
+src/renderer/src/workbench/version-planning/PlanningSections.tsx
+  s_ad01c5530eb6ed::t_7809acec005419 150
+src/shared/native-chat/tools/native-chat-diff.ts
+  s_ad01c5530eb6ed::t_aecb1535dbfda0 28
+src/shared/network/proxy-bypass-rules.ts
+  s_ad01c5530eb6ed::t_094f61958233f7 35-36,45-47,69-70,79-81,90-93
+src/shared/workbench/agent-model-connection.ts
+  s_ad01c5530eb6ed::t_c6a8ac5d6370a9 18-22,139-147,151-152,506-508
+src/shared/workbench/improvement-skill-package.json
+  s_ad01c5530eb6ed::t_cc3d049c65be60 4-7,9
+src/shared/workbench/provider-icon.ts
+  s_ad01c5530eb6ed::t_a0d683f387894f 1-72
+tests/monica-e2e/cases/settings/provider-icons.spec.ts
+  s_ad01c5530eb6ed::t_ceea9d97831702 1-280
+tests/monica-e2e/support/provider-icon-proxy.ts
+  s_ad01c5530eb6ed::t_459be62ad72a64 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "d50bdb3e55fe1003114ebcfb6b12e6bc3db32695",
+  "prompts": {},
+  "sessions": {
+    "s_ad01c5530eb6ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b122-1ad3-7c52-baf0-1983de72dc56",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
