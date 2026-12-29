@@ -45,7 +45,7 @@ else if (command==='auth status') {
   }
 })
 
-const missing = '在项目 A 打开任务页，查看 GitHub 的认证提示'
+const missing = '在项目 A 打开任务页，切到议题并查看 GitHub 的认证提示'
 const recover = '在外部完成离线登录，保持任务页打开等待自动复查'
 const refresh = '在原任务页刷新 GitHub 议题'
 
@@ -90,6 +90,10 @@ test(
         notice,
         async () => {
           await page.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
+          await filters.getByRole('button', { name: /^(议题|Issues)$/ }).click()
+          await expect(filters.locator('[data-github-items-search-input]')).toHaveValue(
+            /\bis:issue\b/
+          )
           await expect(notice).toBeVisible({ timeout: 30000 })
           expect(calls()).toContain('signed-out')
           expect(await page.evaluate(() => document.visibilityState)).toBe('visible')
@@ -130,7 +134,9 @@ test(
           await button.click()
           await expect(item).toBeVisible({ timeout: 30000 })
           await expect(notice).toHaveCount(0)
-          const count = (await service.jsonValue()).github.filter((r) => r.revision === 1).length
+          const count = (await service.jsonValue()).github.filter(
+            (r) => r.revision === 1 && /\bis:issue\b/.test(r.query)
+          ).length
           expect(count).toBeGreaterThan(0)
           return `项目 A 新增 ${count} 次列表读取，显示 ${await item.innerText()}。`
         },

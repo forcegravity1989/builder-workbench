@@ -23,7 +23,8 @@ const list = '在本机项目看第 31 号议题，再进入队友项目打开�
 const detail = '打开队友项目的第 31 号议题，核对标题和正文'
 const link = '从详情打开创建工作区窗口，核对带入的议题地址后取消'
 const terminal = '返回队友项目的工作区，在终端输出本次校验文字'
-const host = 'codehub.example.invalid'
+// Only corporate CodeHub remotes support viewer-side access without local registration.
+const host = 'codehub-monica-fixture.huawei.com'
 
 function commands(root: string, user: 'viewer' | 'owner') {
   const bin = join(root, user)

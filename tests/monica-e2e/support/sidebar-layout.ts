@@ -71,7 +71,7 @@ export async function navigationLayout(page: Page) {
       await expect(list).toBeVisible()
       await nav.getByRole('button', { name: /^(设置|Settings)$/i }).click()
       const settings = page.locator('[data-settings-sidebar]')
-      await settings.getByText(/^(实验性|Experimental)$/i).click()
+      await settings.getByRole('button', { name: /^(实验性|Experimental)$/i }).click()
       const appRail = page.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
       await expect(appRail).toBeChecked()
       const activityWasOn = await page.evaluate(

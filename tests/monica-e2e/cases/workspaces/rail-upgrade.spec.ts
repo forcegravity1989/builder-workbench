@@ -188,7 +188,7 @@ for (const scenario of cases) {
               .locator('[data-workbench-rail]')
               .getByRole('button', { name: /^(设置|Settings)$/i })
               .click()
-            await settings.getByText(/^(实验性|Experimental)$/i).click()
+            await settings.getByRole('button', { name: /^(实验性|Experimental)$/i }).click()
             await expect(appRail).toBeChecked()
             await expect(activity).toBeChecked()
             await target.click()

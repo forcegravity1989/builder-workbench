@@ -115,7 +115,7 @@ async function checkAdmission(
         .getByRole('navigation', { name: 'Monica 导航' })
         .getByRole('button', { name: /^(设置|Settings)$/i })
         .click()
-      await sidebar.getByText(/^(实验性|Experimental)$/i).click()
+      await sidebar.getByRole('button', { name: /^(实验性|Experimental)$/i }).click()
       await expect(
         page.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
       ).toBeVisible()
@@ -536,7 +536,8 @@ test(
               const reply = await window.api.runtimeEnvironments.call({
                 selector,
                 method: 'files.write',
-                params: { worktree, relativePath, content }
+                // The selected runtime owns this temporary repository on its local disk.
+                params: { worktree, relativePath, content, expectedExecutionHostId: 'local' }
               })
               return reply.ok ? 'saved' : reply.error.code
             },

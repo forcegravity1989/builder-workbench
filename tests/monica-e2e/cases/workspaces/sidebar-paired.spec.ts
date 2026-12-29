@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { openFileExplorer } from '../../../e2e/editor/file-explorer/file-explorer'
@@ -74,7 +74,7 @@ test(
       {
         type: '前提',
         description:
-          '回环全权限配对，协作机共享团队项目并显示外部工作树。两个副本指向同一 Git 远端，均在 main 分支，owner.txt 内容不同。保持默认全部团队。读完文件后协作机另建手册草稿工作树。'
+          '回环全权限配对，协作机共享团队项目并显示外部工作树。两个副本指向同一 Git 远端，均在 main 分支，owner.txt 内容不同。保持默认全部团队。协作机登记前已建手册草稿工作树。'
       },
       {
         type: '范围',
@@ -89,6 +89,11 @@ test(
     const remoteMarker = 'REMOTE-MANUAL'
     const local = await register(page, clone(projects.A, localMarker))
     const remotePath = clone(projects.A, remoteMarker)
+    const draft = join(dirname(remotePath), 'manual-draft')
+    git(remotePath, 'worktree', 'add', '-b', 'manual-draft', draft, 'HEAD')
+    const trees = () => git(remotePath, 'worktree', 'list', '--porcelain')
+    const before = trees()
+    expect(before).toContain('branch refs/heads/manual-draft')
     const remote = await register(pair.host.page, remotePath)
     const visibility = await pair.host.page.evaluate(async (repoId) => {
       await window.api.repos.update({
@@ -104,6 +109,36 @@ test(
     expect(remote.name).toBe(project)
     expect(new Set([local.id, remote.id, control.id]).size).toBe(3)
     await selectMain(pair.host.page, project, null)
+    async function findDraft(client: Page, owner: 'local' | `runtime:${string}`) {
+      const readDraft = () =>
+        client.evaluate(
+          async ({ id, owner }) => {
+            const store = window.__store!
+            await store.getState().fetchWorktrees(id, { executionHostId: owner })
+            const tree = store
+              .getState()
+              .worktreesByRepo[id]?.find(
+                (w) =>
+                  (w.hostId ?? 'local') === owner &&
+                  !w.isMainWorktree &&
+                  w.branch?.replace(/^refs\/heads\//, '') === 'manual-draft'
+              )
+            return tree && { id: tree.id, path: tree.path }
+          },
+          { id: remote.id, owner }
+        )
+      const side = owner === 'local' ? '协作机' : '访客'
+      await expect
+        .poll(readDraft, { message: `${side} 应发现手册草稿`, timeout: 30000 })
+        .toBeTruthy()
+      const tree = await readDraft()
+      if (!tree) {
+        throw new Error(`${side} 未保留手册草稿`)
+      }
+      expect(relative(draft, tree.path)).toBe('')
+      return tree.id
+    }
+    await findDraft(pair.host.page, 'local')
     const connection = await fullDesktopPair(pair, hostName)
     try {
       const environment = await connection.connect(false)
@@ -119,9 +154,10 @@ test(
       const original = await grants()
       expect(original.map((grant) => grant.accessMode)).toEqual(['full'])
       const remoteTree = await selectMain(page, project, environment)
+      const draftId = await findDraft(page, `runtime:${encodeURIComponent(environment)}`)
       const localTree = await selectMain(page, project, null)
       const otherTree = await selectMain(page, control.name, null)
-      expect(new Set([localTree, remoteTree, otherTree]).size).toBe(3)
+      expect(new Set([localTree, remoteTree, otherTree, draftId]).size).toBe(4)
       const branches = await page.evaluate(
         (ids) => {
           const state = window.__store!.getState()
@@ -175,7 +211,8 @@ test(
           await expect(card(localTree)).toBeVisible()
         }
         await expect(card(otherTree)).toHaveCount(0)
-        await expect(rows).toHaveCount(single ? 1 : 2)
+        await expect(card(draftId)).toBeInViewport()
+        await expect(rows).toHaveCount(single ? 2 : 3)
         expect(await grants()).toEqual(original)
         return `配对授权仍为原设备完全访问。项目筛选保留两个登记来源，工作区显示 ${await rows.count()} 行，含资料协作机，不含对照项目。`
       }
@@ -226,7 +263,7 @@ test(
       try {
         await proof.check(
           select,
-          '两个同名仓只有一个选项，选中数为一，保留两个工作区，排除无关项目。',
+          '两个同名仓只有一个选项，选中数为一，保留两端主树和协作机草稿，排除无关项目。',
           sidebar,
           async () => {
             for (const id of [localTree, remoteTree, otherTree]) {
@@ -251,7 +288,7 @@ test(
         )
         await proof.check(
           narrow,
-          '只保留资料协作机上的手册工作区。',
+          '只保留资料协作机上的手册主树和草稿。',
           sidebar,
           () => changeHost(true),
           ['M038/scope/host']
@@ -277,25 +314,6 @@ test(
           () => read(remoteTree, remoteMarker, environment),
           ['M200/identity/hosts']
         )
-        const draft = join(dirname(remotePath), 'manual-draft')
-        git(remotePath, 'worktree', 'add', '-b', 'manual-draft', draft, 'HEAD')
-        const trees = () => git(remotePath, 'worktree', 'list', '--porcelain')
-        const before = trees()
-        expect(before).toContain('branch refs/heads/manual-draft')
-        const findDraft = () =>
-          page.evaluate(async (id) => {
-            const store = window.__store!
-            await store.getState().fetchWorktrees(id)
-            const trees = store.getState().worktreesByRepo[id]
-            return trees?.find(
-              (w) => !w.isMainWorktree && w.branch?.replace(/^refs\/heads\//, '') === 'manual-draft'
-            )?.id
-          }, remote.id)
-        await expect.poll(findDraft, { timeout: 30000 }).toBeTruthy()
-        const draftId = await findDraft()
-        if (!draftId || draftId === remoteTree) {
-          throw new Error('访客未读到资料协作机的普通草稿工作树')
-        }
         const row = card(draftId)
         const badge = row.locator('[data-worktree-card-slot="offline"]')
         const transport = () =>
@@ -310,6 +328,7 @@ test(
           row,
           async () => {
             await expect.poll(transport).toBe('ready')
+            await expect(row).toBeInViewport()
             await expect(badge).toHaveCount(0)
             return checkDeleteAction(row, true)
           },

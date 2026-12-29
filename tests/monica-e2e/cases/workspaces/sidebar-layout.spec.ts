@@ -74,12 +74,13 @@ test(
       {
         type: '范围',
         description:
-          '仅查本机工作区两区，核对前四个数字键，未验版本区、跨主机、活动、文件夹或其余数字键。'
+          '向隔离主窗口发送组合键，核对本机两区前四个数字键，未验系统级按键、版本区、跨主机、活动、文件夹或其余数字键。'
       }
     ]
   },
-  async ({ workbenchPage: page, projects }, info) => {
+  async ({ workbenchPage: page, projects, electronApp }, info) => {
     const ui = await twoProjectRows(page, projects)
+    const win = await electronApp.browserWindow(page)
     const proof = await evidence(page, info)
     const both = ['M038/rows/pinned', 'M038/rows/ordinary']
     async function jumpThrough(count: number) {
@@ -104,7 +105,37 @@ test(
         const target = rowAt(index)
         await expect(target).not.toHaveAttribute('aria-current', 'page')
         const key = `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${index + 1}`
-        await page.keyboard.press(key)
+        await expect
+          .poll(() => page.evaluate(() => window.__store!.getState().activeView))
+          .toBe('terminal')
+        // CDP keyboard events can bypass Electron's before-input-event shortcut routing.
+        const delivered = await win.evaluate(
+          async ({ webContents }, digit) => {
+            const mac = process.platform === 'darwin'
+            const modifiers: Electron.KeyboardInputEvent['modifiers'] = [mac ? 'meta' : 'control']
+            let finish!: (received: boolean) => void
+            const pressed = new Promise<boolean>((resolve) => {
+              finish = resolve
+            })
+            const record = (_event: Electron.Event, input: Electron.Input) => {
+              if (input.type === 'keyDown' && input.key === digit) {
+                finish(input.meta === mac && input.control === !mac && !input.shift && !input.alt)
+              }
+            }
+            webContents.on('before-input-event', record)
+            const timer = setTimeout(() => finish(false), 5000)
+            try {
+              webContents.sendInputEvent({ type: 'keyDown', keyCode: digit, modifiers })
+              webContents.sendInputEvent({ type: 'keyUp', keyCode: digit, modifiers })
+              return await pressed
+            } finally {
+              clearTimeout(timer)
+              webContents.removeListener('before-input-event', record)
+            }
+          },
+          String(index + 1)
+        )
+        expect(delivered, `${key} 应送达主窗口`).toBe(true)
         await expect(target).toHaveAttribute('aria-current', 'page')
         await expect(rows.and(page.locator('[aria-current=page]'))).toHaveCount(1)
         await expect

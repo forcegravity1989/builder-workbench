@@ -96,7 +96,7 @@ for (const entry of ['editor', 'tree'] as const) {
           }
         ]
       },
-      async ({ workbenchPage: page, projects }, info) => {
+      async ({ workbenchPage: page, projects, electronApp }, info) => {
         const name = 'preview-source.html'
         const heading = `本地预览 ${randomUUID().slice(0, 8)}`
         const content = assets
@@ -191,35 +191,72 @@ for (const entry of ['editor', 'tree'] as const) {
                       frame => frame.checkVisibility() ? frame.dataset.content ?? '' : null)`)
                   )
                 await expect.poll(contents).toEqual(['同目录内容', ''])
-                const code = await check.web.evaluate((guest: Electron.WebviewTag) => {
+                const id = await check.web.evaluate((guest: Electron.WebviewTag) =>
+                  guest.getWebContentsId()
+                )
+                // A cancelled subframe need not emit did-fail-load on the outer webview.
+                // Pair Chromium's failure with this preview's exact document request.
+                const error = await electronApp.evaluate(async ({ webContents }, id) => {
+                  const guest = webContents.fromId(id)
+                  if (guest?.getType() !== 'webview') {
+                    throw new Error('本地预览已关闭')
+                  }
                   const target = new URL('../outside.html', guest.getURL()).href
-                  return new Promise<number>((resolve, reject) => {
-                    const cleanup = () => {
-                      window.clearTimeout(timer)
-                      guest.removeEventListener('did-fail-load', onFail)
+                  const channel = guest.debugger
+                  const owned = !channel.isAttached()
+                  if (owned) {
+                    channel.attach()
+                  }
+                  let requestId: string | undefined
+                  let finish!: (error: string) => void
+                  const result = new Promise<string>((resolve) => {
+                    finish = resolve
+                  })
+                  function observe(
+                    _event: unknown,
+                    method: string,
+                    data: {
+                      requestId?: string
+                      request?: { url: string }
+                      type?: string
+                      errorText?: string
                     }
-                    const onFail = (event: Electron.DidFailLoadEvent) => {
-                      if (event.isMainFrame === false && event.validatedURL === target) {
-                        cleanup()
-                        resolve(event.errorCode)
+                  ) {
+                    if (
+                      method === 'Network.requestWillBeSent' &&
+                      data.type === 'Document' &&
+                      data.request?.url === target
+                    ) {
+                      requestId = data.requestId
+                    } else if (requestId && data.requestId === requestId) {
+                      if (method === 'Network.loadingFailed') {
+                        finish(data.errorText ?? '加载失败，原因未知')
+                      }
+                      if (method === 'Network.loadingFinished') {
+                        finish('上级目录网页已加载')
                       }
                     }
-                    const timer = window.setTimeout(() => {
-                      cleanup()
-                      reject(new Error('未收到上级目录子页面的加载失败事件'))
-                    }, 5000)
-                    guest.addEventListener('did-fail-load', onFail)
-                    guest
-                      .executeJavaScript('document.querySelector("button").click()')
-                      .catch(() => {
-                        cleanup()
-                        reject(new Error('未能点击加载上级目录网页'))
-                      })
-                  })
-                })
-                expect(code).toBe(-20) // net::ERR_BLOCKED_BY_CLIENT
+                  }
+                  channel.on('message', observe)
+                  const timer = setTimeout(
+                    () => finish(requestId ? '未收到加载结果' : '未发出上级目录网页请求'),
+                    5000
+                  )
+                  try {
+                    await channel.sendCommand('Network.enable')
+                    await guest.executeJavaScript('document.querySelector("button").click()')
+                    return await result
+                  } finally {
+                    clearTimeout(timer)
+                    channel.off('message', observe)
+                    if (owned && channel.isAttached()) {
+                      channel.detach()
+                    }
+                  }
+                }, id)
+                expect(error).toBe('net::ERR_BLOCKED_BY_CLIENT')
                 expect(await contents()).toEqual(['同目录内容', ''])
-                return `同目录正文仍为「同目录内容」，上级目录子页面被拦截（错误码 ${code}）。`
+                return `同目录正文仍为「同目录内容」，上级目录子页面被拦截（${error}）。`
               },
               ['M241/assets/frame']
             )

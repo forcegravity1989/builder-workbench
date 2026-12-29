@@ -15,7 +15,7 @@ const localParent = [
   '再查看本机单独指定的克隆位置'
 ]
 const clear = '清空父文件夹，再修改仓库地址'
-const change = '把父文件夹改为 chosen，克隆本机临时仓库 project-B'
+const change = '把父文件夹改为 chosen，克隆本机临时仓库 project-B 后返回项目墙'
 const enter = '在项目墙点击刚克隆的 project-B'
 
 projectTest(
@@ -183,12 +183,34 @@ projectTest(
       // Both temporary projects may share their empty seed commit.
       git(projects.B, 'commit', '--allow-empty', '-m', 'Only in project-B')
       const head = git(projects.B, 'rev-parse', 'HEAD')
+      const active = page.locator(
+        '[data-worktree-sidebar-container] [role="option"][data-worktree-id][aria-current="page"]'
+      )
+      async function verifyMain() {
+        await expect(active).toBeVisible()
+        await expect
+          .poll(async () => {
+            const folder = await active.evaluate((node) => {
+              const state = window.__store!.getState()
+              const repo = state.repos.find((r) => r.id === state.activeRepoId)
+              const tree =
+                repo && state.worktreesByRepo[repo.id]?.find((w) => w.id === state.activeWorktreeId)
+              return tree?.isMainWorktree &&
+                (tree.hostId ?? 'local') === 'local' &&
+                tree.id === node.getAttribute('data-worktree-id')
+                ? tree.path
+                : null
+            })
+            return folder ? path.relative(target, folder) : null
+          })
+          .toBe('')
+      }
       const card = page.locator('[data-workbench-project-id]').filter({
         has: page.locator('button.pcard-name', { hasText: /^project-B$/ })
       })
       await proof.check(
         change,
-        '项目墙出现新卡片。仓库保存在刚填的 chosen 下，本机推荐位置没有多出副本。',
+        '自动进入本机主工作树，返回项目墙后出现新卡片。仓库保存在刚填的 chosen 下，本机推荐位置没有多出副本。',
         card,
         async () => {
           await url.fill(pathToFileURL(projects.B).href)
@@ -198,6 +220,8 @@ projectTest(
           await expect(submit).toBeEnabled()
           await submit.click()
           await expect(dialog).toBeHidden({ timeout: 30000 })
+          await verifyMain()
+          await page.getByRole('button', { name: '项目墙', exact: true }).click()
           await expect(card).toBeVisible()
           expect(existsSync(path.join(target, '.git'))).toBe(true)
           expect(git(target, 'rev-parse', 'HEAD')).toBe(head)
@@ -207,13 +231,10 @@ projectTest(
             async (id) => (await window.api.repos.list()).find((repo) => repo.id === id)?.path,
             id
           )
-          expect(path.normalize(saved ?? '')).toBe(target)
-          return '项目墙和磁盘均指向 chosen/project-B，最新提交与源仓一致。'
+          expect(saved ? path.relative(target, saved) : null).toBe('')
+          return '自动进入的主工作树、项目墙和磁盘均指向 chosen/project-B，最新提交与源仓一致。'
         },
         ['M025/edit/change']
-      )
-      const active = page.locator(
-        '[data-worktree-sidebar-container] [role="option"][data-worktree-id][aria-current="page"]'
       )
       await proof.check(
         enter,
@@ -222,20 +243,7 @@ projectTest(
         async () => {
           await card.locator('button.pcard-name').click()
           await expect(card).toBeHidden()
-          await expect(active).toBeVisible()
-          await expect
-            .poll(async () => {
-              const folder = await active.evaluate((node) => {
-                const state = window.__store!.getState()
-                const repo = state.repos.find((r) => r.id === state.activeRepoId)
-                const tree =
-                  repo &&
-                  state.worktreesByRepo[repo.id]?.find((w) => w.id === state.activeWorktreeId)
-                return tree && tree.id === node.getAttribute('data-worktree-id') ? tree.path : null
-              })
-              return path.normalize(folder ?? '')
-            })
-            .toBe(target)
+          await verifyMain()
           return '从项目墙打开了 chosen/project-B 的主工作树。'
         },
         ['M025/edit/change']

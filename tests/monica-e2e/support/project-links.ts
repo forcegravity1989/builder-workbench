@@ -188,6 +188,7 @@ export async function projectLinks(page: Page, projects: Projects, read?: SavedL
   }
   return {
     panel,
+    repoIds,
     defaults,
     async migrated(id: string) {
       await select('A')
