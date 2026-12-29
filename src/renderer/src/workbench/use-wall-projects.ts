@@ -72,7 +72,9 @@ export function useWallProjects(
         projects:
           type === 'personal'
             ? []
-            : buildWallProjects(sources, groups, hosts, index).map((project) => ({
+            : buildWallProjects(sources, [], hosts, index, (row) =>
+                matched.has(repoTeamSourceKey(row))
+              ).map((project) => ({
                 ...project,
                 key: `team:${id}:${project.key}`
               }))

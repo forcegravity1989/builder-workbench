@@ -160,9 +160,17 @@ export function toSlotFromRows(
   }
 }
 
-/** 组内行排序:本机在前,再按用户组内顺序,最后按注册出现顺序(稳定)。 */
-function sortComponentRows(rows: readonly Repo[], indexById: Map<string, number>): Repo[] {
+/** 群卡优先使用登记来源，其余行本机在前,再按用户组内顺序,最后按注册出现顺序(稳定)。 */
+function sortComponentRows(
+  rows: readonly Repo[],
+  indexById: Map<string, number>,
+  registered?: (row: Repo) => boolean
+): Repo[] {
   return [...rows].sort((a, b) => {
+    const priority = Number(registered?.(b) ?? false) - Number(registered?.(a) ?? false)
+    if (priority) {
+      return priority
+    }
     const localDelta = Number(isLocalRow(b)) - Number(isLocalRow(a))
     if (localDelta !== 0) {
       return localDelta
@@ -217,7 +225,8 @@ export function buildWallProjects(
   repos: readonly Repo[],
   groups: readonly ProjectGroup[],
   hosts: WallHostCatalog | null = null,
-  index?: ProjectGroupingIndex | null
+  index?: ProjectGroupingIndex | null,
+  registered?: (row: Repo) => boolean
 ): WallProject[] {
   const rows = dedupeWallRows(repos, hosts)
   const indexById = new Map(rows.map((repo, i) => [rowKey(repo), i]))
@@ -241,7 +250,8 @@ export function buildWallProjects(
   for (const [key, { group, slots }] of cards) {
     const sorted = sortComponentRows(
       slots.flatMap((slot) => slot.rows),
-      indexById
+      indexById,
+      registered
     )
     const rank = new Map(sorted.map((row, i) => [row, i]))
     const members = slots.map(({ anchor, rows }) => {

@@ -148,6 +148,19 @@ describe('buildWallProjects', () => {
     expect(merged.hostIds).toEqual(['runtime:a', 'runtime:b'])
     expect(wallProjectVersionRows(merged)).toEqual([regional, globalCopy])
     expect(merged.slots[0].remoteUrl).toBe('https://codehub-dg-g.huawei.com/org/app.git')
+
+    const grouped = { ...regional, projectGroupId: 'private' }
+    const registered = { ...globalCopy, displayName: 'Registered' }
+    for (const sources of [
+      [grouped, registered],
+      [registered, grouped]
+    ]) {
+      const [card] = buildWallProjects(sources, [], null, undefined, (row) => row === registered)
+      expect(card).toMatchObject({ name: 'Registered', group: null, primaryRepoId: 'b' })
+      expect(card.slots.map((slot) => slot.repo)).toEqual([registered])
+      expect(wallProjectTypeRows(card)).toEqual([registered])
+      expect(card.hostIds).toHaveLength(2)
+    }
   })
 
   it('drops rows whose runtime host is no longer paired', () => {
