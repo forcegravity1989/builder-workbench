@@ -1,0 +1,19 @@
+src/shared/plugins/languages/protected-copy-keys.json
+  s_9495a5d43d5083::t_a350d618ac73d2 2493-2495
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "36494391ba7b500efeb20824fbc3aac871b9506c",
+  "prompts": {},
+  "sessions": {
+    "s_9495a5d43d5083": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab1e-8c54-74b3-9b97-1c0a2bbe1158",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
