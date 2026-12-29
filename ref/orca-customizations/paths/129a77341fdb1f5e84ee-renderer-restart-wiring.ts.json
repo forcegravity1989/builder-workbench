@@ -1,0 +1,11 @@
+{
+  "path": "src/preload/renderer/restart/renderer-restart-wiring.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L202 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "patch_traced",
+  "source": "Preserve Workbench updater behavior during main sync | https://github.com/forcegravity1989/builder-workbench/commit/b84b0946f8328ebc8c0fe174ca3c8912868b0c6b | -  awaitCheckpoint: () => Promise<void> | -  await prepareRendererForAppRestart(eventTarget, { | -    startedEventName: ORCA_UPDATER_QUIT_AND_INSTALL_STARTED_EVENT, | +import type { UpdaterQuitAndInstallOptions } from '../../api/updater/updater-api' | +  ORCA_UPDATER_QUIT_AND_INSTALL_DISCARD_UNSAVED_EVENT, | +  awaitCheckpoint: () => Promise<void>, | v1.4.287 d0e4cfdef98cbaa4681ec8625a11c263afa7b9e7 → 17224797bf6 7f9787b6032e8d5bc0dd82652206292475d23bca 安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

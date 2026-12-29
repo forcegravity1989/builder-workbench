@@ -1,0 +1,28 @@
+{
+  "revision": "dae962f94014106256f27687fe5b0e6b607ce41031e0df6da2add2c12c7506ed",
+  "id": "M177",
+  "group": "入门与帮助",
+  "title": "答疑 Bot 能读到内网 Codex 重连指南",
+  "action": "从「帮助 → 问 Monica」打开专用答疑 Bot。在该 Bot 的执行环境用当前安装版自带的 Orca CLI 运行一次 skills get bw。M012 与 M177 共用这份输出，无需提问。",
+  "environment": "已安装 Monica，专用答疑 Bot 的实际执行主机可访问随版 CLI。",
+  "gap": "",
+  "sources": ["34aa42fff7c", "8071d4e1ab2", "d1e2c3574fb"],
+  "scenes": ["内网 Codex 排障", "版本匹配的 CLI 指南与 Skill 分发"],
+  "orca": "Orca CLI 可读取随版技能指南。Monica 的答疑 Bot 通过 skills get bw 区分内网 Codex 仍在重连和已停止的处理方式。",
+  "feature": "内网 Codex 重连帮助",
+  "intent": "我想知道重连时何时等待、何时核实已执行的操作。",
+  "changes": {
+    "codex": {
+      "label": "读取内网 Codex 重连章节",
+      "type": "Monica 功能扩展",
+      "origin": "连接中断后直接重发可能造成重复操作。",
+      "expected": "能读到「内网 Codex 连接失败或反复重连」。指南说明仍在重试时先等待，本轮已停止时先核对已执行的操作，避免重复提交。排查时核对实际执行主机。",
+      "source": "34aa42fff7c",
+      "owner": "Monica",
+      "exit": "随版指南不再承担内网 Codex 排障或原生提供同等内容后可申请退出。",
+      "dependencies": {
+        "skills get bw": "从 Bot 实际执行主机随版 CLI 查阅指南。"
+      }
+    }
+  }
+}

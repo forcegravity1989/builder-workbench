@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/media/visuals/native-chat-visual-share.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "自管产物分享与链接批注 | #1117 按实际发布服务的大小上限准备聊天 HTML，保留图片读取限制和缺图确认。",
+  "journey": "关联支撑",
+  "reason": "自管产物分享与链接批注"
+}

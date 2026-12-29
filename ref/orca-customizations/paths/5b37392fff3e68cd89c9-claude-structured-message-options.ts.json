@@ -1,0 +1,11 @@
+{
+  "path": "src/main/claude/structured/launch/claude-structured-message-options.ts",
+  "scenes": ["Claude 外部网关继续发送"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1312",
+  "category": "confirmed_product",
+  "source": "同模型确认、会话级模型配置及令牌下限拒绝分流。",
+  "journey": "已定位／已有场景",
+  "reason": "已结束执行会话和现有 Bot 聊天共用 Claude 消息发送。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/rows/SectionHeader.tsx",
+  "scenes": ["工作区列表的主机分组与行展示"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/a7ff3c399f6fc6b3ff569a0dbfb889c8c4fa7eea",
+  "category": "confirmed_product_change",
+  "source": "工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/a7ff3c399f6fc6b3ff569a0dbfb889c8c4fa7eea",
+  "journey": "已定位",
+  "reason": "项目群组和项目标题用 14px。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/SidebarModalHost.tsx",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 de03022860b0ea00c0ac6a4d5d04126ed38b80f1 → 17224797bf6 11509c8b890ffc8b48dfbe527c1e1088b575562e | +import { isWorkbenchShell } from '@/workbench/is-workbench-shell' | -      {activeModal === 'confirm-remove-folder' ? <RemoveFolderDialog /> : null} | +      {!isWorkbenchShell() && activeModal === 'confirm-remove-folder' ? (",
+  "journey": "变更关联",
+  "reason": "从 BW 项目移除入口核对由 BW 接管的确认弹窗仅出现一次。"
+}

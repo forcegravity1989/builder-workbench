@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/tab-bar/model/tab-bar-item-surface.tsx",
+  "scenes": ["终端与工作区的分栏布局"],
+  "comparison": "相对 v1.4.310 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1304",
+  "category": "confirmed_product_change",
+  "source": "各类型标签菜单复用已有组内向右批量关闭",
+  "journey": "已定位／已有场景",
+  "reason": "工作区标签右键菜单"
+}

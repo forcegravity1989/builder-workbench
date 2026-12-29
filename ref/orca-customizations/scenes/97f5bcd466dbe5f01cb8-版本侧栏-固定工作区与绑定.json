@@ -1,0 +1,6 @@
+{
+  "name": "版本侧栏、固定工作区与绑定",
+  "scope": "W02 制定版本计划、W03 构建交付",
+  "acceptance": "从组卡及成员进入，核对项目筛选含文件夹、清除恢复和新建归属。从「工作区选项」的「筛选条件」切换「显示版本目录」，检查绑定树可从普通列表激活，固定规则与引导提示同步。对配对宿主上的工作树绑定、更改、清除后独立读回，失败时确认可重试写入。",
+  "references": "[入口与接线](../../src/renderer/src/workbench/version-binding-port.ts) · [实现或消费者](../../src/main/runtime/rpc/methods/workspaces/worktree-set-method.ts) · [稳定依据](../../docs/05-features/version-workspace/STATUS.md)"
+}

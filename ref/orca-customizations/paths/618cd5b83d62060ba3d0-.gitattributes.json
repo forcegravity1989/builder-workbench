@@ -1,0 +1,11 @@
+{
+  "path": ".gitattributes",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/736 https://github.com/forcegravity1989/builder-workbench/pull/478 https://github.com/forcegravity1989/builder-workbench/pull/521",
+  "category": "patch_traced",
+  "source": "Recent Design 供应源保持原字节及 Skill Markdown 行尾约束 | https://github.com/forcegravity1989/builder-workbench/commit/80e39aade9acffa27539b8e690fe3c22b10ddcad | -# CRLF shebangs break Vite's SSR transform. | -/skills/*/SKILL.md text eol=lf | -/src/cli/skills/bundled-skill-guides.ts text eol=lf | +# A shebang plus CRLF makes vite's SSR transform emit a literal `#!` mid-module, | +# so any suite importing the script dies at load with a SyntaxError. Pin the whole | +# directory rather than the scripts that happen to have a test today.",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

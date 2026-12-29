@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/github/work-items/work-item-routing.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据", "任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "patch_traced",
+  "source": "fix(workbench): reconnect task accounts, project cards and existing UI checks | https://github.com/forcegravity1989/builder-workbench/commit/468becfb2ac8881cbfde4b073716670b3d965827 | +  sourceContext?: TaskSourceContext | +  if (sourceContext.localTaskAccount) { | +    return withActiveRuntimeEnvironmentId(state.settings, null)",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 sourceContext?: TaskSourceContext。任务页经预检、preload 或客户端 RPC 读来源宿主与仓库账户。明确本机任务账户时使用本机，批量查询和 Web 不支持返回保持不同。 W03 M223 从项目及宿主配置解析成员仓，核对使用本机任务账户。"
+}

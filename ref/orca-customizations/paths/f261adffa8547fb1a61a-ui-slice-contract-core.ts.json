@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/ui/ui-slice-contract-core.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/455 https://github.com/forcegravity1989/builder-workbench/pull/383",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: openCodeHubTask?: CodeHubTaskItem | openCodeHubSourceContext?: TaskSourceContext | null | workbenchTaskScope?: WorkbenchTaskScope | null | v1.4.287 ba1315f726a469a600856f99383d12e6fa5d59e6 → 17224797bf6 2bf80b1426bd34d0034ad0dd92ab7389cfc926b0",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 openCodeHubTask。"
+}

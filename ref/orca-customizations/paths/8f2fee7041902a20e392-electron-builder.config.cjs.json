@@ -1,0 +1,11 @@
+{
+  "path": "config/electron-builder.config.cjs",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/297 https://github.com/forcegravity1989/builder-workbench/pull/817 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/510",
+  "category": "confirmed_product_change",
+  "source": "#297 将 Monica 的 oneClick 设为 false 并启用 allowToChangeInstallationDirectory。#817 sets Windows productName to Monica and renames its installer to monica-windows-setup. 7baeb2e36bc Windows 安装包使用 Monica 名称，并在 README 说明产品定位 (#817) | v1.4.287 5b7942c45ed25bbd29f25a7fff6834fe97eff07d → 17224797bf6 c300db180508e238798c6dd102adf548645a567a；从 macOS 和 Windows 的 daily 渠道构建检查日更标志、发布身份和版本选择。",
+  "journey": "关联支撑",
+  "reason": "Windows 首次安装检查非默认目录，手动覆盖后读回 InstallLocation 和原目录内可执行文件版本，再核对 monica-windows-setup 安装包名称与系统入口显示名。"
+}

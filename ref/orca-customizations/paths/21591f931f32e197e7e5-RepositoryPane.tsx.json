@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/repository/RepositoryPane.tsx",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore Workbench help and existing desktop contracts after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/b29a12f216ad6cf5530fc7340d8e319ba865c1ac | +  usesHostRemovalConfirmation?: boolean | +  usesHostRemovalConfirmation, | +        usesHostRemovalConfirmation={usesHostRemovalConfirmation} | v1.4.287 2385abc8129a3e5fb3b8228517bbdd7dccdbd430 → 17224797bf6 2dac7ccd10257b28a03a51758bc9e87a749b8a27",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 usesHostRemovalConfirmation。仓库设置移除按宿主确认。新增 MCP 设置不共用移除操作或目标判据。"
+}

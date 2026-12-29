@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { requireFixture } from './support.mjs'
+import { skipOnboarding } from './help-group-shell.mjs'
 
 const plan = {
   schema_version: 3,
@@ -195,17 +196,7 @@ export async function survey(ctx, caseId, extended) {
     active.width > 1100 && active.hover,
     '需要简体中文、鼠标悬停能力及宽度大于 1100 的 Electron 窗口'
   )
-  const onboarding = await page.evaluate(() => window.api.onboarding.get())
-  if (onboarding.closedAt === null) {
-    const modal = page.locator('[data-onboarding-modal]')
-    await modal.waitFor({ timeout: 20000 })
-    await page.keyboard.press('Escape')
-    await page
-      .getByRole('dialog', { name: /跳过.*引导|Skip onboarding/ })
-      .getByRole('button', { name: /^(跳过|Skip)$/ })
-      .evaluate((button) => button.click())
-    await modal.waitFor({ state: 'hidden' })
-  }
+  await skipOnboarding(page)
   requireFixture(
     await page
       .getByRole('button', { name: /\u5de5\u4f5c\u533a\u9009\u9879/ })

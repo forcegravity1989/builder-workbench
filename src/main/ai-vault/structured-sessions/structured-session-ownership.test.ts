@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
+import { buildAiVaultResumeCommand } from '../../../shared/ai-vault/resume/ai-vault-resume-command'
 import { setStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
   assertLegacyAiVaultResumeCommandAllowed,
@@ -50,11 +51,28 @@ it('lists a Cursor ACP session only as its owning chat, previewed from the last 
       messageCount: 0,
       resumeCommand: ''
     })
+  const terminalId = 'cccccccc-0000-4000-8000-000000000000'
+  const cwd = '/Users/ada/work tree'
+  const terminal = historySession({
+    id: `local:cursor:${terminalId}`,
+    agent: 'cursor',
+    sessionId: terminalId,
+    filePath: `/home/ada/.cursor/chats/work/${terminalId}/store.db`,
+    cwd,
+    resumeCommand: buildAiVaultResumeCommand({
+      agent: 'cursor',
+      sessionId: terminalId,
+      cwd,
+      platform: 'linux',
+      shell: 'posix'
+    })
+  })
   const result = projectStructuredAiVaultSessions(
     {
       ...listResult(),
       sessions: [
         acpRow(owned),
+        terminal,
         // Forgotten since the scan.
         acpRow('aaaaaaaa-0000-4000-8000-000000000000'),
         // A runtime host projected its own chat's row before this one restamped it.
@@ -77,8 +95,21 @@ it('lists a Cursor ACP session only as its owning chat, previewed from the last 
         { role: 'assistant', text: 'Fixed.', timestamp: '2026-11-20T09:30:00.000Z' }
       ]
     }),
-    expect.objectContaining({ sessionId: 'bbbbbbbb-0000-4000-8000-000000000000' })
+    expect.objectContaining({
+      sessionId: terminalId,
+      cwd,
+      resumeCommand: expect.stringContaining('cursor-agent --resume')
+    }),
+    expect.objectContaining({
+      sessionId: 'bbbbbbbb-0000-4000-8000-000000000000',
+      executionHostId: 'runtime:remote',
+      structuredSession: { sessionId: 'remote-chat', workspaceId: 'remote-workspace' }
+    })
   ])
+  expect(result.sessions[0].resumeCommand).toBe('')
+  expect(result.sessions[1].structuredSession).toBeUndefined()
+  expect(result.sessions[1].resumeCommand).toContain(`cd '${cwd}' &&`)
+  expect(result.sessions[1].resumeCommand).toContain(terminalId)
 })
 
 it('lists a chat that holds a rewound-away conversation once, as its head', () => {

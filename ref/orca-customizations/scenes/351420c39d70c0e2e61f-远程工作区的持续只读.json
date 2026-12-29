@@ -1,0 +1,6 @@
+{
+  "name": "远程工作区的持续只读",
+  "scope": "W03 跨主机协作的权限边界",
+  "acceptance": "从只读配对身份打开远程工作区，在状态刷新、重连和结构化会话写入失败后检查仍显示只读，并保留用户输入。",
+  "references": "[入口与接线](../../src/main/runtime/rpc/methods/host-management/status.ts) · [实现或消费者](../../src/renderer/src/components/native-chat/session/structured/delivery/structured-agent-session-send-runtime.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护)"
+}

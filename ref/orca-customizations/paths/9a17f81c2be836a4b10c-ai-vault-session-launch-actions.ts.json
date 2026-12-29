@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/right-sidebar/ai-vault/session-actions/ai-vault-session-launch-actions.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/939 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 0e349de7e92 [AI] feat(ai-vault): 支持 Windows 本机 DSH 会话历史和恢复 (#939) 0e349de7e92 [AI] feat(ai-vault): 支持 Windows 本机 DSH 会话历史和恢复 (#939) | v1.4.287 8833d3524d60d7a8fac3c6c6ff9b6da39627a075 → 17224797bf6 dc44afdab0de2fa2f53ac1be8793e13191be4a2f",
+  "journey": "变更关联",
+  "reason": "原差异所列 #939 的用户结果与场景一致，逐路径调用见原证据。"
+}

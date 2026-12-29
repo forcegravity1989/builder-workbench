@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/rpc-contract/projects/repo-update-params.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve BW shared contracts across native runtime upgrade | https://github.com/forcegravity1989/builder-workbench/commit/c5cfedd2b14985d66ce5f36a9db94e7333757ed5 | +      projectVisibility: z.enum(['personal', 'team']).optional(), | v1.4.287 d7d416c2962159679510e81f97e3b2dbd3559272 → 17224797bf6 6f4c65233ef0e56fe2a4afc672d66881fd92800a",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 projectVisibility。"
+}

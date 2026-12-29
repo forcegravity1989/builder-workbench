@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/link-actions/LinkActionPopover.tsx",
+  "scenes": ["常用链接的状态栏入口", "终端链接菜单与任务入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/928 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/784 https://github.com/forcegravity1989/builder-workbench/pull/936",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: e0020775375 Merge pull request #928 from forcegravity1989/forcegravity1989/issue-924-link-icon e0020775375 Merge pull request #928 from forcegravity1989/forcegravity1989/issue-924-link-icon；新增主干补丁 终端链接菜单与任务入口 https://github.com/forcegravity1989/builder-workbench/commit/a90360c60ea9e671be699a3dc6b936c553eedd05",
+  "journey": "变更关联",
+  "reason": "原差异所列 #928 的用户结果与场景一致，逐路径调用见原证据。；https://github.com/forcegravity1989/builder-workbench/pull/936；按对应主干用户场景复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/rows/ProjectGroupHeaderMenuContent.tsx",
+  "scenes": ["工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 90e0df7b89d6a4f8cb9a0f8bcf669c9ce14c0897 → 17224797bf6 4bdc51c76223c84d2b3d5d38f6db73cc5d713474 | +  repositoryActions, | +  repositoryActions?: React.ReactNode | +      data-wall-group-menu={repositoryActions ? true : undefined}",
+  "journey": "变更关联",
+  "reason": "从项目组侧栏检查实际渲染的行键与项目组仓库操作菜单。"
+}

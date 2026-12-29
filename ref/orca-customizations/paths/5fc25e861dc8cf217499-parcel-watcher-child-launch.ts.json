@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/filesystem/watcher-process/child-lifecycle/parcel-watcher-child-launch.ts",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 52c85e9b181bfe4f7c84883a251cdefe758ea130 → 17224797bf6 72c2cf2d09dacc6c04fb7e3bf79789f2f1ebec00 | -import { trackRustNativeDaemonLaunch } from '../../../../telemetry/rust-native-daemon-telemetry' | -        trackRustNativeDaemonLaunch({ daemon: 'file_watcher', outcome: 'launched', reason: 'ok' }) | -        trackRustNativeDaemonLaunch({",
+  "journey": "变更关联",
+  "reason": "从文件监听子进程启动看遥测事件是否发送，对照 BW 允许的上报出口。"
+}

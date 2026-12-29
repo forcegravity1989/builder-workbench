@@ -1,0 +1,53 @@
+{
+  "revision": "15c0ec2070ef29c83635d467b05c65bafd618eccaef22be75565ad5dffa8e6eb",
+  "id": "M080",
+  "group": "评审与通知",
+  "title": "查看 CodeHub 评审检查、文件和讨论",
+  "action": "在任务页打开 CodeHub 合并请求，查看检查和文件，分别筛选用户和机器人讨论，回复后刷新，再用缺工单的测试请求试合入。",
+  "environment": "内网",
+  "gap": "",
+  "sources": ["409", "478", "881", "390", "442"],
+  "scenes": ["评审讨论与来源宿主", "CodeHub 任务和评审"],
+  "orca": "Orca 提供 GitHub 的检查、差异和讨论界面。Monica 接入 CodeHub 合并请求，支持按作者类型查看和回复讨论，并解释工单门禁。",
+  "feature": "查看 CodeHub 评审检查、文件和讨论",
+  "intent": "我想在 CodeHub 合并请求里查清改动、讨论和阻塞原因。",
+  "changes": {
+    "read": {
+      "label": "读检查和改动文件",
+      "type": "Monica 功能扩展",
+      "origin": "我想在 CodeHub 合并请求里查清改动、讨论和阻塞原因。",
+      "expected": "检查显示实际原因，文件列表和差异属于选中的合并请求。",
+      "source": "409",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「读检查和改动文件」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "checks": "检查实际原因",
+        "files": "文件变更"
+      }
+    },
+    "discussion": {
+      "label": "筛选、回看并回复讨论",
+      "type": "Monica 功能扩展",
+      "origin": "我想在 CodeHub 合并请求里查清改动、讨论和阻塞原因。",
+      "expected": "已解决讨论仍可查，按作者类型筛选，回复保留在原讨论。",
+      "source": "478",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「筛选、回看并回复讨论」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "resolved": "已解决讨论",
+        "user": "用户讨论",
+        "bot": "机器人讨论",
+        "reply": "回复后刷新"
+      }
+    },
+    "gate": {
+      "label": "提示补齐 E2E 工单",
+      "type": "Monica 功能扩展",
+      "origin": "我想在 CodeHub 合并请求里查清改动、讨论和阻塞原因。",
+      "expected": "缺有效 E2E 工单导致合入被拒时提示补齐再试，普通错误显示实际原因。",
+      "source": "881",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「提示补齐 E2E 工单」并满足上述结果时，可撤掉本地适配。"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "revision": "4a9ab1650ccb897032dd27476e95872722e7e85d92df3503db6b1927a12dd95f",
+  "id": "M154",
+  "group": "Bots 与自动化",
+  "title": "在窄窗配置 WeLink 并看连接状态",
+  "action": "打开本机 Bot 设置里的 WeLink，缩窄窗口，悬停或用键盘聚焦状态图标，保存 AK 和 SK 后重启。",
+  "environment": "内网隔离 Bot 和测试凭据，截图不显示完整凭据。",
+  "gap": "",
+  "sources": ["1078"],
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "orca": "Orca 提供 Bot 设置。Monica 增加 WeLink 连接配置，窄面板中也能在同一行查看状态、输入凭据并保存。",
+  "feature": "在窄窗配置 WeLink 并看连接状态",
+  "intent": "我想在窄面板配置 WeLink 并辨认连接状态。",
+  "changes": {
+    "compact": {
+      "label": "在窄窗口保存连接信息",
+      "type": "Monica 独立新增",
+      "origin": "让 WeLink 的配置和连接状态在有限空间仍可操作。",
+      "expected": "图标、两个输入框和保存按钮同排可用，提示能区分配置和连接状态，重启后能看到 AK，SK 仅显示已保存的掩码。",
+      "source": "1078",
+      "owner": "Monica",
+      "exit": "撤除 WeLink 配置或已有同等窄窗可用性后经确认撤销。",
+      "conditions": {
+        "layout": "缩窄后核对控件",
+        "hover": "悬停状态图标",
+        "focus": "键盘聚焦状态图标",
+        "restart": "保存并重启核对掩码"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/remote-runtime/protocol/worktree-runtime-capabilities.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: export const WORKBENCH_VERSION_BINDING_RUNTIME_CAPABILITY = 'workbench.version-binding.v1' as const | 'workbench.version-workspace.v1' as const | export const WORKBENCH_FIXED_WORKSPACE_RUNTIME_CAPABILITY = 'workbench.fixed-workspace.v1' as const | v1.4.287 81adf5d8a90bfcade72952c4c13cbc0b49393c37 → 17224797bf6 bd12fd2dfd06417fc7035c58c456413843f732bc",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 WORKBENCH_VERSION_BINDING_RUNTIME_CAPABILITY。旧宿主不支持时不发版本绑定及固定工作区写入。新版自动命名能力各自协商。"
+}

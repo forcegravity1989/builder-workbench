@@ -1,0 +1,11 @@
+{
+  "path": "cloud/package.json",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -  \"version\": \"0.0.0\", | -    \"build:process-host\": \"tsc -p ../src/packages/process-host/tsconfig.json --typeRoots ./node_modules/@types\", | -    \"test\": \"pnpm build:libs && pnpm -r --config.enable-pre-post-scripts=false --filter \\\"!@orca-cloud/relay\\\" test && pnpm --filter @orca-cloud/relay test\", | +  \"version\": \"0.0.0\", | +  \"packageManager\": \"pnpm@10.24.0\", | +  \"engines\": {",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 incident:relay。PR 关联检查、Vitest 转换范围与云工作区工程命令分别沿仓库门禁和原生构建验证。没有独立产品入口。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/persistence/loading-store/profile-loading/normalize-loaded-global-settings.ts",
+  "scenes": ["Windows Cursor 系统证书配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/959",
+  "category": "confirmed_product_change",
+  "source": "Windows Cursor 系统证书配置 https://github.com/forcegravity1989/builder-workbench/commit/4f1bb18f38b55c27efa3de31169362ec0c3563f3 | v1.4.287 5430404b81c1e8f30524604779ebbcfcaedd2be3 → 17224797bf6 eb5087c5ac0ad2fa7ea6a3689fb6a5f5a813dcc9",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/959；按对应主干用户场景复验。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "同名 Bot 的显示身份",
+  "scope": "Bots 列表与任务行",
+  "acceptance": "创建两个同名 Bot，核对序号一致且点击后进入对应 Bot。",
+  "references": "[主干改动 #905](https://github.com/forcegravity1989/builder-workbench/pull/905)"
+}

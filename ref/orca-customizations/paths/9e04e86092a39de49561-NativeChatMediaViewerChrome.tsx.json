@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewerChrome.tsx",
+  "scenes": ["聊天图片预览返回原会话"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1355",
+  "category": "confirmed_product",
+  "source": "图片预览在原 × 前显示「关闭预览」，视频保留原操作。",
+  "journey": "已定位／已有场景",
+  "reason": "本机聊天图片预览返回时保留草稿。"
+}

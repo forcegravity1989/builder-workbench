@@ -233,9 +233,23 @@ export async function withAnnotation(ctx, editDraft) {
       await standalone.click()
       await palette.waitFor({ state: 'hidden' })
     }
+    const guestAwaiting = await observe(
+      () =>
+        web.evaluate((guest) =>
+          guest.executeJavaScript(
+            "!!document.getElementById('__orca-grab-host')?.hasAttribute('data-orca-grab-awaiting')"
+          )
+        ),
+      (awaiting) => awaiting === false
+    )
+    const pressed = await standalone.getAttribute('aria-pressed')
     ctx.check(
-      '取消未保存批注后，再点独立按钮退出',
-      keepsArmed && (await standalone.getAttribute('aria-pressed')) === 'false'
+      '取消未保存批注后，再点独立按钮退出，网页停止等待点选',
+      keepsArmed &&
+        pressed === 'false' &&
+        guestAwaiting === false &&
+        (await guestPoint(web, marker)) !== null,
+      { keepsArmed, pressed, guestAwaiting }
     )
     requireFixture(!(await palette.isVisible()), '退出独立批注后仍显示工具面板')
 

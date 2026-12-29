@@ -1,0 +1,19 @@
+{
+  "path": "src/shared/settings/global-settings-types.ts",
+  "scenes": [
+    "版本总览与项目级指标",
+    "链接和文件预览的侧边标签页",
+    "Windows Cursor 系统证书配置",
+    "侧栏显示偏好",
+    "网页批注的滚动锚点与草稿边界",
+    "全局能力与项目侧栏分区",
+    "Activity 收件箱"
+  ],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/917 https://github.com/forcegravity1989/builder-workbench/pull/959 https://github.com/forcegravity1989/builder-workbench/issues/1035 https://github.com/forcegravity1989/builder-workbench/pull/1114 https://github.com/forcegravity1989/builder-workbench/issues/1276",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: workbenchOverviewByProject?: Record<string, { sdlc?: boolean; ai?: boolean }>；新增主干补丁 链接和文件预览的侧边标签页 https://github.com/forcegravity1989/builder-workbench/commit/acf4e26ddd3f02f0e0e53a4e9b5ed5dd24faf05a；Windows Cursor 系统证书配置 https://github.com/forcegravity1989/builder-workbench/commit/4f1bb18f38b55c27efa3de31169362ec0c3563f3 | v1.4.287 57c4cf8411d5fd3419e74aad339d72075aac7033 → 17224797bf6 021d2e1fd06af32ef3487c7663f3d348c2c0d02d | #1114 独立批注快捷按钮、开关设置或偏好持久化。 Monica 使用 workbenchLeftNavigationMigrated 记录是否已开启过左侧导航。",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 workbenchOverviewByProject。；https://github.com/forcegravity1989/builder-workbench/pull/917 https://github.com/forcegravity1989/builder-workbench/pull/959；按对应主干用户场景复验。；保存版本目录、跨主机显示和项目层级外观偏好。 按 M036、M151 复验旧档首次启动双开；随后仅关活动中心，独立读盘及重启后应用栏开启、活动中心关闭、迁移标记为真，左栏可见且活动入口隐藏。"
+}

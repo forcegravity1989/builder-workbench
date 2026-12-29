@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/visible-worktrees.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "旧版 Orca 有同路径，Monica 修改",
+  "status": "已核对 O/B 对象及合入差量",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1119",
+  "category": "confirmed_product_change",
+  "source": "工作区团队筛选纳入可见工作树范围。",
+  "journey": "关联支撑",
+  "reason": "复核团队、主机和项目交集。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/integrations/skill/lazy-runtime-skill-commands.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 fb6b4329f4cc7e2a2c7cbd8cf06b879372fde756 → 17224797bf6 b9ade6856ac532e1688f8328cfedaeaa296289c8 | -import { SharingUnavailableOnHostError } from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host' | +import { | +  SharingUnavailableOnHostError,",
+  "journey": "变更关联",
+  "reason": "从技能发布 RPC 核对服务能力和不可用提示，对照执行宿主是否具备内部发布服务。"
+}

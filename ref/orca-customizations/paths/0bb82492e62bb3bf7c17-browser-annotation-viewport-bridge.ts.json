@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/browser/annotations/browser-annotation-viewport-bridge.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L285 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -import type { BrowserGrabRect } from '../element-grab/browser-grab-types' | -// the bridge mirrors only numeric marker geometry into a closed shadow overlay. | -      const sourceRect = marker.isFixed ? marker.rectViewport : marker.rectPage; | +import { GRAB_BUDGET, type BrowserGrabRect } from '../element-grab/browser-grab-types' | +  selector?: string | +export function browserAnnotationMarkerSelector(selector: string): string | undefined { | v1.4.287 9dd636aa9ea691d6e604a80f6d3b5432e7591f50 → 17224797bf6 ed45d6d9223720d9a3e42c4dc80f569e27c3f005",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

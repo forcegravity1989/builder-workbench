@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotSidebarEntry.fixture.tsx",
+  "scenes": ["紧凑模式的 Bot 聊天行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位工程或夹具改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/906",
+  "category": "engineering",
+  "source": "紧凑模式的 Bot 聊天行 https://github.com/forcegravity1989/builder-workbench/commit/4f3a008fafcce6f51a71476fb219b292b2122044 | v1.4.287 8ab45e897eb87f13e73a43d6e224bc28c364ed44 → 17224797bf6 15137813ffc97c4662d853e27224ea706772deba",
+  "journey": "关联支撑",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/906；支撑场景，按对应用户入口复验。"
+}

@@ -1,0 +1,63 @@
+{
+  "revision": "19f74394e2a86a6eed9fbecaa395df3284b820425828e2ee226f9b1a3bca3274",
+  "id": "M003",
+  "group": "安装与升级",
+  "title": "Windows 首次配置时的工作区文件夹与新建项目位置",
+  "action": "Windows 首次启动分别测有、无 D 盘和安装在 D:/Monica、D:/MonicaSpace。核对工作区与新建项目位置，再从旧配置、备份、自选目录和本机工作树位置覆盖值启动。将工作区和本机覆盖分别指到安装根和子目录后重启。将同级 projects 联接到安装目录下的 resources，验证尚未创建的下级路径、失效联接和相似前缀目录。对照 M025。",
+  "environment": "隔离 Windows 正式包，分别准备有无 D 盘、旧配置、目录联接和远端对照。",
+  "gap": "",
+  "sources": ["623", "1150", "1255"],
+  "scenes": ["桌面配置目录与首次工作区"],
+  "orca": "Orca 默认使用 ~/orca/workspaces 和 ~/orca/projects。Monica 在 Windows 优先使用 D 盘，将工作区与安装目录分开，并按本机设置推荐项目位置。",
+  "feature": "Windows 工作区和项目位置",
+  "intent": "我想让新建项目和工作区避开程序目录，继续使用原先的安全位置。",
+  "changes": {
+    "workspace": {
+      "label": "查看首次工作区位置",
+      "type": "Orca 原生改造",
+      "origin": "程序与工作区采用不同的默认目录。",
+      "expected": "有 D 盘时首先尝试 D:/MonicaSpace/workspaces，无 D 盘时使用 ~/MonicaSpace/workspaces。必要时再试 ~/Documents/MonicaSpace/workspaces。",
+      "source": "1255",
+      "owner": "Monica",
+      "exit": "原生支持相同盘符选择、目录与回退时可接管。",
+      "conditions": {
+        "drive": "有 D 盘",
+        "home": "无 D 盘",
+        "documents": "用户目录候选也冲突"
+      }
+    },
+    "protect": {
+      "label": "避开安装根及子目录",
+      "type": "Orca 原生改造",
+      "origin": "正式包通过最近存在的上级目录判断实际位置。",
+      "expected": "跳过安装根、子目录和联接指入的位置。无法解析时不推荐，也不据此重写旧配置。安全旧值保留，冲突工作区替换，冲突的本机覆盖清除，不移动文件。",
+      "source": "1150",
+      "owner": "Monica",
+      "exit": "原生对旧配置和联接提供同等保护时可接管。",
+      "conditions": {
+        "safe": "旧配置、备份或自选位置安全，含相似前缀",
+        "workspace": "已有工作区与安装位置冲突",
+        "override": "本机工作树覆盖值冲突",
+        "junction": "联接指入安装目录，下级尚未创建",
+        "broken": "联接失效"
+      }
+    },
+    "project": {
+      "label": "查看新建项目位置",
+      "type": "Orca 原生改造",
+      "origin": "本机项目推荐与工作区位置联动。",
+      "expected": "优先取本机覆盖。绝对路径末级为 workspaces 时取同级 projects，其他绝对目录沿用。相对路径或建议与安装冲突时依次试 ~/MonicaSpace/projects 和 ~/Documents/MonicaSpace/projects。无安全候选留空，远端不变。",
+      "source": "1255",
+      "owner": "Monica",
+      "exit": "原生项目推荐满足本机优先级、回退和远端隔离时可接管。",
+      "conditions": {
+        "override": "有独立本机覆盖",
+        "sibling": "工作区末级为 workspaces",
+        "custom": "其他绝对路径",
+        "fallback": "相对路径或安装冲突",
+        "empty": "没有安全候选",
+        "remote": "远端主机位置对照"
+      }
+    }
+  }
+}

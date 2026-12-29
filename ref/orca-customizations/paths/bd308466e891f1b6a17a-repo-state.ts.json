@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/repos/repo-state.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/641 https://github.com/forcegravity1989/builder-workbench/pull/642",
+  "category": "patch_traced",
+  "source": "Preserve Workbench project admission and cycle navigation | https://github.com/forcegravity1989/builder-workbench/commit/9d45741fc0f12443e436b99a6e9b99dae61a7144 | +import type { RepoRegistrationSnapshot } from '../../../../shared/workbench/repo-removal' | +    | 'projectVisibility' | +  onRepoCatalogError?: () => void | v1.4.287 6108a48288d77a2479371bd630962dc2515ec47b → 17224797bf6 8959a2964e6b473b3202d713e762fad2714207a2",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 projectVisibility。"
+}

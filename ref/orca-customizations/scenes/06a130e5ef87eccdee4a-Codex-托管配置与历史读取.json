@@ -1,0 +1,6 @@
+{
+  "name": "Codex 托管配置与历史读取",
+  "scope": "智能体账户与会话",
+  "acceptance": "以尚无配置的账户注册后启动；关闭、开启历史共享并触发重试，核对来源账户与实际读到的会话。",
+  "references": "[托管配置](../../src/main/codex-accounts/managed-homes/codex-config-mirror.ts) · [历史路由](../../src/main/codex-accounts/runtime-home/routing/runtime-home-service-managed-home.ts) · [采用边界](../upstream.md#04-智能体同步矩阵)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/preload/api-types.ts",
+  "scenes": ["原生 Bots 与内外部连接", "Antigravity 请求优化", "本机技能复用", "智能体模型接入"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/944 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/766 https://github.com/forcegravity1989/builder-workbench/pull/1091 https://github.com/forcegravity1989/builder-workbench/pull/1129",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) | v1.4.287 3c449dfb591b74b5fa1442bae09428a6cce882f3 → 17224797bf6 b8f1300eeed2b498d4d781b983a8d680823ceb14 | #1091 暴露优化设置及诊断的桌面接口类型。 | #1129 本机供应商管理与接入设置的注册、桥接或呈现。",
+  "journey": "变更关联",
+  "reason": "原差异所列 #944 的用户结果与场景一致，逐路径调用见原证据。 同时核对「Antigravity 请求优化」。"
+}

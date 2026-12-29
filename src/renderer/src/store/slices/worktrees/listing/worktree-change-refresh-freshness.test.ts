@@ -1,4 +1,8 @@
 // @vitest-environment happy-dom
+import { toast } from 'sonner'
+import * as runtimeRpc from '../../../../runtime/rpc/calls/runtime-rpc-call'
+import { RuntimeRpcCallError } from '../../../../runtime/rpc/calls/runtime-rpc-result'
+import { RUNTIME_SCOPE_FORBIDDEN_TOAST_ID } from './worktree-slice-constants'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   HostQualifiedDetectedWorktreeResult,
@@ -168,6 +172,58 @@ describe('watcher refresh never joins a pre-change detected worktree lease', () 
           mainRow.id
         ])
       })
+      // M092: local provider failures become rejected leases. Only remote refreshes propagate RPC refusals.
+      const executionHostId = 'runtime:watcher'
+      const remoteId = 'repo-remote'
+      const remoteRow: DetectedWorktree = {
+        ...makeDetectedWorktree(remoteId, 'main', true),
+        hostId: executionHostId
+      }
+      useAppStore.setState({
+        repos: [
+          {
+            id: remoteId,
+            executionHostId,
+            path: remoteRow.path,
+            displayName: remoteId,
+            badgeColor: '#000',
+            addedAt: 0
+          }
+        ],
+        worktreesByRepo: { [remoteId]: [remoteRow] },
+        detectedWorktreesByRepo: {}
+      })
+      const banner = vi.spyOn(toast, 'error').mockReturnValue('test')
+      const rpc = vi.spyOn(runtimeRpc, 'callRuntimeRpc')
+      const refreshDenied = async (message: string) => {
+        fetchWorktreeLineage.mockClear()
+        rpc.mockClear().mockRejectedValueOnce(
+          new RuntimeRpcCallError({
+            id: 'watcher',
+            ok: false,
+            error: { code: 'forbidden', message }
+          })
+        )
+        runtime.worktreeChangeRefreshQueue.enqueue({ repoId: remoteId, executionHostId })
+        // The watcher awaits the listing before requesting lineage, even on a refusal.
+        await vi.waitFor(() =>
+          expect(fetchWorktreeLineage).toHaveBeenCalledWith({ executionHostId })
+        )
+        expect(rpc).toHaveBeenCalledWith(
+          { kind: 'environment', environmentId: 'watcher' },
+          'worktree.detectedList',
+          expect.objectContaining({ repo: remoteId }),
+          expect.any(Object)
+        )
+        expect(selectWorktreesByRepo(useAppStore.getState())[remoteId]).toEqual([remoteRow])
+      }
+      await refreshDenied('这台主机只授予了只读访问：可以查看，不能创建、修改或发送输入。')
+      expect(banner).not.toHaveBeenCalled()
+      await refreshDenied('Mobile scope does not allow this method.')
+      expect(banner).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ id: RUNTIME_SCOPE_FORBIDDEN_TOAST_ID })
+      )
     } finally {
       window.api = prevApi
       for (const unsub of unsubs) {
