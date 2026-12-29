@@ -99,8 +99,6 @@ test(
       await rowAt(count - 1).click()
       await expect(rowAt(count - 1)).toHaveAttribute('aria-current', 'page')
       for (let index = 0; index < count; index++) {
-        await options.focus()
-        await expect(options).toBeFocused()
         expect(await order()).toEqual(ids)
         const target = rowAt(index)
         await expect(target).not.toHaveAttribute('aria-current', 'page')
@@ -108,6 +106,12 @@ test(
         await expect
           .poll(() => page.evaluate(() => window.__store!.getState().activeView))
           .toBe('terminal')
+        // A newly mounted terminal can reclaim focus. Reacquire only the starting focus,
+        // never replay the shortcut or retry the resulting selection.
+        await expect(async () => {
+          await options.focus({ timeout: 1000 })
+          await expect(options).toBeFocused({ timeout: 500 })
+        }).toPass({ timeout: 8000 })
         // CDP keyboard events can bypass Electron's before-input-event shortcut routing.
         const delivered = await win.evaluate(
           async ({ webContents }, digit) => {
