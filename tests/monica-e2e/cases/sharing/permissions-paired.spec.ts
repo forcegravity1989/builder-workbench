@@ -530,7 +530,6 @@ test(
         expect(readFileSync(file, 'utf8')).toBe(granted ? '原始内容' : expected)
         for (const { page, member } of clients) {
           const allowed = granted && member === a
-          const since = await host.evaluate(() => Date.now())
           const response = await page.evaluate(
             async ({ selector, worktree, relativePath, content }) => {
               const reply = await window.api.runtimeEnvironments.call({
@@ -539,7 +538,7 @@ test(
                 // The selected runtime owns this temporary repository on its local disk.
                 params: { worktree, relativePath, content, expectedExecutionHostId: 'local' }
               })
-              return reply.ok ? 'saved' : reply.error.code
+              return { id: reply.id, status: reply.ok ? 'saved' : reply.error.code }
             },
             {
               selector: member.target.environmentId,
@@ -548,24 +547,29 @@ test(
               content: allowed ? expected : `${member.name}只读写入尝试`
             }
           )
-          expect(response, member.name).toBe(allowed ? 'saved' : 'forbidden')
+          expect(response.status, member.name).toBe(allowed ? 'saved' : 'forbidden')
           if (!allowed && !audited.has(member.target.deviceId)) {
             await expect
               .poll(() =>
                 host.evaluate(
-                  async ({ since, deviceId, memberId }) => {
-                    const { entries } = await window.api.mobile.listRuntimeAccessAudit({ since })
+                  async ({ requestId, deviceId, memberId }) => {
+                    // Match the exact RPC instead of comparing guest/renderer time to host log time.
+                    const { entries } = await window.api.mobile.listRuntimeAccessAudit()
                     return entries
                       .filter(
                         (e) =>
-                          e.at >= since &&
+                          e.requestId === requestId &&
                           e.deviceId === deviceId &&
                           e.memberId === memberId &&
                           e.method === 'files.write'
                       )
                       .map((e) => [e.accessMode, e.result])
                   },
-                  { since, deviceId: member.target.deviceId, memberId: member.memberId }
+                  {
+                    requestId: response.id,
+                    deviceId: member.target.deviceId,
+                    memberId: member.memberId
+                  }
                 )
               )
               .toEqual([['team-read', 'denied']])

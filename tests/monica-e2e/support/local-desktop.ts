@@ -15,6 +15,7 @@ import {
 import { removeUserDataDirAfterShutdown } from '../../e2e/app-fixtures/windows-ime-profile-cleanup'
 import { workbenchFrameFlags } from '../../e2e/app-fixtures/workbench-launch-args'
 import { writeWindowsCliLaunchers } from '../../e2e/app-fixtures/windows-cli-launchers'
+import { waitForStartupWorktreeRefresh } from '../../e2e/desktop/renderer-probes/store'
 import { observePage } from './evidence'
 
 const providers = ['gh', 'glab', 'codehub-cli', 'welink-cli', 'cb']
@@ -186,6 +187,8 @@ export async function withLocalDesktop(
     page = next
     observePage(info, next)
     await next.waitForFunction(() => window.__store?.getState().workspaceSessionReady)
+    // Session hydration schedules a separate catalog refresh. Let it settle before registering projects.
+    await waitForStartupWorktreeRefresh(next)
     if (headfulGuest) {
       await next.waitForFunction(() => document.visibilityState === 'visible')
     }

@@ -45,57 +45,63 @@ async function selectRegisteredMain(page: Page, repoName: string, environment: s
     throw new Error('未取得项目编号')
   }
   const repo = repoId
-  let readBack = false
-  let tree: string | undefined
-  await expect
-    .poll(
-      async () => {
-        const snapshot = await page.evaluate(
-          async ({ repo, owner }) => {
-            const store = window.__store!
-            // A scan already in flight can predate registration or the sharing metadata write.
-            const loaded = await store.getState().fetchWorktrees(repo, {
-              executionHostId: owner,
-              forceFresh: true,
-              requireAuthoritative: true
-            })
-            const rows = store.getState().worktreesByRepo[repo] ?? []
-            return {
-              loaded,
-              hasOwner: rows.some((w) => (w.hostId ?? 'local') === owner),
-              id: rows.find((w) => w.isMainWorktree && (w.hostId ?? 'local') === owner)?.id
-            }
-          },
-          { repo, owner }
-        )
-        // Read the host once on a miss. This diagnostic cannot satisfy the renderer assertion.
-        if (owner === 'local' && !snapshot.loaded && !readBack) {
-          readBack = true
-          const scan = await page
-            .evaluate(async (repoId) => {
-              const s = window.__store!.getState()
-              const result = await window.api.worktrees.listDetected({ repoId })
-              return {
-                source: result.source,
-                complete: result.authoritative,
-                kind: result.failureKind,
-                published: (s.worktreesByRepo[repoId] ?? []).length,
-                count: result.worktrees.length,
-                isMain: result.worktrees.some((tree) => tree.isMainWorktree),
-                known: s.repos.filter(
-                  (r) => r.id === repoId && (r.executionHostId ?? 'local') === 'local'
-                ).length
-              }
-            }, repo)
-            .catch(() => ({ source: 'unavailable' }))
-          console.warn('本机主树未加载，首次失败时核对项目登记、Git 与界面记录', scan)
+  // Like workbench-app, separate the initial scan from waiting for the seeded tree.
+  // Share compatible in-flight scans. Never activate a cached row after a failed scan.
+  const loadMain = () =>
+    page.evaluate(
+      async ({ repo, owner }) => {
+        const store = window.__store!
+        const loaded = await store.getState().fetchWorktrees(repo, {
+          executionHostId: owner,
+          requireAuthoritative: true
+        })
+        if (!loaded) {
+          return undefined
         }
-        tree = snapshot.id
-        return snapshot
+        return store
+          .getState()
+          .worktreesByRepo[repo]?.find((w) => w.isMainWorktree && (w.hostId ?? 'local') === owner)
+          ?.id
       },
-      { timeout: 30000, message: `${label}应有主工作树` }
+      { repo, owner }
     )
-    .toEqual({ loaded: true, hasOwner: true, id: expect.any(String) })
+  let tree = await loadMain()
+  if (!tree) {
+    try {
+      await expect
+        .poll(
+          async () => {
+            tree = await loadMain()
+            return tree
+          },
+          { timeout: 30000, message: `${label}应有主工作树` }
+        )
+        .toBeTruthy()
+    } catch (error) {
+      if (owner === 'local') {
+        // A separate host read must not consume the poll budget or turn a failure into a pass.
+        const scan = await page
+          .evaluate(async (repoId) => {
+            const result = await window.api.worktrees.listDetected({ repoId })
+            const state = window.__store!.getState()
+            return {
+              source: result.source,
+              complete: result.authoritative,
+              kind: result.failureKind,
+              published: (state.worktreesByRepo[repoId] ?? []).length,
+              count: result.worktrees.length,
+              isMain: result.worktrees.some((w) => w.isMainWorktree),
+              known: state.repos.filter(
+                (r) => r.id === repoId && (r.executionHostId ?? 'local') === 'local'
+              ).length
+            }
+          }, repo)
+          .catch(() => ({ source: 'unavailable' }))
+        console.warn('本机主树未加载，失败后核对项目登记、Git 与界面记录', scan)
+      }
+      throw error
+    }
+  }
   if (!tree) {
     throw new Error('未取得主工作树编号')
   }
