@@ -1,0 +1,52 @@
+src/renderer/src/components/bots/BotPanelHeader.tsx
+  h_d0d195a8c70989 3,263-275
+src/renderer/src/components/bots/NewBotDialog.tsx
+  h_d0d195a8c70989 3,315,318,324-330
+src/renderer/src/components/bots/WelinkQr.tsx
+  h_d0d195a8c70989 1,7,16-28
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  h_d0d195a8c70989 309
+src/renderer/src/components/contextual-tours/ContextualTourOverlaySurface.tsx
+  h_d0d195a8c70989 232
+src/renderer/src/components/onboarding/IntegrationsStep.tsx
+  h_d0d195a8c70989 58-62
+src/renderer/src/components/onboarding/OnboardingFlow.tsx
+  h_d0d195a8c70989 295,353
+src/renderer/src/components/onboarding/ThemeStep.tsx
+  h_d0d195a8c70989 24,74,199-224,226-228,245-247
+src/renderer/src/components/onboarding/use-onboarding-flow.ts
+  h_d0d195a8c70989 91,328
+src/renderer/src/components/settings/accounts/w3/use-w3-account-status.ts
+  h_d0d195a8c70989 6,21,28
+src/renderer/src/components/sidebar/chrome/sidebar-header-actions.tsx
+  h_d0d195a8c70989 168
+src/renderer/src/components/sidebar/workspace-card/template/WorktreeCardsIntroNotice.tsx
+  h_d0d195a8c70989 43,152
+src/renderer/src/workbench/bots/BotWelinkGuide.tsx
+  h_d0d195a8c70989 1-96
+src/renderer/src/workbench/first-launch/ClaudeSetup.tsx
+  h_d0d195a8c70989 8,109-115,124-126
+src/renderer/src/workbench/first-launch/Team.tsx
+  h_d0d195a8c70989 7,28,54,220-231,238-246
+src/renderer/src/workbench/internal-accounts/W3Login.tsx
+  h_d0d195a8c70989 1-3,11-29,41,45-51,53,57,60,79-88,104,135-137
+src/renderer/src/workbench/internal-accounts/use-internal-account-link.ts
+  h_d0d195a8c70989 34-54
+src/renderer/src/workbench/use-team-group-picker.ts
+  h_d0d195a8c70989 40-52,64,115
+src/shared/feature-education/contextual-tours/workbench-contextual-tours.ts
+  h_d0d195a8c70989 10,30
+tests/monica-e2e/cases/help/onboarding.spec.ts
+  h_d0d195a8c70989 119,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "bec1fc67f0e7eb4e567cb0014669fbd8bf8f65ae",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
