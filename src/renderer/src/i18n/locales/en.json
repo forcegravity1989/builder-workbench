@@ -2952,6 +2952,12 @@
       }
     },
     "pairedServerAccess": {
+      "computers": "Bot collaboration between computers",
+      "permissionsHint": "Task requests and file transfers have separate permissions. Turn off a switch to ask each time.",
+      "acceptTasks": "Accept Bot tasks from {{server}}",
+      "sendFiles": "Send files to {{server}}",
+      "fileTitle": "Allow sending files to {{server}}?",
+      "fileScope": "Always allow applies to all bots on this computer.",
       "thisServer": "this server",
       "sectionTitle": "Messages from other computers",
       "tooltip": "Always allow agents on a computer to message bots here without asking. When off, Orca asks each time.",

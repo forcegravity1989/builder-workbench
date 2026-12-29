@@ -40,10 +40,65 @@ function validate(item, id, refs) {
   }
 }
 
+// Concurrent merges can assign one ID to two unrelated behaviors on the base branch.
+// A repair may only renumber them: match the entire row and canonical detail block,
+// since their order in the two sections need not coincide. Never relax catalog().
+function reconcileBaseIds(previous, behaviors) {
+  const lines = previous.split('\n').filter((line) => /^M\d+\t/.test(line))
+  const ids = new Set()
+  const collisions = new Set()
+  for (const line of lines) {
+    const id = line.split('\t', 1)[0]
+    if (ids.has(id)) {
+      collisions.add(id)
+    }
+    ids.add(id)
+  }
+  for (const id of collisions) {
+    const assigned = new Set()
+    const matchedDetails = new Set()
+    for (const line of lines.filter((value) => value.startsWith(`${id}\t`))) {
+      const matches = [...behaviors.values()].filter(
+        (row) =>
+          row.verified &&
+          [
+            id,
+            row.group,
+            row.title,
+            row.action,
+            '',
+            row.environment,
+            row.gap,
+            row.sources.join(' '),
+            row.scenes.join('；'),
+            row.orca
+          ].join('\t') === line
+      )
+      assert(matches.length === 1, `基线重号 ${id} 的每条行为必须原样保留且唯一`)
+      const { id: next, feature, intent, changes } = matches[0]
+      assert(!assigned.has(next) && (next === id || !ids.has(next)), `重号映射冲突 ${id} → ${next}`)
+      assigned.add(next)
+      ids.add(next)
+      const entry = (key) =>
+        JSON.stringify({ [key]: { feature, intent, changes } }, null, 2).slice(2, -2)
+      const before = entry(id)
+      assert(
+        !matchedDetails.has(before) && previous.split(before).length === 2,
+        `基线重号 ${id} 的修改点必须原样保留且唯一`
+      )
+      matchedDetails.add(before)
+      previous = previous.replace(before, () => entry(next))
+      previous = previous.replace(line, () => `${next}${line.slice(id.length)}`)
+    }
+    assert(assigned.has(id), `必须保留原行为编号 ${id}`)
+  }
+  return previous
+}
+
 export function checkTransition(previous, behaviors) {
+  previous = reconcileBaseIds(previous.replaceAll('\r', ''), behaviors)
   const old = new Map(
     previous
-      .replaceAll('\r', '')
       .split('\n')
       .filter((line) => /^M\d+\t/.test(line))
       .map((line) => {
@@ -52,9 +107,7 @@ export function checkTransition(previous, behaviors) {
       })
   )
   assert(old.size, '未找到基线行为')
-  const verified = previous.includes('monicaBehaviorDisplay = JSON.parse(')
-    ? details(previous.replaceAll('\r', ''))
-    : {}
+  const verified = previous.includes('monicaBehaviorDisplay = JSON.parse(') ? details(previous) : {}
   for (const id of old.keys()) {
     assert(behaviors.has(id), `不能静默移除行为 ${id}`)
   }

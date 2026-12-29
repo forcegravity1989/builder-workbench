@@ -2883,6 +2883,12 @@
       "keywordSupplyChain": "供應鏈"
     },
     "pairedServerAccess": {
+      "computers": "跨電腦 Bot 協作",
+      "permissionsHint": "接收任務和傳送檔案分別授權。關閉後每次詢問。",
+      "acceptTasks": "接受來自 {{server}} 的 Bot 任務",
+      "sendFiles": "向 {{server}} 傳送檔案",
+      "fileTitle": "允許向 {{server}} 傳送檔案嗎？",
+      "fileScope": "一律允許將套用到這台電腦的所有 Bot。",
       "thisServer": "此伺服器",
       "sectionTitle": "來自其他電腦的訊息",
       "tooltip": "開啟時一律允許該電腦上的代理程式直接傳訊息給這裡的機器人，不再詢問。關閉時，Orca 每次都會詢問。",
