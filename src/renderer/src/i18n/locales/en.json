@@ -2953,7 +2953,9 @@
     },
     "pairedServerAccess": {
       "computers": "Bot collaboration between computers",
-      "permissionsHint": "Task requests and file transfers have separate permissions. Turn off a switch to ask each time.",
+      "permissionsHint": "Turn a switch on to always allow that action, or off to ask each time.",
+      "tasksColumn": "Accept tasks",
+      "filesColumn": "Send files",
       "acceptTasks": "Accept Bot tasks from {{server}}",
       "sendFiles": "Send files to {{server}}",
       "fileTitle": "Allow sending files to {{server}}?",
