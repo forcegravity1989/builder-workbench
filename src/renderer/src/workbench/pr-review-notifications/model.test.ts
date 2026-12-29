@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ReviewIncomingRequest } from '../../../../shared/workbench/pr-review-request'
 import { classifyCyclePr } from '../../../../shared/workbench/cycle-pr-review'
 import {
   parseAndDiffAcceptancePr,
   parseAndDiffPlanningPr
 } from '../../../../shared/workbench/cycle-material-diff'
+import { GitHubWorkItemTargetError } from '../../../../shared/github/work-items/work-item-target'
 import { diffCardClass } from '../version-cycle/cycle-review-diff-context'
 import { parseCodeHubMrState } from './codehub-review'
 import {
@@ -16,11 +17,30 @@ import {
   summarizeReviewReadbackError,
   EMPTY_REVIEW_NOTIFICATIONS
 } from './model'
+
+const { callRuntimeRpcMock, lookupByOwnerRepoMock, lookupForSourceMock } = vi.hoisted(() => ({
+  callRuntimeRpcMock: vi.fn(),
+  lookupByOwnerRepoMock: vi.fn(),
+  lookupForSourceMock: vi.fn()
+}))
+
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
+  callRuntimeRpc: callRuntimeRpcMock
+}))
+
+vi.mock('@/lib/work-items/github/github-work-item-source-lookup', () => ({
+  lookupGitHubWorkItemByOwnerRepoForSource: lookupByOwnerRepoMock,
+  lookupGitHubWorkItemForSource: lookupForSourceMock
+}))
+
 import {
   canonicalReviewRepoIdentity,
   clearResolvedReviewRepoAliases,
   findRegisteredReviewRepo,
-  rememberResolvedReviewRepoAlias
+  readReviewTracking,
+  rememberResolvedReviewRepoAlias,
+  resolveRegisteredReviewTarget,
+  shouldRetryReviewNoteOnReposChange
 } from './review-target'
 import type { Repo } from '../../../../shared/repository/repo-types'
 
@@ -42,7 +62,7 @@ function request(prNumber: number, round = 1): ReviewIncomingRequest {
 }
 
 describe('incoming review reconciliation', () => {
-  it('drops notes the runtime inbox no longer holds, keeps an unchanged inbox intact, and completes only on a definitive merged/closed readback', () => {
+  it('drops notes the runtime inbox no longer holds, keeps an unchanged inbox intact, and completes only on a definitive merged/closed readback', async () => {
     const state = applyIncomingRequest(
       applyIncomingRequest(EMPTY_REVIEW_NOTIFICATIONS, request(1)),
       request(2)
@@ -363,6 +383,120 @@ describe('incoming review reconciliation', () => {
     expect(
       findRegisteredReviewRepo({ host: 'github.com', path: 'other/unregistered' }, [monicaRepo])
     ).toBeNull()
+    clearResolvedReviewRepoAliases()
+
+    // In-place gitRemoteIdentity replacement (same repos.length) triggers automatic retry for errored notes
+    const legacyRepo: Repo = {
+      ...monicaRepo,
+      gitRemoteIdentity: {
+        remoteName: 'origin',
+        canonicalKey: 'github.com/forcegravity1989/builder-workbench',
+        originUrl: 'https://github.com/forcegravity1989/builder-workbench.git',
+        remoteUrl: 'https://github.com/forcegravity1989/builder-workbench.git'
+      }
+    }
+    expect(
+      shouldRetryReviewNoteOnReposChange(
+        { repo: oldIdentity, readbackError: 'GitHub 未返回通知指定的 PR #1348' },
+        [legacyRepo],
+        [monicaRepo]
+      )
+    ).toBe(true)
+    expect(
+      shouldRetryReviewNoteOnReposChange(
+        { repo: oldIdentity, readbackError: 'GitHub 未返回通知指定的 PR #1348' },
+        [monicaRepo],
+        [{ ...monicaRepo, displayName: 'Monica Renamed Display Only' }]
+      )
+    ).toBe(false)
+
+    // Full resolveRegisteredReviewTarget RPC chain: resolves renamed repo, guards unregistered repo, propagates rate limit
+    callRuntimeRpcMock.mockReset()
+    callRuntimeRpcMock.mockResolvedValueOnce({ canonical: newIdentity })
+    const resolvedTarget = await resolveRegisteredReviewTarget(oldIdentity, [monicaRepo])
+    expect(resolvedTarget).toEqual({ repo: monicaRepo, identity: newIdentity })
+    expect(callRuntimeRpcMock).toHaveBeenCalledWith(
+      { kind: 'local' },
+      'workbench.review.resolveRepo',
+      {
+        repo: 'repo-monica',
+        owner: 'forcegravity1989',
+        ownerRepo: 'builder-workbench',
+        host: 'github.com'
+      },
+      { timeoutMs: 15_000 }
+    )
+    clearResolvedReviewRepoAliases()
+
+    callRuntimeRpcMock.mockResolvedValueOnce({
+      canonical: { host: 'github.com', path: 'other/private-repo' }
+    })
+    await expect(resolveRegisteredReviewTarget(oldIdentity, [monicaRepo])).rejects.toThrow(
+      '项目 other/private-repo 未接入工作台'
+    )
+    clearResolvedReviewRepoAliases()
+
+    callRuntimeRpcMock.mockRejectedValueOnce(new Error('gh: API rate limit exceeded (HTTP 429)'))
+    await expect(resolveRegisteredReviewTarget(oldIdentity, [monicaRepo])).rejects.toThrow(
+      'rate limit'
+    )
+    clearResolvedReviewRepoAliases()
+
+    // Full readReviewTracking redirect fallback chain (local remote still old name, GitHub redirected to monica)
+    lookupByOwnerRepoMock.mockReset()
+    lookupForSourceMock.mockReset()
+    callRuntimeRpcMock.mockReset()
+    lookupByOwnerRepoMock.mockRejectedValueOnce(
+      new GitHubWorkItemTargetError({
+        repository: { host: 'github.com', owner: 'forcegravity1989', repo: 'builder-workbench' },
+        type: 'pr',
+        number: 1348
+      })
+    )
+    callRuntimeRpcMock.mockResolvedValueOnce({ canonical: newIdentity }).mockResolvedValueOnce({
+      complete: true,
+      comments: [
+        {
+          id: 'c1',
+          threadId: 't1',
+          author: 'reviewer',
+          body: 'nit',
+          createdAt: '2026-12-28T07:00:00.000Z',
+          isResolved: false
+        }
+      ]
+    })
+    lookupForSourceMock.mockResolvedValueOnce({
+      id: 'pr-1348',
+      repoId: legacyRepo.id,
+      number: 1348,
+      type: 'pr',
+      state: 'open',
+      title: 'Fix',
+      url: 'https://github.com/forcegravity1989/monica/pull/1348',
+      checksSummary: { state: 'success' }
+    })
+    const tracked = await readReviewTracking(
+      legacyRepo,
+      oldIdentity,
+      1348,
+      '2026-12-28T06:35:50.433Z'
+    )
+    expect(tracked.prState).toBe('open')
+    expect(tracked.merged).toBe(false)
+    expect(tracked.checksState).toBe('success')
+    expect(tracked.openCommentCount).toBe(1)
+    expect(callRuntimeRpcMock).toHaveBeenLastCalledWith(
+      { kind: 'local' },
+      'workbench.review.comments',
+      {
+        repo: legacyRepo.id,
+        prNumber: 1348,
+        prRepo: { host: 'github.com', owner: 'forcegravity1989', repo: 'monica' },
+        noCache: true
+      },
+      { timeoutMs: 30_000 }
+    )
     clearResolvedReviewRepoAliases()
   })
 })

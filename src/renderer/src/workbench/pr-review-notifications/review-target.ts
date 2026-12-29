@@ -97,6 +97,51 @@ export function findRegisteredReviewRepo(
   return alias ? findRegisteredReviewRepoDirect(alias, repos) : null
 }
 
+function reviewRepoIdentitySignature(repo: Repo): string {
+  const remote = repo.gitRemoteIdentity
+  const upstream = repo.upstream
+  return [
+    repo.id,
+    repo.path,
+    remote?.canonicalKey ?? '',
+    remote?.originUrl ?? '',
+    remote?.remoteUrl ?? '',
+    upstream ? `${upstream.host ?? 'github.com'}/${upstream.owner}/${upstream.repo}` : ''
+  ].join('\0')
+}
+
+function haveReviewRepoIdentitiesChanged(
+  previousRepos: readonly Repo[],
+  nextRepos: readonly Repo[]
+): boolean {
+  if (previousRepos.length !== nextRepos.length) {
+    return true
+  }
+  const previousById = new Map(
+    previousRepos.map((repo) => [repo.id, reviewRepoIdentitySignature(repo)])
+  )
+  for (const repo of nextRepos) {
+    if (previousById.get(repo.id) !== reviewRepoIdentitySignature(repo)) {
+      return true
+    }
+  }
+  return false
+}
+
+export function shouldRetryReviewNoteOnReposChange(
+  note: { repo: ReviewRepoIdentity; readbackError: string | null },
+  previousRepos: readonly Repo[],
+  nextRepos: readonly Repo[]
+): boolean {
+  const becameAvailable =
+    !findRegisteredReviewRepo(note.repo, previousRepos) &&
+    Boolean(findRegisteredReviewRepo(note.repo, nextRepos))
+  if (becameAvailable) {
+    return true
+  }
+  return Boolean(note.readbackError) && haveReviewRepoIdentitiesChanged(previousRepos, nextRepos)
+}
+
 function findSameHostGitHubRepo(host: string, repos: readonly Repo[]): Repo | null {
   const wantedHost = host.trim().toLowerCase() || 'github.com'
   const matches = repos.filter((repo) => {

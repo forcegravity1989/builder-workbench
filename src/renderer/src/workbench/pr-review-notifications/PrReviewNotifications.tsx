@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { PrReviewNotificationsView } from './PrReviewNotificationsView'
-import { findRegisteredReviewRepo, openReviewPr } from './review-target'
+import {
+  findRegisteredReviewRepo,
+  openReviewPr,
+  shouldRetryReviewNoteOnReposChange
+} from './review-target'
 import {
   installReviewNotificationListeners,
   refreshAllIncomingReviews,
@@ -36,14 +40,11 @@ export function PrReviewNotifications(): React.JSX.Element {
   useEffect(() => {
     const previous = previousRepos.current
     previousRepos.current = repos
-    // Inbox restoration can precede repo loading; retry newly available or unresolved projects without the failure throttle.
+    // Inbox restoration can precede repo loading, and an existing repo can update its remote in place after rename.
     const shouldRetry = (note: {
       repo: Parameters<typeof findRegisteredReviewRepo>[0]
       readbackError: string | null
-    }) =>
-      (!findRegisteredReviewRepo(note.repo, previous) &&
-        Boolean(findRegisteredReviewRepo(note.repo, repos))) ||
-      (Boolean(note.readbackError) && repos.length > previous.length)
+    }) => shouldRetryReviewNoteOnReposChange(note, previous, repos)
     const current = getReviewNotifications()
     for (const note of current.incoming.filter(shouldRetry)) {
       void refreshIncomingReview(note, { force: true })
