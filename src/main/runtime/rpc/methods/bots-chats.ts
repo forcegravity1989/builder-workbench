@@ -1,3 +1,4 @@
+import { teamDirectoryOnly } from './orchestration/messaging/team-bot-turn'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 // `bots.chats`: a bot's chats that mail can reach, newest first, so a bot can pick one by title and
 // last ask and send it `--chat <id>`.
@@ -61,6 +62,9 @@ const BOT_CHATS_METHOD = defineMethod({
   params: BotChats,
   handler: async (params, context) => {
     const { runtime } = context
+    if (!botShareScopeOf(context) && (await teamDirectoryOnly(context, params.callerSessionId))) {
+      throw new InvalidArgumentError('协作请求不能查看主人的会话。')
+    }
     const { bot, caller } = namedOrCallerBot(params, context)
     // With the agent named, the claim only marks which row is the asking chat, so a paired client's
     // counts; a teammate's client asks from none (they reach every chat, rule 1).
@@ -114,6 +118,9 @@ const BOT_CHATS_OPEN_METHOD = defineMethod({
   params: BotChatOpen,
   handler: async (params, context) => {
     const { runtime } = context
+    if (await teamDirectoryOnly(context, params.callerSessionId)) {
+      throw new InvalidArgumentError('协作请求不能打开主人的会话。')
+    }
     const { bot, caller } = params.bot
       ? { bot: botNamed(runtime, params.bot), caller: undefined }
       : namedOrCallerBot(params, context)

@@ -64,6 +64,8 @@ it("takes a room's question for a bot's closed chat in its Home Chat, not in the
     {
       authenticatedCallerFingerprint: 'fingerprint_a',
       pairedDeviceId: 'device_a',
+      accessMode: 'full',
+      currentPairedAccess: () => 'full',
       clientKind: 'runtime'
     }
   )
@@ -97,6 +99,8 @@ it('does not divert homeOnceClosed mail to Home Chat when the chat record is mis
     {
       authenticatedCallerFingerprint: 'fingerprint_a',
       pairedDeviceId: 'device_a',
+      accessMode: 'full',
+      currentPairedAccess: () => 'full',
       clientKind: 'runtime'
     }
   )
@@ -144,6 +148,8 @@ it('does not divert homeOnceClosed mail to Home Chat when lineage is unverifiabl
     {
       authenticatedCallerFingerprint: 'fingerprint_a',
       pairedDeviceId: 'device_a',
+      accessMode: 'full',
+      currentPairedAccess: () => 'full',
       clientKind: 'runtime'
     }
   )

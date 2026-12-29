@@ -1,3 +1,4 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
 import { chatForItem } from '../../../rpc/methods/orchestration/messaging/bot-chat-address'
 import { botChatTakingMail } from '../../../rpc/methods/bots-chats'
 import { declineHeldPairedServerAsk } from './paired-server-ask-import'
@@ -44,6 +45,16 @@ export function holdIncomingTask(
 ): boolean {
   const db = runtime.getOrchestrationDb()
   const id = incomingId(deviceId)
+  if (
+    db.db
+      .prepare('SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND message_id=?')
+      .get(mail.conversationId, `${mail.messageId}_declined`)
+  ) {
+    throw new OrchestrationError('invalid_argument', '对方已拒绝。')
+  }
+  if (!full && !runtime.bots.list().some((bot) => bot.id === botId && isTeamBot(bot))) {
+    throw new OrchestrationError('invalid_argument', '请指定可接收任务的 Bot。')
+  }
   const old = getPairedServerAsk(db, mail.messageId)
   if (old) {
     if (old.conversation_id !== mail.conversationId || old.environment_id !== id) {
@@ -89,7 +100,7 @@ export function holdIncomingTask(
     environment_id: id,
     root_session: 'incoming',
     bot_id: botId,
-    payload: JSON.stringify({ ...mail, rootSession: 'incoming' }),
+    payload: JSON.stringify({ ...mail, rootSession: 'incoming', localFull: full }),
     state: 'card'
   })
   if (mail.preparing) {
@@ -141,28 +152,35 @@ export async function prepareIncomingFiles(
   deviceId: string,
   fingerprint: string,
   mail: z.infer<typeof PeerMailDeliverParams>,
-  full: boolean
+  full: () => boolean
 ): Promise<{ chatId: string | null }> {
   const db = runtime.getOrchestrationDb()
   db.assertPeerMailConversation(mail.conversationId, fingerprint)
   const name = parseBotAddress(mail.to)
   const bot = name ? botOfAddress(runtime.bots.list(), name) : null
-  if (!bot || bot.paused || !mail.type || mail.attachments || mail.chat) {
+  if (
+    !bot ||
+    (!full() && !isTeamBot(bot)) ||
+    bot.paused ||
+    !mail.type ||
+    mail.attachments ||
+    mail.chat
+  ) {
     throw new OrchestrationError('invalid_argument', '请指定可接收附件的 Bot 或事项。')
   }
-  if (
-    db.db
-      .prepare('SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND message_id=?')
-      .get(mail.conversationId, `${mail.messageId}_declined`)
-  ) {
-    throw new OrchestrationError('invalid_argument', '对方已拒绝。')
-  }
-  holdIncomingTask(runtime, deviceId, fingerprint, bot.id, mail, full)
+  holdIncomingTask(runtime, deviceId, fingerprint, bot.id, mail, full())
   const row = getPairedServerAsk(db, mail.messageId)
   if (row?.state !== 'admit' || row.bot_id !== bot.id) {
     return { chatId: null }
   }
   const chat = await chatForItem(runtime, mail.to, mail)
   const target = chat ? await botChatTakingMail(runtime, bot, chat) : null
-  return { chatId: target?.sessionId ?? (await botHomeMailSession(runtime, bot)) }
+  const chatId = target?.sessionId ?? (await botHomeMailSession(runtime, bot))
+  if (
+    getPairedServerAsk(db, mail.messageId)?.state !== 'admit' ||
+    (!full() && !runtime.bots.list().some((current) => current.id === bot.id && isTeamBot(current)))
+  ) {
+    throw new OrchestrationError('invalid_argument', '文件接收授权已失效。')
+  }
+  return { chatId }
 }

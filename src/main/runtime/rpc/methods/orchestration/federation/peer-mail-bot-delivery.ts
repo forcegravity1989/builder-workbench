@@ -1,3 +1,4 @@
+import { requireTeamAddress } from '../messaging/team-bot-turn'
 import {
   getPairedServerAsk,
   dropPairedServerAsk
@@ -30,8 +31,14 @@ export async function deliverPeerMailToBot(
   teammate: Pick<BotShareCallerScope, 'botId' | 'accountId'> | null,
   /** Mail a server this Orca dials queued for it: its conversation names that server, and
    *  `alsoOnAdmitted` commits with the request's admission. */
-  pulled?: { environmentId: string; serverName: string; alsoOnAdmitted: () => void },
-  incomingDeviceId?: string
+  pulled?: {
+    environmentId: string
+    serverName: string
+    teamOnly?: boolean
+    alsoOnAdmitted: () => void
+  },
+  incomingDeviceId?: string,
+  restricted: () => boolean = () => !!incomingDeviceId
 ): Promise<'delivered' | 'waiting' | { to: string; body?: string }> {
   const db = runtime.getOrchestrationDb()
   // The label is no party here, so the request reads as the owner's own.
@@ -44,6 +51,14 @@ export async function deliverPeerMailToBot(
   const named = params.chat !== undefined || params.item !== undefined
   // A reply carries no type and is stored as a local reply is, never as a new request.
   const reply = params.type === undefined && !named
+  const teamOnly = () => !teammate && (pulled ? pulled.teamOnly !== false : restricted())
+  const beganRestricted = teamOnly()
+  if (!reply && beganRestricted) {
+    requireTeamAddress(runtime, params.to)
+    if (params.homeOnceClosed && params.chat) {
+      params = { ...params, chat: 'new' }
+    }
+  }
   const reach = (): boolean =>
     botAddressReach(runtime, db, params.to, sender, { fromPairedComputer: true }).kind !== 'none'
   if (teammate) {
@@ -61,15 +76,25 @@ export async function deliverPeerMailToBot(
     )
     if (
       target &&
-      holdIncomingTask(runtime, incomingDeviceId, peerFingerprint, target.bot.id, {
-        ...params,
-        ...(target.chat && !named ? { chat: target.chat } : {})
-      })
+      holdIncomingTask(
+        runtime,
+        incomingDeviceId,
+        peerFingerprint,
+        target.bot.id,
+        {
+          ...params,
+          ...(target.chat && !named ? { chat: target.chat } : {})
+        },
+        !teamOnly()
+      )
     ) {
       return 'waiting'
     }
   }
   const link = () => {
+    if (!beganRestricted && teamOnly()) {
+      throw new OrchestrationError('invalid_argument', '访问权限已变更，请重新发起请求。')
+    }
     db.linkPeerMailMessage({
       conversationId: params.conversationId,
       peerFingerprint,
@@ -123,6 +148,7 @@ export async function deliverPeerMailToBot(
         routing: { run: undefined },
         messageId: params.messageId,
         senderSnapshot,
+        teamOnly,
         carriedAskers: readPeerMailAskers(params.askers ?? []),
         ...(teammate ? { teammate: { accountId: teammate.accountId } } : {}),
         // Who it is from, either side of the pairing: a server this computer pulls from by this

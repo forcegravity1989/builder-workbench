@@ -1,3 +1,4 @@
+import { privateTab } from '../../server/team-bot-home'
 import { SESSION_TABS_AUTHORITATIVE_INVENTORY_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
 import { projectSessionTabsForClient } from './session-tabs-client-projection'
 import { budgetMobileSessionTabsInventoryReply } from './session-tabs-mobile-sender-budget'
@@ -27,6 +28,10 @@ export async function collectSessionTabsInventory(
   changeSequence: number
 }> {
   const { runtime, pairedDeviceId, signal } = context
+  const visible = (inventory: SessionTabsInventory) => ({
+    ...inventory,
+    snapshots: inventory.snapshots.filter((snapshot) => !privateTab(context, snapshot.worktree))
+  })
   // Census failure reuses its scan without authority, never collecting twice.
   if (!includeChangeSequence) {
     const inventory = runtime.supportsAuthoritativeSessionTabsInventory()
@@ -38,13 +43,13 @@ export async function collectSessionTabsInventory(
             ? await runtime.listAllMobileSessionTabs(pairedDeviceId, options)
             : await runtime.listAllMobileSessionTabs(pairedDeviceId)
         }
-    return { inventory, changeSequence: 0 }
+    return { inventory: visible(inventory), changeSequence: 0 }
   }
   const collected = runtime.supportsAuthoritativeSessionTabsInventory()
     ? await runtime.listAllMobileSessionTabsInventoryWithChangeSequence(pairedDeviceId, signal)
     : await runtime.listAllMobileSessionTabsWithChangeSequence(pairedDeviceId)
   return {
-    inventory: collected,
+    inventory: visible(collected),
     changeSequence: collected.changeSequence
   }
 }

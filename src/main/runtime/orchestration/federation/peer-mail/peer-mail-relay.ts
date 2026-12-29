@@ -1,3 +1,4 @@
+import { answersBotSend } from './bot-reply-link'
 import { incomingDevice } from '../paired-server-asks/incoming-computer'
 import { collectFileReceipt, type FileReceipts } from './peer-file-receipts'
 import { claimReplyFiles, receiveFiles } from '../paired-server-asks/peer-file-transfer'
@@ -356,6 +357,15 @@ export class PeerMailRelay {
       })
     }
     const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
+    const home = db.getPeerMailConversation(item.conversationId)
+    if (
+      home &&
+      home.role === 'home' &&
+      payload.success &&
+      !answersBotSend(this.runtime, db, home, payload.data, false)
+    ) {
+      return undefined
+    }
     let fileReceived: boolean | undefined
     if (payload.success && payload.data.fileOffer && !db.getPeerMailMessage(item.messageId)) {
       const conversation = db.getPeerMailConversation(item.conversationId)
