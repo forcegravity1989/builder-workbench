@@ -1,0 +1,19 @@
+src/shared/plugins/languages/protected-copy-keys.json
+  s_7aed5361ed3d99::t_0deb9b87d6d4cd 2493-2495
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "8daf247754159c5e4ba8a5888da9127294db1790",
+  "prompts": {},
+  "sessions": {
+    "s_7aed5361ed3d99": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b126-7556-7cb0-9cc7-91691db98941",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
