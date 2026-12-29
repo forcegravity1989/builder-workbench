@@ -108,6 +108,19 @@ describe('bots made from Workbench templates', () => {
     expect(preamble).toContain('skills/welink-push/SKILL.md')
     expect(preamble).toContain('restore the skill')
     expect(preamble).toContain('读取无需群空间')
+    const defaultPush = await readFile(
+      join(root, blank.folder, 'skills', 'welink-push', 'SKILL.md'),
+      'utf8'
+    )
+    for (const command of [
+      'auth status',
+      'onebox node-search',
+      'onebox file-upload',
+      'onebox file-share-link-get'
+    ]) {
+      expect(defaultPush).toContain(`welink-cli ${command}`)
+    }
+    expect(defaultPush).not.toContain('onebox-archive/SKILL.md')
     const script = join(root, blank.folder, 'skills', 'group-history', 'scripts', 'history.mjs')
     const { history: query, forward } = await import(/* @vite-ignore */ pathToFileURL(script).href)
     const group = '9876543210987654321'

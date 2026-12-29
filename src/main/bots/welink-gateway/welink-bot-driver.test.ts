@@ -449,6 +449,12 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       }
       expect((await post(undefined, {}, 'hi', ['a'])).status).toBe(400)
       expect(sent).toEqual([])
+      // 群会话的普通回复仍在等待模型结束，独立的进度推送应立即到达且不点名。
+      const progress = '正在核对群空间，文件尚未发送。'
+      expect((await post('12345', {}, progress)).status).toBe(200)
+      expect(JSON.stringify(sent)).toContain(progress)
+      expect(JSON.stringify(sent)).not.toContain('atList')
+      sent.length = 0
       expect((await post('12345', {}, 'hi', ['a', 'dig_demo', 'a'])).status).toBe(200)
       expect(sent[1]).toMatchObject({
         event: {
