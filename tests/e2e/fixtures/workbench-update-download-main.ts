@@ -3,11 +3,11 @@ import { NsisUpdater } from 'electron-updater'
 import { DownloadedUpdateHelper } from 'electron-updater/out/DownloadedUpdateHelper'
 import { rejects } from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { on } from 'node:events'
+import { mkdirSync, readdirSync, watch } from 'node:fs'
 import { createServer } from 'node:http'
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
 import { stringify } from 'yaml'
 import { artifactCacheKey } from '../../../src/main/network/resumable-artifact-download'
 import { startRecoverableUpdateFeed } from '../../../src/main/updater/recoverable-update-feed'
@@ -65,6 +65,33 @@ const server = createServer((request, response) => {
   }
 })
 
+// The updater can reject before the feed removes the corrupt prefix. Subscribe before
+// reading the directory so removal immediately before or after this check is observable.
+async function waitForDiscard(dir: string, part: string): Promise<void> {
+  const watcher = watch(dir)
+  const signal = AbortSignal.timeout(5000)
+  try {
+    if (!readdirSync(dir).includes(part)) {
+      return
+    }
+    for await (const _event of on(watcher, 'change', { signal })) {
+      if (!readdirSync(dir).includes(part)) {
+        return
+      }
+    }
+  } catch (error) {
+    if (!signal.aborted) {
+      throw error
+    }
+  } finally {
+    watcher.close()
+  }
+  // A dropped directory notification must not hide the final state on disk.
+  if (readdirSync(dir).includes(part)) {
+    throw new Error('Corrupt prefix was not removed before retry')
+  }
+}
+
 async function verify(): Promise<void> {
   await app.whenReady()
   await mkdir(root, { recursive: true })
@@ -113,14 +140,7 @@ async function verify(): Promise<void> {
       await writeFile(join(dir, part), Buffer.alloc(262144))
       if (corruptRange) {
         await rejects(updater.downloadUpdate(), { code: 'ERR_CHECKSUM_MISMATCH' })
-        // The native updater and the feed finish verifying the same bytes independently.
-        const deadline = Date.now() + 5000
-        while ((await readdir(dir)).includes(part)) {
-          if (Date.now() >= deadline) {
-            throw new Error('Corrupt prefix was not removed before retry')
-          }
-          await delay(50)
-        }
+        await waitForDiscard(dir, part)
         const first = requests.filter((r) => r.path === `/release/${filename}`)
         if (first.length !== 1 || first[0]?.range !== 'bytes=262144-' || staged.length) {
           throw new Error('Expected one rejected range download and no staged update')
