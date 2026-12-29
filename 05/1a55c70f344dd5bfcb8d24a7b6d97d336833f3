@@ -1,0 +1,21 @@
+src/renderer/src/workbench/bots/BotWelinkGuide.tsx
+  s_ad7c944f886b86::t_f5dd8274481a30 68
+src/renderer/src/workbench/internal-accounts/W3Login.tsx
+  s_ad7c944f886b86::t_d29706f22c9ea6 33,41,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "051a55c70f344dd5bfcb8d24a7b6d97d336833f3",
+  "prompts": {},
+  "sessions": {
+    "s_ad7c944f886b86": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c115-ad2d-7162-9743-1fbdc79753c9",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
