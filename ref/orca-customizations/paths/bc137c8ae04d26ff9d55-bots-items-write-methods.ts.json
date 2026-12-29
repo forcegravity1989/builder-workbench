@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/bots-items-write-methods.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "Bot 工作项取消或完成时调用 settleDispatchesForClosedBotItem 经进程核验同步结清关联残留派发。",
+  "journey": "已定位／已有场景",
+  "reason": "按 M235 复验取消工作项后主聊天运行栏清理与存活保护。"
+}

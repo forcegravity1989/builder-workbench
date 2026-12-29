@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/app-rail/AppRailAccountMenu.fixture.tsx",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 d9512c4b486b565f37b83e7c4425d2a6274fbeab → 17224797bf6 c6bc3086a8cb92cfa7023ac2a409d4a2cc47a7a2 | -      {help.dialog}",
+  "journey": "变更关联",
+  "reason": "从侧栏帮助菜单到应用根部反馈入口核对单一弹窗所有者及菜单可达性。"
+}

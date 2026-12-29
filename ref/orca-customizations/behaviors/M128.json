@@ -1,0 +1,31 @@
+{
+  "revision": "ff4da7296b6a49b4e9379a48835fee674c551be131c8d1073ee5bf6d64cb4515",
+  "id": "M128",
+  "group": "Bots 与自动化",
+  "title": "Monica Fix 定时逐单维护项目",
+  "action": "给 Monica Fix 选测试项目并启用定时任务，给两张开放单加标签，等到点执行后重启并观察空队列。",
+  "environment": "授权测试 GitHub 项目，两个带 bw-bot-fix 的开放单，专用 Bot 与真实定时任务。",
+  "gap": "",
+  "sources": ["93b3cb908e1"],
+  "scenes": ["原生 Bots 与内外部连接"],
+  "orca": "Orca 提供 Bot 和定时触发能力。Monica Fix 按标签领取本机登记项目的开放 Issue，逐单隔离处理并回原会话报告。",
+  "feature": "Monica Fix 定时逐单维护项目",
+  "intent": "我想让 Monica Fix 到点逐单处理项目问题，只在有结果时收到回复。",
+  "changes": {
+    "tick": {
+      "label": "到点领取和回报任务",
+      "type": "Monica 独立新增",
+      "origin": "仅通过维护轮询领取已登记项目的开放标记单。",
+      "expected": "两单串行使用独立工作树，进度和结果回原 Bot 会话，重启不重复领取已处理项，没有待处理项或待回报结果时不发通知。",
+      "source": "93b3cb908e1",
+      "owner": "Monica",
+      "exit": "取消定时派工或有等效隔离领取和静默回报机制时经确认撤销。",
+      "conditions": {
+        "schedule": "真实到点处理两张开放单",
+        "report": "原 Bot 会话收到进度和结果",
+        "restart": "重启不重复领取",
+        "quiet": "无待处理和待回报时静默"
+      }
+    }
+  }
+}

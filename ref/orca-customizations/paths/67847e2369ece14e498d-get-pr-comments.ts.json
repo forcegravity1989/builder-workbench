@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/client/fetch/get-pr-comments.ts",
+  "scenes": ["评审讨论与来源宿主"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/478",
+  "category": "patch_traced",
+  "source": "评审通知读取完整评审讨论 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -  options?: { noCache?: boolean; prRepo?: GitHubApiRepository | null }, | -          if (error instanceof IncompletePRConversationError) { | -    if (restBudgetFailed || err instanceof IncompletePRConversationError) { | +  parsePRConversationSources, | +type PRCommentReadOptions = { | +  noCache?: boolean | v1.4.287 3bc3cef067ace4cee00d716a4d73aaf9387e88a2 → 17224797bf6 9af5c5f32135105a8a8fe04009ecce8f6902f8ff",
+  "journey": "已定位",
+  "reason": "补丁明确说明 评审通知读取完整评审讨论。按同名场景检查仍生效的调用。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/github/listing/use-task-page-github-list-state.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L187 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix: keep GitHub task refresh keys out of the parent selection | https://github.com/forcegravity1989/builder-workbench/commit/7bff90080236318cda9cb86c6c224e44abf79956 | -  return Object.assign(model, { | +  // The parent owns the raw selection key. Downstream stages use the derived key only for this collection. | +  return Object.assign({}, model, {",
+  "journey": "已定位",
+  "reason": "现行调用命中 GitHub。结合原差异和同名场景核对。"
+}

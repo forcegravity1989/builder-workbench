@@ -1,0 +1,11 @@
+{
+  "path": "src/main/claude/hooks/windows-hook-files.ts",
+  "scenes": ["Windows Cursor 读取 Claude 共享钩子"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对主干补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/973",
+  "category": "confirmed_product_change",
+  "source": "6de36d201ea Windows 托管脚本区分 Cursor 导入与 Claude 正常执行，Cursor 工具调用需得到可解析响应。",
+  "journey": "变更关联",
+  "reason": "Windows 托管脚本区分 Cursor 导入与 Claude 正常执行，Cursor 工具调用需得到可解析响应。"
+}

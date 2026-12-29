@@ -18,6 +18,13 @@ import type { WelinkInvoke } from './welink-gateway-connection'
 import { buildReplyFrames } from './welink-protocol'
 import { createWelinkPushServer } from './welink-push-server'
 
+import { sidePoint } from './welink-side-point'
+vi.mock('./welink-side-point', () => ({ sidePoint: vi.fn() }))
+
+const sideHost: WelinkBotDriverDeps['sessionHost'] = () =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The mocked sidePoint only needs a non-null host and never accesses host methods.
+  ({}) as NonNullable<ReturnType<WelinkBotDriverDeps['sessionHost']>>
+
 const IMAGE_TEXT =
   '/:um_begin{https://clouddrive.example/file123|Img|20480|screenshot.png|tail;EC0DE}/:um_end'
 
@@ -100,6 +107,50 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     driver = new WelinkBotDriver(deps)
   })
 
+  it.each([
+    ['/side', undefined],
+    ['@测试助手 /btw', 'group']
+  ])('插问 %s 回原聊天，续聊仍发给主任务', async (command, group) => {
+    await driver.handleInvoke(chatInvoke('主问题', group))
+    deps.turnRunning = () => !!group
+    deps.sessionHost = sideHost
+    vi.mocked(sidePoint).mockResolvedValue('answer')
+    const start = vi
+      .spyOn(deps.sessions, 'startConversation')
+      .mockResolvedValue({ ...SEND, sessionId: 'side' })
+    const resume = vi.spyOn(deps.sessions, 'sendToSession')
+    deps.watchTurns = async () => ({
+      next: async () => ({ outcome: 'success', message: '插问答复' }),
+      dispose: () => {}
+    })
+    await driver.handleInvoke(chatInvoke(`${command} 补充问题`, group))
+    expect(start.mock.calls[0][1]).toMatchObject({
+      forkFrom: { sessionId: SEND.sessionId, throughItemId: 'answer' },
+      text: expect.stringContaining('补充问题')
+    })
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('插问答复'))
+    await driver.handleInvoke(chatInvoke('继续', group))
+    expect(resume.mock.calls[0][1]).toBe(SEND.sessionId)
+  })
+
+  it('并行群插问隔离发送者，重置后拒绝交付', async () => {
+    writeWelinkGroupParallel('bot-1', true, folder)
+    await driver.handleInvoke(chatInvoke('主问题', 'group'))
+    deps.sessionHost = sideHost
+    vi.mocked(sidePoint).mockResolvedValue('answer')
+    const start = vi.spyOn(deps.sessions, 'startConversation')
+    const other = chatInvoke('/btw 插问', 'group')
+    Object.assign(other.payload!, { sendUserAccount: 'other' })
+    await driver.handleInvoke(other)
+    await driver.handleInvoke(chatInvoke('/btw', 'group'))
+    expect(start).not.toHaveBeenCalled()
+    await driver.handleInvoke(chatInvoke('/btw 插问', 'group'))
+    const check = start.mock.calls[0][1].beforeDelivery
+    expect(check?.()).toBe(true)
+    await driver.handleInvoke(chatInvoke('/new', 'group'))
+    expect(check?.()).toBe(false)
+  })
+
   afterEach(() => {
     driver.dispose()
     removeTreeSync(folder)
@@ -178,6 +229,39 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     expect(JSON.stringify(sent)).toContain('"atList":["user-1"]')
     await driver.handleInvoke({ ...msg, payload: { ...msg.payload, toolSessionId: 'tool-2' } })
     expect(await driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
+  })
+
+  it('群聊仅在整条回复为 NO_REPLY 时跳过投递和提及', async () => {
+    writeWelinkGroupParallel('bot-1', true, folder)
+    for (const message of [
+      'NO_REPLY',
+      '  NO_REPLY\n',
+      '普通回复',
+      '说明 NO_REPLY 的用途',
+      'NO_REPLY是什么意思？'
+    ]) {
+      const dispose = vi.fn()
+      deps.watchTurns = async () => ({
+        next: async () => ({ outcome: 'success', message }),
+        dispose
+      })
+      await driver.handleInvoke(chatInvoke('question', '123#dig_self'))
+      await vi.waitFor(() => expect(dispose).toHaveBeenCalled())
+      if (message.trim() === 'NO_REPLY') {
+        expect(sent).toHaveLength(0)
+      } else {
+        await vi.waitFor(() => expect(sent).toHaveLength(4))
+        expect(sent[1]).toMatchObject({
+          event: {
+            properties: {
+              content: `@小张 ${message}`,
+              extParameters: { businessExtParam: { atList: ['user-1'] } }
+            }
+          }
+        })
+        sent.length = 0
+      }
+    }
   })
 
   it('附件按顺序下载并清理，失败不泄露访问码', async () => {

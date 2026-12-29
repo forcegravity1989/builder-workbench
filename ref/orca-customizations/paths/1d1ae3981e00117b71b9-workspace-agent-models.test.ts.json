@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/preflight/workspace-agent-models.test.ts",
+  "scenes": ["智能体模型接入"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "远端工作区查可用模型时，排除本机同名工作区的结果。",
+  "journey": "关联支撑",
+  "reason": "智能体模型接入"
+}

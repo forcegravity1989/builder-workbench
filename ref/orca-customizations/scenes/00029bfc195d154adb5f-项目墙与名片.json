@@ -1,0 +1,6 @@
+{
+  "name": "项目墙与名片",
+  "scope": "W01 项目墙",
+  "acceptance": "选组卡与成员仓，核对名片、来源、进度和更新。",
+  "references": "[当前依据](../../src/renderer/src/workbench/LiveProjectWallCard.tsx) · [主干改动 #996](https://github.com/forcegravity1989/builder-workbench/pull/996)"
+}

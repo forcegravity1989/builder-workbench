@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/app-shell/updates/updater-message-copy.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 09919a308c03038ccabd8a6ac6e03d12afaa56cc → 17224797bf6 938d62e9c5869f5c0348569410310e58f585845c | +  daily: (t) => t('auto.components.settings.ReleaseChannelSection.dailyLabel', 'Daily'),",
+  "journey": "变更关联",
+  "reason": "从维护卡、设置与状态栏读取当前包版本和发布渠道，对照 Monica 发布仓及候选版本显示。"
+}

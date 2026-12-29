@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/render-row.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/523 https://github.com/forcegravity1989/builder-workbench/pull/455",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: return 'workbench:versions' | v1.4.287 cb72dc01dc3147a289a27164565c53cd25021df7 → 17224797bf6 7753d34ab02c6ffae967e312aa85b91a561bc11f",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbench-versions。验证宿主分组与固定、版本、项目顺序，滚动或清筛选不丢版本入口。原生分组及虚拟化修复可并存。"
+}

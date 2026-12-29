@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/project-admission/dialog/NonGitFolderDialog.tsx",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench project admission and cycle navigation | https://github.com/forcegravity1989/builder-workbench/commit/9d45741fc0f12443e436b99a6e9b99dae61a7144 | -          if (folderWorktree) { | -    modalData | +  const stayOnProjectWall = modalData.stayOnProjectWall === true | +          if (folderWorktree && !stayOnProjectWall) { | +          ...(stayOnProjectWall ? { projectWallModal: modalData } : {}),",
+  "journey": "已定位",
+  "reason": "原补丁核对 stayOnProjectWall。从项目墙新增、非 Git 目录或嵌套导入，核对默认本机位置与实际选中宿主。成功后在墙上读回，取消不创建其他入口。"
+}

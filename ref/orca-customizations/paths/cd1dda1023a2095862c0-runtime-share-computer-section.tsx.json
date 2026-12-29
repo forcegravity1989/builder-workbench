@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: {isWorkbenchShell() | {isWorkbenchShell() ? ( | v1.4.287 96becf71efb096eda8a956e8ab4f855f2a23cf3a → 17224797bf6 0837ce12c3181c60d8b6ec0f6c4127b6acf8ea7c",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 WorkbenchRuntimePairingUrlGenerator。Monica 使用既有分享地址和团队身份。新版主机卡可以复用，但保留实际配对入口。 链接计数不含团队成员。"
+}

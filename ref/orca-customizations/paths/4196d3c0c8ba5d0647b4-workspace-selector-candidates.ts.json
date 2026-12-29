@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/workspaces/catalog/workspace-selector-candidates.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve workspace absence evidence and generated assets | https://github.com/forcegravity1989/builder-workbench/commit/ecffa5a15a053a66752d61b4f931c6f9243d513b | +  diagnosticCaller?: string | v1.4.287 4991b5fd7dd5da116a7d7ef81787aa9914e3f742 → 17224797bf6 90f33ef56c9cf9f4b74fece66d362b22a1a180c2",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 diagnosticCaller。工作树选择保留查询宿主和缺席证据。原生名称正规化和导航请求回执可同时采用。"
+}

@@ -160,6 +160,24 @@ describe('workspace cleanup folder-group and paired-host invariants', () => {
     expect(readyOnlyFlags).toEqual(Array(10).fill(true))
     expect(maxActive).toBe(4)
     expect(result).toEqual({ complete: false, children: [] })
+
+    // M210: only a complete empty answer lets the same removable checkout go.
+    const a = summary('wt-a', 'f-1')
+    const membership = buildFolderMembership(createStubStore(), [a])
+    const preview = (complete: boolean) =>
+      decideWorkspaceCleanups(
+        createStubRuntime(),
+        [
+          makeWorkspace(a, membership, {
+            readPairedFolderChildren: async () => ({ ...result, complete })
+          })
+        ],
+        10_000_000
+      )
+    expect(await preview(true)).toEqual([{ action: 'delete', reason: 'merged' }])
+    expect(await preview(result.complete)).toEqual([
+      { action: 'keep', cause: 'folder-workspace-sibling', reason: 'merged' }
+    ])
   })
 
   it('shares the folder sibling list across members and skips paired reads when no folder member is removable', async () => {

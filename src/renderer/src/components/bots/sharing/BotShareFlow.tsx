@@ -1,3 +1,4 @@
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 // The one Share dialog every Share opens: the bot as the link shows it, then by the bot's state either
 // its contents and Publish link, or its live link, what Update link would send, and Stop sharing.
 import { useMemo, useState } from 'react'
@@ -41,7 +42,7 @@ export function BotShareFlow({
   shareId,
   ...props
 }: BotShareFlowProps & { link?: BotShareLink | null; shareId?: string }): React.JSX.Element {
-  const signedOut = useOrcaCloudSignedOut()
+  const signedOut = useOrcaCloudSignedOut() && !isWorkbenchShell()
   const linkState = useBotShareLink(props.bot, link, signedOut, shareId)
   return <BotSharePreview {...props} linkState={linkState} />
 }

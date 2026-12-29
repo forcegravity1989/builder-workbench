@@ -1,3 +1,5 @@
+import { isHostedBotId } from '../../../shared/workbench/share-server'
+import type { HostedBotShares } from './hosted-bot-shares'
 // The bot half of Orca Cloud's package routes (/v1/bot-packages, /v1/bot-shares), over the skill
 // request, auth and direct-upload modules. Bot responses are parsed as bot types, never skill ones.
 import { createHash } from 'node:crypto'
@@ -37,7 +39,7 @@ const BotCloudVersionSchema = z.object({
 export type BotCloudVersion = z.infer<typeof BotCloudVersionSchema>
 
 /** A version as a link serves it: who published it (null when the account has no display name) and when. */
-const BotSharedVersionSchema = BotCloudVersionSchema.extend({
+export const BotSharedVersionSchema = BotCloudVersionSchema.extend({
   publisher: z.object({ displayName: z.string().nullable() }),
   publishedAt: z.string()
 })
@@ -50,7 +52,7 @@ const BotCloudShareSchema = z.object({
 })
 export type BotCloudShare = z.infer<typeof BotCloudShareSchema>
 
-const BotCloudOwnedShareSchema = BotCloudShareSchema.extend({
+export const BotCloudOwnedShareSchema = BotCloudShareSchema.extend({
   packageId: Id,
   name: z.string(),
   createdAt: z.string(),
@@ -103,6 +105,7 @@ export function botShareCloudRefusal(error: unknown): unknown {
 }
 
 export class BotShareClient {
+  hosted?: HostedBotShares
   constructor(
     private readonly options: { auth: BotCloudAuth; apiUrl?: string; fetcher?: typeof fetch }
   ) {}
@@ -124,7 +127,13 @@ export class BotShareClient {
   }
 
   /** The owner's bot package with this name; null when there is none. */
-  findPackageId(name: string): Promise<SkillCloudOperation<string | null>> {
+  async findPackageId(name: string): Promise<SkillCloudOperation<string | null>> {
+    if (this.hosted) {
+      return {
+        status: 'ok',
+        value: (await this.hosted.list()).find((s) => s.name === name)?.packageId ?? null
+      }
+    }
     return this.options.auth(async (token, apiUrl) => {
       const found = await this.request<{ package: { id: string } }>({
         apiUrl,
@@ -261,7 +270,10 @@ export class BotShareClient {
   }
 
   /** False when the link was already stopped. */
-  revokeShare(shareId: string): Promise<SkillCloudOperation<boolean>> {
+  async revokeShare(shareId: string): Promise<SkillCloudOperation<boolean>> {
+    if (this.hosted && isHostedBotId(shareId)) {
+      return { status: 'ok', value: await this.hosted.revoke(shareId) }
+    }
     return this.options.auth(async (token, apiUrl) => {
       try {
         await this.request<void>({
@@ -280,7 +292,24 @@ export class BotShareClient {
     })
   }
 
-  listShares(): Promise<SkillCloudOperation<BotCloudOwnedShare[]>> {
+  async listShares(includeLegacy = false): Promise<SkillCloudOperation<BotCloudOwnedShare[]>> {
+    if (this.hosted) {
+      if (!includeLegacy) {
+        return { status: 'ok', value: await this.hosted.list() }
+      }
+      const [current, old] = await Promise.allSettled([this.hosted.list(), this.legacyShares()])
+      const legacy = old.status === 'fulfilled' && old.value.status === 'ok' ? old.value.value : []
+      if (current.status === 'rejected') {
+        if (!legacy.length) {
+          throw current.reason
+        }
+        return { status: 'ok', value: legacy }
+      }
+      return { status: 'ok', value: [...current.value, ...legacy] }
+    }
+    return this.legacyShares()
+  }
+  private legacyShares(): Promise<SkillCloudOperation<BotCloudOwnedShare[]>> {
     return this.options.auth(async (token, apiUrl) => {
       const result = await this.request<{ shares: unknown }>({
         apiUrl,
@@ -296,6 +325,9 @@ export class BotShareClient {
     shareId: string,
     versionId?: string
   ): Promise<BotSharedVersion | BotShareMoved | null> {
+    if (this.hosted && isHostedBotId(shareId)) {
+      return this.hosted.resolve(shareId, versionId)
+    }
     const query = versionId ? `?versionId=${id(versionId)}` : ''
     try {
       const result = await this.request<{ share: { version: unknown } }>({
@@ -319,6 +351,9 @@ export class BotShareClient {
     shareId: string,
     versionId: string
   ): Promise<{ grant: unknown; version: BotSharedVersion } | BotShareMoved | null> {
+    if (this.hosted && isHostedBotId(shareId)) {
+      return this.hosted.download(shareId, versionId)
+    }
     try {
       const result = await this.request<{ grant: unknown; version: unknown }>({
         apiUrl: resolveArtifactCloudApiUrl(this.options.apiUrl),

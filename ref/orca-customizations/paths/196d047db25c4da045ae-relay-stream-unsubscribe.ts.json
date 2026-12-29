@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "团队配对、重连与访问等级 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "团队配对、重连与访问等级"
+}

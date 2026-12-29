@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orca-runtime.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/547",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: } from '../../shared/workbench/fixed-workspace' | ensureWorkbenchFixedWorkspace( | v1.4.287 c6e8ed801bb78b3b72bf1c572e67864797817795 → 17224797bf6 cf79d577ec3427668967588dc4c9c1ed99229dc8",
+  "journey": "已定位",
+  "reason": "现行调用命中 FixedWorkspace。结合原差异和同名场景核对。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L286 https://github.com/forcegravity1989/builder-workbench/pull/953 https://github.com/forcegravity1989/builder-workbench/pull/941",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 65862b62cbd [AI] 支持分享页在原行编辑自己的批注 (#953) | 6ae8e5fb833 复用浏览器批注行并支持复制分享批注 (#941) 65862b62cbd [AI] 支持分享页在原行编辑自己的批注 (#953) | 6ae8e5fb833 复用浏览器批注行并支持复制分享批注 (#941) | v1.4.287 f68b595df707fdae8dc798e85acfe93ac37e1e89 → 17224797bf6 0ac2d3437114a26e30051922dee4e0115b7db48a",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。 同步时核对共享托盘行、四种意图及按钮聚焦提交，见 #1065。"
+}

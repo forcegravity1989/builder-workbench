@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orchestration/db/worker-dock-eligibility.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1323",
+  "category": "confirmed_product_change",
+  "source": "当前运行栏读取保留本机未结清的未知态，不改变联邦远端过期筛选。",
+  "journey": "已定位／已有场景",
+  "reason": "按 M235 复验一小时后仍可重试停止。"
+}

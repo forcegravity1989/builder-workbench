@@ -1,0 +1,11 @@
+{
+  "path": "src/cli/skills/guides/orca-cli/references/skill-sharing.md",
+  "scenes": ["版本匹配的 CLI 指南与 Skill 分发"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "sync_delta",
+  "source": "版本匹配的 CLI 指南与 Skill 分发 | https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "journey": "关联支撑",
+  "reason": "版本匹配的 CLI 指南与 Skill 分发"
+}

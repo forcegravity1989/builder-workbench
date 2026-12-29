@@ -1,0 +1,11 @@
+{
+  "path": "src/main/persistence/applying-settings/settings-update.ts",
+  "scenes": ["版本总览与项目级指标", "网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691 https://github.com/forcegravity1989/builder-workbench/pull/573 https://github.com/forcegravity1989/builder-workbench/pull/1114",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: if (updates.workbenchOverviewByProject) { | const current = operations.state.settings.workbenchOverviewByProject ?? {} | sanitizedUpdates.workbenchOverviewByProject = { ...current } | v1.4.287 ed2c75e796bd889c52dd2434305022dbf8d6550b → 17224797bf6 8b155dd825eb1c8baa36daca74862c0d49011c2e | #1114 独立批注快捷按钮、开关设置或偏好持久化。",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 workbenchOverviewByProject。"
+}

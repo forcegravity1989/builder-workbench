@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/annotate/browser-guest-grab-banner.tsx",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | -    handleClearBrowserAnnotations | -          <DropdownMenu | -            modal={false} | +import { PrototypeReviewSubmitButton } from '@/workbench/pr-review-notifications/PrototypeReviewSubmitButton' | +    handleClearBrowserAnnotations, | +    submitToHost | v1.4.287 88381d6d56f460807f24247af62f02b6c323b3f5 → 17224797bf6 38a9cfc5c7827a2a52c60979573be225e4a6048b",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 BrowserAnnotation。"
+}

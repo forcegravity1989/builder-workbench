@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/releases/updater-release-feed.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (releaseTagsResult.lastGoodTag && (includePrerelease || !isWorkbenchProduct())) { | v1.4.287 c22f38a57012e2f0ee771a8e4357440ce05cbdb8 → 17224797bf6 f7a3a2abe87b61fafbf54457fe159ad0544a83af",
+  "journey": "已定位",
+  "reason": "按在用版本判断是否有新版本，并读取发布清单。按 M156 核对 Monica 正式版，最新清单未就绪时的检查见 M005，下载续传与异常恢复见 M136。"
+}

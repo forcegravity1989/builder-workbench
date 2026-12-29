@@ -1,0 +1,11 @@
+{
+  "path": "src/main/native-chat/agent-session-wire/operations/structured-conversation-command-admission.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "存在未结算运行栏派发或活跃/未确认子任务时继续阻止 /clear，会话静止且仅余终态或已证实阻塞项时放行 /clear。",
+  "journey": "已定位／已有场景",
+  "reason": "按 M235 复验未结算派发及活跃/未确认子项拦截与确已退出结清后 /clear 放行。"
+}

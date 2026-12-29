@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/agents/launch/AgentDetectionCatalog.fixture.tsx",
+  "scenes": ["设置的宿主作用域"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/860 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "engineering",
+  "source": "S→M text diff in test, fixture, or generated contract: e5ae033b7e1 Merge pull request #860 from forcegravity1989/codex/agent-settings-disclosures e5ae033b7e1 Merge pull request #860 from forcegravity1989/codex/agent-settings-disclosures | v1.4.287 2fc1eae9db6d0665dc8adcfa097dc33267488da1 → 17224797bf6 f3ce36baa2e422788f41491fe89267ac3e8b3ae3",
+  "journey": "关联支撑",
+  "reason": "原差异所列 #860 的用户结果与场景一致，逐路径调用见原证据。"
+}

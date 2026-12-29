@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/navigate/navigate-browser-page-url.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "增量差异见 #1162",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1162",
+  "category": "confirmed_product_change",
+  "source": "切换配置后避免旧分区发出首个请求。",
+  "journey": "已有场景",
+  "reason": "按W3 登录与浏览器配置场景复验。"
+}

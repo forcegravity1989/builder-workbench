@@ -30,6 +30,7 @@ import { keptSharedHostRegistry } from '../../bots/shared-with-me/shared-bot-hos
 import { SharedBotHosts } from '../../bots/shared-with-me/shared-bot-hosts'
 import type { MineShare } from '../../bots/shared-with-me/shared-bot-pairing'
 import type { SharedBotsCloud } from '../../bots/shared-with-me/shared-bots-cloud'
+import { runtimeHostKeyFingerprint } from './catalog/runtime-environment-host-key'
 import {
   registerRuntimeEnvironmentHandlers,
   retireStateOfEndedSharedHosts
@@ -62,6 +63,20 @@ function savedSelection() {
   }
 }
 
+function savedForward(environmentId: string) {
+  return {
+    hostKeyFingerprint: runtimeHostKeyFingerprint(environmentId),
+    forwards: [
+      {
+        localPort: environmentId === PAIRED ? 42001 : 42002,
+        remoteHost: 'localhost',
+        remotePort: 3000,
+        source: 'manual' as const
+      }
+    ]
+  }
+}
+
 /** A restart: every host's tabs saved, then read back by a fresh store that runs startup cleanup. */
 async function restartWith(
   sharedHostsFile: (entry: ReturnType<typeof newSharedBotHostEntry>) => Promise<void>
@@ -83,6 +98,9 @@ async function restartWith(
   for (const environmentId of [entry.environmentId, PAIRED, GONE]) {
     before.setWorkspaceSession(savedSelection(), toRuntimeExecutionHostId(environmentId))
   }
+  for (const id of [PAIRED, GONE]) {
+    before.setPairedPortForwards(id, savedForward(id))
+  }
   before.flush()
   await closeTestStores()
 
@@ -98,7 +116,7 @@ async function restartWith(
   await registerRuntimeEnvironmentHandlers(store, () => null, Promise.resolve())
   const session = (environmentId: string) =>
     store.getWorkspaceSession(toRuntimeExecutionHostId(environmentId))
-  return { shared: session(entry.environmentId), session }
+  return { shared: session(entry.environmentId), session, forwards: store.getPairedPortForwards() }
 }
 
 describe('startup cleanup of removed hosts', () => {
@@ -112,7 +130,7 @@ describe('startup cleanup of removed hosts', () => {
   })
 
   it("keeps a shared agent's tabs and selection across a restart, like a paired server's", async () => {
-    const { shared, session } = await restartWith(async (entry) => {
+    const { shared, session, forwards } = await restartWith(async (entry) => {
       // The share has no offer yet: it is kept all the same.
       const kept = new SharedBotHostStore(testState.dir)
       await kept.load()
@@ -126,15 +144,19 @@ describe('startup cleanup of removed hosts', () => {
     ])
     expect(session(PAIRED).activeTabIdByWorktree?.[WORKSPACE]).toBe(SELECTED)
     expect(session(GONE).activeTabIdByWorktree?.[WORKSPACE]).toBeUndefined()
+    expect(forwards[PAIRED]).toEqual(savedForward(PAIRED))
+    expect(forwards[GONE]).toBeUndefined()
   })
 
   it('removes nothing when the kept shares cannot all be read', async () => {
-    const { shared, session } = await restartWith(async () => {
+    const { shared, session, forwards } = await restartWith(async () => {
       writeFileSync(join(testState.dir, SHARED_BOT_HOSTS_FILENAME), '{"v":1,"shares":[{"bad":1}]}')
     })
 
     expect(shared.activeTabIdByWorktree?.[WORKSPACE]).toBe(SELECTED)
     expect(session(GONE).activeTabIdByWorktree?.[WORKSPACE]).toBe(SELECTED)
+    expect(forwards[PAIRED]).toEqual(savedForward(PAIRED))
+    expect(forwards[GONE]).toEqual(savedForward(GONE))
     expect(session(PAIRED).activeTabIdByWorktree?.[WORKSPACE]).toBe(SELECTED)
   })
 

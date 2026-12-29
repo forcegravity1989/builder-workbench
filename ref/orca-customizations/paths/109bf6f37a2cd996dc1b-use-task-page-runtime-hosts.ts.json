@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/task-page/use-task-page-runtime-hosts.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: const preferredTaskSource = pageData.taskSource === 'codehub' | v1.4.287 00b238b5e66f026e129de7c9147265176f8b6582 → 17224797bf6 aeaf2491fd75a053be5dbbca4c69e614fb72c088",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 TaskSource = pageData.taskSource === 'codehub。原生任务页面支持筛选、引号解析和默认视图，但 Monica 的版本标签、当前项目、GitHub 与 CodeHub 身份继续独立核对。"
+}

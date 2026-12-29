@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/toolbar/BrowserToolbarMenu.tsx",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Keep W3 session separate from ordinary browser cookie imports | https://github.com/forcegravity1989/builder-workbench/commit/0a609bf79460d9a74e965e4a1dbbbfa67e46b856 | -  const showsCookieImport = !streamedPage | +import { getW3LocalBrowserDefault } from '@/lib/w3-local-browser-default' | +  const w3Default = profileHostId === LOCAL_EXECUTION_HOST_ID ? getW3LocalBrowserDefault() : null | +  const showsCookieImport = | v1.4.287 1202424355a041d2b7db77f5b35793daf5518c5e → 17224797bf6 0d44f1dcc794f85e22f44780741c462a89daf113",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 getW3LocalBrowserDefault。W3 专用本机会话与常规配置隔离。上游标签迁移、错误提示和新增浏览行为保持对应路由。"
+}

@@ -75,10 +75,13 @@ describe('applyCodexDaemonOverride', () => {
 
   it('preserves CRLF and strips the runtime setting before promoting or moving homes', () => {
     const crlf = 'model = "gpt-5"\r\n'
-    const guarded = applyCodexDaemonOverride(crlf, MAC_MANAGED_HOME, true)
+    const home = `C:\\Users\\neil\\AppData\\Roaming\\orca\\codex-accounts\\${UUID}\\home`
+    const move = (config: string, path: string) =>
+      applyCodexDaemonOverride(config, path, codexDaemonSocketPathExceedsLimit(path, 'win32'))
+    const guarded = move(crlf, home)
     expect(guarded).toBe(`model = "gpt-5"\r\n\r\n[features]\r\n${OVERRIDE_LINE}\r\n`)
     expect(extractOrdinaryCodexSettings(guarded)).toBe('model = "gpt-5"')
-    expect(applyCodexDaemonOverride(guarded, 'C:\\short\\home', false)).toBe(crlf)
+    expect(move(guarded, 'C:\\short\\home')).toBe(crlf)
   })
 })
 

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/tab-group/TabGroupSplitLayout.tsx",
+  "scenes": ["终端与工作区的分栏布局"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/348",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -  isWorktreeActive | +  isWorktreeActive, | +  reserveClosedExplorerToggleSpace = true | +  reserveClosedExplorerToggleSpace?: boolean | v1.4.287 06cab31acd532d1c41686e86d23f0ee9fd5387c6 → 17224797bf6 6d22c37b066c45460bf4806ae539657ac185e7c4",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 reserveClosedExplorerToggleSpace。上游惰性挂载、Chat 停放、终端回收与 Monica 分栏控制同时核对。"
+}

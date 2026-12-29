@@ -143,6 +143,7 @@ export async function routeCommand(
         : []
     ),
     '/cancel 中止在途任务',
+    '/btw 问题 或 /side 问题 从已完成的回答插问，不打断主任务',
     '/model 查看候选，/model 模型ID 切换当前会话模型',
     '/status 查看模型、会话范围和执行状态',
     '/help 显示本帮助'

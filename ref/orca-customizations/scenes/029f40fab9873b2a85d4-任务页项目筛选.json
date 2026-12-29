@@ -1,0 +1,6 @@
+{
+  "name": "任务页项目筛选",
+  "scope": "W03 任务来源与项目范围",
+  "acceptance": "构造同名孪生项目，在 GitHub、GitLab 等剩余调用方核对选择去重，任务筛选与工作区范围独立写入。",
+  "references": "[主干改动 #913](https://github.com/forcegravity1989/builder-workbench/pull/913)"
+}

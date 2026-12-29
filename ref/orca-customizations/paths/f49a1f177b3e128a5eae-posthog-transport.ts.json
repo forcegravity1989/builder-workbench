@@ -1,0 +1,11 @@
+{
+  "path": "src/main/telemetry/posthog-transport.ts",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Workbench 遥测传输注入接缝 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -export function createPostHogClient(writeKey: string, consent: ConsentState): PostHogSdk.PostHog { | -    fetch: (url, options) => getMainHttpClient().fetch(url, { ...options, credentials: 'omit' }) | +import type { TelemetryTransport } from './client' | +export function createPostHogClient( | +  writeKey: string, | v1.4.287 63889be1cde37c6c9f61bc1d325688bb777b1d6e → 17224797bf6 281ec5cf02e79933ab150b3fb748438cf7670061",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 TelemetryTransport。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/integrations/github/runtime-github-review-query-commands.ts",
+  "scenes": ["评审讨论与来源宿主"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "评审通知读取完整评审讨论 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -    options?: { noCache?: boolean } | +    options?: { noCache?: boolean; requireCompleteThreads?: boolean }",
+  "journey": "已定位",
+  "reason": "补丁明确说明 评审通知读取完整评审讨论。按同名场景检查仍生效的调用。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orchestration/dock/worker-dock-read.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "运行栏投影为 starting 与 stop_unknown 行开放所有者停止能力（isWorkerDockRowOwnerStoppable）。",
+  "journey": "已定位／已有场景",
+  "reason": "按 M235 复验运行栏残留行的停止按钮可达性。"
+}

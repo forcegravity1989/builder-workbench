@@ -1,5 +1,13 @@
 import { build } from 'esbuild'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -23,8 +31,13 @@ import { ProfileStateWriterError } from '../writer/profile-state-writer-errors'
 import { createLiveProfileStateStore } from './profile-state-live-store-factory'
 import {
   formatProfileStateStartupFailure,
+  isDivergedProfileStateFailure,
   profileStateStartupFailureClass
 } from './profile-state-startup-failure'
+import {
+  chooseProfileStateCopy,
+  readProfileStateCopySavedTimes
+} from './profile-state-startup-recovery-dialog'
 
 let bundleRoot: string
 let workerPath: string
@@ -61,9 +74,11 @@ function profileFixture(
 ) {
   const root = mkdtempSync(join(tmpdir(), 'orca-live-corrupt-'))
   roots.push(root)
-  const databaseFile = join(root, 'profile-state.db')
-  const dataFile = join(root, 'orca-data.json')
   const profileId = 'live-corrupt-test'
+  const dir = options.divergedJson ? join(root, 'profiles', profileId) : root
+  mkdirSync(dir, { recursive: true })
+  const databaseFile = join(dir, 'profile-state.db')
+  const dataFile = join(dir, 'orca-data.json')
   const opened = openProfileStateDatabase(databaseFile, profileId)
   let pageSize: number
   let unusedRootPage: number
@@ -141,6 +156,64 @@ describe('live profile state store deferred integrity verification', () => {
       'Orca cannot safely open the active profile because its SQLite state is unreadable.'
     )
     expect(hasProfileStateAuthorityMarker(databaseFile)).toBe(false)
+  })
+
+  it('defaults to the newer divergent copy and quits when the save times cannot be ordered', async () => {
+    const { root, dataFile, databaseFile, profileId } = profileFixture({ divergedJson: true })
+    const error = await createLiveProfileStateStore(
+      { dataFile, databaseFile, profileId },
+      { workerPath }
+    ).catch((caught: unknown) => caught)
+    expect(isDivergedProfileStateFailure(error)).toBe(true)
+    writeFileSync(
+      join(root, 'orca-profile-index.json'),
+      JSON.stringify({ activeProfileId: profileId, profiles: [{ id: profileId }] })
+    )
+
+    async function check(
+      times: ReturnType<typeof readProfileStateCopySavedTimes>,
+      expected: number
+    ) {
+      const choice = await chooseProfileStateCopy({
+        ...times,
+        translate: (key, _fallback, args) => [key, args?.format].filter(Boolean).join(':'),
+        showMessageBox: async ({ buttons, defaultId, cancelId }) => {
+          expect(buttons).toEqual([
+            expected === 0
+              ? 'profileState.copyChoice.useRecommendedCopy:SQLite'
+              : 'profileState.copyChoice.useCopy:SQLite',
+            expected === 1
+              ? 'profileState.copyChoice.useRecommendedCopy:JSON'
+              : 'profileState.copyChoice.useCopy:JSON',
+            'profileState.copyChoice.quitButton'
+          ])
+          expect(defaultId).toBe(expected)
+          expect(cancelId).toBe(2)
+          return { response: defaultId ?? -1, checkboxChecked: false }
+        }
+      })
+      expect(choice).toBe(['current-sqlite', 'current-json', undefined][expected])
+    }
+
+    const older = new Date('2026-01-01T10:00:00Z')
+    const newer = new Date('2026-01-01T11:00:00Z')
+    for (const [sqlite, json, expected] of [
+      [older, newer, 1],
+      [newer, older, 0],
+      [newer, newer, 2]
+    ] as const) {
+      for (const file of [databaseFile, `${databaseFile}-wal`, `${databaseFile}-journal`]) {
+        if (existsSync(file)) {
+          utimesSync(file, sqlite, sqlite)
+        }
+      }
+      utimesSync(dataFile, json, json)
+      const times = readProfileStateCopySavedTimes(root)
+      expect(times).toEqual({ sqliteSavedAt: sqlite, jsonSavedAt: json })
+      await check(times, expected)
+    }
+    await check({ jsonSavedAt: newer }, 2)
+    await check({ sqliteSavedAt: newer }, 2)
   })
 
   it('requires recovery instead of copy-choice or newer-schema when corruption accompanies diverged JSON or future schema', async () => {

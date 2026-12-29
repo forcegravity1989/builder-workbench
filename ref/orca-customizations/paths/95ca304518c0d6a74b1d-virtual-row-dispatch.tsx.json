@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/rows/virtual-row-dispatch.tsx",
+  "scenes": ["版本侧栏、固定工作区与绑定", "工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/523 https://github.com/forcegravity1989/builder-workbench/pull/455 https://github.com/forcegravity1989/builder-workbench/commit/a7ff3c399f6fc6b3ff569a0dbfb889c8c4fa7eea",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: row: Exclude<RenderRow, { type: 'workbench-versions' }>, | v1.4.287 8b40ac440284071754d5ef9d9c782d3a1a7a672d → 17224797bf6 f60dec6cee1ccfe0a85ab825ccb2089d15364005",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbench-versions。验证宿主分组与固定、版本、项目顺序，滚动或清筛选不丢版本入口。原生分组及虚拟化修复可并存。项目下的工作区标题用 12px。"
+}

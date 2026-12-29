@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/metadata/WorktreeCardMetaBadges.tsx",
+  "scenes": ["工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/921",
+  "category": "confirmed_product_change",
+  "source": "工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/4c465e3858f7d2e46e7f2ea9a0032b1f0d4ed6b3",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/921；按对应主干用户场景复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/artifacts/artifact-cloud-config.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/822 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) | v1.4.287 8acdce3a6609b32245f8c2f2c9eb3ab041c1c568 → 17224797bf6 b7dbd9e2180dd00742a48702ab24fa668e56ce33",
+  "journey": "已定位",
+  "reason": "现行调用命中 isWorkbenchProduct。结合原差异和同名场景核对。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": ".github/workflows/release-mac-build.yml",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/613",
+  "category": "patch_traced",
+  "source": "[AI] feat(workbench): 固定 BW 用户群上报，复用反馈、崩溃与诊断入口 (#613) | https://github.com/forcegravity1989/builder-workbench/commit/2051cd81a5ad828ef71be6c4d6240f853596b3c5 | -      qualification_only: | -        description: Sign and notarize both architectures without publishing a release | -        required: false | +  group: release-mac-build-${{ inputs.tag }} | +    if: github.repository == 'stablyai/orca' | +    # Why: this workflow is outside the SignPath signing run, so Blacksmith",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 github.repository。从发布工作流或 build:win:workbench 读回触发条件和构建产物。旧 Orca 计划发布依靠仓库门控，Windows 启动器用实际产品名定位安装包旁的 exe。"
+}

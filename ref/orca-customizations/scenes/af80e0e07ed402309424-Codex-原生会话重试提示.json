@@ -1,0 +1,6 @@
+{
+  "name": "Codex 原生会话重试提示",
+  "scope": "W03 会话恢复",
+  "acceptance": "关闭诊断，核对当前主回合的排队、摘要、代理认证与普通重试提示及停止后的清理。复验各上限下从头及增量整理的交接和同轮重试。",
+  "references": "[提示入口](../../src/renderer/src/workbench/use-codex-retry-notice.ts) · [规格](../../docs/05-features/codex-request-optimization/spec.md)"
+}

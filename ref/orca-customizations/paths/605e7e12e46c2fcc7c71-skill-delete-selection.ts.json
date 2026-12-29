@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/skills/deletion/skill-delete-selection.ts",
+  "scenes": ["本机技能复用"],
+  "comparison": "未核对共同祖先",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1099",
+  "category": "patch_traced",
+  "source": "排除外部管理的网络智能体技能",
+  "journey": "关联支撑",
+  "reason": "核对「本机技能复用」。"
+}

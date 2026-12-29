@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/bot-home-workspace.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "当前原生入口",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1295",
+  "category": "confirmed_product_change",
+  "source": "allocateBotHome 初始化公共 WeLink 技能",
+  "journey": "变更关联",
+  "reason": "空白和模板新建均自带群历史与主动推送。"
+}

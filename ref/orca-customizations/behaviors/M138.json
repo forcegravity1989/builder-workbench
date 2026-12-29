@@ -1,0 +1,46 @@
+{
+  "revision": "eda9c17112ea8e71c1a3b7a70abb6dcb691bfb55a30db57e3fba77b2bc75248e",
+  "id": "M138",
+  "group": "外观与反馈",
+  "title": "复制与撤回 Bot 和技能旧分享链接",
+  "action": "用已有 Bot 和技能分享记录的账号打开「设置 → 分享链接」，分别找到两类旧记录，点击复制并读回剪贴板。用专用测试链接验证撤回，再从技能页打开技能库。",
+  "environment": "持有两类有效旧记录的专用测试账号及剪贴板，只撤回可销毁的测试分享。",
+  "gap": "",
+  "sources": ["78b0bd70176"],
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "orca": "Orca 提供已发布 Bot 和技能链接的复制和撤回，Monica 保留这些操作并关闭新建社区云分享入口。",
+  "feature": "管理旧的社区分享",
+  "intent": "我想取回或撤回以前发过的链接。",
+  "changes": {
+    "existing": {
+      "label": "复制或撤回旧链接",
+      "type": "Orca 原生改造",
+      "origin": "停用社区新分享后仍要让原发布人管理旧记录。",
+      "expected": "两类旧记录都可查看，复制后剪贴板地址与所选记录一致，确认撤回后对应测试链接失效。",
+      "source": "78b0bd70176",
+      "owner": "Monica",
+      "exit": "旧分享全部失效且不再支持管理时可申请退出。",
+      "conditions": {
+        "botCopy": "复制 Bot 旧链接",
+        "skillCopy": "复制技能旧链接",
+        "botRevoke": "撤回 Bot 分享",
+        "skillRevoke": "撤回技能分享"
+      }
+    },
+    "entry": {
+      "label": "限制新建社区分享",
+      "type": "Orca 原生改造",
+      "origin": "关闭新分享时仍要保留查找技能的入口。",
+      "expected": "Bot 和技能均不提供新建社区云分享，技能库仍能打开。",
+      "source": "78b0bd70176",
+      "owner": "Monica",
+      "exit": "原生支持停用新分享且保留技能库时可撤掉适配。",
+      "conditions": {
+        "bot": "查看助手设置首页的分享按钮",
+        "panel": "查看助手面板更多菜单里的分享和发送副本入口",
+        "skill": "查看技能分享入口",
+        "library": "从技能页打开技能库"
+      }
+    }
+  }
+}

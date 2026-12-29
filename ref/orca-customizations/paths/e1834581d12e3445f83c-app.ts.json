@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/app.ts",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/606 https://github.com/forcegravity1989/builder-workbench/pull/610",
+  "category": "patch_traced",
+  "source": "Restore Workbench desktop help actions and host status placement | https://github.com/forcegravity1989/builder-workbench/commit/aac9a8d8d62d9eda6247abf84d8245a6b3c951ff | +  ipcMain.handle('app:showAbout', (event) => { | +    if (isTrustedUIRenderer(event.sender) && event.senderFrame === event.sender.mainFrame) { | +      app.showAboutPanel() | v1.4.287 99522a6e555d3c42b760077a564bf0a3d202cbd8 → 17224797bf6 e42d730157c9ff64caa4e9009194a0ccc351c52a",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 app:showAbout。"
+}

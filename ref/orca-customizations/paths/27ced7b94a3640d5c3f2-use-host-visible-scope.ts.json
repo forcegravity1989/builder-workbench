@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/use-host-visible-scope.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "v1.4.287 有同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/stablyai/orca/pull/33600 https://github.com/forcegravity1989/builder-workbench/issues/1038",
+  "category": "patch_traced",
+  "source": "Orca c97416715b2f884ae0a9384d1a4a127ae1d099db，适配 Monica 隐藏项目及定位。",
+  "journey": "已定位",
+  "reason": "本地列表共用文件夹项目范围规则。"
+}

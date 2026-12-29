@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/hooks/composer-state/composer-model.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: export type QuickCreationExecutionInput = { workbenchCreation?: WorkbenchCreationContext } & Pick<",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 WorkbenchCreationContext。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/git/command-runner/process-capture/spawn-command-capture.ts",
+  "scenes": ["CodeHub 任务和评审"],
+  "comparison": "恢复旧路径 stdin 差异至当前路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1005",
+  "category": "patch_traced",
+  "source": "5d5ad337c1 · CodeHub 正文通过 stdin 传入子进程",
+  "journey": "已定位",
+  "reason": "W03 任务屏创建 Issue、发送评论或 MR 检视"
+}

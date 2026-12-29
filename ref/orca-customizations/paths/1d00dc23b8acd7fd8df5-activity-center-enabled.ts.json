@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/activity-center-enabled.ts",
+  "scenes": ["Agent 看板的启用入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 9f45c3129e7dbcfdf5f193fcfdcf3042f46a75d7 → 17224797bf6 1f57b6e1b950c7adc4cfcf02cbbf9f9ce1e61b56 | +import { isWorkbenchShell } from '@/workbench/is-workbench-shell' | - * requires both the experimental Activity Center and experimental App rail settings. | + * requires the experimental Activity Center and a visible rail.",
+  "journey": "变更关联",
+  "reason": "在 BW 可见导航轨下打开活动中心，核对实验开关与产品入口共同决定可达性。"
+}

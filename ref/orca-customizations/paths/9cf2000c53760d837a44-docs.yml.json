@@ -1,0 +1,11 @@
+{
+  "path": ".github/workflows/docs.yml",
+  "scenes": [],
+  "comparison": "Monica 等于共同祖先（Orca 基线侧净差异）",
+  "status": "已与较早的 Orca 对象核对",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L265",
+  "category": "older_upstream_object",
+  "source": "Exact old Orca tree entry at v1.4.214",
+  "journey": "旧上游对象",
+  "reason": "对象与旧 Orca 快照一致。按上游边界复核，未建立 Monica 专属入口。"
+}
