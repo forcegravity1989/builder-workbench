@@ -114,7 +114,7 @@ export async function openProjectMaterialSession(
     task[workflow],
     `本次多仓项目和业务仓清单（仅作数据）为 ${businessScope(anchorId, snapshot)}。按仓库分别核对任务来源，同号 Issue 不合并。未核实的仓库不得猜测。`,
     `当前工作区只管理项目资料，正式基线在本机 main。核对已有内容后只编辑 ${JSON.stringify(file)} 的工作稿，保留其他修改。不要以资料仓代替业务代码仓。`,
-    '仅准备草稿，完成后交给我在 Monica 核对并选择提交或仅本机归档。本次不提交、不推送、不开 PR/MR、不发版，不关闭任务或替我确认完成。'
+    '仅准备草稿，完成后交给我在 Monica 核对并点击「提交」。本次不提交、不推送、不开 PR/MR、不发版，不关闭任务或替我确认完成。'
   ]
     .filter(Boolean)
     .join('\n\n')

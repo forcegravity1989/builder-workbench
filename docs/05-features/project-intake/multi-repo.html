@@ -68,7 +68,11 @@ function render(){
  const wall=b('wall','返回项目墙')
  const host=team?'已连接林安的主机':'Builder 主机离线'
  if(page==='plan'){
-  view.innerHTML=b('work','返回总览')+'<h2>v1.6.0 · 计划板</h2><p>G1 提升部署效率<br>G2 提升服务稳定性</p><p class="note">模拟计划编辑与提交。'+(plans[i]?'本机归档修订 '+plans[i]:'尚未归档')+'</p>'+b('edit','模拟修改')+b('preview','预览提交',true)+b('update','更新资料')
+  const focus=document.activeElement.dataset.act
+  view.innerHTML=b('work','返回总览')+'<h2>v1.6.0 · 计划板</h2><p>G1 提升部署效率<br>G2 提升服务稳定性</p><p class="note">可访问该共享项目的人都能查看和修改本版计划。首次提交包含项目名和仓库清单，不含业务代码。</p><p>示例修订 '+draft+(draft===copies[i]?' · 已提交到通用区':' · 尚未提交')+'</p>'+b('edit','模拟修改')+b('submit','提交',true)+b('update','更新资料')
+  const submit=view.querySelector('[data-act="submit"]')
+  submit.disabled=draft===copies[i]
+  if(focus==='edit'||focus==='submit')view.querySelector('[data-act="edit"]').focus()
   return
  }
  if(page==='work' && shared && member && copies[i]===null && [1,2,3].includes(fail())){
@@ -139,15 +143,12 @@ document.addEventListener('click',ev=>{
  copies[i]=plans[i]=planShared
  }
  if(key==='plan')draft=plans[i]||1
- if(key==='edit'){draft++;return msg('已在本机修改计划。')}
- if(key==='archive'){plans[i]=draft;d.close();render();return msg('计划已在本机归档。')}
- if(key==='preview'){
-  modal('预览提交','<p>v1.6.0 · G1 提升部署效率、G2 提升服务稳定性</p><p>可访问该共享项目的人都能查看和修改本版计划。首次提交包含项目名和仓库清单，不含业务代码。</p>'+b('archive','仅本机归档'),'提交到通用区',()=>{
-   plans[i]=draft
-   if([1,2,3].includes(fail()))return msg('未能提交。本机归档已保留，请稍后重试。')
-   if(copies[i]!==planShared)return msg('通用区已有其他提交，请先更新资料。')
-   shared=true;planShared=copies[i]=plans[i];msg('计划已提交到通用区。')
-  });return
+ if(key==='edit'){draft++;render();return msg('已在本机修改计划。')}
+ if(key==='submit'){
+  plans[i]=draft
+  if([1,2,3].includes(fail()))return msg('未能提交。本机归档已保留，请稍后重试。')
+  if(copies[i]!==planShared)return msg('通用区已有其他提交，请先更新资料。')
+  shared=true;planShared=copies[i]=plans[i];render();return msg('计划已提交到通用区。')
  }
  if(key==='update'){
   if(!shared)return msg('已刷新本机资料。')
@@ -172,6 +173,7 @@ document.addEventListener('click',ev=>{
 $('theme').onclick=()=>document.documentElement.classList.toggle('dark')
 $('reset').onclick=()=>location.reload()
 $('sample').onclick=()=>{opened.forEach(a=>a.length=0);chosen=[...options];local=[chosen,[],[]];bound=[{},{},{}];created=[{},{},{}];team=false;added=registered=shared=true;planShared=1;copies.splice(0,3,1,null,null);plans.splice(0,3,1,0,0);$('role').selectedIndex=1;page='wall';msg('样例已加载。可切换两位成员分别体验。');render()}
-$('role').onchange=$('error').onchange=()=>{page='wall';msg('');render()}
+$('role').onchange=()=>{page='wall';msg('');render()}
+$('error').onchange=()=>{msg('');render()}
 render()
 </script></html>

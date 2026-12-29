@@ -1,6 +1,13 @@
+import { incomingDevice } from '../paired-server-asks/incoming-computer'
+import { collectFileReceipt, type FileReceipts } from './peer-file-receipts'
+import { claimReplyFiles, receiveFiles } from '../paired-server-asks/peer-file-transfer'
+import { safeJson } from '../paired-server-asks/paired-server-ask-import'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
-import { PeerMailItem } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import {
+  PeerMailRelayPayload,
+  PeerMailItem
+} from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { MessageRow } from '../../db/orchestration-records'
 import { federationRelayRetryDelayMs } from '../relay/federation-relay-scheduler'
@@ -74,6 +81,10 @@ export class PeerMailRelay {
     for (const environmentId of targetEnvironmentId === undefined
       ? peerMailRelayEnvironments(db)
       : [targetEnvironmentId]) {
+      // Incoming devices have approvals but no dialable server. Only unpairing retires them.
+      if (incomingDevice(environmentId) !== null) {
+        continue
+      }
       const current = this.loops.get(environmentId)
       if (current && !current.stopped && current.db === db) {
         // A running loop announces on its next pull, under what the server says now.
@@ -239,6 +250,7 @@ export class PeerMailRelay {
       return
     }
     const through = new Map<string, number>()
+    const receipts: FileReceipts = new Map()
     const stuck = new Map<string, unknown>()
     // One clock for the batch, and a held conversation stays skipped to its end: none of its later
     // items is imported, so the ack never passes the item it is waiting to retry.
@@ -258,7 +270,7 @@ export class PeerMailRelay {
       try {
         const stored = (await asksLoop.importAsk(this.runtime, loop.db, loop.asks, item))
           ? undefined
-          : await this.importItem(loop.db, environmentId, item, {
+          : await this.importItem(loop.db, environmentId, item, receipts, {
               verifiedHostId: server.sharedHost
                 ? undefined
                 : (loop.asks?.serverInstallationId ??
@@ -290,10 +302,13 @@ export class PeerMailRelay {
         {
           acknowledgments: [...through].map(([conversationId, throughSequence]) => ({
             conversationId,
-            throughSequence
+            throughSequence,
+            ...(receipts.has(conversationId) ? { fileReceipts: receipts.get(conversationId) } : {})
           }))
         },
-        15_000
+        15_000,
+        undefined,
+        { expectedEnvironmentPairingRevision: server.pairingRevision }
       )
     }
     const [failure] = stuck.values()
@@ -329,6 +344,7 @@ export class PeerMailRelay {
     db: OrchestrationDb,
     environmentId: string,
     item: z.infer<typeof PulledPeerMail>['items'][number],
+    receipts: FileReceipts,
     replyOptions?: { verifiedHostId?: string; stripBotIdentity?: boolean }
   ): Promise<{ to: string; type: MessageRow['type'] } | undefined> {
     if (remoteRunLinks.getRemoteRunLink(db, item.conversationId)) {
@@ -339,7 +355,45 @@ export class PeerMailRelay {
         deletedChat: deletedCoordinatorChat
       })
     }
-    const stored = storePulledPeerReply(this.runtime, db, environmentId, item, replyOptions)
+    const payload = PeerMailRelayPayload.safeParse(safeJson(item.payload))
+    let fileReceived: boolean | undefined
+    if (payload.success && payload.data.fileOffer && !db.getPeerMailMessage(item.messageId)) {
+      const conversation = db.getPeerMailConversation(item.conversationId)
+      if (
+        !conversation ||
+        conversation.role !== 'home' ||
+        conversation.environment_id !== environmentId ||
+        !payload.data.replyTo
+      ) {
+        return undefined
+      }
+      try {
+        const paths = await receiveFiles(
+          this.runtime,
+          environmentId,
+          conversation.peer_fingerprint,
+          item.messageId,
+          payload.data.fileOffer,
+          () =>
+            db.getPeerMailConversation(item.conversationId)?.peer_fingerprint ===
+            conversation.peer_fingerprint
+        )
+        payload.data.body += `\n${await claimReplyFiles(this.runtime, conversation.local_party, paths)}`
+        fileReceived = true
+      } catch {
+        fileReceived = false
+        payload.data.body = '附件传输失败，请重新请求文件。'
+        delete payload.data.botAnswer
+      }
+      item = { ...item, payload: JSON.stringify(payload.data) }
+    }
+    const stored = storePulledPeerReply(this.runtime, db, environmentId, item, {
+      ...replyOptions,
+      fileReceived
+    })
+    if (payload.success && payload.data.fileOffer) {
+      collectFileReceipt(db, receipts, item)
+    }
     return stored ? { to: stored.to_handle, type: stored.type } : undefined
   }
 }

@@ -98,6 +98,7 @@ export const TEAM_READ_DENIED_METHODS = new Set([
   'agentCliUpdate.autoRun',
   'agentCliUpdate.consentSet',
   'pairedServerAsks.setServerAccess',
+  'pairedServerAsks.decide',
   'agentSession.signInEnv',
   'browser.profileCookieRefreshSource',
   'browser.profileImportSitesFromBrowser',

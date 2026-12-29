@@ -20,10 +20,12 @@ const NO_SERVERS: ReadonlyMap<string, PairedServerListItem> = new Map()
 export async function setPairedServerAgentAccess(
   environmentId: string,
   allowed: boolean,
-  hostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID
+  hostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID,
+  files = false
 ): Promise<void> {
   await callRuntimeRpc(botHostTarget(hostId), 'pairedServerAsks.setServerAccess', {
     environmentId,
+    ...(files ? { files: true } : {}),
     allowed
   })
 }
@@ -32,7 +34,7 @@ export async function setPairedServerAgentAccess(
  *  paired servers change (one is added or removed) and when a server's prompt is answered anywhere. */
 export function usePairedServerAgentAccess(environmentIds: readonly string[]): {
   servers: ReadonlyMap<string, PairedServerListItem>
-  setAccess: (environmentId: string, allowed: boolean) => void
+  setAccess: (environmentId: string, allowed: boolean, files?: boolean) => void
 } {
   const [servers, setServers] = useState(NO_SERVERS)
   // Only the latest read lands, so a slow earlier one never undoes a switch just flipped.
@@ -62,19 +64,21 @@ export function usePairedServerAgentAccess(environmentIds: readonly string[]): {
     return onBotsChanged(read, LOCAL_EXECUTION_HOST_ID, { kinds: ['chats'] })
   }, [read, pairedKey])
   const setAccess = useCallback(
-    (environmentId: string, allowed: boolean) => {
+    (environmentId: string, allowed: boolean, files = false) => {
       setServers((current) => {
         const server = current.get(environmentId)
         return server
           ? new Map(current).set(environmentId, {
               ...server,
-              access: allowed ? 'allowed' : 'dismissed'
+              [files ? 'fileAccess' : 'access']: allowed ? 'allowed' : 'dismissed'
             })
           : current
       })
       latestRead.current += 1
       writes.current = writes.current
-        .then(() => setPairedServerAgentAccess(environmentId, allowed))
+        .then(() =>
+          setPairedServerAgentAccess(environmentId, allowed, LOCAL_EXECUTION_HOST_ID, files)
+        )
         .catch((error: unknown) =>
           toast.error(error instanceof Error ? error.message : String(error))
         )

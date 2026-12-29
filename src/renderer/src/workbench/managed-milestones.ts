@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import {
   useConfirmationDialog,
   type ConfirmationDialogContextValue
@@ -107,6 +108,9 @@ function materialSource(
     await write('archive', material, revision)
     try {
       await shareManagedMaterial(owner.id, manifest, edit.snapshot.head, edit.path)
+    } catch (cause) {
+      const reason = readIpcErrorMessage(cause) ?? '请核对后重试。'
+      throw new Error(`里程碑已保存在本机，通用区提交未确认。${reason}`, { cause })
     } finally {
       project.refresh()
     }

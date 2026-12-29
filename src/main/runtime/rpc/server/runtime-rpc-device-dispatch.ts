@@ -55,6 +55,7 @@ import {
 type PairedDeviceContext = Pick<
   RpcDispatchStreamingOptions,
   | 'pairedDeviceName'
+  | 'currentPairedAccess'
   | 'accessMode'
   | 'teamBinding'
   | 'updateClientCapabilities'
@@ -98,7 +99,12 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     ws: WebSocket | undefined,
     accessMode = this.pairedAccessMode(device)
   ): PairedDeviceContext {
-    const identity = { pairedDeviceName: device.name, accessMode, teamBinding: device.teamBinding }
+    const identity = {
+      currentPairedAccess: () => this.deviceRegistry?.getAccessMode(device.deviceId) ?? null,
+      pairedDeviceName: device.name,
+      accessMode,
+      teamBinding: device.teamBinding
+    }
     if (accessMode === 'team-read') {
       return identity
     }
