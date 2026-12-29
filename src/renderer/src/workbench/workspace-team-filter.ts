@@ -10,14 +10,34 @@ import type { Worktree } from '../../../shared/worktree/types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isWorkbenchShell } from './is-workbench-shell'
 import { rememberedTeamBindings, useTeamBindings } from './team-hosts'
-import { matchTeamProjectSources, teamProjectSourceKey } from './team-project-sources'
+import { sharedProjectId } from '../../../shared/workbench/team-project'
+import {
+  restoreProjectPreview,
+  sharedProjectVersions,
+  useEmptyFolderSources,
+  useNavigableProjectVersions,
+  useProjectAddresses
+} from './shared-project-versions'
+import {
+  linkedProjectSource,
+  workspaceTeamScope,
+  teamProjectSourceKey
+} from './team-project-sources'
 import {
   useTeamDirectorySnapshots,
   type TeamDirectorySnapshot
 } from './use-team-directory-snapshots'
 
 let workspaceTeam = 'all'
-let lastSnapshot: TeamDirectorySnapshot | undefined
+type TeamInputs = Parameters<typeof workspaceTeamScope>
+let lastSnapshot:
+  | {
+      team: TeamDirectorySnapshot
+      projects: TeamInputs[2]
+      addresses: TeamInputs[3]
+      folders: TeamInputs[4]
+    }
+  | undefined
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void): () => void {
@@ -45,9 +65,15 @@ export function readWorkspaceTeamSources(repos: readonly Repo[]): Set<string> | 
   if (!binding) {
     return null
   }
-  return lastSnapshot?.binding.groupId === binding.groupId &&
-    lastSnapshot.binding.spaceId === binding.spaceId
-    ? matchTeamProjectSources(lastSnapshot, repos)
+  return lastSnapshot?.team.binding.groupId === binding.groupId &&
+    lastSnapshot.team.binding.spaceId === binding.spaceId
+    ? workspaceTeamScope(
+        lastSnapshot.team,
+        repos,
+        lastSnapshot.projects,
+        lastSnapshot.addresses,
+        lastSnapshot.folders
+      ).sources
     : new Set()
 }
 
@@ -102,14 +128,26 @@ export function useWorkspaceTeamSources(repos: readonly Repo[]) {
   const team = snapshots?.find(
     ({ binding }) => binding.groupId === selected && binding.spaceId === currentBinding?.spaceId
   )
+  const projects = useNavigableProjectVersions()
+  const addresses = useProjectAddresses()
+  const folders = useEmptyFolderSources()
+  // A cold workspace may have no wall card or version directory mounted to load the manifest.
   useEffect(() => {
-    lastSnapshot = team
-  }, [team])
-  const sources = useMemo(() => {
-    if (selected === 'all') {
-      return null
+    for (const entry of team?.directory?.projects ?? []) {
+      const id = sharedProjectId(entry.repo_id)
+      if (id && !linkedProjectSource(id, addresses, repos).anchorId && !sharedProjectVersions(id)) {
+        void restoreProjectPreview(id)
+      }
     }
-    return team ? matchTeamProjectSources(team, repos) : new Set<string>()
-  }, [repos, selected, team])
-  return { sources }
+  }, [team, addresses, repos])
+  useEffect(() => {
+    lastSnapshot = team ? { team, projects, addresses, folders } : undefined
+  }, [team, projects, addresses, folders])
+  return useMemo(
+    () =>
+      selected === 'all'
+        ? { sources: null, projectIds: null, singles: null }
+        : workspaceTeamScope(team, repos, projects, addresses, folders),
+    [repos, selected, team, projects, addresses, folders]
+  )
 }
