@@ -77,13 +77,21 @@ export function buildSidebarProjectFilterOptions({
   }
   const labels = getRepoDisplayLabelsByPath(options.map((option) => option.repo))
   const names = new Map<string, number>()
+  const byHost = new Map<string, number>()
   for (const option of options) {
     option.displayName = labels.get(getRepoDisplayLabelKey(option.repo)) ?? option.displayName
     names.set(option.displayName, (names.get(option.displayName) ?? 0) + 1)
+    const key = JSON.stringify([getRepoExecutionHostId(option.repo), option.displayName])
+    byHost.set(key, (byHost.get(key) ?? 0) + 1)
   }
   for (const option of options) {
-    if (hostLabel && names.get(option.displayName)! > 1) {
-      option.displayName += ` · ${hostLabel(getRepoExecutionHostId(option.repo))}`
+    if (names.get(option.displayName)! > 1) {
+      const host = getRepoExecutionHostId(option.repo)
+      const sameHost = byHost.get(JSON.stringify([host, option.displayName]))! > 1
+      const suffix = [hostLabel?.(host), sameHost && option.repo.path].filter(Boolean).join(' · ')
+      if (suffix) {
+        option.displayName += ` · ${suffix}`
+      }
     }
   }
   return options.sort((a, b) => order.get(a.repo)! - order.get(b.repo)!)

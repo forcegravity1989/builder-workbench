@@ -10,6 +10,7 @@ import {
   wallProjectVisibility
 } from './workbench-wall-projects'
 import { getRepoHostIdentity } from '../../../shared/repository/repo-host-identity'
+import type { Repo } from '../../../shared/repository/repo-types'
 import { useProjectSectionIndex } from './use-project-section-index'
 import { matchTeamProjectSources, repoTeamSourceKey } from './team-project-sources'
 import type { TeamDirectorySnapshot } from './use-team-directory-snapshots'

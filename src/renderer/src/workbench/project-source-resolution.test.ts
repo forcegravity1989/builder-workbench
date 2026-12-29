@@ -1,4 +1,4 @@
-import { repoTeamSourceKey, workspaceTeamScope } from './team-project-sources'
+import { linkedProjectSource, repoTeamSourceKey, workspaceTeamScope } from './team-project-sources'
 import { gitHubIdentityForTaskReference, resolveReferenceRepo } from './task-reference-repo'
 import { projectTaskRepos } from './shared-task-selection'
 import { expect, it, vi } from 'vitest'
@@ -352,6 +352,9 @@ it('uses the same checkout identity, then Orca host preference when no local cop
   ).toEqual(['github.com/acme/app', 'codehub.example.com/Acme/App'])
   const manifest = inventory([sameIdPeer, local])!
   const sharedId = '12345678-1234-4123-abcd-123456789012'
+  const addresses = new Map([[sharedId, anchor.id]])
+  expect(linkedProjectSource(sharedId, addresses, [sameIdPeer, local]).anchorId).toBeUndefined()
+  expect(linkedProjectSource(sharedId, addresses, [anchor]).anchor).toBe(anchor)
   const scope = (validUntil: number) =>
     workspaceTeamScope(
       {
@@ -361,7 +364,7 @@ it('uses the same checkout identity, then Orca host preference when no local cop
       },
       [local, peer, sameIdPeer, anchor],
       [{ id: 'local:parent', repositories: manifest.repositories, validUntil }],
-      new Map([[sharedId, anchor.id]]),
+      addresses,
       new Map()
     )
   expect(scope(Infinity).sources).toEqual(

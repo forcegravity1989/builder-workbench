@@ -18,7 +18,11 @@ import {
   useNavigableProjectVersions,
   useProjectAddresses
 } from './shared-project-versions'
-import { workspaceTeamScope, teamProjectSourceKey } from './team-project-sources'
+import {
+  linkedProjectSource,
+  workspaceTeamScope,
+  teamProjectSourceKey
+} from './team-project-sources'
 import {
   useTeamDirectorySnapshots,
   type TeamDirectorySnapshot
@@ -131,11 +135,11 @@ export function useWorkspaceTeamSources(repos: readonly Repo[]) {
   useEffect(() => {
     for (const entry of team?.directory?.projects ?? []) {
       const id = sharedProjectId(entry.repo_id)
-      if (id && !addresses.has(id) && !sharedProjectVersions(id)) {
+      if (id && !linkedProjectSource(id, addresses, repos).anchorId && !sharedProjectVersions(id)) {
         void restoreProjectPreview(id)
       }
     }
-  }, [team, addresses])
+  }, [team, addresses, repos])
   useEffect(() => {
     lastSnapshot = team ? { team, projects, addresses, folders } : undefined
   }, [team, projects, addresses, folders])

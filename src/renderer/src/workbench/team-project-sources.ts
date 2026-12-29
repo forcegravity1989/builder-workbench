@@ -61,6 +61,25 @@ export function repoTeamSourceKey(repo: Repo): string {
   return teamProjectSourceKey(getRepoExecutionHostId(repo), repo.id)
 }
 
+// A saved address survives removal of its folder. Only a live local project can replace a preview.
+export function linkedProjectSource(
+  id: string,
+  addresses: ReadonlyMap<string, string>,
+  repos: readonly Repo[]
+) {
+  const address = addresses.get(id)
+  const anchor = address
+    ? repos.find(
+        (row) =>
+          row.id === address &&
+          row.kind === 'folder' &&
+          !row.projectGroupId &&
+          getRepoExecutionHostId(row) === 'local'
+      )
+    : undefined
+  return { anchor, anchorId: anchor?.id ?? (address === `shared:${id}` ? address : undefined) }
+}
+
 // Directory membership scopes navigation only. It must not create a registration for a member repo.
 export function workspaceTeamScope(
   team: TeamDirectorySnapshot | undefined,
@@ -79,10 +98,10 @@ export function workspaceTeamScope(
       continue
     }
     projectIds.add(id)
-    const anchor = addresses.get(id)
-    if (anchor) {
-      anchors.add(anchor)
-      projectIds.add(`local:${anchor}`)
+    const { anchorId } = linkedProjectSource(id, addresses, repos)
+    if (anchorId) {
+      anchors.add(anchorId)
+      projectIds.add(`local:${anchorId}`)
     }
   }
   for (const row of repos) {

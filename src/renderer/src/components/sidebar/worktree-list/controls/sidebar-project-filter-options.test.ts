@@ -146,6 +146,23 @@ describe('buildSidebarProjectFilterOptions', () => {
     expect(options[0].repo.id).toBe('local-bw')
     expect(options[0].repoIds).toEqual(['remote-bw', 'local-bw'])
     expect(options[1].repoIds).toEqual(['remote-bw-2'])
+    const renamed = buildSidebarProjectFilterOptions({
+      repos: (['local', 'runtime:env-2'] as const).flatMap((executionHostId) =>
+        ['a', 'b'].map((name) =>
+          makeRepo({
+            id: `${executionHostId}-${name}`,
+            path: `/repo/${name}`,
+            executionHostId,
+            projectVisibility: 'team',
+            displayName: 'App'
+          })
+        )
+      ),
+      hostLabel: (host) => (host === LOCAL_EXECUTION_HOST_ID ? 'Local' : 'Paired'),
+      visibleHostIdSet: null,
+      defaultHostId: 'local'
+    })
+    expect(new Set(renamed.map((option) => option.displayName)).size).toBe(4)
     const repos = [remoteFirst, localCopy]
     const { projects, setups } = projectHostSetupProjectionFromRepos(repos)
     const index = projectSectionIndex({
