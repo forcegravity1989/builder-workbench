@@ -52,6 +52,7 @@ type TeamBindingFormProps = {
   selections: TeamBindingSelection[]
   onSelectionChange: (next: TeamBindingSelection[]) => void
   excludedSpaceIds: string[]
+  hideAuthStatus?: boolean
   multiple: boolean
   switching: boolean
   editedLocally: boolean
@@ -72,6 +73,7 @@ export function TeamBindingForm({
   selections,
   onSelectionChange,
   excludedSpaceIds,
+  hideAuthStatus = false,
   multiple,
   switching,
   editedLocally,
@@ -100,10 +102,12 @@ export function TeamBindingForm({
         }
       }}
     >
-      <TeamAuthStatusBar
-        hideCliAction={alertAction === 'open-welink-integration'}
-        onNavigateAway={onCloseDialog}
-      />
+      {!hideAuthStatus && (
+        <TeamAuthStatusBar
+          hideCliAction={alertAction === 'open-welink-integration'}
+          onNavigateAway={onCloseDialog}
+        />
+      )}
       <div className="grid min-w-0 gap-1">
         <span className="text-sm">WeLink 群名称</span>
         <TeamGroupSpaceCombobox
