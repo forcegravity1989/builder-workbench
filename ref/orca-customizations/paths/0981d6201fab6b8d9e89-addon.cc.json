@@ -1,0 +1,11 @@
+{
+  "path": "native/windows-registry/src/addon.cc",
+  "scenes": ["Windows 本机环境变量刷新"],
+  "comparison": "旧 Orca 与共同祖先一致",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1071",
+  "category": "patch_traced",
+  "source": "Windows 本机环境变量刷新 | https://github.com/forcegravity1989/builder-workbench/pull/1071",
+  "journey": "关联支撑",
+  "reason": "Windows 本机环境变量刷新"
+}

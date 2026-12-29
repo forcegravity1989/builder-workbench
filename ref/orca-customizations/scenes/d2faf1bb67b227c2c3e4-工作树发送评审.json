@@ -1,0 +1,6 @@
+{
+  "name": "工作树发送评审",
+  "scope": "W03 评审通知 N01、N02、N03、N10",
+  "acceptance": "同一工作树重复打开菜单。读取到 PR 关闭或合入后，核对置灰原因。向已断开的主机发送，核对收件回执、连接偏好及重发名单。",
+  "references": "[GitHub 评审映射](../../src/shared/source-control/hosted-review/hosted-review-github.ts) · [评审数据契约](../../src/shared/source-control/hosted-review/hosted-review-contracts.ts) · [发送评审菜单](../../src/renderer/src/workbench/WorkbenchSendReviewMenuItems.tsx) · [单次投递](../../src/main/workbench/review-delivery.ts)"
+}

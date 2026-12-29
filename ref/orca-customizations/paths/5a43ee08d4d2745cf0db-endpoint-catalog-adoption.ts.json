@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/host-catalog/endpoint-catalog-adoption.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: return target.kind === 'environment' && isWorkbenchShell()",
+  "journey": "已定位",
+  "reason": "原补丁核对 getRuntimeEnvironmentRevision。团队认证、清理中止及宿主目录更新依真实调用身份。双机复验成员、访问等级、主动重连与镜像草稿安全。"
+}

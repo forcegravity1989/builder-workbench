@@ -1,0 +1,48 @@
+{
+  "revision": "7ec50bc8fd253e12a225d005ff90407c70f96c46727673d29e5e572ed92b2fc3",
+  "id": "M011",
+  "group": "入门与帮助",
+  "title": "从帮助打开 Monica 专用答疑 Bot",
+  "action": "从「帮助 → 问 Monica」打开答疑 Bot，首次选择可用智能体。再次打开，切换项目后再回来。试用已有回答中的页面、演示和跟做链接，包括同名目标。",
+  "environment": "专用配置、可用智能体、两个项目和可重复打开的测试回答。",
+  "gap": "",
+  "sources": ["c6fab3b1b35", "669190e2fe8"],
+  "scenes": ["Monica 使用助手与探索入口"],
+  "orca": "Orca 提供智能体会话。Monica 指定答疑角色、复用对话并处理回答中的导航。随版指南可读性见 M012、M177。",
+  "feature": "问 Monica",
+  "intent": "我想在不同项目继续同一次答疑，并从回答直接到达目标。",
+  "changes": {
+    "conversation": {
+      "label": "从帮助打开专用答疑 Bot",
+      "type": "Monica 功能扩展",
+      "origin": "答疑角色跨项目复用，需要回到原对话。",
+      "expected": "首次选择智能体后进入专用 Bot。再次打开或切换项目后能接着原对话聊，问候不重复。",
+      "source": "c6fab3b1b35",
+      "owner": "Monica",
+      "exit": "原生支持跨项目复用专用答疑角色和首次问候时可移除适配。",
+      "conditions": {
+        "first": "首次选择智能体",
+        "again": "重复打开",
+        "switch": "切换项目后再打开"
+      },
+      "dependencies": {
+        "MONICA_SUPPORT_ROLE": "按角色找原 Bot，不能仅按显示名识别。"
+      }
+    },
+    "destination": {
+      "label": "从回答打开对应位置",
+      "type": "Monica 功能扩展",
+      "origin": "回答中的目标需要按用户选择定位，重名时不能猜测。",
+      "expected": "页面、演示和跟做链接打开对应入口，目标同名时先让人选择。",
+      "source": "669190e2fe8",
+      "owner": "Monica",
+      "exit": "不再使用答疑导航链接或原生能区分同名目标时可撤掉适配。",
+      "conditions": {
+        "page": "打开页面",
+        "demo": "播放演示",
+        "guide": "开始跟做",
+        "ambiguous": "多个同名目标"
+      }
+    }
+  }
+}

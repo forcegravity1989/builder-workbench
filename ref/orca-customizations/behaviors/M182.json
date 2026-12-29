@@ -1,0 +1,32 @@
+{
+  "revision": "8ee1acc4b92c88b2bf2392c3678a89612329bb63285f64808311826c7346cd76",
+  "id": "M182",
+  "group": "智能体与历史",
+  "title": "长对话复用前文，减少传输量",
+  "action": "在 Antigravity 新聊天连续发送两轮共享长前文的消息，再到设置 → 智能体 → 已安装 → Antigravity → 请求优化点「查看诊断」。",
+  "environment": "本机隔离聊天，分别用 Google 账号、Gemini API Key 和受控自定义端点。",
+  "gap": "",
+  "sources": ["1091"],
+  "scenes": ["Antigravity 请求优化"],
+  "orca": "Orca 使用 Antigravity 的原有请求通路。Monica 在本机压缩请求并复用相同前文，未启用或无法启动时保留直连。",
+  "feature": "长对话复用前文，减少传输量",
+  "intent": "我想连续追问时复用相同前文，减少重复上传。",
+  "changes": {
+    "reuse": {
+      "label": "复用前一轮内容",
+      "type": "Monica 功能扩展",
+      "origin": "本机中继复用相同前缀，未接入时保留直连。",
+      "expected": "正常接入的两轮都有回复，诊断可比较原始和传输大小并看到复用命中。关闭优化或监听启动失败时仍可直接发送，自定义端点保持原目标。",
+      "source": "1091",
+      "owner": "Monica",
+      "exit": "原生支持前缀复用和无法启用时正常直连后可接管。",
+      "conditions": {
+        "google": "Google 账号连续追问",
+        "api": "Gemini API Key 连续追问",
+        "disabled": "优化关闭",
+        "failure": "本机监听启动失败",
+        "custom": "自定义端点核对实际发送目标"
+      }
+    }
+  }
+}

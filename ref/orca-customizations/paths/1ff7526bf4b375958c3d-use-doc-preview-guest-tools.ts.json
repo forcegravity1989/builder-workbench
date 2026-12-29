@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/workspace-doc/use-doc-preview-guest-tools.ts",
+  "scenes": ["缺失目录入口文档的预览恢复"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/772 https://github.com/forcegravity1989/builder-workbench/pull/756",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | +  filePath, | +  filePath: string | +    reviewDocumentPath: filePath, | v1.4.287 c6c11c5943f82dff4edb43e25794e69aa8f48fa1 → 17224797bf6 96cddde8eece3672d0bf8785dfcaf5321f4c167e",
+  "journey": "已定位",
+  "reason": "现行调用命中 annotation。结合原差异和同名场景核对。"
+}

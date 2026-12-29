@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/source-control/github-account-handlers.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L237 https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 149f4e86fdc7b553bbf241ee732235ee18bcbcb4 → 17224797bf6 b014aa430b396201e79f9cdc12b4db47e439ee3f",
+  "journey": "已定位",
+  "reason": "现行调用命中 isWorkbenchProduct。结合原差异和同名场景核对。"
+}

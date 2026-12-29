@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/workspaces/persisted-surfaces/automation-api-operations.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -    expectedOwner?: AutomationOwnerPrecondition | -      this.automation.runNow(id, expectedOwner) | +    expectedOwner?: AutomationOwnerPrecondition, | +    oneShotPrompt?: string | +      this.automation.runNow(id, expectedOwner, oneShotPrompt) | v1.4.287 7e1411b50af9bc84d0e5ffe74663248fecc55a82 → 17224797bf6 3b8fdfa223f862228b82bce89396096368159db2",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 AutomationOwnerPrecondition。"
+}

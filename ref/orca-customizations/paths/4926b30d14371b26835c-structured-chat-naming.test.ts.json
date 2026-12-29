@@ -1,0 +1,11 @@
+{
+  "path": "src/main/native-chat/structured-chat-naming.test.ts",
+  "scenes": ["跨主机复制并继续"],
+  "comparison": "增量差异见 #1151",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "验证中文交接后保留来源会话标题。",
+  "journey": "已有场景",
+  "reason": "按跨主机复制并继续场景复验。"
+}

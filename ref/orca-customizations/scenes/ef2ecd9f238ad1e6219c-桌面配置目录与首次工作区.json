@@ -1,0 +1,6 @@
+{
+  "name": "桌面配置目录与首次工作区",
+  "scope": "应用启动与旧档覆盖升级",
+  "acceptance": "对照稳定包、开发树与旧配置。按 M001～M003 验证新装 Monica、非空新目标及仅残留安装位置时的拦截、原位及换目录升级时旧项目的暂存和冲突恢复。按 W01 复验有无 D 盘的 MonicaSpace、已有配置、本机覆盖及 projects 通过联接指入安装目录时的避让，核对磁盘文件未搬动。",
+  "references": "[入口与接线](../../src/main/startup/configure-process.ts) · [实现或消费者](../../src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts) · [稳定依据](../../docs/05-features/workbench-release/STATUS.md)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "config/packaged-runtime-node-modules.cjs",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691 https://github.com/forcegravity1989/builder-workbench/pull/510",
+  "category": "engineering",
+  "source": "e65efa6674a adds playwright-core and marked to the packaged runtime dependency allowlist. e65efa6674a fix(packaging): 主进程裸运行时导入 playwright-core/marked 纳入打包白名单，修复安装包构建失败 | v1.4.287 369806d0ab88b49b5cff7112dcb5c595f22b26b5 → 17224797bf6 2bb1357e32047f197ef9b68ecc4e357ecd8f63b1",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

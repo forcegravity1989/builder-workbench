@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/appearance/AppearanceWindowSidebarSection.tsx",
+  "scenes": ["侧栏显示偏好"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位产品改动",
+  "evidence": "项目层级规格 docs/05-features/version-workspace/spec.md",
+  "category": "confirmed_product_change",
+  "source": "桌面外观设置挂载独立分段选项，复用原生偏好写入。",
+  "journey": "已有场景",
+  "reason": "按 M205 复验与卡片样式独立、选项切换及重启读回。"
+}

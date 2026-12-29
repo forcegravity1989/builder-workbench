@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/rendered-sidebar-worktree-order.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定", "侧栏显示偏好"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/issues/1035",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: getWorkbenchSidebarProject, | const workbenchProject = getWorkbenchSidebarProject(state, getVersionSidebarProjection()) | workbenchProject, | v1.4.287 1648d903c2188d3b185f6ee3911e4c695d6fc0d7 → 17224797bf6 edf5fc56b5ba00a139bde82278d97471b3a84531",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 buildWorkbenchSectionRows。验证宿主分组与固定、版本、项目顺序，滚动或清筛选不丢版本入口。原生分组及虚拟化修复可并存。 快捷键顺序重建共用 BW #1038 的文件夹项目筛选。键盘顺序随版本目录可见性和主机分组变化。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/terminal/workbench/Terminal.tsx",
+  "scenes": ["终端与工作区的分栏布局"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -function Terminal(): React.JSX.Element | null { | -  return <TerminalSurface controller={useTerminalController()} /> | +function Terminal({ | +  reserveClosedExplorerToggleSpace = true | +  reserveClosedExplorerToggleSpace?: boolean",
+  "journey": "已定位",
+  "reason": "原补丁核对 reserveClosedExplorerToggleSpace。终端入口把 Explorer 收起时的预留空间传入原生分栏。切换活动工作区检查终端、工作树和显示焦点。"
+}

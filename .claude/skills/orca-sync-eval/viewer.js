@@ -107,6 +107,12 @@
       } · 新增失败子项涉及 ${metric.regressed.join('、') || '无'}`
     )
   }
+  for (const id of data.dedicated) {
+    const status = Object.keys(data.versions).map(
+      (stage) => `${stages[stage]} ${data.runs[id][stage]?.status ?? '未验'}`
+    )
+    make('p', metrics, `专用环境局部用例 ${id} · ${status.join(' · ')} · 不计入脚本保持率`)
+  }
   for (const [stage, item] of Object.entries(data.timing)) {
     const reviews = Object.values(data.reviews.results[stage] || {})
     const script = item.runs ? `${(item.elapsedMs / 1000).toFixed(1)} 秒` : '未验'

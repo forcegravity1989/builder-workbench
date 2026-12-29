@@ -1,0 +1,11 @@
+{
+  "path": "src/main/orca-profiles/cloud-auth/active-team-capabilities.ts",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "相对 v1.4.287 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1009",
+  "category": "confirmed_product_change",
+  "source": "短时断网时按观测到的账号区分已确认姓名，避免串用。",
+  "journey": "已有场景",
+  "reason": "按「Monica 使用上报与同意设置」复验；短时断网时按观测到的账号区分已确认姓名，避免串用。"
+}

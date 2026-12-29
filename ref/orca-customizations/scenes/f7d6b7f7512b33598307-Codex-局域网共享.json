@@ -1,0 +1,6 @@
+{
+  "name": "Codex 局域网共享",
+  "scope": "本机请求服务",
+  "acceptance": "分别切换额度和网络出口，验证撤销与地址复制。",
+  "references": "[当前依据](../../src/renderer/src/workbench/settings/CodexRequestSharing.tsx) · [主干改动 #1056](https://github.com/forcegravity1989/builder-workbench/pull/1056)"
+}

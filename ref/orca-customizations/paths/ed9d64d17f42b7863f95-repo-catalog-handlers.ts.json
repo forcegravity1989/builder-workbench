@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/repos/repo-catalog-handlers.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/641 https://github.com/forcegravity1989/builder-workbench/pull/642",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: } from '../../../shared/workbench/repo-removal' | v1.4.287 faac61708710e227fa5696628c12dc0bdf77c48b → 17224797bf6 3b25c7d9c2669423de4be9dba7a1d2b9241da608",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 repo-removal。"
+}

@@ -20,6 +20,11 @@ vi.mock('@/store', () => ({ useAppStore: { getState: () => state } }))
 vi.mock('@/workbench/is-workbench-shell', () => ({ isWorkbenchShell: () => state.workbench }))
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: rpc }))
 import { codehubApi, createCodeHubApi, createTaskPageCodeHubApi } from './codehub-api'
+import {
+  codehubDetailCache,
+  ensureCodehubDetailFresh,
+  getCodehubDetailCacheKey
+} from '../components/task-page/codehub/codehub-detail-cache'
 const sourceContext: TaskSourceContext = {
   kind: 'task-source',
   provider: 'codehub',
@@ -30,7 +35,15 @@ const sourceContext: TaskSourceContext = {
 }
 beforeEach(() => {
   vi.stubGlobal('window', {
-    api: { codehub: { setIssueState: local, listTasks: local, viewer: local, viewTask: local } }
+    api: {
+      codehub: {
+        setIssueState: local,
+        listTasks: local,
+        viewer: local,
+        viewTask: local,
+        listComments: async () => []
+      }
+    }
   })
   rpc.mockReset()
   local.mockReset()
@@ -143,14 +156,52 @@ it('keeps reads local while selecting the known host among identical repo ids an
     executionHostId: 'runtime:other',
     gitRemoteIdentity: { remoteUrl: 'https://codehub.example/group/other.git' }
   })
+  state.repos.push({
+    ...repo,
+    executionHostId: 'local',
+    gitRemoteIdentity: { remoteUrl: 'https://codehub.example/group/own.git' }
+  })
   const api = createTaskPageCodeHubApi(sourceContext)
   const args = { repoId: 'repo-1', repoPath: '/repo' }
   await api.listTasks({ ...args, kind: 'issue', state: 'all', labels: ['bw:plan:v1.0'] })
   await api.viewer(args)
-  await api.viewTask({ ...args, kind: 'issue', iid: 12 })
+  // Open #12 locally first. The peer's #12 must not reuse its cached title or link.
+  const issue = { ...args, kind: 'issue' as const, iid: 12 }
+  const own = {
+    ...issue,
+    sourceContext: {
+      ...sourceContext,
+      hostId: 'local' as const,
+      providerIdentity: {
+        provider: 'codehub' as const,
+        host: 'codehub.example',
+        project: 'group/own'
+      }
+    }
+  }
+  const peer = { ...issue, sourceContext }
+  local.mockImplementation(async ({ remoteUrl, iid }) => ({
+    title: remoteUrl === repo.gitRemoteIdentity.remoteUrl ? 'Peer issue' : 'Local issue',
+    url: `${remoteUrl.replace(/\.git$/, '')}/issues/${iid}`
+  }))
+  try {
+    await ensureCodehubDetailFresh(own)
+    await ensureCodehubDetailFresh(peer)
+    expect(codehubDetailCache.get(getCodehubDetailCacheKey(own))?.detail).toMatchObject({
+      title: 'Local issue',
+      url: 'https://codehub.example/group/own/issues/12'
+    })
+    expect(codehubDetailCache.get(getCodehubDetailCacheKey(peer))?.detail).toMatchObject({
+      title: 'Peer issue',
+      url: 'https://codehub.example/group/repo/issues/12'
+    })
+  } finally {
+    codehubDetailCache.clear()
+  }
   expect(local.mock.calls.map(([input]) => input.remoteUrl)).toEqual([
     repo.gitRemoteIdentity.remoteUrl,
     repo.gitRemoteIdentity.remoteUrl,
+    state.repos[2].gitRemoteIdentity.remoteUrl,
     repo.gitRemoteIdentity.remoteUrl
   ])
   expect(rpc).not.toHaveBeenCalled()

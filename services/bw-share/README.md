@@ -54,6 +54,13 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 
 ## HTTP 接口
 
+### Bot 副本
+
+网关需将外部 /monica/api/bot-shares 及子路径转发到 /api/bot-shares，允许 GET、POST、DELETE 和 x-upload-token。单包上限 40 MiB，Base64 JSON 请求体需允许 55 MiB。由单个服务进程写入数据目录的 bot-shares 子目录。
+
+- POST 集合发布，更新时携带 link.shareId 和 link.expectedVersionId。版本冲突返回 409。GET 集合列出当前设备发布的链接，DELETE /api/bot-shares/{id} 撤回。三者使用发布设备的上传令牌，丢失令牌会失去管理权限。
+- 持有链接者可匿名 GET /api/bot-shares/{id} 获取版本，再 GET /api/bot-shares/{id}/archive?versionId={versionId} 下载。撤回后返回 404，已下载的副本仍可使用。分享地址 /monica/bots/share/{id} 用于粘贴导入，无浏览器预览页。
+
 | 方法与路径                                | 用途           | 请求头                                         | 成功响应                              |
 | ----------------------------------------- | -------------- | ---------------------------------------------- | ------------------------------------- |
 | `GET /healthz`                            | 存活检查       | —                                              | `200 {"status":"ok","time":"..."}`    |

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/bot-session-start.ts",
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/3dd782afdf3f47c21ec5cf01980b7b9af09851b1",
+  "category": "confirmed_product",
+  "source": "Bot 启动参数携带原生分叉来源。",
+  "journey": "已定位／已有场景",
+  "reason": "插问带入已完成回答，后续普通对话仍续接主会话。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/preflight/preflight.test.ts",
+  "scenes": ["任务来源与集成设置"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "切换代码托管服务时清除上一主机的检查结果，等待新主机回复。",
+  "journey": "关联支撑",
+  "reason": "任务来源与集成设置"
+}

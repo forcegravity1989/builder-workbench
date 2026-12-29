@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/updater-generic-feed-options.test.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "按产品和处理器选择 Windows 更新源，保留其他平台和开发版行为。",
+  "journey": "关联支撑",
+  "reason": "应用更新入口与会话保存"
+}

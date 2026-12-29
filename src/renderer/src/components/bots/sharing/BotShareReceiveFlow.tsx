@@ -1,3 +1,5 @@
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
+import { BOT_SHARE_EXAMPLE } from '../../../../../shared/workbench/share-server'
 // Receiving a shared bot: a link (opened, or pasted in New bot → From a link), its review, then New bot.
 // A link this computer already made a bot from offers that bot first.
 import { useEffect, useState } from 'react'
@@ -61,10 +63,11 @@ function PasteLink({ onLink }: { onLink: (shareId: string) => void }): React.JSX
             autoComplete="off"
             spellCheck={false}
             value={value}
-            placeholder={t(
-              'bots.share.receive.linkPlaceholder',
-              'https://app.orca.dev/bots/share/…'
-            )}
+            placeholder={
+              isWorkbenchShell()
+                ? BOT_SHARE_EXAMPLE
+                : t('bots.share.receive.linkPlaceholder', 'https://app.orca.dev/bots/share/…')
+            }
             aria-label={t('bots.share.receive.link', 'Link')}
             onChange={(event) => setValue(event.target.value)}
           />

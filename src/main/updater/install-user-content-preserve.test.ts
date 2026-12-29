@@ -111,3 +111,102 @@ SectionEnd`
   },
   30000
 )
+
+it.runIf(process.platform === 'win32' && existsSync(compiler))(
+  'M001/guard rejects a silent install over a project even with a stale InstallLocation',
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bw-directory-'))
+    const target = join(dir, 'target')
+    const key = `Software\\${dir.split('\\').at(-1)}`
+    try {
+      mkdirSync(target)
+      writeFileSync(
+        join(dir, 'guard.nsi'),
+        String.raw`Unicode true
+RequestExecutionLevel user
+SilentInstall silent
+Name "directory probe"
+OutFile "guard.exe"
+!include LogicLib.nsh
+!include FileFunc.nsh
+!define PRODUCT_NAME "Monica"
+!define APP_FILENAME "Probe"
+!define APP_EXECUTABLE_FILENAME "Probe.exe"
+!define UNINSTALL_FILENAME "RemoveProbe.exe"
+!define INSTALL_REGISTRY_KEY "${key}"
+!define UNINSTALL_REGISTRY_KEY "${key}"
+!define allowToChangeInstallationDirectory
+Var installMode
+Var orcaMoves
+Var orcaMachineRoot
+Var orcaUserRoot
+
+; Silent mode skips the directory page, and the probe never stages user files.
+!macro GetDParameter outVar
+!macroend
+Function instFilesPre
+FunctionEnd
+Function orca.RestoreInstallUserContent
+FunctionEnd
+!include "${join(process.cwd(), 'config/nsis/monica-install-directory.nsh')}"
+!insertmacro customPageAfterChangeDir
+Page instfiles monicaInstFilesPre
+
+Function .onInit
+  SetShellVarContext current
+  StrCpy $installMode "CurrentUser"
+  StrCpy $orcaMoves ""
+  StrCpy $orcaMachineRoot ""
+  StrCpy $orcaUserRoot ""
+  StrCmp $INSTDIR "$EXEDIR\target" 0 failed
+  IfFileExists "$EXEDIR\stale" 0 done
+  ClearErrors
+  WriteRegStr HKCU "${key}" InstallLocation "$INSTDIR"
+  IfErrors failed
+  ReadRegStr $0 SHELL_CONTEXT "${key}" InstallLocation
+  StrCmp $0 $INSTDIR done
+failed:
+  SetErrorLevel 9
+  Quit
+done:
+FunctionEnd
+
+; A distinct exit code proves the section after the real guard was reached.
+Section
+  SetErrorLevel 17
+SectionEnd`
+      )
+      const build = spawnSync(compiler, ['/WX', 'guard.nsi'], { cwd: dir, encoding: 'utf8' })
+      expect(build.status, build.stdout + build.stderr).toBe(0)
+      // NSIS requires /D to be the final argument, without quotes even when TEMP contains spaces.
+      const run = () =>
+        spawnSync(join(dir, 'guard.exe'), [`/D=${target}`], {
+          cwd: dir,
+          windowsVerbatimArguments: true,
+          timeout: 10000
+        }).status
+      expect(run()).toBe(17)
+      expect(readdirSync(target)).toEqual([])
+      mkdirSync(join(target, '.git'))
+      const head = join(target, '.git/HEAD')
+      writeFileSync(head, 'ref: refs/heads/main')
+      const rejectProject = () => {
+        expect(run()).toBe(2)
+        expect(readdirSync(target)).toEqual(['.git'])
+        expect(readFileSync(head, 'utf8')).toBe('ref: refs/heads/main')
+      }
+      rejectProject()
+      const probeKey = `HKCU\\${key}`
+      expect(spawnSync('reg.exe', ['query', probeKey, '/reg:32']).status).toBe(1)
+      writeFileSync(join(dir, 'stale'), '')
+      try {
+        rejectProject()
+      } finally {
+        expect(spawnSync('reg.exe', ['delete', probeKey, '/f', '/reg:32']).status).toBe(0)
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 6 })
+    }
+  },
+  45000
+)

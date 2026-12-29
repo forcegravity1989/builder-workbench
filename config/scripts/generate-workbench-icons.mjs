@@ -6,7 +6,7 @@ import {
   encodePng,
   ICO_FRAME_SIZES,
   resizeImage
-} from './trim-windows-icon-source.mjs'
+} from './desktop-distribution/windows/trim-windows-icon-source.mjs'
 
 const root = new URL('../../', import.meta.url)
 const source = decodePng(readFileSync(new URL('resources/icon-source/workbench.png', root)))

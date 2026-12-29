@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/controls/FilterToggleRow.tsx",
+  "scenes": ["侧栏显示偏好"],
+  "comparison": "相对 v1.4.287 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1037",
+  "category": "confirmed_product_change",
+  "source": "工作区菜单以可选行承载版本目录和主机展示偏好。",
+  "journey": "已有场景",
+  "reason": "按「侧栏显示偏好」复验；工作区菜单以可选行承载版本目录和主机展示偏好。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/app-shell/AppRootSurfaces.tsx",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/641",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 2408b99cf6ec189c578a8a4ba3e2332cd059cf0f → 17224797bf6 c4b44ff7c906b78c4ea73af58b0594b5a3a21315",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

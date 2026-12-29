@@ -1,0 +1,11 @@
+{
+  "path": "src/main/browser/document-preview/doc-preview-protocol.ts",
+  "scenes": ["缺失目录入口文档的预览恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "跨目录自动加载与根级确认",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1103",
+  "category": "confirmed_product_change",
+  "source": "HTML 预览按请求批准目录",
+  "journey": "已有场景",
+  "reason": "见 N14。"
+}

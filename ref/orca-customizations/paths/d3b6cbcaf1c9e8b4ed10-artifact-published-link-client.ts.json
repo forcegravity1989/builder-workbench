@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/artifacts/artifact-published-link-client.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (isWorkbenchShell()) {",
+  "journey": "已定位",
+  "reason": "原补丁核对 isWorkbenchShell。CLI 和产物面板走同一自管分享协议，格式化及列表显示真实链接。复验发布、更新、撤回与重启读回。"
+}

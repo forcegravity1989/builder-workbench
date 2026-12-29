@@ -1,0 +1,11 @@
+{
+  "path": "src/main/orcad/host-runtime/orcad-runtime-attachments.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 d5ebc6c09d7c5e179ededd8cf564e6fa8e47e5c4 → 17224797bf6 4ba80927d64a007e9d916c3ee3a4b3c33bc923b0 | +import { isWorkbenchProduct } from '../../startup/workbench-product' | -  // Agents here set Google up through a paired desktop's browser; their key and secret stay here. | -  const { installGoogleSetupHostWatch } = await import('../../google/google-setup-host-watch')",
+  "journey": "变更关联",
+  "reason": "从宿主守护进程启动检查 Google 外部配置监听的产品开关。"
+}

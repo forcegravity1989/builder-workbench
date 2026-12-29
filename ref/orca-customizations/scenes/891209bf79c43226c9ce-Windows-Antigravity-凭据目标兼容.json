@@ -1,0 +1,6 @@
+{
+  "name": "Windows Antigravity 凭据目标兼容",
+  "scope": "W03 Windows 智能体执行准备",
+  "acceptance": "在 Windows 用新版或旧版 agy 登录，核对聊天与 CLI 的账号一致。切换后重启，新旧记录并存时按登录标记读取。",
+  "references": "[Windows 凭据存储](../../src/main/antigravity/native-windows-credentials.ts) · [稳定依据](../upstream.md#27-同步差异与看护) · [问题与复现](https://github.com/forcegravity1989/builder-workbench/issues/1082)"
+}

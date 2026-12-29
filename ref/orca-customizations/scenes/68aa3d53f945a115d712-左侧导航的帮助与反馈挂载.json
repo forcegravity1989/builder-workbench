@@ -1,0 +1,6 @@
+{
+  "name": "左侧导航的帮助与反馈挂载",
+  "scope": "横向入口",
+  "acceptance": "从最左导航打开反馈，关闭菜单后仍可提交。关于与报告崩溃入口在该壳只出现一次，用户确认提交后由执行机 WeLink 读回。",
+  "references": "[入口与接线](../../src/renderer/src/components/sidebar/chrome/help-menu-controller.tsx) · [实现或消费者](../../src/main/ipc/feedback/feedback.ts) · [稳定依据](../../docs/05-features/bw-contribution/STATUS.md)"
+}

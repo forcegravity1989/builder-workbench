@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/cli-args.mjs",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "待补",
+  "category": "sync_delta",
+  "source": "v1.4.287 68fe12c3d00ad0930d6cc9887b18b8a59963e7fa → 17224797bf6 38675255629cea598ae92f0f639613f5c132b206 | -// Accept local installer or gh release tag per side; require one --expect profile. | +// Argument parsing for `node run.mjs`. | +// Two installer sources are accepted per side: a local path (--from/--to) or a",
+  "journey": "变更关联",
+  "reason": "旧版包到新版包的验证工具差异；沿 Windows 更新测试运行入口核对命令、安装驱动、进程与读回探针，实测另见 PR。"
+}

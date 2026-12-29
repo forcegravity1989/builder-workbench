@@ -288,7 +288,7 @@ export function BotSettingsRoot({
   const deleteBot = useDeleteBot(bot)
   const controlsOff = useContext(SettingsControlsOffContext)
   const shareLabel = t('bots.settingsView.shareAction', 'Share')
-  const sharingOffered = useTeamSharingOffered()
+  const sharingOffered = useTeamSharingOffered() && !isWorkbenchShell()
   const [sharingCopy, setSharingCopy] = useState(false)
   const picture = useBotPictureSetting(bot, update)
   return (
@@ -314,28 +314,26 @@ export function BotSettingsRoot({
             </fieldset>
             <BotSharedFromLine bot={bot} />
           </div>
-          {!isWorkbenchShell() ? (
-            <div data-slot="bot-settings-actions" className="flex shrink-0 items-center gap-0.5">
-              <Tooltip>
-                {/* The span keeps the tooltip on hover while the button is off (its host is offline). */}
-                <TooltipTrigger asChild>
-                  <span className="inline-flex">
-                    <Button
-                      variant="muted-field-icon"
-                      size="icon-sm"
-                      className="size-7"
-                      aria-label={shareLabel}
-                      disabled={controlsOff}
-                      onClick={() => (sharingOffered ? open('sharing') : setSharingCopy(true))}
-                    >
-                      <Share2 className="size-3.5" />
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{shareLabel}</TooltipContent>
-              </Tooltip>
-            </div>
-          ) : null}
+          <div data-slot="bot-settings-actions" className="flex shrink-0 items-center gap-0.5">
+            <Tooltip>
+              {/* The span keeps the tooltip on hover while the button is off (its host is offline). */}
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <Button
+                    variant="muted-field-icon"
+                    size="icon-sm"
+                    className="size-7"
+                    aria-label={shareLabel}
+                    disabled={controlsOff}
+                    onClick={() => (sharingOffered ? open('sharing') : setSharingCopy(true))}
+                  >
+                    <Share2 className="size-3.5" />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{shareLabel}</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </div>
       <SettingsInsetGroup title={t('settings.bots.agent', 'Agent')}>

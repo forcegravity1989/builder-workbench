@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/build/mobile-web-app/verify-mobile-web-app-bundle.mjs",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 4ca7afdd2ed6eaf5ccb764609487e5314508e312 → 17224797bf6 d0af8bc884939307523c1120da3613f79c3f78e2 | -import { brotliDecompressSync } from 'node:zlib' | -import { | -  entryIosMinimum, | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "Mobile 资源检查与打包脚本仍有独立差异。核对移动产品排除范围、桌面构建是否实际引用对应脚本。"
+}

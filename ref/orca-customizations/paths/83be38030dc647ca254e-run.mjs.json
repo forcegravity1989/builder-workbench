@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/run.mjs",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "待补",
+  "category": "sync_delta",
+  "source": "v1.4.287 14ade52add824ac950c46568f190d9725ddc8a15 → 17224797bf6 90ea83ea4ad3f34bbbdeedcc4bc3a4654f17da39 | -// Packaged Windows update proof; artifact selection and safety live in README.md. | +// win-update-e2e — packaged NSIS update proof harness. | +// Given two Orca Windows installers (version N and N+1), proves what happens to",
+  "journey": "变更关联",
+  "reason": "旧版包到新版包的验证工具差异；沿 Windows 更新测试运行入口核对命令、安装驱动、进程与读回探针，实测另见 PR。"
+}

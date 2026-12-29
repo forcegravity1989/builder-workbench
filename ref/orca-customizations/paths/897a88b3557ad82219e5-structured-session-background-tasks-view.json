@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/agent-session/view/structured-session-background-tasks-view.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1311 https://github.com/stablyai/orca/issues/69863",
+  "category": "confirmed_product_change",
+  "source": "仅含 workerDock 空标记或已证实阻塞子项不点亮监控阻塞，未确认或无停止句柄子任务保留监控保护并开放全部停止。",
+  "journey": "已定位／已有场景",
+  "reason": "按 M235 复验空标记下 /clear 放行与活跃/未确认任务保护。"
+}

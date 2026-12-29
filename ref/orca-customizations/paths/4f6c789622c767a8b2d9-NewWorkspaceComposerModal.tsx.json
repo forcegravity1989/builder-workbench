@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerModal.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: workbenchCreation: modalData.workbenchCreation, | v1.4.287 f3ecd9b309e2803a7ae65807095cdfa2508df6c5 → 17224797bf6 074d916dd800a33c18a0008ada88c5675b0d5203",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbenchCreation:。管理设置可从创建器进入，原已有任务关联、草稿和版本上下文仍须保留。"
+}

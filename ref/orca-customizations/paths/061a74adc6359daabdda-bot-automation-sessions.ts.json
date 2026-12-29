@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/bot-automation-sessions.ts",
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/971",
+  "category": "confirmed_product_change",
+  "source": "本机 Bot 接入 WeLink https://github.com/forcegravity1989/builder-workbench/commit/d96ed283e97fb10a83cbea7f89fc1f86517bf32b | v1.4.287 f83ad646c99baf3eead7c1916f8f7f4669aa4873 → 17224797bf6 85cd14fff0dcbd9fb94c46bd718516d829a3aa6f",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/971 · 按对应用户场景复验。"
+}

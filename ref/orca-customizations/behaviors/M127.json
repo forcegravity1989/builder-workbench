@@ -1,0 +1,68 @@
+{
+  "revision": "5fca05a6ea3b1bdbac9da0d84e4a9bfa8ded3fd61da726ae80a0bc8645693630",
+  "id": "M127",
+  "group": "Bots 与自动化",
+  "title": "让 Bot 评审 GitHub PR 和 CodeHub MR",
+  "action": "从模板库搜索 CodeHub，选择 PR / MR 评审并查看携带的技能。在聊天中提及 Bot 或从工作树交给 Bot，明确要求评审。",
+  "environment": "模板可在隔离本机查看。真实评审需有授权的测试项目、模型、执行机 CLI 登录及评论权限。",
+  "gap": "",
+  "sources": ["1029"],
+  "scenes": ["Bot 评审模板"],
+  "orca": "Orca 有通用 PR 评审模板。Monica 另提供用户指定目标的 GitHub 和 CodeHub 评审模板。",
+  "feature": "按请求评审 GitHub PR 和 CodeHub MR",
+  "intent": "让指定 Bot 评审我选的改动，把结果带回原对话和对应评审页。",
+  "changes": {
+    "template": {
+      "label": "选择评审模板与随附技能",
+      "type": "Monica 功能扩展",
+      "origin": "让用户可从模板库找到支持两个平台的评审助手。",
+      "expected": "模板标明由 Monica 提供，说明 GitHub、CodeHub 和两种发起方式。新建时默认选中评审技能，创建后可在该 Bot 查看已安装的技能。",
+      "source": "1029",
+      "owner": "Monica",
+      "exit": "上游提供相同的双平台模板并能安装所选技能后可撤。",
+      "conditions": {
+        "catalog": "搜索 CodeHub 后查看评审模板详情",
+        "skill": "打开新建表单并展开默认技能",
+        "installed": "完成创建后在 Bot 中核对已安装技能"
+      },
+      "dependencies": {
+        "bw-pr-review": "按模板身份区分手动请求评审和社区自动评审模板。"
+      }
+    },
+    "target": {
+      "label": "按请求确定评审对象",
+      "type": "Monica 功能扩展",
+      "origin": "工作树交接可能没有明确目标，不能凭分支名猜测。",
+      "expected": "明确请求后优先使用指定链接，否则按来源工作树关联的项目和平台定位。仅移交未要求评审时等待。对象不明时在聊天中索要链接。",
+      "source": "1029",
+      "owner": "Monica",
+      "exit": "原生聊天与工作树交接都能准确定位目标且不会误发评审时可撤。",
+      "conditions": {
+        "mention": "聊天提及并指定链接",
+        "handoff": "移交带评审目标的工作树",
+        "wait": "仅移交未要求评审",
+        "missing": "目标缺失或关联冲突"
+      }
+    },
+    "result": {
+      "label": "在对应评审页留下本轮意见",
+      "type": "Monica 功能扩展",
+      "origin": "执行机的登录身份与被评审的提交决定意见应发往何处。",
+      "expected": "发布前复核最新提交，每轮只发一条普通评论，注明评审提交并回报原对话。提交改变时重新核查或说明中止。写入不明先读回，失败时在聊天保留意见和原因。评审不改代码、不合入或关闭。无法认证或访问项目时说明原因，不发布。",
+      "source": "1029",
+      "owner": "Monica",
+      "exit": "两平台都支持相同的提交复核、发布和失败恢复后可撤。",
+      "conditions": {
+        "github": "GitHub PR 使用 gh",
+        "codehub": "CodeHub MR 使用 codehub-cli",
+        "changed": "发布前远端提交变化",
+        "unknown": "写入结果不明时回读",
+        "failed": "评论发布失败",
+        "auth": "执行机未登录或不能读取项目"
+      },
+      "dependencies": {
+        "workbench-pr-review": "模板提供的是执行指引。须从对应平台和原对话读回结果。"
+      }
+    }
+  }
+}

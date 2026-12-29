@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotGroupChat.tsx",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "增量差异见 #1111",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1111",
+  "category": "confirmed_product_change",
+  "source": "在 Bot 群组聊天顶部薄挂载成员条组件 BotGroupChatMembersBar，并使用 pickFreshBotGroup 确保成员增删即时同步。",
+  "journey": "已有场景",
+  "reason": "打开含超过 3 名 Bot 的群组，核对顶部成员入口展开完整群成员列表及增删成员后的实时同步（M189）。"
+}

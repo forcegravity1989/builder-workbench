@@ -1,0 +1,43 @@
+{
+  "revision": "dcdcd4ad8658e5160b15a24a7aefbb6adb16266a36c27eb0ba09ef62cdee167a",
+  "id": "M027",
+  "group": "项目接入与项目墙",
+  "title": "从 SSH 地址打开 CodeHub 网页",
+  "action": "打开带 CodeHub SSH 网关远端的墙卡，点击代码仓入口，并核对信息、克隆和设置入口。",
+  "environment": "已授权的 CodeHub 内网测试仓，SSH 网关与网页域名不同。",
+  "gap": "",
+  "sources": ["e9560ba56d8", "339a86c5626"],
+  "scenes": ["项目墙与名片"],
+  "orca": "Orca 可登记 Git 远端并打开仓库设置。Monica 在墙卡上把 CodeHub 克隆网关换成对应网页主机，保留原仓库路径。",
+  "feature": "从墙卡打开代码仓",
+  "intent": "我想从 SSH 克隆的仓库直接打开正确的 CodeHub 网页。",
+  "changes": {
+    "web": {
+      "label": "打开对应的 HTTPS 仓库页",
+      "type": "Monica 功能扩展",
+      "origin": "克隆网关和浏览器站点可能使用不同的主机名。",
+      "expected": "网页打开对应的 CodeHub HTTPS 仓库页，保留正确的项目和仓库路径。",
+      "source": "e9560ba56d8",
+      "owner": "Monica",
+      "exit": "CodeHub 不再区分克隆和网页域名或原生能完成映射时可撤掉适配。",
+      "conditions": {
+        "scp": "使用 git@主机:仓库 形式",
+        "ssh": "使用带端口的 ssh 地址"
+      }
+    },
+    "menu": {
+      "label": "找到其他仓库操作",
+      "type": "Monica 功能扩展",
+      "origin": "打开网页后仍应能执行仓库操作和修改设置。",
+      "expected": "仓库信息、克隆和原生仓库设置各有可用入口。",
+      "source": "339a86c5626",
+      "owner": "Monica",
+      "exit": "墙卡不再提供仓库菜单时可重审。",
+      "conditions": {
+        "info": "查看仓库信息",
+        "clone": "进入克隆",
+        "settings": "打开仓库设置"
+      }
+    }
+  }
+}

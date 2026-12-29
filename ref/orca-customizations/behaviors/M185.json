@@ -1,0 +1,31 @@
+{
+  "revision": "bdd188fa2469a8bfe9edcbc14b4d4c09e3136a5075d1dbbb7f51f048b63ee096",
+  "id": "M185",
+  "group": "智能体与历史",
+  "title": "查看并清空 Antigravity 请求诊断",
+  "action": "在 Antigravity 聊天触发一次压缩后，到设置 → 智能体 → 已安装 → Antigravity → 请求优化点「查看诊断」，刷新、清空并重开。",
+  "environment": "本机用无敏感信息的测试标记，清空前停止产生新请求。",
+  "gap": "",
+  "sources": ["1091"],
+  "scenes": ["Antigravity 请求优化"],
+  "orca": "Orca 可在会话中发送消息和执行压缩。Monica 另提供本机请求大小、复用和压缩结果的诊断，可刷新和清空。",
+  "feature": "查看并清空 Antigravity 请求诊断",
+  "intent": "我想知道一次优化有没有生效，并能清掉本机诊断。",
+  "changes": {
+    "diagnostics": {
+      "label": "刷新和清空请求诊断",
+      "type": "Monica 功能扩展",
+      "origin": "本机提供可清空的请求和压缩摘要。",
+      "expected": "显示大小、复用、触发原因和结果，记录不含正文、请求头、凭据和 URL 查询字段。清空后旧记录不再出现，重启也不保留历史。",
+      "source": "1091",
+      "owner": "Monica",
+      "exit": "原生有同等观察值、脱敏和清理能力时可接管。",
+      "conditions": {
+        "detail": "有记录时刷新并核对压缩原因",
+        "privacy": "正文、请求头、凭据及查询参数标记",
+        "clear": "清空后重新打开",
+        "restart": "有记录时重启应用"
+      }
+    }
+  }
+}

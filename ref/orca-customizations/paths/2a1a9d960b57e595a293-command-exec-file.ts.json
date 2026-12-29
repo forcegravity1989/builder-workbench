@@ -1,0 +1,11 @@
+{
+  "path": "src/main/git/command-runner/process-capture/command-exec-file.ts",
+  "scenes": ["CodeHub 任务和评审"],
+  "comparison": "恢复旧路径 stdin 与 Windows .cmd/.bat 垫片解析差异至当前路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1005 https://github.com/forcegravity1989/builder-workbench/issues/1102",
+  "category": "patch_traced",
+  "source": "5d5ad337c1 · CodeHub 正文通过 stdin 传入子进程；#1102 传递 options.env 至 resolveCommand，当上游 resolveWindowsPathExecutable 返回不存在兜底路径且原命令为裸名时，仅从绝对 PATH 目录回退 resolveWindowsCommand 解析 .cmd/.bat 垫片（保留防 cwd 劫持与不裸名 spawn 语义）",
+  "journey": "已定位",
+  "reason": "W03 任务屏创建 Issue、查看/操作 CodeHub 任务、发送评论或 MR 检视（含仅 .cmd 垫片 Windows 机器）"
+}

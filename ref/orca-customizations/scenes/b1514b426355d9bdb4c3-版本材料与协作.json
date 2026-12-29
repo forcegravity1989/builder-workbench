@@ -1,0 +1,6 @@
+{
+  "name": "版本材料与协作",
+  "scope": "W02 / W04",
+  "acceptance": "按选定的修订和宿主读写；保存冲突和迟到的回包不能覆盖新草稿。",
+  "references": "[当前依据](../../src/renderer/src/workbench/version-cycle/material-draft.ts) · [主干改动 #745](https://github.com/forcegravity1989/builder-workbench/pull/745)"
+}

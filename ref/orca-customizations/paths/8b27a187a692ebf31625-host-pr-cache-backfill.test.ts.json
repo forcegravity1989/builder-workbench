@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/pull-requests/refresh/host-pr-cache-backfill.test.ts",
+  "scenes": ["fork 项目向主仓评审"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 dcd8db107b0d6571d2e8dd1ceff44eafa94271b5 → 17224797bf6 202fb4dc5570668d4046444e9437a6ff63e800df | +  it('backfills the exact linked repository even when another repository has a merged PR with the same number', async () => { | +    const url = 'https://github.com/team/main/pull/7' | +    const linked = worktree('feature', 7, {",
+  "journey": "变更关联",
+  "reason": "从侧栏关联 PR 触发回填，使用仓库、宿主、编号共同识别，同号异仓 PR 不得串用缓存。"
+}
