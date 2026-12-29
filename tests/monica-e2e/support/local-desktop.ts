@@ -84,8 +84,21 @@ export type LocalDesktop = {
 export async function withLocalDesktop(
   info: TestInfo,
   provideDesktop: (s: LocalDesktop) => Promise<void>,
-  fixtureBin?: string
+  fixtureBin?: string,
+  headfulGuest = false
 ) {
+  if (
+    headfulGuest &&
+    (process.env.MONICA_E2E_PRIVATE_DESKTOP !== '1' ||
+      process.env.ORCA_BACKGROUND_LAUNCH === '1' ||
+      process.env.ORCA_E2E_HEADLESS === '1' ||
+      process.env.ORCA_E2E_FOREGROUND === '1' ||
+      process.env.ORCA_ORCAD_SIDECAR === '1')
+  ) {
+    throw new Error(
+      '请用 run-windows.py 在隔离桌面运行悬停用例，并清除强制前台、后台或无窗口的启动设置'
+    )
+  }
   info.setTimeout(180000)
   const port = await reserveFreeLoopbackPort()
   const { userDataDir } = createRestartSession(info)
@@ -100,8 +113,11 @@ export async function withLocalDesktop(
     extraEnv: {},
     launchEnv: {
       NODE_ENV: 'development',
-      ORCA_BACKGROUND_LAUNCH: '1',
-      ORCA_E2E_HEADLESS: '1',
+      // Like workbench-app on a virtual display, map only the tagged guest via showInactive.
+      // Background flags alone cannot advance hover transitions in a never-shown window.
+      ...(headfulGuest
+        ? { ORCA_E2E_HEADFUL: '1' }
+        : { ORCA_BACKGROUND_LAUNCH: '1', ORCA_E2E_HEADLESS: '1' }),
       WORKBENCH_SHELL: '1',
       VITE_WORKBENCH_SHELL: '1',
       ORCA_PRODUCT_NAME: 'Workbench',
@@ -170,6 +186,9 @@ export async function withLocalDesktop(
     page = next
     observePage(info, next)
     await next.waitForFunction(() => window.__store?.getState().workspaceSessionReady)
+    if (headfulGuest) {
+      await next.waitForFunction(() => document.visibilityState === 'visible')
+    }
     return next
   }
   const failures: unknown[] = []

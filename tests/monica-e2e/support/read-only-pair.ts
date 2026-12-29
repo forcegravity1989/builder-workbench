@@ -38,7 +38,8 @@ export const test = projectTest.extend<{
             await verifyRuntimeListener(guest.userDataDir, guest.pid)
             await provideFixture({ host, guest })
           },
-          desktopBins?.guest
+          desktopBins?.guest,
+          info.tags.includes('@headful')
         )
       },
       desktopBins?.host

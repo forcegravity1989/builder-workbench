@@ -60,6 +60,7 @@ test.use({ trace: 'off' })
 test(
   'M038-03 · 同仓按主机筛选后分别读回文件，断开协作机后不能快捷删除其草稿工作树',
   {
+    tag: '@headful',
     annotation: [
       ...pointNotes(
         'M038',
@@ -110,12 +111,13 @@ test(
     expect(new Set([local.id, remote.id, control.id]).size).toBe(3)
     await selectMain(pair.host.page, project, null)
     async function findDraft(client: Page, owner: 'local' | `runtime:${string}`) {
-      const readDraft = () =>
-        client.evaluate(
+      let tree: { id: string; path: string } | undefined
+      const readDraft = async () => {
+        tree = await client.evaluate(
           async ({ id, owner }) => {
             const store = window.__store!
             await store.getState().fetchWorktrees(id, { executionHostId: owner })
-            const tree = store
+            const target = store
               .getState()
               .worktreesByRepo[id]?.find(
                 (w) =>
@@ -123,15 +125,16 @@ test(
                   !w.isMainWorktree &&
                   w.branch?.replace(/^refs\/heads\//, '') === 'manual-draft'
               )
-            return tree && { id: tree.id, path: tree.path }
+            return target && { id: target.id, path: target.path }
           },
           { id: remote.id, owner }
         )
+        return tree
+      }
       const side = owner === 'local' ? '协作机' : '访客'
       await expect
         .poll(readDraft, { message: `${side} 应发现手册草稿`, timeout: 30000 })
         .toBeTruthy()
-      const tree = await readDraft()
       if (!tree) {
         throw new Error(`${side} 未保留手册草稿`)
       }
@@ -315,7 +318,7 @@ test(
           ['M200/identity/hosts']
         )
         const row = card(draftId)
-        const badge = row.locator('[data-worktree-card-slot="offline"]')
+        const hostMark = row.locator('[data-runtime-host-mark]')
         const transport = () =>
           page.evaluate(async (id) => {
             const snapshots = await window.api.runtimeEnvironments.getStatusSnapshots()
@@ -329,7 +332,8 @@ test(
           async () => {
             await expect.poll(transport).toBe('ready')
             await expect(row).toBeInViewport()
-            await expect(badge).toHaveCount(0)
+            await expect(hostMark).toBeVisible()
+            await expect(hostMark).toHaveAttribute('data-runtime-host-mark', 'connected')
             return checkDeleteAction(row, true)
           },
           condition
@@ -344,9 +348,10 @@ test(
               await window.api.runtimeEnvironments.disconnect({ selector })
             }, environment)
             await expect.poll(transport).toBe('disconnected')
-            await expect(badge).toBeVisible()
+            await expect(hostMark).toBeVisible()
+            await expect(hostMark).toHaveAttribute('data-runtime-host-mark', 'disconnected')
             expect(await grants()).toEqual(original)
-            return `资料协作机连接已断开，授权未变，草稿卡片显示「${await badge.innerText()}」。`
+            return '资料协作机连接已断开，授权未变，原草稿卡片的主机图标已切换为断开状态。'
           },
           condition
         )

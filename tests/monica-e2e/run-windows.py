@@ -72,6 +72,7 @@ def run():
     if not desktop:
         raise c.WinError(c.get_last_error())
     try:
+        os.environ["MONICA_E2E_PRIVATE_DESKTOP"] = "1"
         startup = StartupInfo(cb=c.sizeof(StartupInfo), desktop=name)
         child = ProcessInfo()
         command = c.create_unicode_buffer(subprocess.list2cmdline(args))
