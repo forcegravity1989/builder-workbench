@@ -1,6 +1,7 @@
 import { realpath, stat } from 'node:fs/promises'
-import { dirname, isAbsolute, parse, relative, sep } from 'node:path'
+import { dirname, extname, isAbsolute, parse, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isLocalDiskPath, matchesLocalAsset } from './local-html-assets'
 
 export type BrowserFileWebRequest = {
   url: string
@@ -101,7 +102,7 @@ function isInsideDirectory(directoryPath: string, targetPath: string): boolean {
 
 /**
  * Prevents Electron's default file:// privileges from letting a local HTML preview read
- * arbitrary host files via fetch/XHR, cross-directory subresources/iframes, or escaping symlinks.
+ * arbitrary host files via fetch/XHR, cross-directory frames, or disguised assets.
  */
 export async function isAllowedBrowserFileRequest(
   request: BrowserFileWebRequest,
@@ -133,15 +134,33 @@ export async function isAllowedBrowserFileRequest(
   }
   // Report assets may sit anywhere in the root; a symlinked page's own folder can't widen it.
   const folder = request.localRoot ?? folderOf(pagePath)
-  if (!isOnSameVolume(folder, targetPath)) {
-    return false
-  }
+  const sameVolume = isOnSameVolume(folder, targetPath)
+  const type = request.resourceType ?? ''
   try {
-    const [canonicalTarget, canonicalFolder] = await Promise.all([
-      resolveRealPath(targetPath),
-      resolveRealPath(folder)
-    ])
-    return isInsideDirectory(canonicalFolder, canonicalTarget)
+    const asset =
+      (request.initiatorOrigin === undefined || request.initiatorOrigin === 'file://') &&
+      /^\.html?$/i.test(extname(pagePath)) &&
+      matchesLocalAsset(targetPath, type)
+    // Avoid resolving a different drive or UNC share before checking its locality.
+    if (
+      !sameVolume &&
+      (!asset || !(await isLocalDiskPath(pagePath)) || !(await isLocalDiskPath(targetPath)))
+    ) {
+      return false
+    }
+    const canonicalTarget = await resolveRealPath(targetPath)
+    if (sameVolume && isInsideDirectory(await resolveRealPath(folder), canonicalTarget)) {
+      return true
+    }
+    return (
+      asset &&
+      matchesLocalAsset(canonicalTarget, type) &&
+      (await isLocalDiskPath(canonicalTarget)) &&
+      (await isLocalDiskPath(await resolveRealPath(pagePath))) &&
+      (process.platform !== 'win32' ||
+        !sameVolume ||
+        ((await isLocalDiskPath(pagePath)) && (await isLocalDiskPath(targetPath))))
+    )
   } catch {
     return false
   }

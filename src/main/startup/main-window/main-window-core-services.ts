@@ -158,7 +158,14 @@ async function installMainWindowCoreServices(
   }
   automations.start()
   if (gateway) {
-    startWelinkGatewayService(() => gateway.createWelinkGatewayService(runtime, app.getVersion()))
+    startWelinkGatewayService(() =>
+      gateway.createWelinkGatewayService(runtime, app.getVersion(), async () => {
+        const { resolveWelinkRoute } = await import('../../workbench/reporting/report-submission')
+        const { queryCurrentMemberId } =
+          await import('../../workbench/team-collaboration/team-membership-client')
+        return queryCurrentMemberId(await resolveWelinkRoute(), true)
+      })
+    )
   }
   await attachMainWindowServices(
     window,

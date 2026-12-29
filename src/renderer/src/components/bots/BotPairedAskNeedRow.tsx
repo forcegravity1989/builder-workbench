@@ -11,6 +11,11 @@ import { NeedRow } from './BotNeedRow'
 /** A paired server's prompt as Needs you names it; an older host's card names who asks. */
 export function pairedAskTitle(t: Translate, bot: Bot, card: PairedServerAskCard): string {
   const server = card.serverName || t('bots.needs.pairedAskThisServer', 'this server')
+  if (card.kind === 'file_send') {
+    return t('settings.pairedServerAccess.fileTitle', 'Allow sending files to {{server}}?', {
+      server
+    })
+  }
   return card.kind === 'server_access'
     ? t('bots.needs.pairedServerAccess', 'Let agents on {{server}} message bots here?', {
         server

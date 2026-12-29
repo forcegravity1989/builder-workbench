@@ -179,6 +179,7 @@ export type RpcContext = {
   }
   /** Display name of the paired device; for a team link this is the member who connected. */
   pairedDeviceName?: string
+  currentPairedAccess?: () => RuntimeAccessMode | null
   accessMode?: RuntimeAccessMode
   teamBinding?: RuntimeTeamBinding
   // Only phones receive truncated payloads; undefined in-process callers remain unclipped.

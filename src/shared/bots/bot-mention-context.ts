@@ -239,7 +239,7 @@ export function botMentionContext(
           : `${BOT_ADDRESS_PREFIX}${id}`
       const target = /^[\w-]+$/.test(id) && /^[\w-]+$/.test(client.installationId)
       return target
-        ? `${shown} is an agent on ${computer}. To message it, run \`orca orchestration send --on-client ${client.installationId} --to ${address} --type question|handoff --subject … --body-file …\`; if always-allow is off there, the send still goes through and asks the owner. Don't message it unless asked.`
+        ? `${shown} is an agent on ${computer}. To message it, run \`orca orchestration send --on-client ${client.installationId} --to ${address} --type question|handoff --subject … --body-file …\`; add --file <path> for a file, or reply --id <message> --file <path> on an existing request. File sending needs separate permission. If always-allow is off there, the send still goes through and asks the owner. Don't message it unless asked.`
         : `${shown} is an agent on ${computer}, but its mention can't be used. Tell the user.`
     }
     // A name a code span or the block can't hold as typed is addressed by its id instead.

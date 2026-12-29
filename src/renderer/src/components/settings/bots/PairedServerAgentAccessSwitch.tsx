@@ -14,6 +14,7 @@ const DESKTOP_PLATFORMS = new Set(['darwin', 'win32'])
 /** One paired server's switch: whether its agents may message the bots on a computer. The one
  *  owner of this switch, in that computer's group in Settings › Bots. */
 export function PairedServerAgentAccessSwitch({
+  actionLabel,
   serverName,
   platform,
   checked,
@@ -21,6 +22,7 @@ export function PairedServerAgentAccessSwitch({
   unsupported = false,
   sharedAgentName
 }: {
+  actionLabel?: string
   serverName: string
   /** `process.platform` as the server's status named it; null until read. */
   platform?: string | null
@@ -38,7 +40,7 @@ export function PairedServerAgentAccessSwitch({
   return (
     <SettingsInsetRow
       icon={<Icon />}
-      title={server}
+      title={actionLabel ?? server}
       detail={
         unsupported
           ? t('settings.pairedServerAccess.updateServer', 'Update Orca on {{server}}', { server })
@@ -52,11 +54,14 @@ export function PairedServerAgentAccessSwitch({
         <Switch
           checked={checked}
           disabled={unsupported && !checked}
-          aria-label={t(
-            'settings.pairedServerAccess.switchLabel',
-            'Always allow agents on {{server}} to message bots here',
-            { server }
-          )}
+          aria-label={
+            actionLabel ??
+            t(
+              'settings.pairedServerAccess.switchLabel',
+              'Always allow agents on {{server}} to message bots here',
+              { server }
+            )
+          }
           onCheckedChange={onCheckedChange}
         />
       }
@@ -68,24 +73,33 @@ export function PairedServerAgentAccessSwitch({
  *  is paired to none. */
 export function PairedServerAgentAccessSection({
   servers,
-  onChange
+  onChange,
+  onFiles
 }: {
   servers: readonly PairedServerListItem[]
+  onFiles?: (server: PairedServerListItem, allowed: boolean) => void
   onChange: (server: PairedServerListItem, allowed: boolean) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
   if (servers.length === 0) {
     return null
   }
-  const tooltip = t(
-    'settings.pairedServerAccess.tooltip',
-    'Always allow agents on a computer to message bots here without asking. When off, Orca asks each time.'
-  )
+  const tooltip = onFiles
+    ? t(
+        'settings.pairedServerAccess.permissionsHint',
+        'Task requests and file transfers have separate permissions. Turn off a switch to ask each time.'
+      )
+    : t(
+        'settings.pairedServerAccess.tooltip',
+        'Always allow agents on a computer to message bots here without asking. When off, Orca asks each time.'
+      )
   return (
     <SettingsInsetGroup
       title={
         <>
-          {t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
+          {onFiles
+            ? t('settings.pairedServerAccess.computers', 'Bot collaboration between computers')
+            : t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
           <Tooltip>
             <TooltipTrigger asChild>
               <button
@@ -103,17 +117,35 @@ export function PairedServerAgentAccessSection({
         </>
       }
     >
-      {servers.map((server) => (
+      {servers.flatMap((server) => [
         <PairedServerAgentAccessSwitch
           key={server.environmentId}
           serverName={server.serverName}
+          actionLabel={
+            onFiles
+              ? t('settings.pairedServerAccess.acceptTasks', 'Accept Bot tasks from {{server}}', {
+                  server: server.serverName
+                })
+              : undefined
+          }
           platform={server.platform}
           checked={server.access === 'allowed'}
           unsupported={server.supported === false}
           sharedAgentName={server.sharedAgentName}
           onCheckedChange={(allowed) => onChange(server, allowed)}
-        />
-      ))}
+        />,
+        onFiles && server.fileAccess !== undefined && !server.sharedAgentName && (
+          <PairedServerAgentAccessSwitch
+            key={`files:${server.environmentId}`}
+            serverName={server.serverName}
+            actionLabel={t('settings.pairedServerAccess.sendFiles', 'Send files to {{server}}', {
+              server: server.serverName
+            })}
+            checked={server.fileAccess === 'allowed'}
+            onCheckedChange={(allowed) => onFiles(server, allowed)}
+          />
+        )
+      ])}
     </SettingsInsetGroup>
   )
 }

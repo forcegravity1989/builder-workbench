@@ -6,11 +6,20 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
     markSeenOn: 'dismiss',
     steps: [
       {
+        id: 'workbench-workspace-add',
+        title: '添加你的第一个项目',
+        body: '选择本机的项目文件夹，或克隆远端仓库。也可以从空文件夹开始一个新项目。',
+        targetSelector: '[data-tour-add-project] button',
+        requiredForStart: true,
+        preferredPlacement: 'right',
+        targetPulse: true
+      },
+      {
         id: 'workbench-workspace-start',
-        title: '从这里开始工作',
-        body: '项目旁的「＋」可以为新任务创建独立的工作区。已有工作区也可以直接打开。',
+        title: '新建工作区',
+        body: '点「＋」为新任务创建工作区。同一个 Git 项目可以有多个独立的工作目录（worktree），并行开发时，文件改动互不影响。',
         targetSelector:
-          '[data-tour-add-project] button, [data-tour-create-workspace], body:not(:has([data-tour-create-workspace], [data-tour-add-project])) [data-contextual-tour-target="workspace-create-control"]',
+          '[data-tour-create-workspace], body:not(:has([data-tour-create-workspace])) [data-contextual-tour-target="workspace-create-control"]',
         requiredForStart: true,
         preferredPlacement: 'right',
         targetPulse: true
