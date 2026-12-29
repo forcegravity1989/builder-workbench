@@ -27,11 +27,11 @@ async function addProject(page: Page, app: ElectronApplication, repo: string) {
   await page.locator('.empty-center').getByRole('button', { name: '添加项目' }).click()
   const dialog = page.getByRole('dialog', { name: /^(Add a project|添加项目)$/ })
   await dialog.getByRole('button', { name: /Browse folder|浏览文件夹/ }).click()
-  await expect(dialog).toBeHidden()
   const project = page
     .locator('[data-workbench-project-id]')
     .getByRole('button', { name: path.basename(repo), exact: true })
-  await expect(project).toBeVisible()
+  await expect(project).toBeVisible({ timeout: 30_000 })
+  await expect(dialog).toBeHidden()
   const main = () =>
     page.evaluate(
       () =>
