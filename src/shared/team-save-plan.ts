@@ -27,6 +27,7 @@ export type TeamSavePlan = {
 }
 
 export function computeTeamSavePlan(args: {
+  directoryExists: boolean
   editedLocally: boolean
   selectedProjectIds: readonly string[]
   availableProjectIds: ReadonlySet<string>
@@ -36,7 +37,8 @@ export function computeTeamSavePlan(args: {
   const pendingProjectCount = validSelected.length
   const sharedCount = validSelected.filter((id) => args.sharedProjectIds.has(id)).length
   const registerSelectedProjects = pendingProjectCount > 0
-  const writeDirectoryChanges = args.editedLocally || !registerSelectedProjects
+  const writeDirectoryChanges =
+    args.editedLocally || (!args.directoryExists && !registerSelectedProjects)
   const requiresSharedConfirmation = sharedCount > 0
 
   let pendingNotice: string | null = null

@@ -21,7 +21,8 @@ export type TeamSettingsDirectoryBodyProps = {
   currentMemberId: string | null
   loading: boolean
   saving: boolean
-  mutating: boolean
+  canSave: boolean
+  retryLabel?: string
   busy: boolean
   loadFailed: boolean
   editedLocally: boolean
@@ -62,7 +63,8 @@ export function TeamSettingsDirectoryBody({
   currentMemberId,
   loading,
   saving,
-  mutating,
+  canSave,
+  retryLabel,
   busy,
   loadFailed,
   editedLocally,
@@ -100,7 +102,7 @@ export function TeamSettingsDirectoryBody({
         binding={binding}
         directory={directory}
         editButtonRef={switchButtonRef}
-        busy={mutating}
+        busy={busy}
         onEdit={onEditTeam}
       />
       <WelinkSyncBanner
@@ -108,13 +110,14 @@ export function TeamSettingsDirectoryBody({
         syncedNotice={syncedNotice}
         errorNotice={activeErrorNotice}
         onRetry={onBannerRetry}
+        retryLabel={retryLabel}
       />
       <div className="max-h-[58vh] space-y-3 overflow-y-auto scrollbar-sleek px-0.5">
         <TeamSettingsMembers
           hosts={directory.hosts}
           currentMemberId={currentMemberId}
           loading={loading}
-          disabled={mutating}
+          disabled={busy}
           refreshDisabled={busy || !currentMemberId}
           refreshTooltip={
             loading
@@ -150,7 +153,7 @@ export function TeamSettingsDirectoryBody({
         justSaved={justSaved}
         pendingNotice={pendingNotice}
         saveLabel={saveButtonLabel}
-        disabled={busy || loadFailed || !currentMemberId}
+        disabled={busy || loadFailed || !currentMemberId || !canSave}
         onPreviewFile={onPreviewFile}
         onSave={onSave}
       />

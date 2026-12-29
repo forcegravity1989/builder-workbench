@@ -114,7 +114,9 @@ function setup(failure?: 'activate' | 'markTeam' | 'readback' | 'timeout' | 'hos
       fileVersion += 1
       if (failNext === 'readback' || failNext === 'timeout') {
         const reason =
-          failNext === 'timeout' ? 'WeLink readback timed out' : '群空间未读回项目变更，请重试。'
+          failNext === 'timeout'
+            ? '未能确认团队目录是否已保存。响应超时，请稍后核对。'
+            : '未能确认团队目录是否已保存。WeLink 请求过于频繁，请稍后核对。'
         failNext = undefined
         throw new Error(reason)
       }
@@ -273,20 +275,37 @@ it.each(['activate', 'markTeam'] as const)(
 )
 
 it.each(['readback', 'timeout'] as const)(
-  '远端写成功但 %s 失败：不报成功，重试采用远端 ID 而不重写',
+  '远端写成功但 %s 失败时先只读核对，再完成原项目登记',
   async (failure) => {
     const fixture = setup(failure)
     await selectProject()
     clickSave()
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain(failure === 'timeout' ? '响应超时' : '群空间未读回项目变更')
+    expect(alert.textContent).toContain(failure === 'timeout' ? '响应超时' : '请求过于频繁')
     expect(screen.getByRole('checkbox', { name: /多仓样例/, checked: true })).toBeTruthy()
     expect(fixture.notifications()).toBe(0)
     expect(fixture.updateRepo).not.toHaveBeenCalled()
     expect(fixture.projectRequest.mock.calls.map(([args]) => args.action)).toEqual(['prepare'])
     expect(screen.queryByText('已登记团队项目并保存到 WeLink 群空间')).toBeNull()
     const [entry] = fixture.remote().projects
-    clickSave()
+    fireEvent.click(screen.getByRole('button', { name: '核对保存结果' }))
+    const finish = await screen.findByRole('button', { name: '完成项目登记' })
+    expect(fixture.readDirectory).toHaveBeenLastCalledWith(
+      expect.objectContaining({ preview: true, refresh: true })
+    )
+    expect(fixture.writeDirectory).toHaveBeenCalledTimes(1)
+    expect(fixture.updateRepo).not.toHaveBeenCalled()
+    expect(fixture.projectRequest.mock.calls.map(([args]) => args.action)).toEqual(['prepare'])
+    if (failure === 'timeout') {
+      fixture.remote().projects = []
+      fireEvent.click(finish)
+      expect((await screen.findByRole('alert')).textContent).toContain('登记来源已变化')
+      expect(fixture.updateRepo).not.toHaveBeenCalled()
+      expect(fixture.writeDirectory).toHaveBeenCalledTimes(1)
+      expect(fixture.projectRequest.mock.calls.map(([args]) => args.action)).toEqual(['prepare'])
+      return
+    }
+    fireEvent.click(finish)
     await expectSaved(fixture)
     expect(fixture.remote().projects).toEqual([entry])
     expect(fixture.writeDirectory).toHaveBeenCalledTimes(1)
@@ -300,6 +319,9 @@ it('主机写冲突先停止，保留主机编辑与项目勾选', async () => {
   await selectProject()
   await act(async () => clickSave())
   expect((await screen.findByRole('alert')).textContent).toContain('团队目录刚被其他成员更新')
+  fireEvent.click(screen.getByRole('button', { name: '查看最新内容' }))
+  fireEvent.click(await screen.findByRole('button', { name: '返回编辑' }))
+  expect(fixture.writeDirectory).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('checkbox', { name: /多仓样例/, checked: true })).toBeTruthy()
   const hostInput = screen.getByRole('textbox', { name: '成员甲 的 Orca 地址' })
   expect(hostInput instanceof HTMLInputElement && hostInput.value).toBe('orca://pair/example-new')

@@ -15,6 +15,7 @@ import { useAppStore } from '@/store'
 import { notifyWorkbenchError } from './error-feedback'
 import { availableTeamProjects, writeTeamProjectRegistrations } from './team-project-registration'
 import type { TeamProjectRegistrationOutcome } from './team-settings-save-flow'
+import type { TeamSaveGoal } from './use-team-save-recovery'
 
 type Confirmed = Awaited<ReturnType<typeof writeTeamProjectRegistrations>>
 
@@ -29,7 +30,10 @@ export function useTeamProjectRegistration(
     ids: string[],
     options?: { fromSave?: boolean; suppressSuccessNotice?: boolean; unregistered?: boolean }
   ) => void,
-  close: () => void
+  close: () => void,
+  onFailure: (cause: unknown, goal: TeamSaveGoal) => void,
+  verified: TeamDirectory['projects'] | null,
+  noticeId: string
 ) {
   const repos = useAppStore((state) => state.repos)
   const { projects, setups } = useAppStore(getProjectHostSetupProjectionFromState)
@@ -87,16 +91,18 @@ export function useTeamProjectRegistration(
     }
     setSaving(true)
     try {
-      const result = await writeTeamProjectRegistrations(
-        directory,
-        currentMemberId,
-        [],
-        undefined,
-        project
-      )
+      const result = await writeTeamProjectRegistrations(directory, currentMemberId, [], {
+        remove: project
+      })
       completed(result, [], { unregistered: true })
     } catch (cause) {
-      notifyWorkbenchError('取消登记未完成', cause, '请刷新团队目录后重试。')
+      onFailure(cause, { type: 'remove', project })
+      notifyWorkbenchError(
+        '取消登记未完成',
+        cause,
+        resolveTeamCollaborationError(cause).reason ?? '请刷新团队目录后重试。',
+        noticeId
+      )
     } finally {
       setSaving(false)
     }
@@ -115,14 +121,13 @@ export function useTeamProjectRegistration(
     setSaving(true)
     const done: string[] = []
     let confirmed: Confirmed | null = null
+    let targets: TeamDirectory['projects'] = []
     try {
       const single = selected.filter((repo) => !manifests.has(repo.id))
       const prepared = new Map<string, Awaited<ReturnType<typeof prepareRegistration>>>()
-      confirmed = await writeTeamProjectRegistrations(
-        directory,
-        currentMemberId,
-        single,
-        async (latest) => {
+      confirmed = await writeTeamProjectRegistrations(directory, currentMemberId, single, {
+        verified,
+        prepareShared: async (latest) => {
           for (const repo of selected) {
             const manifest = manifests.get(repo.id)
             if (manifest) {
@@ -133,8 +138,11 @@ export function useTeamProjectRegistration(
             }
           }
           return [...prepared.values()].map((item) => item.entry)
+        },
+        onWriting: (projects) => {
+          targets = projects
         }
-      )
+      })
       for (const repo of selected) {
         await prepared.get(repo.id)?.activate?.()
         if (!repo.id.startsWith('shared:')) {
@@ -148,13 +156,38 @@ export function useTeamProjectRegistration(
     } catch (cause) {
       if (confirmed) {
         completed(confirmed, done, { ...options, suppressSuccessNotice: true })
+      } else {
+        // A local visibility update needs no second submission. Publishing a new
+        // shared manifest does, so keep only those rows for explicit completion.
+        const remainingIds = selected
+          .filter((repo) => {
+            if (!manifests.has(repo.id) || repo.id.startsWith('shared:')) {
+              return false
+            }
+            return (
+              repo.projectVisibility !== 'team' ||
+              !targets.some((row) => {
+                const id = sharedProjectId(row.repo_id)
+                return id && addresses.get(id) === repo.id
+              })
+            )
+          })
+          .map((repo) => repo.id)
+        const finishLocal = async () => {
+          for (const repo of selected) {
+            if (!manifests.has(repo.id)) {
+              await markTeam(repo)
+            }
+          }
+        }
+        onFailure(cause, { type: 'register', projects: targets, remainingIds, finishLocal })
       }
       const error = resolveTeamCollaborationError(cause)
       const reason =
         error.kind === 'rate-limit'
           ? 'WeLink 请求过于频繁。已保留勾选，请留在当前窗口，稍后重试。'
           : (error.reason ?? '保留了可重试的项目，请重试。')
-      notifyWorkbenchError('登记项目未完成', cause, reason)
+      notifyWorkbenchError('登记项目未完成', cause, reason, noticeId)
       return { ok: false, confirmed, registeredIds: done, reason }
     } finally {
       setSaving(false)
