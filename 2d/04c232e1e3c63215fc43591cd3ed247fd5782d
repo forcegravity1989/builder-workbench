@@ -1,0 +1,28 @@
+src/renderer/src/workbench/VersionCatalogSourceProblem.tsx
+  h_d0d195a8c70989 18-19,22-25
+src/renderer/src/workbench/WorkbenchSidebarNav.test.tsx
+  h_d0d195a8c70989 1-196
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  h_d0d195a8c70989 7,18-19,26,221-222,247-298,322,344-358,418-419
+src/renderer/src/workbench/WorkbenchVersionNav.tsx
+  h_d0d195a8c70989 72-73,81-82,140-141,204-208
+src/renderer/src/workbench/managed-project-copy.ts
+  h_d0d195a8c70989 59-62,77-80
+src/renderer/src/workbench/project-version-catalog.tsx
+  h_d0d195a8c70989 21,45,49-50,63-64,94,105,109,131-135,140,162-165
+src/renderer/src/workbench/shared-project-versions.ts
+  h_d0d195a8c70989 257,281-284,307-378,387
+src/renderer/src/workbench/version-cycle/material-draft.test.ts
+  h_d0d195a8c70989 6-7,28-29,36-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2d04c232e1e3c63215fc43591cd3ed247fd5782d",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
