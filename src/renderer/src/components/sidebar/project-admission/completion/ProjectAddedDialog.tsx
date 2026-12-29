@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { finishProjectAddWithDefaultCheckout } from './project-added-default-checkout'
@@ -81,7 +82,12 @@ export default function ProjectAddedDialog(): null {
         }
         const folderWorktree = selectWorktreesByRepo(useAppStore.getState())[repoId]?.[0]
         if (folderWorktree) {
-          activateAndRevealWorktree(folderWorktree.id, { sidebarRevealBehavior: 'auto' })
+          activateAndRevealWorktree(folderWorktree.id, {
+            ...(isWorkbenchShell() && folderWorktree.isMainWorktree
+              ? { navigationIntent: 'user-open' as const }
+              : {}),
+            sidebarRevealBehavior: 'auto'
+          })
         }
         closeModal()
       })()
