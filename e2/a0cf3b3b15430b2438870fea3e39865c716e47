@@ -1,0 +1,45 @@
+docs/04-design-system/guidance.md
+  s_3551d8d14312d7::t_09abf1b41a0d66 129
+docs/05-features/first-launch/intent.md
+  s_3551d8d14312d7::t_08294402c93896 5
+docs/05-features/first-launch/prototype/optimized.jsx
+  s_892b08e7c04fbb::t_9e6229f0b74949 152,248,670,677-678,685-696,698-712,722,726
+docs/05-features/first-launch/spec.md
+  s_3551d8d14312d7::t_0c45db8102e672 26,28
+ref/upstream.md
+  s_3551d8d14312d7::t_ad0c88c13ebcca 246
+src/renderer/src/components/contextual-tours/ContextualTourOverlaySurface.tsx
+  s_3551d8d14312d7::t_f545c3269f4e58 187,230
+src/renderer/src/workbench/TeamBindingForm.tsx
+  s_892b08e7c04fbb::t_2798dd6bc32eea 55,76,105-110
+src/renderer/src/workbench/first-launch/Team.tsx
+  s_892b08e7c04fbb::t_eb320fb9b0e0bc 178-179,206,218-227
+src/shared/feature-education/contextual-tours/workbench-contextual-tours.ts
+  s_3551d8d14312d7::t_44e96f0638bda3 8-16,19-20,22
+tests/e2e/workbench/journeys/w01-project-handoff.spec.ts
+  s_3551d8d14312d7::t_7750de4e845c3b 116-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "e2a0cf3b3b15430b2438870fea3e39865c716e47",
+  "prompts": {},
+  "sessions": {
+    "s_3551d8d14312d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2baae-f3c6-7650-931d-3711d85912f4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_892b08e7c04fbb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bc3f-2029-7130-ba32-ac6c00fbfb75",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
