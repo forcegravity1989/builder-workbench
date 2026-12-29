@@ -9,10 +9,20 @@ import { diffCardClass } from '../version-cycle/cycle-review-diff-context'
 import { parseCodeHubMrState } from './codehub-review'
 import {
   applyIncomingRequest,
+  applyReviewReadback,
   isIncomingReviewCompleted,
   reconcileIncomingRequests,
+  reviewReadbackKey,
+  summarizeReviewReadbackError,
   EMPTY_REVIEW_NOTIFICATIONS
 } from './model'
+import {
+  canonicalReviewRepoIdentity,
+  clearResolvedReviewRepoAliases,
+  findRegisteredReviewRepo,
+  rememberResolvedReviewRepoAlias
+} from './review-target'
+import type { Repo } from '../../../../shared/repository/repo-types'
 
 function request(prNumber: number, round = 1): ReviewIncomingRequest {
   return {
@@ -271,5 +281,87 @@ describe('incoming review reconciliation', () => {
     expect(diffCardClass('removed')).toBe(' cpr-diff-removed')
     expect(diffCardClass('unchanged')).toBe('')
     expect(diffCardClass(null)).toBe('')
+
+    // Readback error summary directly surfaces real failure causes
+    expect(summarizeReviewReadbackError('gh: API rate limit exceeded for GitHub (HTTP 429)')).toBe(
+      'GitHub 接口已限流，请稍后重试'
+    )
+    expect(summarizeReviewReadbackError('HTTP 429 Too Many Requests')).toBe(
+      '接口已限流，请稍后重试'
+    )
+    expect(summarizeReviewReadbackError('gh auth login required (401 Bad credentials)')).toBe(
+      '认证或权限已失效，请检查登录状态'
+    )
+    expect(summarizeReviewReadbackError('fetch failed: ETIMEDOUT')).toBe('网络连接失败或请求超时')
+    expect(summarizeReviewReadbackError('主机未连接或配对已变更')).toBe(
+      '关联主机未连接或授权已变更'
+    )
+    expect(
+      summarizeReviewReadbackError(
+        "Couldn't load forcegravity1989/builder-workbench#1348 from this server."
+      )
+    ).toBe('未找到对应 PR 或仓库已改名')
+    expect(summarizeReviewReadbackError('GitHub 未返回通知指定的 PR #1348')).toBe(
+      '未找到对应 PR 或仓库已改名'
+    )
+    expect(summarizeReviewReadbackError('暂时无法访问该项目（未在工作台接入或仓库已改名）')).toBe(
+      '暂时无法访问该项目（未在工作台接入或仓库已改名）'
+    )
+    expect(summarizeReviewReadbackError('检视线程数据不完整，意见数未知')).toBe(
+      '检视线程数据不完整，意见数未知'
+    )
+    expect(summarizeReviewReadbackError('Error: unexpected upstream payload\nat line 2')).toBe(
+      '读取失败：unexpected upstream payload'
+    )
+
+    // Readback failure retains last checkedAt, and subsequent success clears readbackError
+    const single = applyIncomingRequest(EMPTY_REVIEW_NOTIFICATIONS, request(1348))
+    const note1348 = single.incoming[0]!
+    const key1348 = reviewReadbackKey(note1348)
+    const afterOk = applyReviewReadback(single, 'incoming', key1348, readback, null)
+    const afterFail = applyReviewReadback(
+      afterOk,
+      'incoming',
+      key1348,
+      null,
+      'gh: API rate limit exceeded'
+    )
+    expect(afterFail.incoming[0]?.readback?.checkedAt).toBe(readback.checkedAt)
+    expect(afterFail.incoming[0]?.readbackError).toBe('gh: API rate limit exceeded')
+    const recoveredReadback = { ...readback, checkedAt: '2026-12-29T07:00:00.000Z' }
+    const afterRecover = applyReviewReadback(
+      afterFail,
+      'incoming',
+      key1348,
+      recoveredReadback,
+      null
+    )
+    expect(afterRecover.incoming[0]?.readbackError).toBeNull()
+    expect(afterRecover.incoming[0]?.readback?.checkedAt).toBe('2026-12-29T07:00:00.000Z')
+
+    // Renamed GitHub repo alias resolves registered repo while keeping unregistered repos hidden
+    clearResolvedReviewRepoAliases()
+    const oldIdentity = { host: 'github.com', path: 'forcegravity1989/builder-workbench' }
+    const newIdentity = { host: 'github.com', path: 'forcegravity1989/monica' }
+    const monicaRepo: Repo = {
+      id: 'repo-monica',
+      path: '/workspace/monica',
+      displayName: 'monica',
+      badgeColor: '#000000',
+      addedAt: 0,
+      gitRemoteIdentity: {
+        canonicalKey: 'github.com/forcegravity1989/monica',
+        originUrl: 'https://github.com/forcegravity1989/monica.git',
+        remoteUrl: 'https://github.com/forcegravity1989/monica.git'
+      }
+    }
+    expect(findRegisteredReviewRepo(oldIdentity, [monicaRepo])).toBeNull()
+    rememberResolvedReviewRepoAlias(oldIdentity, newIdentity)
+    expect(canonicalReviewRepoIdentity(oldIdentity)).toEqual(newIdentity)
+    expect(findRegisteredReviewRepo(oldIdentity, [monicaRepo])?.id).toBe('repo-monica')
+    expect(
+      findRegisteredReviewRepo({ host: 'github.com', path: 'other/unregistered' }, [monicaRepo])
+    ).toBeNull()
+    clearResolvedReviewRepoAliases()
   })
 })

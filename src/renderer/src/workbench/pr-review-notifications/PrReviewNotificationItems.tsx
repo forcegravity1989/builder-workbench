@@ -22,7 +22,7 @@ import {
 import { resolveReviewItemInlineStatus } from '../../../../shared/pr-review-jump-motion'
 import { useReviewJumpState } from './jump-store'
 import type { ReviewIncomingNote, ReviewOutgoingNote } from './model'
-import { deriveOutgoingStatus } from './model'
+import { deriveOutgoingStatus, summarizeReviewReadbackError } from './model'
 
 function formatTime(iso: string): string {
   const date = new Date(iso)
@@ -218,7 +218,10 @@ export function OutgoingReviewItem({
         <div className="flex items-start gap-1 text-[11px] text-muted-foreground">
           <AlertCircle className="size-3 shrink-0" />
           <div className="min-w-0 break-words">
-            <ErrorDetails summary="评审状态未知 · 查看详情" detail={status.error} />
+            <ErrorDetails
+              summary={`${summarizeReviewReadbackError(status.error)} · 查看详情`}
+              detail={status.error}
+            />
             {status.checkedAt ? `上次 ${formatTime(status.checkedAt)}` : ''}
           </div>
         </div>
@@ -269,7 +272,9 @@ export function IncomingReviewItem({
 }): React.JSX.Element {
   const jump = useReviewJumpState()
   const jumpStatus = resolveReviewItemInlineStatus(jump, note.id)
-  const readbackError = missingProject ? '暂时无法访问该项目' : note.readbackError
+  const readbackError =
+    note.readbackError ??
+    (missingProject ? '暂时无法访问该项目（未在工作台接入或仓库已改名）' : null)
   const state = note.readback?.prState ?? (note.readback?.merged ? 'merged' : null)
   return (
     <div
@@ -345,7 +350,10 @@ export function IncomingReviewItem({
       <ReviewCardJumpStatus itemKey={note.id} onRetry={onOpen} />
       {readbackError ? (
         <div className="text-[11px] text-destructive">
-          <ErrorDetails summary="无法读取评审结果 · 查看详情" detail={readbackError} />
+          <ErrorDetails
+            summary={`${summarizeReviewReadbackError(readbackError)} · 查看详情`}
+            detail={readbackError}
+          />
           {note.readback?.checkedAt ? `上次 ${formatTime(note.readback.checkedAt)}` : ''}
         </div>
       ) : null}

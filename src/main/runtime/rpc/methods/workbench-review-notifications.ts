@@ -5,10 +5,12 @@ import { PullRequest } from '../../../../shared/rpc-contract/github/github-pull-
 import { defineWorkbenchMethod } from '../../../workbench/workbench-rpc-observability'
 import {
   ReviewDismissSchema,
-  ReviewRequestSchema
+  ReviewRequestSchema,
+  ReviewResolveRepoSchema
 } from '../../../../shared/workbench/pr-review-request'
 import { SubmitReviewVerdictSchema } from '../../../../shared/workbench/cycle-pr-review'
 import { submitGitHubPrReviewVerdict } from '../../../workbench/review-verdict'
+import { resolveCanonicalGitHubReviewRepo } from '../../../workbench/review-repo-resolve'
 import {
   dismissReviewRequest,
   readReviewInbox,
@@ -66,6 +68,21 @@ export const WORKBENCH_REVIEW_NOTIFICATION_METHODS = [
     handler: async ({ repo, prNumber, seenReceivedAt }) => ({
       dismissed: await dismissReviewRequest(repo, prNumber, seenReceivedAt)
     })
+  }),
+  defineWorkbenchMethod({
+    name: 'workbench.review.resolveRepo',
+    permission: 'workspace',
+    params: ReviewResolveRepoSchema,
+    handler: async (params, { runtime }) => {
+      const repoRecord = await runtime.showRepo(params.repo)
+      return resolveCanonicalGitHubReviewRepo({
+        repoPath: repoRecord.path,
+        owner: params.owner,
+        repo: params.ownerRepo,
+        host: params.host,
+        connectionId: getRepoRoutingConnectionId(repoRecord)
+      })
+    }
   }),
   defineWorkbenchMethod({
     name: 'workbench.review.submitVerdict',

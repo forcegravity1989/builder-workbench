@@ -36,14 +36,19 @@ export function PrReviewNotifications(): React.JSX.Element {
   useEffect(() => {
     const previous = previousRepos.current
     previousRepos.current = repos
-    // Inbox restoration can precede repo loading; retry only newly available projects without the failure throttle.
-    const becameAvailable = (note: { repo: Parameters<typeof findRegisteredReviewRepo>[0] }) =>
-      !findRegisteredReviewRepo(note.repo, previous) && findRegisteredReviewRepo(note.repo, repos)
+    // Inbox restoration can precede repo loading; retry newly available or unresolved projects without the failure throttle.
+    const shouldRetry = (note: {
+      repo: Parameters<typeof findRegisteredReviewRepo>[0]
+      readbackError: string | null
+    }) =>
+      (!findRegisteredReviewRepo(note.repo, previous) &&
+        Boolean(findRegisteredReviewRepo(note.repo, repos))) ||
+      (Boolean(note.readbackError) && repos.length > previous.length)
     const current = getReviewNotifications()
-    for (const note of current.incoming.filter(becameAvailable)) {
+    for (const note of current.incoming.filter(shouldRetry)) {
       void refreshIncomingReview(note, { force: true })
     }
-    for (const note of current.outgoing.filter(becameAvailable)) {
+    for (const note of current.outgoing.filter(shouldRetry)) {
       void refreshOutgoingReview(note, { force: true })
     }
   }, [repos])
