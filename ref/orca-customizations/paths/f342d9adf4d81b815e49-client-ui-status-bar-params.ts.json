@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/rpc-contract/client-ui/client-ui-status-bar-params.ts",
+  "scenes": ["常用链接的状态栏入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "sync_delta",
+  "source": "v1.4.287 7ec60cc8d12e68bf2c63355df3ea0b5ac6f12012 → 17224797bf6 84005894250c7d11f426a59b7b9bd67a82128434 | +    'quick-links',",
+  "journey": "变更关联",
+  "reason": "从状态栏选择常用链接，核对 client-ui 接口接受 quick-links。"
+}

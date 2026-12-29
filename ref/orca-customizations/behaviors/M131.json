@@ -1,0 +1,43 @@
+{
+  "revision": "2945856d0820bcac67b7da2a7b9c73e926ca91658b88126bc2c6f67d73327576",
+  "id": "M131",
+  "group": "Bots 与自动化",
+  "title": "核对安装版指南和三个工作流的随包技能",
+  "action": "用安装包内的命令行查看 orca skills get bw，再在同一项目依次打开计划、验收和配置指标，重启后重开。",
+  "environment": "安装包内 CLI 与隔离测试项目，三个工作流可各自准备工作树。",
+  "gap": "",
+  "sources": ["297", "521", "810", "e989dd0f706"],
+  "scenes": ["版本匹配的 CLI 指南与 Skill 分发"],
+  "orca": "Orca 提供命令行技能查询和新会话草稿。Monica 随包提供对应版本的项目指南，分别准备计划、验收与指标配置的完整技能和工作树。",
+  "feature": "核对安装版指南和三个工作流的随包技能",
+  "intent": "我想安装后就能查对应版本的指南，并分别开始计划、验收和指标配置。",
+  "changes": {
+    "guide": {
+      "label": "查看随包项目指南",
+      "type": "Monica 功能扩展",
+      "origin": "按安装版本提供工作台指南。",
+      "expected": "安装包内执行 orca skills get bw 返回匹配该安装版本的指南。",
+      "source": "810",
+      "owner": "Monica",
+      "exit": "原生按安装版本分发同一指南时可接管。"
+    },
+    "workflow": {
+      "label": "启动三个工作流草稿",
+      "type": "Monica 功能扩展",
+      "origin": "分别在所属工作树准备完整技能包。",
+      "expected": "各入口打开未发送的草稿，所在工作树能读到技能正文和引用文件。重启后三个工作区仍可见、互不覆盖。",
+      "source": "521",
+      "owner": "Monica",
+      "exit": "工作流撤销或原生能独立准备三个完整技能包和工作区时可接管。",
+      "conditions": {
+        "plan": "版本计划",
+        "accept": "版本验收",
+        "metrics": "配置指标",
+        "restart": "重启后重开三个工作区"
+      },
+      "dependencies": {
+        "native-workspace.ts": "查找原有固定分支和工作树，避免重启后另建重复工作区。"
+      }
+    }
+  }
+}

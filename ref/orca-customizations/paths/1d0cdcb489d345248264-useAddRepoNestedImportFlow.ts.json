@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/project-admission/nested-import/useAddRepoNestedImportFlow.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench project admission and cycle navigation | https://github.com/forcegravity1989/builder-workbench/commit/9d45741fc0f12443e436b99a6e9b99dae61a7144 | +  projectWallModal, | +  projectWallModal?: Record<string, unknown> | +      projectWallModal, | v1.4.287 017da4378bb26f935c21a3db4580f4ae7f731caa → 17224797bf6 cc42587e59be342ee9a9356b889b8fb67b2df9d0",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 projectWallModal。从目标项目组完成导入与刷新，确认弹窗及宿主目录状态归属。编译优化与宿主目录等待不替代该检查。"
+}

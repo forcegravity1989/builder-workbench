@@ -1,0 +1,11 @@
+{
+  "path": "resources/skills/released-digests.json",
+  "scenes": ["版本匹配的 CLI 指南与 Skill 分发"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve workspace absence evidence and generated assets | https://github.com/forcegravity1989/builder-workbench/commit/ecffa5a15a053a66752d61b4f931c6f9243d513b | +    \"bw-knowledge-docs\": [ | +      \"c8557ca42e516920fd309dc219e5aadca77aa94d353b465582d50f1c0e04ee85\" | +    ], | v1.4.287 934a3374d9012d5c373cc02cb98c9adc82343f99 → 17224797bf6 f049b598c151774e25c88b0f6bd83812dfd3275b",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 bw-knowledge-docs。清单生成和安装刷新按已发布 SKILL.md 字节摘要识别旧包。走生成校验及安装后内容读回，不能删除历史摘要。"
+}

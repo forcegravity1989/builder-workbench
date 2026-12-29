@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/orchestration/worker/stop/paired-desktop-worker-stop.test.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "停止远端协作者任务时，只停止选中的任务，保留同主机并行任务。",
+  "journey": "关联支撑",
+  "reason": "团队配对、重连与访问等级"
+}

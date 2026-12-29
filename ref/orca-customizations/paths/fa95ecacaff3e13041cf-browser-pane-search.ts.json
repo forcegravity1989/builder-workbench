@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/browser/browser-pane-search.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "增量差异见 #1113",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1113 https://github.com/forcegravity1989/builder-workbench/pull/1114",
+  "category": "confirmed_product_change",
+  "source": "注册独立「注释页面元素」快捷按钮设置搜索项。 | #1114 独立批注快捷按钮、开关设置或偏好持久化。",
+  "journey": "已有场景",
+  "reason": "按设置搜索与网页批注场景复验。"
+}

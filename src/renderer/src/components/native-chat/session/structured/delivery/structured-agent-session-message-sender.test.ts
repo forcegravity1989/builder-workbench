@@ -382,6 +382,25 @@ describe('structured agent session message sender', () => {
       expect(phases()).toEqual([])
       expect(getStructuredAgentSessionSendNotice(SESSION)).toContain('This host is read-only.')
       expect(sendCalls()).toBe(1)
+      expect(structuredAgentSessionSendOut(SESSION)).toBe(false)
+      if (!callerKeepsText) {
+        expect(mocks.handBack.mock.calls[0]?.slice(0, 3)).toMatchObject([
+          SESSION,
+          pending.clientMessageId,
+          { blocks: [{ type: 'text', text: 'keep this draft' }] }
+        ])
+      }
+
+      // Only an explicit second press after the refusal starts a new delivery.
+      const calls = deferredCalls()
+      const retry = send('keep this draft')
+      await flush()
+      expect(calls).toHaveLength(1)
+      expect(retry.clientMessageId).not.toBe(pending.clientMessageId)
+      calls[0]!.resolve(okSubmission(retry.clientMessageId, 'accepted'))
+      expect(await retry.outcome).toBe('recorded')
+      expect(sendCalls()).toBe(2)
+      expect(mocks.handBack).toHaveBeenCalledTimes(callerKeepsText ? 0 : 1)
     }
   )
 

@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-crash-survival-e2e/README.md",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/347",
+  "category": "patch_traced",
+  "source": "ci: Workbench CI/E2E 与旧 Orca 矩阵隔离——pr.yml 重写为 verify+smoke，旧 workflow 降级为 dispatch-only 归档源 (#347) | https://github.com/forcegravity1989/builder-workbench/commit/cf86811b322dcbd221b6e270b241b4f11ba9fcbb | -[`src/main/daemon/executable-host/windows/daemon-host-relocation.ts`](../../../src/main/daemon/executable-host/windows/daemon-host-relocation.ts)) | -pnpm win-crash-survival-e2e --expect survival | +[`src/main/daemon/daemon-host-relocation.ts`](../../src/main/daemon/daemon-host-relocation.ts)) | +# The former `pnpm win-crash-survival-e2e` entry was removed with the Orca | +# CI/E2E isolation (see ref/upstream.md); invoke the runner directly:",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

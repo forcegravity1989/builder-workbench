@@ -1,0 +1,11 @@
+{
+  "path": "docs/development.md",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L266 https://github.com/forcegravity1989/builder-workbench/pull/910 https://github.com/forcegravity1989/builder-workbench/pull/858",
+  "category": "engineering",
+  "source": "S→M tracked change to CI, repo configuration or development/product documentation: 9a3047325dd [AI] 让验证报告展示用户结果，让反馈助手主动核查现场 (#910) | 8662dec01d5 收敛提单现场、原路径复现和 PR 反馈刷新规则 (#858) 9a3047325dd [AI] 让验证报告展示用户结果，让反馈助手主动核查现场 (#910) | 8662dec01d5 收敛提单现场、原路径复现和 PR 反馈刷新规则 (#858) | v1.4.287 56656dfe72ef2c0ad041fe63f39c9eed7a31d28d → 17224797bf6 44fc1225f4d05aaac979fae8bb7af0259b701481",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

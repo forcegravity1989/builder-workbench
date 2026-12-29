@@ -1,0 +1,64 @@
+{
+  "revision": "d8447d5166a40637bbc7202a206e89badac9b162e8a5b54ff3a9f5f3ce87df59",
+  "id": "M077",
+  "group": "任务与开工",
+  "title": "从议题开工时保留任务与工作区标题",
+  "action": "清空议题命令，在 GitHub 和 CodeHub 各做两次。① 从未绑定、标题为纯中文的编号议题详情启动工作区，保留名称与分支默认值。② 从同样条件的议题详情启动，手填工作区名 issue-编号（替换为该议题编号），分支留空。每次核对侧栏标题、分支短名、关联议题和终端。",
+  "environment": "桌面 / 内网",
+  "gap": "",
+  "sources": ["455", "907", "0934138e0df", "724", "288", "740"],
+  "scenes": ["任务来源、详情与工作区开工"],
+  "orca": "Orca 支持从 GitHub 议题开工。Monica 补上 CodeHub，将工作区标题与分支短名分开，未配置命令时不向终端自动发送议题文本。",
+  "feature": "从议题开工时保留任务与工作区标题",
+  "intent": "我想从议题开工，识别原任务并保留自己填写的名称。",
+  "changes": {
+    "context": {
+      "label": "创建时带入原议题上下文",
+      "type": "Orca 原生改造",
+      "origin": "我想从议题开工，识别原任务并保留自己填写的名称。",
+      "expected": "新工作区关联原仓议题并带上任务上下文。",
+      "source": "455",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「创建时带入原议题上下文」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "github": "GitHub 议题",
+        "codehub": "CodeHub 议题"
+      }
+    },
+    "title": {
+      "label": "按议题显示默认标题和分支短名",
+      "type": "Orca 原生改造",
+      "origin": "我想从议题开工，识别原任务并保留自己填写的名称。",
+      "expected": "默认侧栏显示「#编号 完整议题标题」，纯中文分支短名回退为 issue-编号。",
+      "source": "907",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「按议题显示默认标题和分支短名」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "github": "GitHub 纯中文标题",
+        "codehub": "CodeHub 纯中文标题"
+      }
+    },
+    "manual": {
+      "label": "保留手填名称",
+      "type": "Orca 原生改造",
+      "origin": "工作区名称即使与自动短名相同也可能是用户手填。",
+      "expected": "手填 issue-编号 时侧栏保留手填名称，分支短名仍为 issue-编号。",
+      "source": "0934138e0df",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「保留手填名称」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "github": "GitHub 手填名称",
+        "codehub": "CodeHub 手填名称"
+      }
+    },
+    "command": {
+      "label": "未配命令时保持终端空闲",
+      "type": "Orca 原生改造",
+      "origin": "我想从议题开工，识别原任务并保留自己填写的名称。",
+      "expected": "未配置议题命令时，终端不自动执行议题文本。",
+      "source": "724",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「未配命令时保持终端空闲」并满足上述结果时，可撤掉本地适配。"
+    }
+  }
+}

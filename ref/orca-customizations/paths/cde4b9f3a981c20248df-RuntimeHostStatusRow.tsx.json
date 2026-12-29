@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/status-bar/host-connections/RuntimeHostStatusRow.tsx",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1320",
+  "category": "confirmed_product_change",
+  "source": "TeamHostMenu uses compact native runtime rows",
+  "journey": "已定位",
+  "reason": "侧栏分群列表收紧普通行，保留异常提示与原生操作。"
+}

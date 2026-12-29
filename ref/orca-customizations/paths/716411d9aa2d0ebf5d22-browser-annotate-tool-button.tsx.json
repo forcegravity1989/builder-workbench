@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-annotate-tool-button.tsx",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "增量差异见 #1113",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1113 https://github.com/forcegravity1989/builder-workbench/pull/1114",
+  "category": "confirmed_product_change",
+  "source": "增加 standaloneAnnotateActive 可选参数：独立批注按钮显示时避免重复高亮和角标，关闭时完全还原上游三合一按钮。 | #1114 独立批注快捷按钮、开关设置或偏好持久化。",
+  "journey": "已有场景",
+  "reason": "按网页批注场景分别复验开关开启与关闭时的工具栏表现。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": ".github/CONTRIBUTING.md",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/319 https://github.com/forcegravity1989/builder-workbench/pull/347",
+  "category": "engineering",
+  "source": "C→M changed Monica repo workflow, test harness or contributor instructions: pnpm exec vitest run --config config/vitest.config.ts src/main/workbench src/main/ipc/repos src/preload/api/platform-bridge.test.ts src/renderer/src/workbench src/relay/workbench src/shared/workbench",
+  "journey": "关联支撑",
+  "reason": "原差异记录了工程、测试或文档职责。借用场景入口核对，验收证据仍以实际运行记录为准。"
+}

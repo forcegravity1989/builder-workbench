@@ -1,0 +1,6 @@
+{
+  "name": "内置浏览器首次登录引导",
+  "scope": "W01 首次准备、工作区浏览器",
+  "acceptance": "从首次提示和新标签页看保持登录说明，再点开导入入口。验证文案与入口，不用真实账号。",
+  "references": "[主干改动 #929](https://github.com/forcegravity1989/builder-workbench/pull/929)"
+}

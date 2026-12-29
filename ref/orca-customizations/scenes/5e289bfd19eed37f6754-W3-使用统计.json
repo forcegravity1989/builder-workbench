@@ -1,0 +1,6 @@
+{
+  "name": "W3 使用统计",
+  "scope": "内部隐私设置",
+  "acceptance": "关闭上报后停止发送，启用时以当前安装与可用的 W3 身份汇总。",
+  "references": "[主干改动 #958](https://github.com/forcegravity1989/builder-workbench/pull/958)"
+}

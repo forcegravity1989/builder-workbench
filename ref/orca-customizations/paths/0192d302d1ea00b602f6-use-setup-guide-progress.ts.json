@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/setup-guide/use-setup-guide-progress.ts",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/628",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchShell = isWorkbenchShell() | v1.4.287 fdc5b2e5c7f626a656e7bcdad060405de50b8a52 → 17224797bf6 02a15261bc3828bfbc130cf71d765f6f8d8dd540",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 isWorkbenchShell。首次建立项目仍从 Monica 项目墙进入。原生分栏、加载和可用状态不改写完成入口。"
+}

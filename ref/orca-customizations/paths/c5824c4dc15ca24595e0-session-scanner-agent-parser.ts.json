@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ai-vault/parsing/session-scanner-agent-parser.ts",
+  "scenes": ["DSH 启动与 Windows 历史恢复", "CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/939 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/964",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 0e349de7e92 [AI] feat(ai-vault): 支持 Windows 本机 DSH 会话历史和恢复 (#939) 0e349de7e92 [AI] feat(ai-vault): 支持 Windows 本机 DSH 会话历史和恢复 (#939) · 在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 20f48d6b38efc15840d450ed43bd56836e62e583 → 17224797bf6 40dd0250373006f86718b1e89b997b51757fc023",
+  "journey": "变更关联",
+  "reason": "原差异所列 #939 的用户结果与场景一致，逐路径调用见原证据。 · https://github.com/forcegravity1989/builder-workbench/pull/964 · 按终端启动、会话历史与恢复入口复验。"
+}

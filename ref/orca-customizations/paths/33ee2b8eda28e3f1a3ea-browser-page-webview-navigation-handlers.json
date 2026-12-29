@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.ts",
+  "scenes": ["网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (isWorkbenchShell()) { | v1.4.287 a68b7137ac5273ebca32ab4ad19d163747a212bf → 17224797bf6 5c9ab3241b319803ba2458333e0facc38b13f7a3",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 invalidateDocument =。新批注工具与既有发送链共用页面状态。检查来源文件、同页草稿、跨文档清理及评审返回。"
+}

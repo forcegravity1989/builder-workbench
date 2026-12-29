@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/agent-launch/catalog/tui-agent.ts",
+  "scenes": ["CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/964",
+  "category": "confirmed_product_change",
+  "source": "在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 4593cd2ddaab3037d6e79b38c4102d25399587fb → 17224797bf6 e596a0b6c5c125fab0fdb4f3efbd72df2ee7aec9",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/964 · 按终端启动、会话历史与恢复入口复验。"
+}

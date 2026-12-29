@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/desktop-distribution/channel-policy/verify-dev-channel-packaging.mjs",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/17224797bf6",
+  "category": "engineering",
+  "source": "v1.4.287 45e3fda92c4fa3d978bf70a751b9d16bcd687700 → 17224797bf6 3afb949a195d24503755198da5a62d39c5f9a90d；与 Monica main d96ed283e97 同路径对象一致。",
+  "journey": "关联支撑",
+  "reason": "从 verify-dev-channel-packaging.mjs --channel=daily 检查构建产物对应 orca-daily、ORCA_DAILY_BUILD_VERSION 与平台标志，并和 electron-builder.config.cjs 的 daily 渠道配置对照。"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Monica 显示名与版本身份",
+  "scope": "桌面产品基础",
+  "acceptance": "安装后检查窗口、关于和更新设置。在 Windows 分别核对托盘悬停和右键菜单「打开」项的 Monica 标识。正式产品版本来自安装包，Orca 上游版单列，插件兼容仍按上游版本。",
+  "references": "[入口与接线](../../src/shared/i18n/monica-display-name.ts) · [实现或消费者](../../src/main/tray/system-tray.ts) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点)"
+}

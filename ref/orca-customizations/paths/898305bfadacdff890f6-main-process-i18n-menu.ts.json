@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/main-window/main-process-i18n-menu.ts",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/813 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) | v1.4.287 1001e3545be8299c05c80fdebf5c4a85b605c4e5 → 17224797bf6 d9bf18b3c839ea34cbc40f64d2940dbadac70b06",
+  "journey": "关联支撑",
+  "reason": "现行调用命中 isWorkbenchProduct。结合原差异和同名场景核对。"
+}

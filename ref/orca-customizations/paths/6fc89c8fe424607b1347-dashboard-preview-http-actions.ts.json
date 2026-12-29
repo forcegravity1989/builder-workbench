@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/dashboard/terminal-preview/links/dashboard-preview-http-actions.ts",
+  "scenes": ["终端链接菜单与任务入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/936",
+  "category": "confirmed_product_change",
+  "source": "终端链接菜单与任务入口 https://github.com/forcegravity1989/builder-workbench/commit/a90360c60ea9e671be699a3dc6b936c553eedd05 | v1.4.287 ceb7f0efadd227792aa076d0e32e57768224f09e → 17224797bf6 8bce9595183fa7c4dcbdeace62ce04116ec5362d",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/936；按对应主干用户场景复验。"
+}

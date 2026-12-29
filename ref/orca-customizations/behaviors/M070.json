@@ -1,0 +1,32 @@
+{
+  "revision": "b1658db5e79736046bca3306222eee42c609c0f0b8cddf2bdfb1fa0adcb6f338",
+  "id": "M070",
+  "group": "任务与开工",
+  "title": "重进项目后恢复 CodeHub 任务",
+  "action": "从项目墙的 CodeHub 项目打开任务，返回项目墙再进一次，并重启后重复进入。",
+  "environment": "桌面",
+  "gap": "",
+  "sources": ["9d4d8a2", "357"],
+  "scenes": ["任务来源与集成设置"],
+  "orca": "Orca 会恢复任务来源和仓库选择。Monica 还按实际远端身份识别 CodeHub，重新进入项目时不被记住的 GitHub 来源覆盖。",
+  "feature": "重进项目后恢复 CodeHub 任务",
+  "intent": "我想每次进入 CodeHub 项目都能看到自己的议题和评审。",
+  "changes": {
+    "restore": {
+      "label": "重进项目后恢复 CodeHub 任务",
+      "type": "Orca 原生改造",
+      "origin": "Monica 根据项目识别任务来源，防止恢复筛选时把 CodeHub 项目切回 GitHub。",
+      "expected": "仓库信息加载后看到该项目的 CodeHub 议题和评审，不会停在 GitHub 列表或错误的 GitHub 登录提示。",
+      "source": "9d4d8a2",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「重进项目后恢复 CodeHub 任务」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "back": "返回项目墙后再进入",
+        "restart": "重启后从项目进入"
+      },
+      "dependencies": {
+        "isImplicitCodeHubTaskPage": "需等仓库身份加载完成，再决定使用哪个任务列表。"
+      }
+    }
+  }
+}

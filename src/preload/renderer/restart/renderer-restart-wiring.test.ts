@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { QuitAndInstallAdmission } from '../../../shared/updater/update-status-types'
-import { ORCA_UPDATER_QUIT_AND_INSTALL_STARTED_EVENT } from '../../../shared/updater/updater-renderer-events'
+import {
+  ORCA_UPDATER_QUIT_AND_INSTALL_STARTED_EVENT,
+  ORCA_UPDATER_QUIT_AND_INSTALL_DISCARD_UNSAVED_EVENT,
+  ORCA_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT
+} from '../../../shared/updater/updater-renderer-events'
 import { prepareAndInvokeUpdaterInstall } from './renderer-restart-wiring'
 
 const accepted: QuitAndInstallAdmission = { accepted: true }
@@ -38,10 +42,25 @@ describe('prepareAndInvokeUpdaterInstall', () => {
       .fn<() => Promise<QuitAndInstallAdmission>>()
       .mockRejectedValueOnce(new Error('install failed'))
       .mockResolvedValueOnce(accepted)
+    const checkpoint = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('save failed'))
+      .mockResolvedValue(undefined)
+    const aborted = vi.fn()
+    const discarded = vi.fn()
+    window.addEventListener(ORCA_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT, aborted)
+    window.addEventListener(ORCA_UPDATER_QUIT_AND_INSTALL_DISCARD_UNSAVED_EVENT, discarded)
     const install = (): Promise<QuitAndInstallAdmission> =>
-      prepareAndInvokeUpdaterInstall(window, relay, invoke, async () => {})
+      prepareAndInvokeUpdaterInstall(window, relay, invoke, checkpoint)
+
+    await expect(install()).rejects.toThrow('save failed')
+    expect(aborted).toHaveBeenCalledOnce()
+    expect(relay.markPrepared).not.toHaveBeenCalled()
+    expect(invoke).not.toHaveBeenCalled()
 
     await expect(install().catch(() => install())).resolves.toEqual(accepted)
+    expect(checkpoint).toHaveBeenCalledTimes(3)
+    expect(discarded).not.toHaveBeenCalled()
 
     expect(invoke).toHaveBeenCalledTimes(2)
     expect(relay.abort).toHaveBeenCalledTimes(1)
@@ -71,14 +90,26 @@ describe('prepareAndInvokeUpdaterInstall', () => {
     const relay = { markPrepared: vi.fn(), abort: vi.fn() }
     const deferred: QuitAndInstallAdmission = { accepted: true, deferred: true }
 
+    const window = new EventTarget()
+    const discarded = vi.fn()
+    window.addEventListener(ORCA_UPDATER_QUIT_AND_INSTALL_DISCARD_UNSAVED_EVENT, discarded)
+    const checkpoint = vi.fn(async () => {
+      throw new Error('unsaved session')
+    })
+    const invoke = vi.fn(async () => deferred)
+    await expect(prepareAndInvokeUpdaterInstall(window, relay, invoke, checkpoint)).rejects.toThrow(
+      'unsaved session'
+    )
+    expect(invoke).not.toHaveBeenCalled()
+    expect(discarded).not.toHaveBeenCalled()
     await expect(
-      prepareAndInvokeUpdaterInstall(
-        new EventTarget(),
-        relay,
-        async () => deferred,
-        async () => {}
-      )
+      prepareAndInvokeUpdaterInstall(window, relay, invoke, checkpoint, {
+        discardUnsavedSession: true
+      })
     ).resolves.toEqual(deferred)
+    expect(checkpoint).toHaveBeenCalledOnce()
+    expect(discarded).toHaveBeenCalledOnce()
+    expect(invoke).toHaveBeenCalledOnce()
 
     expect(relay.abort).not.toHaveBeenCalled()
   })

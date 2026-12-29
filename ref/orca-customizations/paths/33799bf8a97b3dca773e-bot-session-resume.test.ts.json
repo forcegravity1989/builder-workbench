@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/bot-session-resume.test.ts",
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1328",
+  "category": "confirmed_product",
+  "source": "Monica 的 Bot 系统提示引导读取 WeLink 技能。",
+  "journey": "已定位／已有场景",
+  "reason": "恢复会话并核实 WeLink 身份按 Bot 隔离和按需更新。"
+}

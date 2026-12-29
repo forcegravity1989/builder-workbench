@@ -1,0 +1,11 @@
+{
+  "path": "src/main/startup/gpu-recovery/gpu-lifecycle.ts",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L168 https://github.com/forcegravity1989/builder-workbench/pull/813 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) cc8cf22e3df 【研发保障】接入 Monica 产品显示名并更新 Orca 同步 Skill (#813) | v1.4.287 7b099d0d90f9d51fe26dc845c03ee14d4d494565 → 17224797bf6 0024092b987c47d4321459bd4782fb3d527554cf",
+  "journey": "关联支撑",
+  "reason": "现行调用命中 MONICA_DISPLAY_NAME。结合原差异和同名场景核对。"
+}

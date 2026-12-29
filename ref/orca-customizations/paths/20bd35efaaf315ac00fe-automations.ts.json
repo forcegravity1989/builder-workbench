@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/automations/automations.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | -    params: AutomationId, | -        mutationOwner(params.id, params.expectedOwner, context) | +  AutomationRunNow, | +    params: AutomationRunNow, | +        mutationOwner(params.id, params.expectedOwner, context), | v1.4.287 79d16d2f1b66060b1f8c50dae169d491567fb5e5 → 17224797bf6 32c3df525b5be2a3c507e96a7b3acb92f8e46e91",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 AutomationRunNow。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/AgentStep.tsx",
+  "scenes": ["首次设置与项目接入引导", "CodeAgent 终端启动与历史恢复"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/423 https://github.com/forcegravity1989/builder-workbench/pull/964",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: {isWorkbenchShell() ? ( · 在终端启动 CodeAgent CLI，沿独立会话目录接收生命周期、查找历史并执行 codeagent --resume。 https://github.com/forcegravity1989/builder-workbench/commit/ed9b16ce18096567083e7e25a34b84497f3cfa9d | v1.4.287 d89bd919c12fa43a0866ec2e85af82c798cb167e → 17224797bf6 5d04a2c693245dbb468459edaae8f2807d1d7523",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 isWorkbenchShell。首次建立项目仍从 Monica 项目墙进入。原生分栏、加载和可用状态不改写完成入口。 · https://github.com/forcegravity1989/builder-workbench/pull/964 · 按终端启动、会话历史与恢复入口复验。"
+}

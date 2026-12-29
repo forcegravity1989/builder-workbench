@@ -1,0 +1,11 @@
+{
+  "path": "resources/build/icon.png",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "Orca 基线等于共同祖先",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/484",
+  "category": "confirmed_product_change",
+  "source": "C→O exact; C→P differs; unchanged P→S→M. Branding assets or repository intake template.",
+  "journey": "关联支撑",
+  "reason": "原 Git 对象证据明确属于产品资源或仓库模板。复验从对应包或模板入口读回。"
+}

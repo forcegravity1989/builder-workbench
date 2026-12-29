@@ -51,6 +51,12 @@ export async function versionIdentity(ctx) {
       productVersion: versions.productVersion,
       text
     })
+    const card = page.locator('[class~="@container/about-status"]').filter({ has: version })
+    const upstream = card.getByText(`Orca ${versions.upstreamVersion}`, { exact: true })
+    ctx.check('同一更新卡单独显示运行时 Orca 基线', await upstream.isVisible(), {
+      expected: versions.upstreamVersion,
+      displayed: await card.allInnerTexts()
+    })
     await ctx.shot('Monica 更新区域中的运行版本')
   } finally {
     await page.evaluate(() => {

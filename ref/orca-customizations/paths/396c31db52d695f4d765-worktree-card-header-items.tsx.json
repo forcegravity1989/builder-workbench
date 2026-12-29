@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/workspace-card/identity/worktree-card-header-items.tsx",
+  "scenes": ["版本侧栏、固定工作区与绑定", "工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/921",
+  "category": "patch_traced",
+  "source": "Restore Workbench sidebar controls and workspace actions | https://github.com/forcegravity1989/builder-workbench/commit/d5c2825efc81142865ca9ceb86a72c8143c4b20f | -import { FolderMinus, House, Server, ServerOff, Star, Trash2 } from 'lucide-react' | +import { | +  FolderMinus, | +  House,；新增主干补丁 工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/4c465e3858f7d2e46e7f2ea9a0032b1f0d4ed6b3 | v1.4.287 3a040b4dc0cdab299301ecc858963a0c581552a9 → 17224797bf6 9c14d641e12375236c20fb8f43c313c14bbef2d3",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 FolderMinus。工作区卡片保留固定、休眠、移除和身份确认。上游图标及订阅优化不决定操作可用性。；https://github.com/forcegravity1989/builder-workbench/pull/921；按对应主干用户场景复验。"
+}

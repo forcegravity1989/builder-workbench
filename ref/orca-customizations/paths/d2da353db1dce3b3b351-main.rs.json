@@ -1,0 +1,11 @@
+{
+  "path": "native/windows-cli-launcher/src/main.rs",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore Workbench Windows launcher packaging | https://github.com/forcegravity1989/builder-workbench/commit/e1e7aa3a95b6fc431afcd94c130b04d7d17da589 | -            \"Unable to locate Orca.exe next to \\\"{}\\\"\", | -            \"Unable to locate Orca.exe next to \\\"{}\\\"\", | -    let electron_path = app_directory.join(\"Orca.exe\"); | +const APP_EXECUTABLE_NAME: &str = concat!(env!(\"ORCA_LAUNCHER_PRODUCT_NAME\"), \".exe\"); | +            \"Unable to locate {APP_EXECUTABLE_NAME} next to \\\"{}\\\"\", | +            \"Unable to locate {APP_EXECUTABLE_NAME} next to \\\"{}\\\"\",",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 APP_EXECUTABLE_NAME。从发布工作流或 build:win:workbench 读回触发条件和构建产物。旧 Orca 计划发布依靠仓库门控，Windows 启动器用实际产品名定位安装包旁的 exe。"
+}

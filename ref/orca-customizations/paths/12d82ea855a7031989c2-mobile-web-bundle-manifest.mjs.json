@@ -1,0 +1,11 @@
+{
+  "path": "config/scripts/build/mobile-web-app/mobile-web-bundle-manifest.mjs",
+  "scenes": ["Monica 壳的产品入口与服务出口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对固定两树补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/957",
+  "category": "older_upstream_object",
+  "source": "v1.4.287 9bce9063b533e29330746a9bd7742e1f128ade3e → 17224797bf6 8e4baeef56d647551ec171fb425f0c6d87781be9 | -    // Ship only the .br copy for compressed assets (keep entrypoint raw for direct HTML checks). | -    if (file.path !== MOBILE_WEB_BUNDLE_ENTRYPOINT && brotliCopies.has(file.path)) { | -      continue | 与 v1.4.272 同路径对象一致",
+  "journey": "变更关联",
+  "reason": "Mobile 资源检查与打包脚本仍有独立差异。核对移动产品排除范围、桌面构建是否实际引用对应脚本。"
+}

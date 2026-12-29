@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/hooks/composer-state/submission/quick-submit-source-preparation.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/0934138e0df41c0b3a7654385435e52744d404d5",
+  "category": "sync_delta",
+  "source": "任务来源、详情与工作区开工 | M077 纯中文编号议题缺少分支短名时回退到 issue-编号。",
+  "journey": "已定位",
+  "reason": "任务来源、详情与工作区开工"
+}

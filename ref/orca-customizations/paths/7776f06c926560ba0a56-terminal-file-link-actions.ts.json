@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/terminal-pane/links/files/terminal-file-link-actions.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/928 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: e0020775375 Merge pull request #928 from forcegravity1989/forcegravity1989/issue-924-link-icon e0020775375 Merge pull request #928 from forcegravity1989/forcegravity1989/issue-924-link-icon",
+  "journey": "变更关联",
+  "reason": "原差异所列 #928 的用户结果与场景一致，逐路径调用见原证据。；#1013 聊天源分组偏好见 ref/upstream.md §2.7 与聊天落点协议。"
+}

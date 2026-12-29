@@ -1,0 +1,11 @@
+{
+  "path": "src/main/source-control/hosted-review-branch-identity.test.ts",
+  "scenes": ["fork 项目向主仓评审"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "从个人仓向团队仓发评审，同名远端改绑后不沿用之前的选择。",
+  "journey": "关联支撑",
+  "reason": "fork 项目向主仓评审"
+}

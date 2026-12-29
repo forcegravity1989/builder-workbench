@@ -69,7 +69,9 @@ function installRuntimeRpc(
     userDataPath: getCanonicalUserDataPath(),
     enableWebSocket: true,
     // STA-2370: desktop stays loopback until pairing; serve explicitly opts into remote access and E2E needs harness-wide bind.
-    exposeNetworkByDefault: Boolean(serveOptions) || isE2E,
+    // The isolated desktop restart check must exercise the same grant-based choice as a user.
+    exposeNetworkByDefault:
+      Boolean(serveOptions) || (isE2E && process.env.MONICA_E2E_DESKTOP_NETWORK !== '1'),
     onRemoteRuntimeClientReady: installRemoteHooks && {
       notify: installRemoteHooks,
       // A default serve link is also used by local browsers. A configured address can front a tunnel.

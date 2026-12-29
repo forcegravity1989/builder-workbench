@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/browser/routing/browser-link-routing-copy.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/917",
+  "category": "confirmed_product_change",
+  "source": "链接和文件预览的侧边标签页 https://github.com/forcegravity1989/builder-workbench/commit/acf4e26ddd3f02f0e0e53a4e9b5ed5dd24faf05a",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/917；按对应主干用户场景复验。"
+}

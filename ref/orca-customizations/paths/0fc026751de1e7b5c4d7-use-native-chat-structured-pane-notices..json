@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts",
+  "scenes": ["Codex 原生会话重试提示"],
+  "comparison": "基线后新增定制",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1079 https://github.com/forcegravity1989/builder-workbench/pull/1124",
+  "category": "confirmed_product_change",
+  "source": "原生输入区挂载 Workbench 重试提示 | #1124 原生聊天整理进度、等待提示或长会话交接。",
+  "journey": "已定位",
+  "reason": "W03，持续重试、停止与恢复"
+}

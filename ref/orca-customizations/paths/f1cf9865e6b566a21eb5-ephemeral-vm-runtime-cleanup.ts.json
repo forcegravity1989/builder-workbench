@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/runtime/ephemeral-vm/ephemeral-vm-runtime-cleanup.ts",
+  "scenes": ["移除项目与宿主身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench team collaboration on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/aeb088b6f5dc98196ce69be20dabbc46857ce5e7 | -        const cleaned = await window.api.ephemeralVm.cleanup({ runtimeId: runtime.id }) | +import type { ConfirmedRepoRegistration } from '../../../../shared/workbench/repo-removal' | +  beforeCleanup?: () => void | +  expectedRegistration?: ConfirmedRepoRegistration",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 repo-removal。"
+}

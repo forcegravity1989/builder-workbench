@@ -3,6 +3,7 @@ import ctypes as c
 from ctypes import wintypes as w
 from pathlib import Path
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -23,6 +24,29 @@ class ProcessInfo(c.Structure):
                 ("pid", w.DWORD), ("tid", w.DWORD)]
 
 
+def select_cases(cases, selectors):
+    """Only start multi-process or real-time expiry checks by exact ID."""
+    selected = {} if selectors else dict.fromkeys(case["id"] for case in cases)
+    for selector in selectors:
+        matches = [case["id"] for case in cases
+                   if selector in (case["id"], Path(case["file"]).parts[0])
+                   or any(point.split("/")[0] == selector for point in case["points"])]
+        if not matches:
+            raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
+        selected.update(dict.fromkeys(matches))
+    paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")}
+    long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
+    special = paired | long_running
+    explicit = special.intersection(selectors)
+    omitted = special.intersection(selected) - explicit
+    if omitted:
+        print("未启用多进程或自然到期用例，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
+    ids = [case for case in selected if case not in omitted]
+    if not ids:
+        raise SystemExit("没有匹配的默认用例")
+    return "(?:" + "|".join(map(re.escape, ids)) + ") · ", bool(explicit & paired)
+
+
 def run():
     sys.stderr.reconfigure(encoding="utf-8")
     root = Path(__file__).resolve().parents[2]
@@ -31,18 +55,15 @@ def run():
         raise RuntimeError("Node.js unavailable")
     args = [node, ".claude/skills/workbench-start/scripts/run-bw-verification.mjs",
             "--root", ".", "--config", "tests/monica-e2e/playwright.config.ts"]
-    if len(sys.argv) > 2:
-        raise SystemExit("Usage: python tests/monica-e2e/run-windows.py [case-id|matrix-id|domain]")
     subprocess.run([node, "tests/monica-e2e/inventory.mjs"], cwd=root, check=True)
-    if len(sys.argv) == 2:
-        selector = sys.argv[1]
-        inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
-        cases = json.loads(inventory.read_text(encoding="utf-8"))
-        ids = [case["id"] for case in cases if selector in (
-            case["id"], case["id"].split("-")[0], Path(case["file"]).parts[0])]
-        if not ids:
-            raise SystemExit("没有匹配的用例，检查编号或业务域")
-        args.extend(["--grep", "(?:" + "|".join(map(re.escape, ids)) + ") · "])
+    inventory = root / ".bw/runtime/verification/monica-e2e/inventory.json"
+    cases = json.loads(inventory.read_text(encoding="utf-8"))
+    pattern, paired = select_cases(cases, sys.argv[1:])
+    os.environ["MONICA_E2E_PAIRED"] = "1" if paired else "0"
+    os.environ["MONICA_E2E_EXPIRY"] = "1" if any(
+        case["环境"] == "自然到期" and case["id"] in sys.argv[1:] for case in cases
+    ) else "0"
+    args.extend(["--grep", pattern])
     user = c.WinDLL("user32", use_last_error=True)
     kernel = c.WinDLL("kernel32", use_last_error=True)
     user.CreateDesktopW.restype = w.HANDLE

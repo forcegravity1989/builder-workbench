@@ -1,0 +1,6 @@
+{
+  "name": "Activity 收件箱",
+  "scope": "实验功能",
+  "acceptance": "默认随左侧导航显示。在「设置 → 实验性」关闭应用栏时活动中心同时关闭，按 M151 复验。",
+  "references": "[当前依据](../../src/renderer/src/lib/activity-center-enabled.ts) · [主干改动 #957](https://github.com/forcegravity1989/builder-workbench/pull/957)"
+}

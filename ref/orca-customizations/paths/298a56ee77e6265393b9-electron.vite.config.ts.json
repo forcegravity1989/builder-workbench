@@ -1,0 +1,11 @@
+{
+  "path": "electron.vite.config.ts",
+  "scenes": ["桌面构建、包身份与签名"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/912 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/613 4a89a1b4615",
+  "category": "confirmed_product_change",
+  "source": "#912 injects separately resolved Orca upstream and Workbench product versions for the desktop UI. b462e251b75 Merge pull request #912 from forcegravity1989/fix/settings-monica-brand | v1.4.287 a3d656a8e1ab719d628f7438ce2e0fadef9ea2aa → 17224797bf6 8c54e65762034a1e1221b80d9b16d86d6d74a8ad",
+  "journey": "关联支撑",
+  "reason": "现行调用命中 WORKBENCH。结合原差异和同名场景核对。 M236 核对 Windows 安装标识、旧链接和窗口标题。"
+}
