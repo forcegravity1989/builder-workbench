@@ -16,6 +16,8 @@ export type TeamCollaborationErrorKind =
 export type TeamCollaborationRecoveryAction =
   | 'open-welink-integration'
   | 'open-w3-settings'
+  | 'verify-save'
+  | 'review-directory'
   | 'retry'
   | null
 
@@ -115,6 +117,31 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
     }
   }
 
+  // A failed readback can itself be rate-limited. Retrying the write is unsafe.
+  if (
+    unwrapped.startsWith('未能确认团队目录') ||
+    /^群空间未读回(项目变更|所有选中的项目)/.test(unwrapped)
+  ) {
+    return {
+      kind: 'business',
+      reason: isDirectChineseBusinessMessage(unwrapped)
+        ? unwrapped.replace(/，请(刷新核对后再试|重试)。?$/, '，请先核对保存结果。')
+        : '未能确认团队目录是否已保存，请先核对保存结果。',
+      action: 'verify-save',
+      unwrapped
+    }
+  }
+  if (/^(团队目录刚被其他成员更新|登记来源已变化)/.test(unwrapped)) {
+    return {
+      kind: 'business',
+      reason: unwrapped.startsWith('登记来源')
+        ? '登记来源已变化，请查看最新内容。'
+        : '团队目录刚被其他成员更新，本次修改未保存。请查看最新内容。',
+      action: 'review-directory',
+      unwrapped
+    }
+  }
+
   // Rate limit must win before network/unknown checks (429 bodies may include endpoint URLs).
   if (
     /接口限流|频率限制|请求过于频繁|限流|\b429\b|too many requests|rate[- ]?limit|frequency control|throttl/i.test(
@@ -172,7 +199,7 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   // Preserve explicit self-contained Chinese business errors from team collaboration logic
   // (e.g. concurrent directory update, already-bound group, identity changed).
   if (
-    /未能确认团队目录|请重新打开团队设置|此 WeLink 群已绑定|团队目录刚被其他成员更新|当前 WeLink 登录身份已变化|暂时无法确认 WeLink 登录身份|群空间未读回所有选中的项目|群空间未读回项目变更|群目录已保存，但本机项目类型未更新/.test(
+    /请重新打开团队设置|此 WeLink 群已绑定|当前 WeLink 登录身份已变化|暂时无法确认 WeLink 登录身份|群目录已保存，但本机项目类型未更新/.test(
       unwrapped
     )
   ) {

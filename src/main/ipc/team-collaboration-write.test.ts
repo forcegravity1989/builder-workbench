@@ -231,7 +231,7 @@ describe('team directory write verification', () => {
       },
       onCommand: (command) => {
         if (failConfirmation && command === 'onebox folder-list') {
-          throw new WelinkReportError('cli-incompatible', 'Cannot read folder after upload')
+          throw new WelinkReportError('rate-limit', '429 after upload')
         }
       }
     })
@@ -251,7 +251,7 @@ describe('team directory write verification', () => {
         memberId: 'u001',
         directory: draft
       })
-    ).rejects.toThrow()
+    ).rejects.toThrow('未能确认团队目录是否已保存。WeLink 请求过于频繁，请稍后核对。')
     expect(uploadCount).toBe(1)
     failConfirmation = false
     const refreshed = await readTeamDirectory({ ...team, refresh: true, skipMembersRefresh: true })
