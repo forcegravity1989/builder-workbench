@@ -51,6 +51,8 @@ describe('flushPairedServerReturns', () => {
     seedConversation('conv_gone', 'env_a', 'fp_a', 'msg_ask_gone')
     seedConversation('conv_other_peer', 'env_b', 'fp_b', 'msg_ask_other')
 
+    seedConversation('conv_previous', 'env_a', 'old_pairing', 'msg_ask_old')
+    queuePeerMailReply(db, 'conv_previous', 'msg_old_text', REPLY_PAYLOAD)
     queuePeerMailReply(db, 'conv_sent', 'msg_reply_sent_1', REPLY_PAYLOAD)
     queuePeerMailReply(db, 'conv_gone', 'msg_reply_gone_1', REPLY_PAYLOAD)
     queuePeerMailReply(db, 'conv_other_peer', 'msg_reply_other_1', REPLY_PAYLOAD)
@@ -74,6 +76,10 @@ describe('flushPairedServerReturns', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test double carrying only the runtime methods flushPairedServerReturns calls.
     const runtime = {
       getOrchestrationDb: () => db,
+      resolveOrchestrationWorkerServer: async () => ({
+        peerFingerprint: 'fp_a',
+        homePeerFingerprint: 'fp_a'
+      }),
       callOrchestrationWorkerServer
     } as unknown as OrcaRuntimeService
 
@@ -81,13 +87,17 @@ describe('flushPairedServerReturns', () => {
       environmentId: 'env_a',
       serverName: 'Build Box',
       serverKey: 'fp_a',
-      pairing: 'pairing_a',
+      pairing: 'fp_a',
       wire: { session: 's1', installationId: 'install_a', name: "Alice's Mac" }
     }
 
     await flushPairedServerReturns(runtime, asks)
 
     expect(callOrchestrationWorkerServer).toHaveBeenCalledTimes(1)
+    expect(callOrchestrationWorkerServer.mock.calls[0]?.[2].items).not.toContainEqual(
+      expect.objectContaining({ conversationId: 'conv_previous' })
+    )
+    expect(db.listPendingFederationRelay('conv_previous', 'to_home')).toHaveLength(0)
     expect(db.listPendingFederationRelay('conv_sent', 'to_home').map((r) => r.message_id)).toEqual([
       'msg_reply_sent_2'
     ])

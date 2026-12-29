@@ -13,24 +13,15 @@ import {
 } from './welink-chat-routing'
 import { askSide } from './welink-side-chat'
 import { WelinkDelivery } from './welink-delivery'
-import type { findAttachment } from './welink-attachment-quote'
 import { COPY, commandText, independentCommand, isCommand, routeCommand } from './welink-commands'
-import {
-  accounts,
-  context,
-  readAttachments,
-  releaseAttachments,
-  type resolveMentions
-} from './welink-business'
+import { accounts, context, readAttachments, releaseAttachments } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import { PrioritySemaphore } from '../../../shared/concurrency/priority-semaphore'
-import type { BotAutomationSessions } from '../../automations/bot-automation-launch'
 import type { BotRunSend, BotTurnWatch } from '../bot-run-turn-watch'
 import { peekRunTurn } from '../bot-run-turn-watch'
-import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import { groupAddress, type WelinkConversationStore } from './welink-conversation-map'
-import type { WelinkGatewayConnection, WelinkInvoke } from './welink-gateway-connection'
+import { groupAddress } from './welink-conversation-map'
+import type { WelinkInvoke } from './welink-gateway-connection'
 import type { WelinkGroupMode } from './welink-group-mode'
 import { buildSessionCreatedMessage } from './welink-protocol'
 
@@ -41,22 +32,8 @@ const ASK_FALLBACK_POLL_MS = 2_000
  *  Serial mode has no gate of its own: one session, and Orca owns its queue. */
 export const BOT_TURN_CONCURRENCY = 4
 
-export type WelinkBotDriverDeps = {
-  findAttachment?: typeof findAttachment
-  mentionHome?: string
-  resolveNames?: typeof resolveMentions
-  download?: (args: string[]) => Promise<void>
-  quoteReplies?: boolean
-  getBot: () => Bot | undefined
-  connection: Pick<WelinkGatewayConnection, 'send' | 'currentStatus'>
-  conversations: WelinkConversationStore
-  sessions: Pick<BotAutomationSessions, 'startConversation' | 'sendToSession'>
-  watchTurns: (waitForShared?: boolean) => Promise<BotTurnWatch>
-  sessionHost: () => StructuredAgentSessionHost | null
-  stopTurn: (sessionId: string) => Promise<boolean>
-  turnRunning: (sessionId: string) => boolean
-}
-
+import type { WelinkBotDriverDeps } from './welink-driver-deps'
+export type { WelinkBotDriverDeps } from './welink-driver-deps'
 export type { ChatTurn } from './welink-chat-routing'
 export class WelinkBotDriver {
   /** Ask-fallback timers still polling, so dispose() can stop them instead of leaking a 2s interval. */
@@ -196,6 +173,7 @@ export class WelinkBotDriver {
       this.pushText(turn, COPY.unavailable)
       return
     }
+    const privateAccount = groupId === null ? sender.trim() || undefined : undefined
     const entry = this.deps.conversations.get(toolSessionId)
     const side = parseNativeChatSideChatDraft(text)
     if (
@@ -205,14 +183,14 @@ export class WelinkBotDriver {
     ) {
       return
     }
+    const chat = { groupId, privateAccount, chatReceived: true }
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
       const now = Date.now()
       this.deps.conversations.put({
         toolSessionId,
         welinkSessionId,
-        groupId,
-        chatReceived: true,
+        ...chat,
         parallel,
         modeEpoch: mode.epoch,
         serialSessionId: null,
@@ -220,8 +198,12 @@ export class WelinkBotDriver {
         createdAt: now,
         lastUsedAt: now
       })
-    } else if (entry.groupId !== groupId || !entry.chatReceived) {
-      this.deps.conversations.put({ ...entry, groupId, chatReceived: true, lastUsedAt: Date.now() })
+    } else if (
+      entry.privateAccount !== privateAccount ||
+      entry.groupId !== groupId ||
+      !entry.chatReceived
+    ) {
+      this.deps.conversations.put({ ...entry, ...chat, lastUsedAt: Date.now() })
     } else {
       this.deps.conversations.touch(toolSessionId)
     }
@@ -519,8 +501,8 @@ export class WelinkBotDriver {
   }
 
   private readonly delivery: WelinkDelivery
-  push(groupId: string | null, text: string, atList?: string[]) {
-    return this.delivery.push(groupId, text, atList)
+  push(groupId: string | null, text: string, atList?: string[], owner?: string) {
+    return this.delivery.push(groupId, text, atList, owner)
   }
 
   /** In a parallel group every reply names its sender: the group is one stream carrying several
