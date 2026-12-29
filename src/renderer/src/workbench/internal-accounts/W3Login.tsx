@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { authorizeFirstLaunchModels, useInternalAccountLink } from './use-internal-account-link'
+import { notifyModelConnectionChange } from '../agent-model-connection/model-connection-data'
+import { useCallback, useState, useEffect } from 'react'
 import { ShieldCheck, LogIn, RefreshCw, Loader2, ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -6,8 +8,25 @@ import {
   AccountSignOutDialog
 } from '@/components/settings/accounts/AccountSessionCards'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
-export function W3Login({ onPendingChange }: { onPendingChange?: (pending: boolean) => void }) {
-  const w3 = useW3AccountStatus()
+export function W3Login({
+  firstLaunch = false,
+  onPendingChange
+}: {
+  firstLaunch?: boolean
+  onPendingChange?: (pending: boolean) => void
+}) {
+  const link = useInternalAccountLink()
+  const [linking, setLinking] = useState(false)
+  const [result, setResult] = useState<string | null | undefined>(undefined)
+  const authorize = useCallback((retry = false) => {
+    setLinking(true)
+    void authorizeFirstLaunchModels(retry).then((failure) => {
+      setResult(failure)
+      setLinking(false)
+      notifyModelConnectionChange()
+    })
+  }, [])
+  const w3 = useW3AccountStatus(firstLaunch ? authorize : undefined)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const status = w3.status
@@ -19,24 +38,26 @@ export function W3Login({ onPendingChange }: { onPendingChange?: (pending: boole
   return (
     <div className="grid min-h-full grid-rows-[1fr_auto_3fr]">
       <div className="row-start-2 mx-auto w-full max-w-[520px] rounded-xl border border-border bg-card p-6 shadow-xs">
-        {!status || pending ? (
+        {!status || pending || linking ? (
           <div className="flex flex-col items-center gap-4 text-center">
             <Loader2 className="size-7 animate-spin text-primary" />
             <h3 className="text-lg font-semibold">
-              {!status
-                ? '正在检查登录状态…'
-                : status.state === 'login-pending'
-                  ? '请在登录窗口完成 W3 授权'
-                  : '正在从系统浏览器复用登录…'}
+              {linking
+                ? (link.progress ?? '正在授权建木…')
+                : !status
+                  ? '正在检查登录状态…'
+                  : status.state === 'login-pending'
+                    ? '请在登录窗口完成 W3 授权'
+                    : '正在从系统浏览器复用登录…'}
             </h3>
-            {pending && (
+            {(pending || linking) && (
               <Button
                 variant="outline"
                 onClick={() => {
-                  void w3.cancel()
+                  void (linking ? link.cancel() : w3.cancel())
                 }}
               >
-                取消登录
+                {linking ? '取消授权' : '取消登录'}
               </Button>
             )}
           </div>
@@ -55,6 +76,16 @@ export function W3Login({ onPendingChange }: { onPendingChange?: (pending: boole
                 退出登录
               </Button>
             </div>
+            {result !== undefined && (
+              <div role="status" className="mt-4 flex items-center justify-between gap-2 text-sm">
+                {result ?? '建木模型提供商已授权'}
+                {result && (
+                  <Button variant="outline" onClick={() => authorize(true)}>
+                    重试授权
+                  </Button>
+                )}
+              </div>
+            )}
             <button
               className="mt-5 flex w-full items-center justify-between border-t pt-4 text-sm"
               onClick={() => void w3.openHome()}
@@ -70,6 +101,7 @@ export function W3Login({ onPendingChange }: { onPendingChange?: (pending: boole
               confirm={{
                 label: '退出登录',
                 run: () => {
+                  setResult(undefined)
                   setBusy(true)
                   void w3.signOut().finally(() => {
                     setBusy(false)
@@ -100,7 +132,9 @@ export function W3Login({ onPendingChange }: { onPendingChange?: (pending: boole
             </div>
             <h3 className="mt-4 text-lg font-semibold">欢迎回来</h3>
             <p className="mt-2 max-w-[380px] text-sm leading-6 text-muted-foreground">
-              登录一次，访问内网站点和配置建木时都将使用此 W3 账户。
+              {firstLaunch
+                ? '登录后将使用此 W3 账户访问内网站点，并自动授权建木模型提供商。'
+                : '登录一次，访问内网站点和配置建木时都将使用此 W3 账户。'}
             </p>
             {(status.state === 'unavailable' ||
               (status.state === 'failed' && status.reason !== 'cancelled')) && (

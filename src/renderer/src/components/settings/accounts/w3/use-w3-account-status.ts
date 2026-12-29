@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import type { W3AccountStatus } from '../../../../../../shared/w3-account'
 
-export function useW3AccountStatus() {
+export function useW3AccountStatus(onSignedIn?: () => void) {
   const [status, setStatus] = useState<W3AccountStatus | null>(null)
   const request = useRef({ sequence: 0 })
   const loggingIn = useRef(false)
@@ -18,13 +18,14 @@ export function useW3AccountStatus() {
       }
       loggingIn.current = false
       if (next.state === 'signed-in') {
+        onSignedIn?.()
         toast.success(t('auto.components.settings.w3Account.signedIn', 'W3 signed in.'))
       }
       if (next.state === 'failed' && next.reason === 'cancelled') {
         toast.info(t('auto.components.settings.w3Account.cancelled', 'W3 sign-in cancelled.'))
       }
     },
-    [t]
+    [onSignedIn, t]
   )
 
   const update = useCallback(

@@ -1,9 +1,10 @@
+import { BotWelinkGuide } from '@/workbench/bots/BotWelinkGuide'
 import { useEffectEvent, useId, useState, useLayoutEffect } from 'react'
 import { ChevronDown, QrCode, RefreshCw } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 
 type Pair = { ak: string; sk: string }
-type Props = { autoSave?: boolean; occupied: boolean; onFill: (pair: Pair) => void }
+type Props = { botId?: string; autoSave?: boolean; occupied: boolean; onFill: (pair: Pair) => void }
 
 export function WelinkQr(props: Props): React.JSX.Element {
   const t = useTranslate()
@@ -12,17 +13,19 @@ export function WelinkQr(props: Props): React.JSX.Element {
   const [attempt, setAttempt] = useState(0)
   return (
     <div className="space-y-2 text-xs">
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={panel}
-        className="flex items-center gap-1.5 rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <QrCode aria-hidden className="size-4" />
-        {t('bots.new.welink.qropen', 'Scan to get AK/SK')}
-        <ChevronDown aria-hidden className={expanded ? 'size-3.5 rotate-180' : 'size-3.5'} />
-      </button>
+      <BotWelinkGuide botId={props.botId} step="qr" advance={() => setExpanded(true)}>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panel}
+          className="flex items-center gap-1.5 rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setExpanded(!expanded)}
+        >
+          <QrCode aria-hidden className="size-4" />
+          {t('bots.new.welink.qropen', 'Scan to get AK/SK')}
+          <ChevronDown aria-hidden className={expanded ? 'size-3.5 rotate-180' : 'size-3.5'} />
+        </button>
+      </BotWelinkGuide>
       <div id={panel} hidden={!expanded}>
         {expanded && <Scan key={attempt} {...props} refresh={() => setAttempt((n) => n + 1)} />}
       </div>

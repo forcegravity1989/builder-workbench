@@ -5,7 +5,7 @@ import { AgentPickerButton } from '@/components/onboarding/AgentPickerButton'
 import { YoloPermissionsControl } from '@/components/onboarding/YoloPermissionsControl'
 import { useW3AccountStatus } from '@/components/settings/accounts/w3/use-w3-account-status'
 import {
-  authorizeJianmu,
+  authorizeFirstLaunchModels,
   useInternalAccountLink
 } from '../internal-accounts/use-internal-account-link'
 import { LaunchError } from './use-first-launch'
@@ -106,9 +106,13 @@ export function ClaudeSetup({
     })
   }
   async function configure() {
-    const failure = await authorizeJianmu()
-    if (failure) {
-      throw new LaunchError(failure)
+    const existing = await modelConnectionCall((api) => api.list())
+    const reuse = existing.ok && models(existing.value.providers).length > 0
+    if (!reuse) {
+      const failure = await authorizeFirstLaunchModels(true)
+      if (failure) {
+        throw new LaunchError(failure)
+      }
     }
     const conflict = read(await modelConnectionCall((api) => api.internalAccountIdentityConflict()))
     if (conflict === null) {
@@ -117,7 +121,9 @@ export function ClaudeSetup({
     if (conflict) {
       throw new LaunchError('W3 和建木账户不一致，请先在设置中核对账户。')
     }
-    const { providers } = read(await modelConnectionCall((api) => api.list()))
+    const { providers } = reuse
+      ? existing.value
+      : read(await modelConnectionCall((api) => api.list()))
     const choice = models(providers)[0]
     if (!choice) {
       throw new LaunchError(
