@@ -11,17 +11,9 @@ import {
   projectExecutionRepos
 } from './shared-project-versions'
 import { SharedVersionNav } from './SharedVersionNav'
-<<<<<<< HEAD
 import { projectMaterialRepoId } from '../../../shared/workbench/project-material'
-import { Layers, Plus, CircleHelp } from 'lucide-react'
-=======
-import {
-  isProjectMaterialRepo,
-  projectMaterialRepoId
-} from '../../../shared/workbench/project-material'
 import { Layers, Plus, CircleHelp, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
->>>>>>> ae931bc02f (feat(workbench): 侧边栏「版本」标题栏新增手动刷新按钮并直显失败原因)
 import { Button } from '@/components/ui/button'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { projectVersionKey } from './project-remote-key'
@@ -350,7 +342,7 @@ export function WorkbenchSidebarVersions({
           <>
             <Button
               size="icon-xs"
-              variant="ghost"
+              variant="ghost-muted"
               aria-label="版本工作区帮助"
               onClick={(event) => {
                 if (event.detail > 0) {
@@ -359,11 +351,11 @@ export function WorkbenchSidebarVersions({
                 replayWorkbenchGuide('workbench-versions')
               }}
             >
-              <CircleHelp />
+              <CircleHelp className="size-3.5" />
             </Button>
             <Button
               size="icon-xs"
-              variant="ghost"
+              variant="ghost-muted"
               aria-label={refreshing ? '正在刷新版本' : '刷新版本'}
               title={refreshing ? '正在刷新版本…' : '刷新版本'}
               disabled={refreshing}
@@ -374,12 +366,12 @@ export function WorkbenchSidebarVersions({
                 handleRefreshVersions()
               }}
             >
-              <RefreshCw className={refreshing ? 'animate-spin' : undefined} />
+              <RefreshCw className={refreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
             </Button>
             {createDefault && (
               <Button
                 size="icon-xs"
-                variant="ghost"
+                variant="ghost-muted"
                 data-contextual-tour-target={
                   navigationReveal?.guide && navigationReveal.version
                     ? undefined
@@ -395,7 +387,7 @@ export function WorkbenchSidebarVersions({
                   setCreating(getRepoRowIdentity(createDefault))
                 }}
               >
-                <Plus />
+                <Plus className="size-3.5" />
               </Button>
             )}
           </>
