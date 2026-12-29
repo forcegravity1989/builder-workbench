@@ -13,6 +13,8 @@ const test = base.extend<{ shell: RestartShell }>({
   workbenchPage: async ({ shell }, provideFixture) => provideFixture(shell.page)
 })
 
+const integrations = '选择终端并继续到连接集成'
+
 function readSetup(page: Page) {
   return page.evaluate(async () => {
     const { closedAt, outcome, lastCompletedStep, checklist } = await window.api.onboarding.get()
@@ -21,24 +23,25 @@ function readSetup(page: Page) {
 }
 
 test(
-  'M009-01 · 退出首次引导，重启后从帮助重新进入初始设置',
+  'M009-01 · 已安装两种工具仍显示集成，退出引导并重启后能从帮助重新进入',
   {
     annotation: [
-      ...pointNotes('M009', ['skip', 'replay']),
+      ...pointNotes('M009', ['skip', 'replay'], { M008: { 'wizard/installed': integrations } }),
       {
         type: '场景',
         description:
-          '首次启动时按 Esc 并确认退出引导。正常退出应用，重新启动，从帮助中的 Monica 入门重新打开初始设置。'
+          '首次启动继续到集成页，按 Esc 并确认退出引导。正常退出应用，重新启动，从帮助中的 Monica 入门重新打开初始设置。'
       },
       { type: '环境', description: '本机工作树' },
       {
         type: '前提',
-        description: '使用隔离的空白配置，不预置项目和已完成的引导记录，两次启动沿用同一配置目录。'
+        description:
+          '使用隔离的空白配置，不预置项目和已完成的引导记录，两次启动沿用同一配置目录。首次主进程模拟三种工具已安装，仅 GitHub 已登录。'
       },
       {
         type: '范围',
         description:
-          '检查初始设置的关闭、重启和手动重开。未执行登录、导入、添加项目和完整引导，未检查各屏操作引导。'
+          '核对首装集成展示、退出、重启和手动重开。未执行登录、导入、添加项目和完整引导，未检查各屏操作引导。'
       }
     ]
   },
@@ -60,6 +63,58 @@ test(
           expect(initial).toMatchObject({ closedAt: null, outcome: null })
           return `显示「${await title.innerText()}」，关闭时间与结果均为空。`
         }
+      )
+
+      await shell.app.evaluate(({ ipcMain }) => {
+        ipcMain.removeHandler('preflight:check')
+        ipcMain.handle('preflight:check', () => ({
+          git: { installed: true },
+          gh: { installed: true, authenticated: true },
+          glab: { installed: false, authenticated: false },
+          codehub: { installed: true, authenticated: false },
+          welink: { installed: true, authenticated: false }
+        }))
+      })
+      await page.evaluate(() => window.__store!.getState().refreshPreflightStatus({ force: true }))
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const status = window.__store!.getState().preflightStatus
+            return [status?.gh.installed, status?.codehub?.installed]
+          })
+        )
+        .toEqual([true, true])
+      await first.check(
+        integrations,
+        '两种代码托管工具都已安装时仍显示连接集成。GitHub 已连接，CodeHub 和可选的 WeLink 需要登录。',
+        modal,
+        async () => {
+          const heading = modal.getByRole('heading', { level: 1 })
+          const proceed = modal.locator('footer').getByRole('button', { name: /^(继续|Continue)/i })
+          await modal.getByRole('radio', { name: /^(终端|Terminal)(?:\s|$)/i }).click()
+          const target = /^(连接集成|Connect integrations)$/i
+          for (let i = 0; i < 8 && !target.test((await heading.innerText()).trim()); i++) {
+            const previous = await heading.innerText()
+            expect(previous).not.toMatch(/添加项目|Add a project/i)
+            await proceed.click()
+            await expect(heading).not.toHaveText(previous)
+            await expect(heading).toHaveText(/\S/)
+          }
+          await expect(heading).toHaveText(target)
+          const results = []
+          for (const name of ['GitHub', 'CodeHub', 'WeLink']) {
+            const row = modal.getByRole('heading', { name, exact: true }).locator('..')
+            const status =
+              name === 'GitHub' ? /^(已连接|Connected)$/i : /^(需要登录|Sign in needed)$/i
+            await expect(row.getByText(status)).toBeVisible()
+            if (name === 'WeLink') {
+              await expect(row.getByText(/^(（可选）|\(optional\))$/i)).toBeVisible()
+            }
+            results.push(await row.innerText())
+          }
+          return results.join('，')
+        },
+        ['M008/wizard/installed']
       )
 
       const confirm = page.getByRole('dialog', {

@@ -1,5 +1,11 @@
 globalThis.monicaCaseIndex = JSON.parse(String.raw`
 {
+  "M008/wizard": [
+    "M009-01"
+  ],
+  "M008/wizard/installed": [
+    "M009-01"
+  ],
   "M009/replay": [
     "M009-01"
   ],
@@ -20,6 +26,18 @@ globalThis.monicaCaseIndex = JSON.parse(String.raw`
   ],
   "M015/utilities": [
     "M015-01"
+  ],
+  "M025/edit": [
+    "M025-01"
+  ],
+  "M025/edit/clear": [
+    "M025-01"
+  ],
+  "M025/parent": [
+    "M025-01"
+  ],
+  "M025/parent/url": [
+    "M025-01"
   ],
   "M036/frame": [
     "M036-10",
