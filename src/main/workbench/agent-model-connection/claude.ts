@@ -5,6 +5,7 @@ import {
   resolveConnectionModel
 } from '../../../shared/workbench/agent-model-connection'
 import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook-event-versions'
+import { installedManagedAgentCommand } from '../../managed-agent-cli/managed-agent-cli-registry'
 import { resolveCommandOnLocalPath } from '../../ipc/command-path/command-path-resolver'
 import {
   CLAUDE_AUTO_MODE_MODEL_FIELD,
@@ -102,14 +103,15 @@ export async function resolveClaudeTarget(
   try {
     const env = nativeProbeEnvironment(input.env, input.home)
     const command = nativeProbeCommand(input.command, 'claude')
-    const path = await resolveCommandOnLocalPath(command, { env, cwd: input.home })
+    const found = await resolveCommandOnLocalPath(command, { env, cwd: input.home })
+    const path = found ?? (command === 'claude' ? installedManagedAgentCommand('claude') : null)
     if (!path) {
       return { kind: 'unavailable', reason: 'not-installed' }
     }
     const launch =
       process.platform === 'win32'
         ? await resolveStockWindowsClaude(path, path)
-        : await resolvePosixNativeLaunch(command, {
+        : await resolvePosixNativeLaunch(found ? command : path, {
             env,
             cwd: input.home,
             home: input.home,
