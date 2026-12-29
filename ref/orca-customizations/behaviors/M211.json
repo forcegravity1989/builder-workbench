@@ -1,0 +1,34 @@
+{
+  "revision": "04bf3759ade1649409a57c124c14a06a8681ba88c6b612253f029bb470c3d3c9",
+  "id": "M211",
+  "group": "共享主机",
+  "title": "读写配对主机的 Markdown 标签页",
+  "action": "打开目标主机的 Markdown 文档，编辑保存后在主机读回。再变更配对，尝试用旧标签的原授权保存。",
+  "environment": "两台同版测试桌面已授权配对，Monica 停用 Orca Cloud。使用支持远端 Markdown 标签页的客户端和可写测试文件。",
+  "gap": "",
+  "sources": ["693d89527c8"],
+  "scenes": ["团队配对、重连与访问等级", "原生 Bots 与内外部连接"],
+  "orca": "Orca 的主机查找会等待云共享初始化。Monica 跳过云连接时登记空的共享主机表，让普通配对继续可用。",
+  "feature": "配对主机上的 Markdown 标签页",
+  "intent": "我想把改动保存回原来的远端文档。",
+  "changes": {
+    "document": {
+      "label": "按当前配对读写原文档",
+      "type": "Orca 同步回归修复",
+      "origin": "远端文档要先找到标签所在的主机，再按当前配对授权读写。",
+      "expected": "打开的是目标机内容，保存后只有目标机原文件更新。配对变更后旧授权不能再写入。",
+      "source": "693d89527c8",
+      "owner": "Monica",
+      "exit": "上游允许停用云共享并独立完成普通配对的主机查找和转发时，可撤掉这条初始化适配。",
+      "conditions": {
+        "read": "从远端打开原文",
+        "save": "保存后在目标机读回",
+        "changed": "配对变更后沿用旧授权"
+      },
+      "dependencies": {
+        "setSharedHosts": "桌面跳过云连接前须解除 sharedHostsReady 的等待，普通配对的查找也经过这里。",
+        "expectedPairingRevision": "远端文件调用要核对打开时的配对版本。"
+      }
+    }
+  }
+}

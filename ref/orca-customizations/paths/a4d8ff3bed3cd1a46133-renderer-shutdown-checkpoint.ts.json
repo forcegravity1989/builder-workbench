@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/renderer-shutdown-checkpoint.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "相对 v1.4.310 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "confirmed_product_change",
+  "source": "安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "已有场景",
+  "reason": "按 M006、M156 核对多窗口升级、失败与重试。"
+}

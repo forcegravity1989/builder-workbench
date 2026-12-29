@@ -1,0 +1,6 @@
+{
+  "name": "CodeHub 任务和评审",
+  "scope": "W03 任务和评审",
+  "acceptance": "在 Windows 用 CodeHub 新建含中文和换行的议题并回复评审，读回完整正文。",
+  "references": "[主干改动 #1011](https://github.com/forcegravity1989/builder-workbench/pull/1011)"
+}

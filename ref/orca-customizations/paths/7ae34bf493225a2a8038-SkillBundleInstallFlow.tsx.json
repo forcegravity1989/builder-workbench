@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/skills/installation/SkillBundleInstallFlow.tsx",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "本次未复核共同祖先",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1218",
+  "category": "patch_traced",
+  "source": "只读设备不参与创建、管理和跨主机历史检索",
+  "journey": "关联支撑",
+  "reason": "共享主机访问等级控制，见 M091。"
+}

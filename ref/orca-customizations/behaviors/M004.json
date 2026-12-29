@@ -1,0 +1,39 @@
+{
+  "revision": "b41d62517db8904c61c4bac8deaead1c8195d4476eabd7b1e94ba997c298dd67",
+  "id": "M004",
+  "group": "安装与升级",
+  "title": "版本身份",
+  "action": "检查主窗口菜单、关于、更新页及插件安装",
+  "environment": "产品版号与上游版号不同的安装版，准备能区分两种版本判定的插件。",
+  "gap": "",
+  "sources": ["398", "813", "912", "1016"],
+  "scenes": ["Monica 显示名与版本身份", "桌面构建、包身份与签名"],
+  "orca": "Orca 按应用版本显示版本信息并判断插件兼容性。Monica 分开展示产品版和 Orca 基线，插件按宿主版本判断。",
+  "feature": "产品和宿主版本",
+  "intent": "我想核对正在运行的 Monica 版本，并确认插件是否兼容。",
+  "changes": {
+    "identity": {
+      "label": "核对名称与版本",
+      "type": "Orca 原生改造",
+      "origin": "产品版和上游内核版可分别演进。",
+      "expected": "菜单和关于显示 Monica，产品版本与 Orca 基线分开显示。",
+      "source": "813",
+      "owner": "Monica",
+      "exit": "原生可分别显示产品身份和内核版本时可接管。",
+      "conditions": {
+        "menu": "主窗口菜单",
+        "about": "关于",
+        "updates": "更新页"
+      }
+    },
+    "plugin": {
+      "label": "安装标明宿主版本的插件",
+      "type": "Orca 原生改造",
+      "origin": "产品版号不能替代插件宿主的能力版本。",
+      "expected": "按实际宿主版本判断插件是否兼容。",
+      "source": "912",
+      "owner": "Monica",
+      "exit": "原生按宿主而非产品版本判断兼容时可接管。"
+    }
+  }
+}

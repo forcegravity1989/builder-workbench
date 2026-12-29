@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/bots/BotSettingsGroups.tsx",
+  "scenes": ["Bot 连接器与集成映射"],
+  "comparison": "共同祖先无同路径",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/892",
+  "category": "confirmed_product_change",
+  "source": "Bot 连接器与集成映射 https://github.com/forcegravity1989/builder-workbench/commit/66f8f3215a19509b047ad1103304dfebfd199d02",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/892；按对应主干用户场景复验。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/chrome/help-menu-controller.tsx",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L168 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L181 https://github.com/forcegravity1989/builder-workbench/pull/815",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) c6fab3b1b35 [AI] 【产品基础】从帮助打开可跨项目继续的 Monica 使用助手 (#815) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) | v1.4.287 402e02b2ff3046890bb5e31a7206eb63f6b7158d → 17224797bf6 ff0e61a3807be930501fc889681ce7ae82ff98a6",
+  "journey": "变更关联",
+  "reason": "原差异包含 从帮助打开可跨项目继续，关联同名场景。"
+}

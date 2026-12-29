@@ -1,0 +1,6 @@
+{
+  "name": "Codex 请求优化",
+  "scope": "W03 本机运行准备",
+  "acceptance": "在 Windows 本机的 Codex 代理详情管理默认配置的请求优化，核对启停、共用配置的客户端、各上限下的分段、重启后的同会话摘要复用与诊断时间线、局域网共享的额度和出口来源，以及回环管理入口。",
+  "references": "[规格](../../docs/05-features/codex-request-optimization/spec.md) · [设置挂载](../../src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx) · [主进程入口](../../src/main/ipc/codex-request-optimizer-ipc.ts)"
+}

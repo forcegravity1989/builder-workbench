@@ -5,7 +5,7 @@ import { openMenu, showReview } from '../../support/send-review'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 
 test(
-  'M078-01 · 右键工作树直接使用卡片的评审状态',
+  'M078-01 · 右键工作树选择「发送评审」，弹窗显示卡片当前的 PR #42',
   {
     annotation: [
       ...pointNotes('M078', ['cardReview']),

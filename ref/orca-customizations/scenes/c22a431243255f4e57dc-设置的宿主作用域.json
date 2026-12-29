@@ -1,0 +1,6 @@
+{
+  "name": "设置的宿主作用域",
+  "scope": "连接与配置入口",
+  "acceptance": "在设置切换本机和已配对宿主，检查 Agent、终端、Git 和连接器编辑目标。保留 W3 账号及 Bot 执行机各自的入口和范围。",
+  "references": "[入口与接线](../../src/renderer/src/components/settings/page/settings-page-renderer.tsx) · [实现或消费者](../../src/renderer/src/components/settings/bots/BotConnectorsSection.tsx) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点)"
+}

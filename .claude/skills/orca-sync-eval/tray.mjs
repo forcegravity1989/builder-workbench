@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { withAnnotation } from './annotate.mjs'
-import { requireFixture } from './support.mjs'
+import { requireFixture, until } from './support.mjs'
 
 export const trayDraft = (ctx) => withAnnotation(ctx, checkDraft)
 
@@ -13,6 +13,22 @@ async function checkDraft(ctx, { overlay, comment, card }) {
     .click()
   await card.getByRole('button', { name: /^(Add|添加)( |$)/i }).click()
   await comment.waitFor({ state: 'hidden' })
+  const web = overlay.locator('webview:visible')
+  const tool = overlay.locator('[data-browser-standalone-annotate-button]')
+  const armed = () =>
+    web.evaluate((guest) =>
+      guest.executeJavaScript(
+        "!!document.getElementById('__orca-grab-host')?.hasAttribute('data-orca-grab-awaiting')"
+      )
+    )
+  if (await armed()) {
+    await tool.click()
+  }
+  await until(async () => !(await armed()))
+  const pageId = await overlay
+    .locator('[data-browser-page-pane-id]:visible')
+    .getAttribute('data-browser-page-pane-id')
+  requireFixture(pageId, '未取得测试网页标识')
   ctx.step('打开托盘、编辑本地未发送批注')
   const tray = overlay.locator('[data-slot=browser-annotation-tray]:visible')
   if (!(await tray.isVisible())) {
@@ -33,6 +49,11 @@ async function checkDraft(ctx, { overlay, comment, card }) {
     )
     .click()
   const read = async () => ({
+    ids: await ctx.page.evaluate(
+      (id) =>
+        (window.__store.getState().browserAnnotationsByPageId[id] ?? []).map((item) => item.id),
+      pageId
+    ),
     text: await textarea.inputValue(),
     intent: await editor
       .locator('[data-annotation-intents] [data-state=on]')
@@ -44,6 +65,7 @@ async function checkDraft(ctx, { overlay, comment, card }) {
   requireFixture(
     openBox &&
       editBox &&
+      before.ids.length === 1 &&
       before.text === 'M148 unsaved edit across collapse' &&
       /Question|提问|问题/i.test(before.intent),
     '未建立可见的未保存草稿和问题意图'
@@ -75,13 +97,36 @@ async function checkDraft(ctx, { overlay, comment, card }) {
       hitWebview: revealed
     }
   )
+  if (revealed && collapsed === 'false') {
+    ctx.step('在原编辑区单击，核对网页实际收到点击')
+    const position = { x: editBox.x + editBox.width / 2, y: editBox.y + editBox.height / 4 }
+    const origin = await web.boundingBox()
+    requireFixture(origin, '无法定位当前网页')
+    const zoom = await web.evaluate(async (guest) => {
+      await guest.executeJavaScript(
+        'window.__M148Click = null; document.addEventListener("click", event => { if (event.isTrusted) window.__M148Click = [event.clientX, event.clientY] }, { capture: true, once: true })'
+      )
+      return guest.getZoomFactor()
+    })
+    await ctx.page.mouse.click(position.x, position.y)
+    const hit = await until(() =>
+      web.evaluate((guest) => guest.executeJavaScript('window.__M148Click'))
+    ).catch(() => null)
+    ctx.check(
+      '网页在原编辑区收到一次真实点击',
+      hit !== null &&
+        Math.abs(hit[0] * zoom + origin.x - position.x) < 3 &&
+        Math.abs(hit[1] * zoom + origin.y - position.y) < 3,
+      { position, hit, zoom }
+    )
+  }
   await ctx.shot('collapsed', overlay)
   ctx.step('再次展开并核对未保存正文和意图')
   await header.click()
   await editor.waitFor()
   const after = await read()
   ctx.check(
-    '再次展开后的正文和意图一致',
+    '再次展开后的正文、意图和原批注列表一致',
     (await header.getAttribute('aria-expanded')) === 'true' && isDeepStrictEqual(after, before),
     { before, after }
   )

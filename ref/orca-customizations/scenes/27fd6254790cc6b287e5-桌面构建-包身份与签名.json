@@ -1,0 +1,6 @@
+{
+  "name": "桌面构建、包身份与签名",
+  "scope": "研发保障",
+  "acceptance": "以当前提交从发布入口出包，核对 Windows 安装包名、安装后的显示名、版本和更新源。首次安装选非默认目录，手动覆盖后读回 InstallLocation 和原目录内可执行文件版本。macOS 核对签名与实际包内辅助程序，依据各平台发布记录。",
+  "references": "[入口与接线](../../config/electron-builder.config.cjs) · [实现或消费者](../../config/scripts/build-win-workbench.mjs) · [稳定依据](../../docs/05-features/workbench-release/STATUS.md)"
+}

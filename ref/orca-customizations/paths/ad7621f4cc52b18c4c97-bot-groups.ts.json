@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/bot-groups.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "增量差异见 #1112",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1112 https://github.com/forcegravity1989/builder-workbench/pull/1123",
+  "category": "confirmed_product_change",
+  "source": "新增只读 bots.groups.peers RPC（委托 bot-group-peer-directory.ts 发布本机及已配对主机指纹与 runtimeId）；放开已配对协作主机调用 bots.groups.update 原地更新 remoteBots；在 bots.groups.delete 挂载 assertBotGroupDeleteOwner 限制仅群创建者桌面可删除整个群组。",
+  "journey": "已有场景",
+  "reason": "双机双向互配对后，B 端原地增删改 A 托管跨主机群成员并保存，验证原群 groupId 与历史保留且非 Owner 调用 bots.groups.delete 被后端拒绝（M169）。"
+}

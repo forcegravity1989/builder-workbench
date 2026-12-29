@@ -1,5 +1,6 @@
 // Where an agent's automation run's prompt goes: a new conversation in the agent's home, a Home Chat, or a chat it names.
 import { randomUUID } from 'node:crypto'
+import type { StructuredAgentSessionForkSource } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import type { Bot } from '../../shared/bot-types'
 import type { BotConversationActsFor } from '../runtime/orchestration/db/bot-requests/bot-conversation-acts-for-store'
 import { agentSessionSendBodyFingerprint } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
@@ -58,6 +59,7 @@ export type BotAutomationSessionDependencies = {
     gates?: {
       beforeFirstMessage?: () => void | Promise<void>
       beforeDelivery?: () => boolean
+      forkFrom?: StructuredAgentSessionForkSource
     }
   ) => Promise<string>
   homeOf: BotAutomationSessions['homeOf']
@@ -113,7 +115,7 @@ export function botAutomationSessions(
   return {
     startConversation: async (
       bot,
-      { text, title, sessionId: named, run, actsFor, beforeFirstMessage, beforeDelivery }
+      { text, title, sessionId: named, forkFrom, run, actsFor, beforeFirstMessage, beforeDelivery }
     ) => {
       const clientMessageId = run?.messageId ?? randomUUID()
       const sessionId = await deps.startSession(
@@ -122,7 +124,9 @@ export function botAutomationSessions(
         { text, clientMessageId, ...(run ? { run } : {}) },
         actsFor,
         named,
-        ...(beforeFirstMessage || beforeDelivery ? [{ beforeFirstMessage, beforeDelivery }] : [])
+        ...(beforeFirstMessage || beforeDelivery || forkFrom
+          ? [{ beforeFirstMessage, beforeDelivery, ...(forkFrom ? { forkFrom } : {}) }]
+          : [])
       )
       return {
         sessionId,

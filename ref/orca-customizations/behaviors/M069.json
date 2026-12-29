@@ -1,0 +1,46 @@
+{
+  "revision": "369432ef75dd7c9bf4d67d77e25c51a8865f1aa9951c7d57755a63f21bad5358",
+  "id": "M069",
+  "group": "任务与开工",
+  "title": "补装 CodeHub 工具或登录 GitHub 后刷新任务",
+  "action": "在 Windows 打开未装工具的 CodeHub 项目，按集成提示安装后回任务页刷新，再用未登录的 GitHub 项目重复登录恢复流程。",
+  "environment": "Windows / 内网",
+  "gap": "",
+  "sources": ["346", "1109", "960", "357", "878", "353"],
+  "scenes": ["Windows GitHub 任务身份", "任务来源与集成设置"],
+  "orca": "Orca 会检查 GitHub 工具和登录状态。Monica 增加 CodeHub 安装提示和 Windows 脚本识别，补装或重新登录后可在原页刷新恢复。",
+  "feature": "补装 CodeHub 工具或登录 GitHub 后刷新任务",
+  "intent": "我想按任务页的提示补齐工具或登录，直接刷新继续工作。",
+  "changes": {
+    "missing": {
+      "label": "补装 CodeHub 工具或登录 GitHub 后刷新任务",
+      "type": "Orca 原生改造",
+      "origin": "Monica 增加 CodeHub 工具缺失提示，修复 Windows 识别安装脚本和 GitHub 重新登录后任务仍不可用的问题。",
+      "expected": "明确提示 CodeHub 工具缺失，补装后无需重启即可刷新任务。",
+      "source": "346",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「补装 CodeHub 工具或登录 GitHub 后刷新任务」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "codehub": "未安装 CodeHub 工具后补装刷新"
+      }
+    },
+    "cmd": {
+      "label": "识别 npm 安装的命令",
+      "type": "Orca 原生改造",
+      "origin": "Windows 安装的工具可能只有命令脚本入口。",
+      "expected": "PATH 上只有 codehub-cli.cmd 时仍可读取 CodeHub 任务。",
+      "source": "1109",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「识别 npm 安装的命令」且可按上述结果读回时，可撤掉本地适配。"
+    },
+    "login": {
+      "label": "重新登录后刷新 GitHub",
+      "type": "Orca 原生改造",
+      "origin": "登录状态变了，任务页不能一直显示旧报错。",
+      "expected": "登录前显示 GitHub 及原因，完成登录刷新后无需重启即可读取任务。",
+      "source": "960",
+      "owner": "Monica",
+      "exit": "Orca 在相同环境完整支持「重新登录后刷新 GitHub」且可按上述结果读回时，可撤掉本地适配。"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "终端与工作区的分栏布局",
+  "scope": "W02/W03 工作区内的横向操作",
+  "acceptance": "切换前台和后台工作区并打开或收起资源管理器，核对当前终端、标签焦点和分栏控制。使用 Bot 或版本工作区时同时检查原生页头与分栏的位置。",
+  "references": "[入口与接线](../../src/renderer/src/components/terminal/workbench/TerminalSurface.tsx) · [实现或消费者](../../src/renderer/src/components/tab-group/TabGroupSplitLayout.tsx) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点)"
+}

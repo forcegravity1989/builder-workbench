@@ -1,0 +1,6 @@
+{
+  "name": "聊天图片预览返回原会话",
+  "scope": "W03 会话",
+  "acceptance": "在聊天草稿粘贴图片，点击缩略图后检查顶栏右侧的「关闭预览 ×」，分别点击关闭预览和按 Esc，核对会话和草稿保留。另复验已发送图片和批注处理，视频沿用关闭按钮。",
+  "references": "[预览顶栏](../../src/renderer/src/components/native-chat/media/notes/NativeChatMediaViewerChrome.tsx) · [问题 #1355](https://github.com/forcegravity1989/builder-workbench/issues/1355)"
+}

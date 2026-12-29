@@ -1,0 +1,11 @@
+{
+  "path": ".github/pull_request_template.md",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/491 https://github.com/forcegravity1989/builder-workbench/pull/604 https://github.com/forcegravity1989/builder-workbench/pull/569",
+  "category": "patch_traced",
+  "source": "[AI] 检查 PR 关联真实 Issue，豁免 BW 固定流程分支 (#491) | https://github.com/forcegravity1989/builder-workbench/commit/060d01cf73afec698919650a11605c007774136a | -## ELI5 | -<!-- Simple high-level explanation, in plain language. No jargon. --> | -## What Changed | +面向交付者与评审者的短正文骨架；先完整读取[交付细则](../docs/development.md)。 | +格式变化时同步该正本与验证模板。正文只写最终结果，验证对照和检视处置放一条主验证评论；补验原位更新。 | +首个非空、非 HTML 注释行填写“关联 #编号”，多个可写“关联 #123、#456”；每个编号须为本仓真实 Issue（已有或已关闭均可），不能填 PR 编号。",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 关联 #。PR 关联检查、Vitest 转换范围与云工作区工程命令分别沿仓库门禁和原生构建验证。没有独立产品入口。"
+}

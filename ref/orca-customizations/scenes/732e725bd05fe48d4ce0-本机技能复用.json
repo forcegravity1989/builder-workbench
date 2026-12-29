@@ -1,0 +1,6 @@
+{
+  "name": "本机技能复用",
+  "scope": "设置 → 技能、新建 Bot、Bot 设置 → 技能",
+  "acceptance": "核对来源计数与筛选，按网络智能体查找并收藏。复制到 Codex，在共享目录读回完整副本，重试同名不覆盖。单独为 Bot 选用、增删，检查已有会话下一轮指令。",
+  "references": "[技能目录](../../src/main/workbench/local-skills.ts) · [规格](../../docs/05-features/local-skills/spec.md)"
+}

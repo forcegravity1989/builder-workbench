@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/project-admission/dialog/AddRepoDialogStepContent.tsx",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/954 https://github.com/forcegravity1989/builder-workbench/pull/875 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/commit/52c07888db27e47043fd7f98df1f678c689d521c",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: db4445f7c70 [AI] 项目墙：恢复克隆到本机 (#954) | 737cf6459dc [AI] 项目墙支持在当前项目组添加代码仓库 (#875) db4445f7c70 [AI] 项目墙：恢复克隆到本机 (#954) | 737cf6459dc [AI] 项目墙支持在当前项目组添加代码仓库 (#875) | 52c07888db2 本机克隆收尾与导入提示。",
+  "journey": "变更关联",
+  "reason": "原差异所列 #954、#875 的用户结果与场景一致，逐路径调用见原证据。"
+}

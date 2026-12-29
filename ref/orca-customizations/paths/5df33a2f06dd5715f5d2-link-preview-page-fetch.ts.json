@@ -1,0 +1,11 @@
+{
+  "path": "src/main/link-preview/link-preview-page-fetch.ts",
+  "scenes": ["智能体模型接入"],
+  "comparison": "现行链接预览路径增加可选 HTTPS 限制和逐跳代理选路",
+  "status": "已定位设置与网络入口",
+  "evidence": "docs/05-features/agent-model-connection/spec.md#自定义提供商图标",
+  "category": "confirmed_product_change",
+  "source": "M237：提供商图标只允许公开 HTTPS，逐跳应用代理设置，普通链接预览保持原规则。",
+  "journey": "已有场景",
+  "reason": "按 AMC-06 核对代理选路、图标下载边界与离线读回。"
+}

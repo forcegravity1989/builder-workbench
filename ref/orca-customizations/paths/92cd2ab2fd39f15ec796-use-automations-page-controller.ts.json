@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/automations/use-automations-page-controller.ts",
+  "scenes": ["原生自动化草稿与单次运行"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/270",
+  "category": "patch_traced",
+  "source": "Preserve Workbench automation, update and shared editor behavior | https://github.com/forcegravity1989/builder-workbench/commit/7816a5d51cbc2b671c56ab9a131a015d186bb028 | +import { useAutomationEditorRequest } from './use-automation-editor-request' | +  useAutomationEditorRequest({ store, local, list, actions: editorActions }) | v1.4.287 7a4c29658dc48480c80a950b4869bbba95c91bac → 17224797bf6 e7a8fd04a827b072517b9850144a242b751593b8",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 useAutomationEditorRequest。保留显式草稿与执行宿主。新版 Bot 过滤、查询状态和编辑器导航保持独立。"
+}

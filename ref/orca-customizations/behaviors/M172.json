@@ -1,0 +1,38 @@
+{
+  "revision": "d7bf97f71d3d5d6d67b479fb2c35375d4f65daae6cae97260ab09f3d35ec91a8",
+  "id": "M172",
+  "group": "任务与开工",
+  "title": "新建工作区时搜索并关联 CodeHub 议题",
+  "action": "点「新建工作区」，选 CodeHub 仓库和 CodeHub 来源，搜索并选中该仓议题，改名创建后重新打开关联项。",
+  "environment": "内网",
+  "gap": "",
+  "sources": ["740", "907"],
+  "scenes": ["任务来源、详情与工作区开工"],
+  "orca": "Orca 的新建工作区表单可关联原生任务。Monica 也让用户搜索所选 CodeHub 仓库的议题，创建后仍保留关联和手填名称。",
+  "feature": "新建工作区时搜索并关联 CodeHub 议题",
+  "intent": "我想在新建工作区时找到本仓 CodeHub 议题。",
+  "changes": {
+    "search": {
+      "label": "在创建器中关联本仓议题",
+      "type": "Orca 原生改造",
+      "origin": "我想在新建工作区时找到本仓 CodeHub 议题。",
+      "expected": "只命中所选仓库的议题，创建后仍能打开同仓同号议题。",
+      "source": "740",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「在创建器中关联本仓议题」并满足上述结果时，可撤掉本地适配。",
+      "conditions": {
+        "search": "选仓后搜索",
+        "open": "创建后重新打开关联项"
+      }
+    },
+    "rename": {
+      "label": "创建时保留手填名",
+      "type": "Orca 原生改造",
+      "origin": "我想在新建工作区时找到本仓 CodeHub 议题。",
+      "expected": "改名后创建，侧栏保留手填名称。",
+      "source": "907",
+      "owner": "Monica",
+      "exit": "Orca 能在相同入口和权限下完整支持「创建时保留手填名」并满足上述结果时，可撤掉本地适配。"
+    }
+  }
+}

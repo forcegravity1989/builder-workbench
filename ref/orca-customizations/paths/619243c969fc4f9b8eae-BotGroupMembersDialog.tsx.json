@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotGroupMembersDialog.tsx",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "增量差异见 #1112",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1112 https://github.com/forcegravity1989/builder-workbench/pull/1123",
+  "category": "confirmed_product_change",
+  "source": "薄挂载 workbench/bots/use-bot-group-members-cross-host.ts 钩子，解除远端主机群组「管理成员」同机置灰硬限制，支持双向视角回显勾选、未与群宿主配对第三方主机禁用提示、原地 bots.groups.update 保存及非 Owner 禁用「删除群组」。",
+  "journey": "已有场景",
+  "reason": "双向配对主机 B 打开主机 A 托管的跨主机群「管理成员」，核对回显勾选、未配对第三方置灰提示、原地增删保存保留原群历史及非 Owner 禁用删群（M169）。"
+}

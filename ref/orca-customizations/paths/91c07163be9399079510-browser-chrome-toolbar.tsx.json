@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/assemble-chrome/toolbar/browser-chrome-toolbar.tsx",
+  "scenes": ["Monica 使用助手与探索入口", "网页批注的滚动锚点与草稿边界"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/issues/1113 https://github.com/forcegravity1989/builder-workbench/pull/1114",
+  "category": "patch_traced",
+  "source": "Restore Workbench help and existing desktop contracts after Orca sync | https://github.com/forcegravity1989/builder-workbench/commit/b29a12f216ad6cf5530fc7340d8e319ba865c1ac | +  helpControl, | +  helpControl?: React.ReactNode | +      {helpControl} | v1.4.287 b3bc5566e68c16bb62cbe468346c65fe8288a88e → 17224797bf6 6364890fa7528e317a01d3660dedcfb94b67c1f5 | #1114 独立批注快捷按钮、开关设置或偏好持久化。",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 helpControl。浏览器页头保留 Monica 跟做入口。浮窗分栏关闭从它自己的按钮进入。按设置开关薄挂载独立「注释页面元素」快捷按钮，关闭或文档预览沿用上游三合一入口。"
+}

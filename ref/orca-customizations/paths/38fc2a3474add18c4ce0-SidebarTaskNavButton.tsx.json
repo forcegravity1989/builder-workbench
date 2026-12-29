@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/chrome/SidebarTaskNavButton.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchRail = variant === 'workbench-rail' | const workbenchRepo = useAppStore((s) => (workbenchRail ? workbenchSidebarProjectRepo(s) : null)) | workbenchRail | v1.4.287 aa1c40b1ca18632589b5c1458ac62d92891e1e63 → 17224797bf6 95ec58e913cc8e754fade25ef41a26739cffca9e",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 workbenchSidebarProjectRepo。Monica 从侧栏仍可保留当前项目和默认来源，原生无保存状态时的 PR 落点仅按其入口及模式生效。"
+}

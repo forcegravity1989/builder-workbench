@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/server/runtime-rpc-state.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: (isWorkbenchProduct() | v1.4.287 1befa26eb43f393d0e74fbf194bc7311483ce27d → 17224797bf6 ead6695b1d67daa9697062ee4d2540eb2ac72e48",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 RuntimeAccessAudit。保存访问等级、审计与创建配对的权限。Mobile 专用入口以产品边界为准。"
+}

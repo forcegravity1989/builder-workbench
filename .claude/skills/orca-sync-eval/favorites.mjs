@@ -12,7 +12,7 @@ const row = (page, name) =>
     .locator('[role="button"]')
     .filter({ has: page.getByText(name, { exact: true }) })
 const urlInput = (page) => panel(page).getByPlaceholder('https://example.com')
-const linkFile = (repo) => path.join(repo, '.bw', 'quick-links.json')
+const legacyFile = (repo) => path.join(repo, '.bw', 'quick-links.json')
 
 async function toggle(page, visible) {
   const point = await page.locator('[data-orca-status-bar]').evaluate((bar) => {
@@ -105,34 +105,52 @@ async function save(page, draft) {
   await row(page, draft.name).waitFor()
 }
 
-async function fileLinks(repo, matches) {
-  return until(() => {
-    let document
-    try {
-      document = JSON.parse(readFileSync(linkFile(repo), 'utf8').replace(/^\uFEFF/, ''))
-    } catch (error) {
-      if (error.code === 'ENOENT' || error instanceof SyntaxError) {
+// Read the on-disk document, not the renderer cache or the IPC that could import a legacy file.
+function reader(userData) {
+  requireFixture(
+    typeof userData === 'string' && path.isAbsolute(userData),
+    'M147.userData 须为本轮隔离实例的应用数据目录'
+  )
+  const file = path.join(realpathSync(userData), 'orca-quick-links.json')
+  return (repo, matches) => {
+    const root = repo.replaceAll('\\', '/')
+    const key = JSON.stringify([null, process.platform === 'win32' ? root.toLowerCase() : root])
+    return until(() => {
+      if (!existsSync(file)) {
         return false
       }
-      throw error
-    }
-    return (
-      document.schemaVersion === 1 &&
-      Array.isArray(document.links) &&
-      matches(document.links) &&
-      document.links
-    )
-  })
+      const data = JSON.parse(readFileSync(file, 'utf8'))
+      const entry = data.projects?.[key]
+      if (!entry) {
+        return false
+      }
+      if (data.schemaVersion !== 1 || entry.schemaVersion !== 1 || !Array.isArray(entry.links)) {
+        throw new Error('常用链接应用数据格式不符')
+      }
+      const defaults = entry.links.filter((link) =>
+        ['ql_default_w3', 'ql_default_emeeting'].includes(link.id)
+      )
+      const custom = entry.links.filter((link) => !defaults.includes(link))
+      return (
+        defaults.length === 2 &&
+        defaults.some((link) => link.id === 'ql_default_w3') &&
+        defaults.some((link) => link.id === 'ql_default_emeeting') &&
+        matches(custom) && { custom, all: entry.links }
+      )
+    })
+  }
 }
 
-async function empty(page) {
-  await panel(page)
-    .getByText(/No quick links yet|暂无常用链接|还没有常用链接|尚无常用链接/)
-    .waitFor()
-  return (
-    (await panel(page).locator('[role="button"]').count()) === 0 &&
-    (await trigger(page).getAttribute('aria-label'))?.endsWith('0') === true
-  )
+async function checkList(page, { all }) {
+  await until(async () => {
+    const label = await trigger(page).getAttribute('aria-label')
+    return (
+      label?.match(/\d+$/)?.[0] === String(all.length) &&
+      (await panel(page).locator('[role="button"]').count()) === all.length &&
+      (await Promise.all(all.map((link) => row(page, link.name).isVisible()))).every(Boolean)
+    )
+  })
+  return { count: all.length }
 }
 
 function clipboardMatches(url) {
@@ -181,16 +199,21 @@ export async function favorites(ctx) {
   assertFixture(b)
   const target = realpathSync(ctx.config.target).toLowerCase()
   requireFixture(
-    a.toLowerCase() !== b.toLowerCase() &&
-      [a, b].every((repo) => repo.toLowerCase() !== target && !existsSync(linkFile(repo))),
-    '项目夹具必须彼此隔离、位于 Git 根目录且没有常用链接文件'
+    a.toLowerCase() !== b.toLowerCase() && [a, b].every((repo) => repo.toLowerCase() !== target),
+    '项目夹具必须彼此隔离且不得使用被测仓'
   )
+  const fileLinks = reader(fixture.userData)
+  const legacy = { id: path.basename(a), name: 'M147 legacy', url: 'http://127.0.0.1/legacy' }
+  const legacyIntact = () =>
+    existsSync(legacyFile(a)) &&
+    readFileSync(legacyFile(a), 'utf8') === JSON.stringify({ schemaVersion: 1, links: [legacy] }) &&
+    !existsSync(legacyFile(b))
+  requireFixture(legacyIntact(), '登记前用 fixture.mjs 的 M147 参数准备 A，B 使用空仓')
+  const noCustom = (links) => links.length === 0
+  // Match the UI and the isolated store to this run. The loopback server only accepts /check.
+  base.hash = `m147=${randomUUID()}`
   const original = { name: 'M147 fixture A', url: base.href }
-  const edited = { name: 'M147 fixture edited', url: `${base.href}?m147=edited` }
-  if (fixture.clipboard === true) {
-    base.searchParams.set('m147', randomUUID())
-    original.url = base.href
-  }
+  const edited = { name: 'M147 fixture edited', url: `${base.href}-edited` }
 
   let page = ctx.page
   await selectProject(page, a)
@@ -203,14 +226,29 @@ export async function favorites(ctx) {
     await toggle(page, true)
     ctx.check('启用后入口可见', await trigger(page).isVisible())
     await open(page)
-    requireFixture(await empty(page), '项目 A 常用链接初态非空')
+    const migrated = await fileLinks(
+      a,
+      (links) =>
+        links.length === 1 &&
+        links[0].id === legacy.id &&
+        links[0].name === legacy.name &&
+        links[0].url === legacy.url
+    )
+    ctx.check(
+      'A 的旧链接已迁入应用数据，原文件保留',
+      legacyIntact(),
+      await checkList(page, migrated)
+    )
+    await ctx.shot('首次导入的旧链接', panel(page))
+    await action(page, legacy, /^(Delete|删除)$/)
+    await checkList(page, await fileLinks(a, noCustom))
 
     ctx.step('新增并通过内置浏览器打开')
     await panel(page)
       .getByRole('button', { name: /^(Add|添加|新增)$/ })
       .click()
     await save(page, original)
-    const [saved] = await fileLinks(
+    const added = await fileLinks(
       a,
       (links) =>
         links.length === 1 &&
@@ -218,7 +256,8 @@ export async function favorites(ctx) {
         links[0].url === original.url &&
         links[0].name === original.name
     )
-    ctx.check('独立读回项目 A 的新增链接', true)
+    const [saved] = added.custom
+    ctx.check('应用数据与 A 新增后的列表和计数一致', legacyIntact(), await checkList(page, added))
     await ctx.shot('新增链接', panel(page))
     await row(page, original.name).click({ position: { x: 14, y: 15 } })
     await close(page)
@@ -257,8 +296,8 @@ export async function favorites(ctx) {
       links[0].id === saved.id &&
       links[0].url === edited.url &&
       links[0].name === edited.name
-    await fileLinks(a, hasEdit)
-    ctx.check('项目 A 的同一链接已持久化新名称和地址', true)
+    const updated = await fileLinks(a, hasEdit)
+    ctx.check('A 的同一链接已持久化新名称和地址', legacyIntact(), await checkList(page, updated))
     await close(page)
 
     ctx.step('重开应用并切换项目')
@@ -266,6 +305,7 @@ export async function favorites(ctx) {
     page = ctx.page
     await selectProject(page, a)
     await open(page)
+    await checkList(page, await fileLinks(a, hasEdit))
     await action(page, edited, /^(Edit|编辑)$/)
     ctx.check('重开后读回编辑结果', (await urlInput(page).inputValue()) === edited.url)
     await panel(page)
@@ -274,8 +314,9 @@ export async function favorites(ctx) {
     await close(page)
     await selectProject(page, b)
     await open(page)
-    ctx.check('项目 B 界面为空且没有常用链接文件', (await empty(page)) && !existsSync(linkFile(b)))
-    await ctx.shot('另一项目无常用链接', panel(page))
+    const other = await fileLinks(b, noCustom)
+    ctx.check('B 只显示默认链接，没有 A 的链接', legacyIntact(), await checkList(page, other))
+    await ctx.shot('另一项目只显示默认链接', panel(page))
     await close(page)
     await selectProject(page, a)
     await open(page)
@@ -284,17 +325,21 @@ export async function favorites(ctx) {
 
     ctx.step('删除并重开应用')
     await action(page, edited, /^(Delete|删除)$/)
-    ctx.check('删除后项目 A 界面已清空', await empty(page))
-    await fileLinks(a, (links) => links.length === 0)
+    const removed = await fileLinks(a, noCustom)
+    ctx.check('删除后 A 只保留默认链接', legacyIntact(), await checkList(page, removed))
     await close(page)
     await ctx.restart()
     page = ctx.page
     await selectProject(page, a)
     await open(page)
-    const deleted = await empty(page)
-    await fileLinks(a, (links) => links.length === 0)
-    ctx.check('删除结果跨进程保留且项目 B 未产生文件', deleted && !existsSync(linkFile(b)))
-    await ctx.shot('重开后链接仍为空', panel(page))
+    const deleted = await fileLinks(a, noCustom)
+    await fileLinks(b, noCustom)
+    ctx.check(
+      '重启后两项目均无自建链接，旧文件未改且未重新导入',
+      legacyIntact(),
+      await checkList(page, deleted)
+    )
+    await ctx.shot('重启后 A 只显示默认链接', panel(page))
   } finally {
     if (!ctx.page.isClosed()) {
       await ctx.attempt('恢复状态栏显示设置', async () => {

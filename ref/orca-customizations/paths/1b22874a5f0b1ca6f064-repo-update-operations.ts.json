@@ -1,0 +1,11 @@
+{
+  "path": "src/main/persistence/tracking-repos/repo-update-operations.ts",
+  "scenes": ["项目纳入与本机克隆", "团队配对、重连与访问等级"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/595 https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | +        | 'projectVisibility'",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 projectVisibility。 W01 M221 保留 workbenchProjectId 更新字段，重启核对同一团队项目。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/git/command-runner/process-capture/spawn-command-capture.test.ts",
+  "scenes": ["CodeHub 任务和评审"],
+  "comparison": "相对 v1.4.287 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1011",
+  "category": "confirmed_product_change",
+  "source": "保护两个进程启动入口的多行标准输入和结束信号。",
+  "journey": "已有场景",
+  "reason": "按「CodeHub 任务和评审」复验；保护两个进程启动入口的多行标准输入和结束信号。"
+}

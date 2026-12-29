@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/repos/all-host-repo-catalog-actions.ts",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/595 https://github.com/forcegravity1989/builder-workbench/pull/592",
+  "category": "patch_traced",
+  "source": "fix(workbench): restore renderer consumers and original workflow contracts | https://github.com/forcegravity1989/builder-workbench/commit/0b970dc34956b2d5bea3103d642fbcaa5e67baaa | +        if (isCurrent(localFence)) { | +          options?.onRepoCatalogError?.() | +        } | v1.4.287 fd1b0ebf5b96ab21889856197c7a2c4a996ef3e7 → 17224797bf6 c6793a1d9a924689ca4cf1498ee5783d18d85701",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 onRepoCatalogError。从目标项目组完成导入与刷新，确认弹窗及宿主目录状态归属。编译优化与宿主目录等待不替代该检查。"
+}

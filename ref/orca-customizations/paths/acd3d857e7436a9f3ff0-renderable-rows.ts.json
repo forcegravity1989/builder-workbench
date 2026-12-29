@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/renderable-rows.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/523",
+  "category": "confirmed_product_change",
+  "source": "O→S added a Monica capability, caller, or contract: showWorkbenchVersions = false | if (!showWorkbenchVersions) { | return [...rows.slice(0, index), { type: 'workbench-versions' }, ...rows.slice(index)]",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 showWorkbenchVersions。版本侧栏按工作区和宿主定位真实工作树。版本绑定、终端启动、文件操作和找不到工作区时各自读回，不把查询异常当成工作区消失。"
+}

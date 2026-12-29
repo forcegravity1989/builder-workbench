@@ -1,0 +1,6 @@
+{
+  "name": "移除项目与宿主身份",
+  "scope": "W01 项目纳入的反向操作",
+  "acceptance": "在项目墙、设置或主工作树选择移除，核对确认中的宿主和登记。以本机与配对宿主同名项目验证只移除所选登记。",
+  "references": "[入口与接线](../../src/main/ipc/repos/repo-catalog-handlers.ts) · [实现或消费者](../../src/renderer/src/components/sidebar/workspace-actions/deletion/delete-worktree-flow.ts) · [稳定依据](../../docs/05-features/project-intake/spec.md)"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerNameSection.fixture.tsx",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位工程改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "engineering",
+  "source": "O→S changed tests/fixture support: smartNameSelection={{ kind: 'branch', label: existingBranch }}",
+  "journey": "关联支撑",
+  "reason": "现行调用命中 smartNameSelection。结合原差异和同名场景核对。"
+}

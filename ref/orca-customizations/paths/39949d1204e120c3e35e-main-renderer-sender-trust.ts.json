@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/renderer-requests/main-renderer-sender-trust.ts",
+  "scenes": ["智能体模型接入", "Codex 局域网共享"],
+  "comparison": "相对 v1.4.310 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "confirmed_product_change",
+  "source": "管理模型密钥、本机接入或共享时，只信任登记主窗的顶层页面。副窗只读获准的摘要。",
+  "journey": "已有场景",
+  "reason": "按 M201、M122 核对主副窗权限。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/lifecycle/updater-install-support.ts",
+  "scenes": ["Monica 显示名与版本身份", "应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/864 https://github.com/forcegravity1989/builder-workbench/pull/874 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1117",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 0e5ea5e38e6 fix(workbench): restore Monica branding on desktop surfaces (#864) (#874) 0e5ea5e38e6 fix(workbench): restore Monica branding on desktop surfaces (#864) (#874) | v1.4.287 5add1ba79ccb23fdf484f196eecf1f8b10c2cba3 → 17224797bf6 caa0f2c09b07e42f3c06124f5efeb7f08ce39842 安装前按窗口等待各自的保存结果，失败中止并恢复。主动放弃只适用于发起窗。",
+  "journey": "变更关联",
+  "reason": "原差异所列 #864、#874 的用户结果与场景一致，逐路径调用见原证据。"
+}

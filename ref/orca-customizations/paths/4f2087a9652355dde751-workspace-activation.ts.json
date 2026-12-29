@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/workspaces/startup/workspace-activation.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve workspace absence evidence and generated assets | https://github.com/forcegravity1989/builder-workbench/commit/ecffa5a15a053a66752d61b4f931c6f9243d513b | -    const worktree = await this.resolveGitWorktreeSelector(worktreeSelector) | +    const worktree = await this.resolveGitWorktreeSelector( | +      worktreeSelector, | +      undefined, | v1.4.287 78743bc060f4e9da7c268896e9b3ccc94b64d3de → 17224797bf6 c100e5cb310c648d5956d10319a655e9fa4aa7fc",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 resolveGitWorktreeSelector。工作树选择保留查询宿主和缺席证据。原生名称正规化和导航请求回执可同时采用。"
+}

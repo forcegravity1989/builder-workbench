@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/worktree-list/listing/WorktreeList.tsx",
+  "scenes": ["版本侧栏、固定工作区与绑定", "侧栏显示偏好"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L177 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L227 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/issues/1035",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: const workbenchVersions = isWorkbenchShell() ? ( | {workbenchVersions} | afterPinnedContent={workbenchVersions} | v1.4.287 295aac2143f9e6236e54ea1162f063f89e7171c7 → 17224797bf6 17f7190653edefdf44e0e9388b2aea39d69acb37",
+  "journey": "已定位",
+  "reason": "现行调用命中 Workbench。结合原差异和同名场景核对。；版本目录关闭后从侧栏移除。"
+}

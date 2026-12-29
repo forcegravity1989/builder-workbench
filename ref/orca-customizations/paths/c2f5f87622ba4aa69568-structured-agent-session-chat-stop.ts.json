@@ -1,0 +1,11 @@
+{
+  "path": "src/main/native-chat/agent-session-wire/operations/structured-agent-session-chat-stop.ts",
+  "scenes": ["Codex 原生会话重试提示"],
+  "comparison": "旧版 Orca 有同路径，Monica 修改",
+  "status": "已核对 O/B 对象及合入差量",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1132",
+  "category": "confirmed_product_change",
+  "source": "随 Codex 整理等待出现交接操作，沿原生会话停止及新会话接续契约。",
+  "journey": "关联支撑",
+  "reason": "复核原回合停止后新会话继续，且保留原记录。"
+}

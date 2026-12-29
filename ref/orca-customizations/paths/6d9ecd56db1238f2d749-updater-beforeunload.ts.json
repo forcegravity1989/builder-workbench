@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/app-shell/updates/updater-beforeunload.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L202 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Merge latest Workbench updater changes | https://github.com/forcegravity1989/builder-workbench/commit/0df1281067baa9303fd09ec899f5642320017ef9 | +  ORCA_UPDATER_QUIT_AND_INSTALL_DISCARD_UNSAVED_EVENT, | +// Why: an intentional restart still runs the checkpoint and can block on dirty files. | +// Discard is the separate acceptance that a later beforeunload must not cancel the quit.",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/ui-chrome/ui-chrome-types.ts",
+  "scenes": ["常用链接的状态栏入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L216 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Restore existing Workbench hooks on the native Bot runtime | https://github.com/forcegravity1989/builder-workbench/commit/93f128e15a2ce5bf7b84647221007f5cb6d13b83 | +  | 'quick-links' | v1.4.287 2e9e7fbaa8fe5bcc33b88c345f80ee91c9c5741d → 17224797bf6 3213480bbb6d7bd80410eda57fe6a77674012ca4",
+  "journey": "已有场景",
+  "reason": "沿索引已确认的行为复验，见同名场景的调用及规格。"
+}

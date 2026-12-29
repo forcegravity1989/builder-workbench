@@ -1,0 +1,6 @@
+{
+  "name": "CodeAgent 终端启动与历史恢复",
+  "scope": "W03 智能体执行与会话恢复",
+  "acceptance": "在终端选择并启动 CodeAgent CLI，核对运行状态和历史列表。使用原会话 ID 恢复，确认恢复前后仍归对应工作目录与会话来源。",
+  "references": "[主干改动 #964](https://github.com/forcegravity1989/builder-workbench/pull/964)"
+}

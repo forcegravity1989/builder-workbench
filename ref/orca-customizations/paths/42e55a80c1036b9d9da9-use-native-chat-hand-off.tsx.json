@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/pane/actions/use-native-chat-hand-off.tsx",
+  "scenes": ["Codex 原生会话重试提示"],
+  "comparison": "基线后新增定制",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/1124",
+  "category": "confirmed_product_change",
+  "source": "从整理历史提示复用原生会话交接入口",
+  "journey": "已定位",
+  "reason": "W03，原回合停止后在同一工作区接续问题"
+}

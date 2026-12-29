@@ -1,0 +1,11 @@
+{
+  "path": "cloud/apps/relay/src/app.ts",
+  "scenes": [],
+  "comparison": "Monica 等于共同祖先（Orca 基线侧净差异）",
+  "status": "已与较早的 Orca 对象核对",
+  "evidence": "待补",
+  "category": "older_upstream_object",
+  "source": "Exact old Orca tree entry at common ancestor caa465d1da886b2697c85c18bf36f79f2d3b9e68",
+  "journey": "旧上游对象",
+  "reason": "对象与旧 Orca 快照一致。按上游边界复核，未建立 Monica 专属入口。"
+}

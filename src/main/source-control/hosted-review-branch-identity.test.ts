@@ -1,8 +1,14 @@
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
+import { promisify } from 'node:util'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import {
+  projectReviewSelection,
+  resolveProjectReviewRemotes,
+  resolveWorkbenchForkPushTarget
+} from '../workbench/project-review-remotes'
 import { setMainHttpClient } from '../network/http-client'
 import { _resetGiteaPullRequestScanCache } from '../gitea/pull-request-scan-cache'
 import { invalidateHostedReviewBranchCache } from './hosted-review-branch-cache'
@@ -95,6 +101,29 @@ afterEach(() => {
   invalidateHostedReviewBranchCache(repoPath, 'local')
   setMainHttpClient(null)
   vi.unstubAllEnvs()
+})
+
+it('个人仓推送、团队仓收评审，改绑同名远端后旧选择失效', async () => {
+  const cwd = join(root, 'fork-routing')
+  execFileSync('git', ['init', '--initial-branch=Feature', cwd], { stdio: 'pipe' })
+  const git = (args: string[]) => promisify(execFile)('git', args, { cwd, encoding: 'utf8' })
+  const mine = 'https://github.com/me/app.git'
+  await git(['remote', 'add', 'origin', mine])
+  await git(['remote', 'add', 'upstream', 'https://github.com/team/app.git'])
+  const route = await resolveProjectReviewRemotes(git)
+  if (!route) {
+    throw new Error('未识别个人仓和主仓')
+  }
+  expect(route).toMatchObject({ target: 'upstream', publish: 'origin', pushUrl: mine })
+  expect(route.targetUrl).toContain('github.com/team/app')
+  await git(['config', '--local', 'monica.reviewRemotes', projectReviewSelection(route)])
+  expect(await resolveProjectReviewRemotes(git)).toEqual(route)
+  expect(await resolveWorkbenchForkPushTarget(git)).toEqual({
+    remoteName: 'origin',
+    branchName: 'Feature'
+  })
+  await git(['remote', 'set-url', 'upstream', 'https://github.com/other/app.git'])
+  await expect(resolveProjectReviewRemotes(git)).rejects.toThrow('主仓或推送仓已失效')
 })
 
 function submitReview(base: string): ReturnType<typeof createHostedReview> {
