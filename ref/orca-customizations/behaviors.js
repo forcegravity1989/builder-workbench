@@ -2,6 +2,39 @@
 globalThis.monicaOrcaBaseline = 'v1.4.310'
 globalThis.monicaBehaviorDisplay = JSON.parse(String.raw`
 {
+  "M242": {
+    "feature": "分享 Bot 副本",
+    "intent": "通过自建服务分享可独立使用的 Bot 副本。",
+    "changes": {
+      "publish": {
+        "label": "分享 Bot 副本",
+        "type": "Orca 原生改造",
+        "origin": "Orca 使用云端分享服务，Monica 使用自建工件服务。",
+        "expected": "扫描并确认后生成自建服务链接。",
+        "source": "c6a94ed0ff",
+        "owner": "Monica",
+        "exit": "Orca 支持等效的自建服务和设备授权。"
+      },
+      "receive": {
+        "label": "从链接创建",
+        "type": "Orca 原生改造",
+        "origin": "Orca 使用云端分享服务，Monica 使用自建工件服务。",
+        "expected": "仅接受自建链接，审核之后创建独立副本。",
+        "source": "c6a94ed0ff",
+        "owner": "Monica",
+        "exit": "Orca 支持等效的自建服务和设备授权。"
+      },
+      "manage": {
+        "label": "管理共享链接",
+        "type": "Orca 原生改造",
+        "origin": "Orca 使用云端分享服务，Monica 使用自建工件服务。",
+        "expected": "发布设备可更新或撤回，旧 Orca 链接仅可撤回。",
+        "source": "c6a94ed0ff",
+        "owner": "Monica",
+        "exit": "Orca 支持等效的自建服务和设备授权。"
+      }
+    }
+  },
   "M241": {
     "feature": "本机 HTML 预览",
     "intent": "直接打开本机页面就能看到跨目录样式和字体。",
@@ -424,6 +457,7 @@ M177	入门与帮助	答疑 Bot 能读到内网 Codex 重连指南					810 1086	
 M013	入门与帮助	编辑本机知识库文档并保存到原仓库					244	知识库文档编辑
 M014	外观与反馈	使用 Monica 内置的象牙主题，再切换深色					467 923	内置主题的装载与选择
 M015	外观与反馈	从最左侧导航打开帮助和设置	展开再收起工作区列表，从帮助打开反馈并取消，再从设置进入分享链接。		桌面主窗口，左侧应用栏开启		811 813 f0bc018 1203	左侧导航的帮助与反馈挂载；全局能力与项目侧栏分区	Orca 按应用栏开关把帮助和设置放在原生应用栏或侧栏底部，Monica 在自有导航中复用原生菜单。
+M242	Bot	通过自建服务分享 Bot 副本	发布、从链接创建、更新和撤回。		桌面		c6a94ed0ff	Monica 壳的产品入口与服务出口	Monica 使用自建工件服务。
 M138	外观与反馈	复制与撤回 Bot 和技能旧分享链接					811	Monica 壳的产品入口与服务出口
 M016	外观与反馈	反馈去向					613 799 811 1016	左侧导航的帮助与反馈挂载；Monica 壳的产品入口与服务出口；Monica 显示名与版本身份
 M017	外观与反馈	项目墙刷新失败后的提示和详情					612 657	弹窗与通知提示的共用交互
