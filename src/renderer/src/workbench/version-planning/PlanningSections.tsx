@@ -147,7 +147,7 @@ export function PlanningJourneyNav({
           <span className="g3-stage-number">{index + 1}</span>
           <span className="g3-stage-copy">
             <strong>{managed && id === 'archive' ? '提交' : title}</strong>
-            <small>{managed && id === 'archive' ? '核对并提交到通用区' : detail}</small>
+            <small>{managed && id === 'archive' ? '提交到通用区' : detail}</small>
           </span>
         </button>
       ))}

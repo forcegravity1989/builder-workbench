@@ -1,5 +1,5 @@
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FolderGit2, RadioTower, Save, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ import type {
   WelinkGatewayStatus,
   WelinkProjectBinding
 } from '../../../../../shared/workbench/welink-project-bot'
+import { WelinkQr } from '../WelinkQr'
 import { useLocalProjectPicks, type LocalProjectPick } from '../use-local-project-picks'
 import { SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 
@@ -171,32 +172,54 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const changed = ak.trim() !== sealedAk || sk !== ''
   const canSave = sealed && changed && ak.trim() !== '' && (sk !== '' || sealed.hasSk)
 
-  const saveCredentials = async (): Promise<void> => {
-    if (!canSave) {
+  const inFlight = useRef(false)
+  const mounted = useRef(true)
+  useLayoutEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const [saveFailed, setSaveFailed] = useState(false)
+  const saveCredentials = async (pair?: { ak: string; sk: string }): Promise<void> => {
+    if (inFlight.current || !mounted.current || (!pair && !canSave)) {
       return
     }
+    // The scan and the current render's drafts can differ. Commit the accepted pair together.
+    const nextAk = (pair?.ak ?? ak).trim()
+    const nextSk = (pair?.sk ?? sk).trim()
+    inFlight.current = true
     setSaving(true)
+    setSaveFailed(false)
+    if (pair) {
+      setAkDraft(nextAk)
+      setSkDraft(nextSk)
+    }
     try {
       const next = await window.api.welinkProjectBot.setCredentials({
         botId: bot.id,
-        ak: ak.trim(),
-        sk
+        ak: nextAk,
+        sk: nextSk
       })
+      if (!mounted.current) {
+        return
+      }
       setStatus(next)
-      setSealed({ ak: ak.trim(), hasSk: true })
+      setSealed({ ak: nextAk, hasSk: true })
       setAkDraft(null)
       setSkDraft('')
       toast.success(
         t('bots.settingsView.welink.credentialsSaved', 'WeLink assistant credentials saved')
       )
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t('bots.settingsView.welink.credentialsFailed', 'Save failed, please try again')
-      )
+    } catch {
+      if (mounted.current) {
+        setSaveFailed(true)
+      }
     } finally {
-      setSaving(false)
+      inFlight.current = false
+      if (mounted.current) {
+        setSaving(false)
+      }
     }
   }
 
@@ -262,6 +285,33 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
 
   return (
     <SettingsInsetGroup title={t('bots.settingsView.welink.title', 'WeLink')}>
+      {saving && (
+        <p className="px-3 pt-2 text-xs" role="status">
+          {t('bots.settingsView.welink.savingCredentials', 'Saving WeLink credentials…')}
+        </p>
+      )}
+      {saveFailed && (
+        <p className="px-3 pt-2 text-xs text-destructive" role="alert">
+          {t('bots.settingsView.welink.credentialsFailed', 'Save failed, please try again')}{' '}
+          <button
+            type="button"
+            className="underline"
+            disabled={!canSave}
+            onClick={() => void saveCredentials()}
+          >
+            {t('bots.settingsView.welink.retryCredentials', 'Retry saving')}
+          </button>
+        </p>
+      )}
+      {sealed && !saving && (
+        <div className="px-3 pt-2">
+          <WelinkQr
+            autoSave
+            occupied={Boolean(sealed.ak || sealed.hasSk || akDraft !== null || skDraft)}
+            onFill={(pair) => void saveCredentials(pair)}
+          />
+        </div>
+      )}
       <div
         data-row-icon=""
         className="flex min-h-11 w-full min-w-0 items-center gap-2.5 py-2 pr-2.5 pl-3 in-data-bot-settings-root:min-h-10 in-data-bot-settings-root:py-1.5"
@@ -291,7 +341,10 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
             disabled={saving || !sealed}
             autoComplete="off"
             spellCheck={false}
-            onChange={(event) => setAkDraft(event.target.value)}
+            onChange={(event) => {
+              setSaveFailed(false)
+              setAkDraft(event.target.value)
+            }}
           />
           <input
             className={FIELD_CLASS}
@@ -306,7 +359,10 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
             spellCheck={false}
             onCopy={(event) => event.preventDefault()}
             onCut={(event) => event.preventDefault()}
-            onChange={(event) => setSkDraft(event.target.value)}
+            onChange={(event) => {
+              setSaveFailed(false)
+              setSkDraft(event.target.value)
+            }}
           />
           <Tooltip>
             <TooltipTrigger asChild>

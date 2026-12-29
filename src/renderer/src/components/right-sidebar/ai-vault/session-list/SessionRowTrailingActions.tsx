@@ -242,6 +242,9 @@ export function SessionRowTrailingActions({
               event.stopPropagation()
               onToggleDetails()
             }}
+            data-tour-resume-expand={
+              !actionsHidden && (onResumeInNewChat || onResumeInNewCli) ? '' : undefined
+            }
             data-testid="ai-vault-session-toggle-details"
           >
             <ChevronDown

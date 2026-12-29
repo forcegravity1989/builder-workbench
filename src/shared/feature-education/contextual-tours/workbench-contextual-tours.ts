@@ -2,6 +2,49 @@ import type { ContextualTour } from './contextual-tours'
 
 export const WORKBENCH_CONTEXTUAL_TOURS = [
   {
+    id: 'workbench-workspace',
+    markSeenOn: 'dismiss',
+    steps: [
+      {
+        id: 'workbench-workspace-add',
+        title: '添加你的第一个项目',
+        body: '选择本机的项目文件夹，或克隆远端仓库。也可以从空文件夹开始一个新项目。',
+        targetSelector: '[data-tour-add-project] button',
+        requiredForStart: true,
+        preferredPlacement: 'right',
+        targetPulse: true
+      },
+      {
+        id: 'workbench-workspace-start',
+        title: '新建工作区',
+        body: '点「＋」为新任务创建工作区。同一个 Git 项目可以有多个独立的工作目录（worktree），并行开发时，文件改动互不影响。',
+        targetSelector:
+          '[data-tour-create-workspace], body:not(:has([data-tour-create-workspace])) [data-contextual-tour-target="workspace-create-control"]',
+        requiredForStart: true,
+        preferredPlacement: 'right',
+        targetPulse: true
+      },
+      {
+        id: 'workbench-workspace-resume',
+        title: '接着上次的对话',
+        body: '有了历史会话后，展开会话就能看到可用的恢复方式，例如「在新聊天中恢复」或「在新终端中恢复」。',
+        targetSelector:
+          '[data-tour-right-panel] [data-tour-session-history], [data-tour-right-panel]:not(:has([data-tour-session-history]))',
+        preferredPlacement: 'left',
+        targetPulse: true
+      },
+      {
+        id: 'workbench-workspace-bot',
+        title: '创建你的专属 Bot',
+        body: '为 Bot 配置身份和工作职责，让它帮你处理日常任务，也可以与团队成员的 Bot 协作。',
+        targetSelector: '[data-tour-create-bot]',
+        preferredPlacement: 'right',
+        targetPulse: true,
+        secondaryAction: { kind: 'create-bot', label: '创建 Bot' }
+      }
+    ]
+  },
+  {
     id: 'workbench-wall',
     markSeenOn: 'dismiss',
     steps: [

@@ -302,6 +302,11 @@ export function usePairedServerRig() {
     get computer() {
       return computer
     },
+    restartServer() {
+      server.runtime.stopOrchestrationFederationRelay()
+      server.db.close()
+      server = openSide('server', 'Build Box', [makeTestBot({ id: 'ranger', name: 'Ranger' })])
+    },
     openSide,
     transport,
     call,

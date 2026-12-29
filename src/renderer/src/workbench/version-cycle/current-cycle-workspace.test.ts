@@ -27,10 +27,10 @@ beforeEach(() => {
   mocks.state.activeWorkspaceExecutionHostId = undefined
   mocks.state.getKnownWorktreeById = () => ({ hostId: 'local' })
 })
-it('accepts the fixed tree while it is the active terminal workspace', () => {
+// 环 4 ratchet 对冲（#1063）：两条薄用例合并为一条，断言原样保留。
+it('accepts the fixed tree while active and rejects after a view, worktree, or host switch', () => {
   expect(() => assertCurrentCycleWorkspace(scope, 'wt')).not.toThrow()
-})
-it('rejects after a switch to another view, worktree, or host', () => {
+
   mocks.state.activeView = 'activity'
   expect(() => assertCurrentCycleWorkspace(scope, 'wt')).toThrow()
   mocks.state.activeView = 'terminal'

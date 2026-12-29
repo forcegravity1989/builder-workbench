@@ -13,6 +13,7 @@ export type WelinkConversationEntry = {
   toolSessionId: string
   welinkSessionId: string
   /** The WeLink group; null in the assistant's direct chat. */
+  privateAccount?: string
   groupId: string | null
   chatReceived?: boolean
   /** The mode these sessions were made in. A switch clears them, so nobody continues a conversation

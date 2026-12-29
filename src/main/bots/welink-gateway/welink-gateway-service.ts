@@ -18,6 +18,8 @@ type GatewayInstance = {
 }
 
 export type WelinkGatewayService = {
+  currentOwner?: () => Promise<string | null>
+  notifyOwner?(botId: string, owner: string, text: string): Promise<void>
   start(): Promise<void>
   stop(): void
   /** After credentials were saved (or cleared) for one bot: reconnect it on the new pair. */
@@ -29,7 +31,8 @@ export type WelinkGatewayService = {
 
 export function createWelinkGatewayService(
   runtime: OrcaRuntimeService,
-  toolVersion: string
+  toolVersion: string,
+  currentOwner?: () => Promise<string | null>
 ): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
 
@@ -150,6 +153,10 @@ export function createWelinkGatewayService(
       await connectBot(bot)
     },
     stopBot,
+    currentOwner,
+    async notifyOwner(botId, owner, text) {
+      await instances.get(botId)?.driver.push(null, text, undefined, owner)
+    },
     statusFor(botId) {
       return instances.get(botId)?.connection.currentStatus ?? { state: 'unconfigured' }
     },

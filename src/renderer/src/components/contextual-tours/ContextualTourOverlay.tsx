@@ -33,6 +33,7 @@ import { performContextualTourStepAction } from './contextual-tour-step-actions'
 import { useContextualTourFocus } from './use-contextual-tour-focus'
 import { openWorkspaceCreationComposerWithTourHandoff } from './workspace-creation-tour-handoff'
 import { BROWSER_CLIENT_HOSTED_REMOTE_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
+import { useWorkspaceHistoryStep } from '@/workbench/use-workspace-guide'
 import { useBrowserExtensionsBanner } from './browser-extensions-banner-look'
 import { CHROME_WEB_STORE_HOME_URL } from '../../../../shared/browser/extensions/browser-extension-webstore'
 import { appStoreActions } from '@/store/actions'
@@ -93,6 +94,8 @@ export function ContextualTourOverlay(): JSX.Element | null {
     () => (activeTourId ? getContextualTour(activeTourId) : null),
     [activeTourId]
   )
+
+  useWorkspaceHistoryStep(activeTour?.steps[activeStepIndex]?.id === 'workbench-workspace-resume')
 
   const emitContextualTourOutcome = useCallback(
     (outcome: ContextualTourOutcome): void => {
