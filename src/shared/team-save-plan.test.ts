@@ -4,6 +4,7 @@ import { computeTeamSavePlan } from './team-save-plan'
 describe('team-save-plan (Item 2: save-to-group-space registers checked projects)', () => {
   it('(a) preserves explicit shared-project confirmation label when multi-repo shared projects are checked', () => {
     const plan = computeTeamSavePlan({
+      directoryExists: true,
       editedLocally: false,
       selectedProjectIds: ['shared-1'],
       availableProjectIds: new Set(['shared-1', 'single-1']),
@@ -21,6 +22,7 @@ describe('team-save-plan (Item 2: save-to-group-space registers checked projects
 
   it('(b) handles mixed host edits + checked single-repo projects in one Save flow', () => {
     const plan = computeTeamSavePlan({
+      directoryExists: true,
       editedLocally: true,
       selectedProjectIds: ['single-1', 'single-2'],
       availableProjectIds: new Set(['single-1', 'single-2']),
@@ -37,14 +39,17 @@ describe('team-save-plan (Item 2: save-to-group-space registers checked projects
   })
 
   it('(d) is idempotent and ignores already-registered project IDs not in availableProjectIds', () => {
-    const plan = computeTeamSavePlan({
+    const selection = {
       editedLocally: false,
       selectedProjectIds: ['already-registered-repo'],
       availableProjectIds: new Set(['other-repo']),
-      sharedProjectIds: new Set()
-    })
-    expect(plan).toEqual({
-      writeDirectoryChanges: true,
+      sharedProjectIds: new Set<string>()
+    }
+    expect(
+      computeTeamSavePlan({ ...selection, directoryExists: false }).writeDirectoryChanges
+    ).toBe(true)
+    expect(computeTeamSavePlan({ ...selection, directoryExists: true })).toEqual({
+      writeDirectoryChanges: false,
       registerSelectedProjects: false,
       requiresSharedConfirmation: false,
       pendingProjectCount: 0,
@@ -55,6 +60,7 @@ describe('team-save-plan (Item 2: save-to-group-space registers checked projects
 
   it('shows host-only notice when only host endpoints were edited', () => {
     const plan = computeTeamSavePlan({
+      directoryExists: true,
       editedLocally: true,
       selectedProjectIds: [],
       availableProjectIds: new Set(['single-1']),

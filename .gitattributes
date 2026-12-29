@@ -13,6 +13,7 @@
 # `text` would corrupt them at check-in; a future non-md TEXT asset needs its
 # own pin — verify:skill-bundle-manifest fails loudly on the resulting drift.
 /skills/**/*.md text eol=lf
+/standard/skills/welink-push/scripts/push.ps1 text eol=lf
 /src/cli/bundled-skill-guides.ts text eol=lf
 # Recent Design vendor sources carry exact SHA-256 provenance; preserve upstream bytes.
 /.bw/skills/recent-design/** -text

@@ -43,7 +43,19 @@ export async function prepareRegistration(
     manifest,
     existingIds.values().next().value ?? sourceId
   )
-  return { entry: { repo_id: projectPrefix + id, name: repo.displayName, source }, activate }
+  let attempted = false
+  return {
+    entry: { repo_id: projectPrefix + id, name: repo.displayName, source },
+    activate: async () => {
+      // The first publish may have succeeded without returning a receipt.
+      // Re-read this exact project before attempting another initial publish.
+      if (attempted) {
+        return ensureTeamProject(repo, manifest, id)
+      }
+      attempted = true
+      await activate()
+    }
+  }
 }
 
 export async function ensureTeamProject(

@@ -91,6 +91,9 @@ export async function openBotWorkspace(
   bot: Bot,
   options?: Omit<BotHomeOpenOptions, 'draft'>
 ): Promise<boolean> {
+  if (bot.teamVisibility === 'team' && !bot.folderWorkspaceId) {
+    return false
+  }
   // A shared agent its host hasn't listed yet has no home to open: it opens once listed.
   if (isSharedBotPlaceholder(bot)) {
     return rememberSharedBotOpen(bot, (listed, current) =>

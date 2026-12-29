@@ -1,3 +1,4 @@
+import { rememberBotSend } from './bot-reply-link'
 import { createHash } from 'node:crypto'
 import {
   ORCHESTRATION_PEER_BOT_MAIL_RUNTIME_CAPABILITY,
@@ -195,6 +196,9 @@ export async function deliverPeerMail(
     askers?: readonly BotRequestAsker[]
   }
 ): Promise<z.infer<typeof PeerMailDeliveryHeld>[]> {
+  if (message.sender.bot) {
+    rememberBotSend(runtime.getOrchestrationDb(), conversation.conversation_id, message.id)
+  }
   const result = await runtime.callOrchestrationWorkerServer(
     server.environmentId,
     'orchestration.peerMailDeliver',

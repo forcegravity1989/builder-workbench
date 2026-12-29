@@ -1,4 +1,5 @@
-import { tookPart } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-import'
+import { teamReadOnly } from '../../../../../bots/team-bot-visibility'
+import { answersParticipant } from '../../../../orchestration/federation/paired-server-asks/paired-server-ask-import'
 import { parseOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { acknowledgePeerReplies } from '../../../../orchestration/federation/peer-mail/peer-file-receipts'
 import { downloadChunk } from '../../../../orchestration/federation/paired-server-asks/peer-file-transfer'
@@ -166,7 +167,7 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
           ctx.pairedDeviceId!,
           peerFingerprint,
           params,
-          ctx.accessMode === 'full'
+          () => !teamReadOnly(ctx)
         )
       }
       const senderForSnapshot =
@@ -186,9 +187,8 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
         senderSnapshot,
         teammate,
         undefined,
-        ctx.accessMode === 'team-read' || params.attachments?.length
-          ? ctx.pairedDeviceId
-          : undefined
+        teamReadOnly(ctx) || params.attachments?.length ? ctx.pairedDeviceId : undefined,
+        () => teamReadOnly(ctx)
       )
       if (routed === 'waiting') {
         return {
@@ -210,17 +210,11 @@ export const ORCHESTRATION_PEER_MAIL_METHODS = [
       // have gone through the bot path above, never the generic terminal/session mailbox.
       if (
         !teammate &&
-        (ctx.accessMode === 'team-read' || params.attachments?.length) &&
+        (teamReadOnly(ctx) || params.attachments?.length) &&
         (params.type !== undefined ||
           params.chat !== undefined ||
           params.item !== undefined ||
-          !params.replyTo ||
-          !tookPart(db, params.conversationId, to) ||
-          !db.db
-            .prepare(
-              "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home' AND message_id=? AND json_extract(payload,'$.fromAddress')=?"
-            )
-            .get(params.conversationId, params.replyTo, to))
+          !answersParticipant(db, params.conversationId, to, params.replyTo))
       ) {
         throw new OrchestrationError(
           'invalid_argument',

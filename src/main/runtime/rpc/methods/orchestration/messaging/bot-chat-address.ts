@@ -1,3 +1,4 @@
+import { requireTeamAddress, teamDirectoryOnly } from './team-bot-turn'
 // `--to bot:<name> --chat <id>`: mail to one of a bot's chats, which then routes as that chat's
 // session address does; `--chat new` starts a new chat for it.
 import { botOfAddress, parseBotAddress } from '../../../../../../shared/bot-roster'
@@ -51,6 +52,17 @@ export async function routeBotMail(
   }
 ): Promise<{ to: string; body?: string } | { receipt: unknown }> {
   const callerSessionId = sessionCallerOf(context.orchestrationCaller)?.sessionId
+  if (
+    !input.teamOnly &&
+    !input.pairedSender &&
+    parseBotAddress(input.to) !== null &&
+    (await teamDirectoryOnly(context, callerSessionId, input.sender))
+  ) {
+    input = { ...input, teamOnly: () => true }
+  }
+  if (input.teamOnly?.()) {
+    requireTeamAddress(context.runtime, input.to)
+  }
   const statusSender = await recordedStatusSender(
     context.runtime,
     input,
