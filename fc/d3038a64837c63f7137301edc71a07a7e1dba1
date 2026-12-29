@@ -1,0 +1,18 @@
+src/renderer/src/workbench/WorkbenchSidebarNav.test.tsx
+  h_d0d195a8c70989 136,139-141
+src/renderer/src/workbench/WorkbenchSidebarNav.tsx
+  h_d0d195a8c70989 333,342,346,357,362,378
+src/renderer/src/workbench/WorkbenchSidebarSectionHeader.tsx
+  h_d0d195a8c70989 51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "fcd3038a64837c63f7137301edc71a07a7e1dba1",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
