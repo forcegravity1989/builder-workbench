@@ -145,7 +145,7 @@ export function nativeConnectionDiffs(
     right,
     '当前配置',
     next ? '应用后配置' : '解除后配置',
-    { context: 3 }
+    { context: 0 }
   ).replace(marker, '••••')
   const diffs: ModelConnectionDiff[] = [{ path, text }]
   const credential =

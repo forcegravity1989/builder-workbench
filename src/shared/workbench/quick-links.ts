@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import type { W3AccountStatus } from '../w3-account'
 
 /**
  * Project-level "quick links" — a small list of web addresses a builder opens
@@ -25,6 +26,86 @@ export const QuickLinksDocumentSchema = lazyZodSchema(() =>
 
 export type QuickLink = z.infer<typeof QuickLinkSchema>
 export type QuickLinksDocument = z.infer<typeof QuickLinksDocumentSchema>
+
+const W3_HOME_URL = 'https://w3.huawei.com/'
+const W3_LOGIN_URL = 'https://w3.huawei.com/next/indexa.html'
+const W3_EMEETING_URL = 'https://w3.huawei.com/emeeting/#/'
+
+export function resolveQuickLinksAccountStatus(
+  accountApi: { status?: () => Promise<W3AccountStatus> } | null | undefined
+): Promise<W3AccountStatus | null> {
+  return Promise.resolve(accountApi?.status?.() ?? null).catch(() => null)
+}
+
+/** Common entries are added only when a project has no entry for the same URL. */
+export function defaultQuickLinks(status: W3AccountStatus | null | undefined): QuickLink[] {
+  const signedIn = status?.state === 'signed-in'
+  return [
+    {
+      id: 'ql_default_w3',
+      name: signedIn ? 'W3 首页' : 'W3 登录',
+      url: signedIn ? W3_HOME_URL : W3_LOGIN_URL
+    },
+    { id: 'ql_default_emeeting', name: '会议空间', url: W3_EMEETING_URL }
+  ]
+}
+
+/** Merge defaults without replacing a user's name or URL. */
+export function mergeDefaultQuickLinks(
+  links: readonly QuickLink[],
+  defaults: readonly QuickLink[]
+): QuickLink[] {
+  const result = [...links]
+  for (const candidate of defaults) {
+    let candidateUrl: string
+    try {
+      candidateUrl = normalizeQuickLinkUrl(candidate.url)
+    } catch {
+      continue
+    }
+    const alreadyPresent = result.some((link) => {
+      try {
+        return normalizeQuickLinkUrl(link.url) === candidateUrl
+      } catch {
+        return false
+      }
+    })
+    if (!alreadyPresent) {
+      result.push(candidate)
+    }
+  }
+  return result
+}
+
+/**
+ * Which project a quick-link list belongs to: the project root plus the host
+ * connection serving it. Same repo path on another host (SSH/runtime) is a
+ * different project, so its links stay separate.
+ */
+export type QuickLinksProjectRef = {
+  repoPath: string
+  /** null/undefined = local; a connection id keeps same-path remote projects apart. */
+  connectionId?: string | null
+}
+
+export type QuickLinksLoadResult = {
+  links: QuickLink[]
+  /** Stored data or the legacy file exists but cannot be parsed; nothing was overwritten. */
+  corrupt: boolean
+  /** Readable reason to show when `corrupt` is set or migration could not be persisted. */
+  error?: string
+  /** True when this load imported the legacy worktree file into app data. */
+  migrated?: boolean
+}
+
+export type QuickLinksSaveRequest = QuickLinksProjectRef & {
+  links: QuickLink[]
+}
+
+export type QuickLinksApi = {
+  load: (project: QuickLinksProjectRef) => Promise<QuickLinksLoadResult>
+  save: (request: QuickLinksSaveRequest) => Promise<void>
+}
 
 export function emptyQuickLinksDocument(): QuickLinksDocument {
   return { schemaVersion: QUICK_LINKS_SCHEMA_VERSION, links: [] }
