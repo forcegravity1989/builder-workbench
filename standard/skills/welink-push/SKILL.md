@@ -2,7 +2,7 @@
 name: welink-push
 description: 用户要求向 WeLink 群或助手私聊主动通知、结构化 @ 群成员、唤起同群助手、发送图片、文件、视频或图文、跨群推送、定时或长任务完成后发送结果时使用。默认以当前 Monica 助手身份发送。
 metadata:
-  version: 0.4.9
+  version: 0.4.10
 ---
 
 # 主动推送（welink-push）
@@ -24,9 +24,13 @@ metadata:
 
 ## 附件
 
-优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。查询群空间或需上传且本群未绑定时，先告知当前进度（发群时明确文件还没发，查询可能需要数分钟），再按 welink-push 核验实例和 HEAD /push 后，向同一端口 POST /group-space（application/json，仅 assistant 助手名、groupId 群号、可选 groupName 群名，均为字符串）。群名仅用于排序，按群号精确核对绑定，限流时等待服务退避，勿并发重试。只采信 success=true 的 spaceId。若已核验的本机 /group-space 返回 404，即使只要求数字也要说明当前网关缺少查询入口，请管理员检查正在运行的 Monica 版本，更新到支持群空间查询的版本并重启后重试。可暂从 WeLink 群设置的群空间分享链接获取编号，不能据此判断群未开通。SPACE_NOT_VISIBLE 表示可见范围内未找到，不能断定未开通。SPACE_INCOMPLETE 或限流表示查询不完整。W3 未配置、未登录或 OneBox 未授权时请用户在设置 → 内网账户 → 使用华为 W3 登录后重试。无法唯一核实时请用户从 WeLink 群设置 → 群空间分享链接提供 spaceId，暂停上传。只读查询不写记忆。发文件受阻时说明“文件还没发”。仅在需要上传时核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
+优先复用已授权且目标可访问的附件，不重复索要或上传。发送受阻也先完成可独立执行的工作，例如查本群历史并整理用户要求的内容，说明实际完成范围。绑定记录读取失败或 Unavailable 时只说明无法核实，暂停上传。查询群空间或需上传且本群未绑定时，先核验实例和 HEAD /push。仅当本轮真人在当前群明确要求把文件发到本群时，在开始可能耗时数分钟的反查前，先向该群 POST /push 一次纯文字进度，说明正在查群空间、文件还没发、可能需要几分钟。不要附文件、链接或 atAccountList。普通中间输出群里看不到。已通知或投递未知都不重发进度。仅存、禁止发群、只查编号、助手来源或其他会话一律不推送进度。随后向同一端口 POST /group-space（application/json，仅 assistant 助手名、groupId 群号、可选 groupName 群名，均为字符串）。群名仅用于排序，按群号精确核对绑定，限流时等待服务退避，查询超时或失败即停止，不重复请求。只采信 success=true 的 spaceId。若已核验的本机 /group-space 返回 404，即使只要求数字也要说明当前网关缺少查询入口，请管理员检查正在运行的 Monica 版本，更新到支持群空间查询的版本并重启后重试。可暂从 WeLink 群设置的群空间分享链接获取编号，不能据此判断群未开通。SPACE_NOT_VISIBLE 表示可见范围内未找到，不能断定未开通。SPACE_INCOMPLETE 或限流表示查询不完整。W3 未配置、未登录或 OneBox 未授权时请用户在设置 → 内网账户 → 使用华为 W3 登录后重试。无法唯一核实时请用户从 WeLink 群设置 → 群空间分享链接提供 spaceId，暂停上传。只读查询不写记忆。发文件受阻时说明“文件还没发”。仅在需要上传时核实授权和本群归属后按真实 groupId 绑定 spaceId 并继续原任务，不覆盖其他群。将本群 groupId 与 spaceId 的对应关系记入助手 MEMORY.md。仅对已核实属于本群的项目同步更新 `memory/project-binding.md` 中的 `- 云空间 ID：<spaceId>` 和 MEMORY.md 绑定行，保留其他字段，遇冲突先澄清，读回无误后继续。
 
-需要上传时先读取 onebox-archive，按其中的登录、目录、查重与上传命令执行，不猜参数。上传前用 welink-cli onebox node-search --space-id <已核实的空间号> --name "<文件名>" 查重，核对目标目录和文件身份。失败、Unavailable 或结果不完整时暂停，说明未上传、未发群，请恢复查询后再核实。不能凭同名覆盖或复用。
+上传无需另装归档技能。以下命令中 S 为已核实的本群空间号。先执行 `welink-cli auth status`。缺命令请管理员在助手主机安装 welink-cli 并检查 PATH，未登录请在该主机执行 `welink-cli auth login` 扫码。用 `welink-cli onebox node-search --space-id S --name "<授权目录名>"` 核实唯一可写目录，缺目录或权限请群管理员确认目标或授予必要写权限，未解决前明确未上传、未发送。
+
+上传前用 welink-cli onebox node-search --space-id <已核实的空间号> --name "<文件名>" 查重，核对目标目录和文件身份。失败、Unavailable 或结果不完整时暂停，说明未上传、未发群，请恢复查询后再核实。不能凭同名覆盖或复用。
+
+查重通过后执行 `welink-cli onebox file-upload --space-id S --parent <目录ID> <本地文件路径>`，核对返回文件 ID、名称、大小。仅存到此结束，不创建分享、不推送。获授权发群才用 `welink-cli onebox file-share-link-get --space-id S --file-id <文件ID>` 获取分享，再按下文构造附件。上传、分享和投递分别核实，结果未知先核对，不重发。
 
 保留原始链接，不凭 /p/ 或 /f/ 推断可用性或改写路径，不扩大权限。不得主动降级或建议改用个人账号。不能核实为可用文件分享时停止，例如“已上传，尚未发到群里。请核对原文件分享范围和链接类型。”缺必要技能时说明未发，请助手主人恢复技能。
 
