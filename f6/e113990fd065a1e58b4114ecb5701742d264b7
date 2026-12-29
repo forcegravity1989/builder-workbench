@@ -1,0 +1,19 @@
+src/main/presentation/office-pdf-converter.ts
+  s_a92368d2c6b68b::t_934779e3df6875 90,92,107-113,120,128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "f6e113990fd065a1e58b4114ecb5701742d264b7",
+  "prompts": {},
+  "sessions": {
+    "s_a92368d2c6b68b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bf66-6494-75b1-bcb1-541080371687",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
