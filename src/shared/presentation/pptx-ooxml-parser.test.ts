@@ -76,6 +76,10 @@ function buildSamplePptxBytes(): Uint8Array {
           <p:txBody><a:p><a:r><a:t>组合内卡片</a:t></a:r></a:p></p:txBody>
         </p:sp>
       </p:grpSp>
+      <p:sp>
+        <p:nvSpPr><p:cNvPr id="32" name="Inherited"/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>
+        <p:spPr><a:blipFill><a:blip r:embed="rId3"/></a:blipFill></p:spPr>
+      </p:sp>
     </p:spTree>
   </p:cSld>
 </p:sld>`
@@ -119,6 +123,19 @@ function buildSamplePptxBytes(): Uint8Array {
           </a:tbl>
         </a:graphicData></a:graphic>
       </p:graphicFrame>
+      <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <mc:Choice Requires="a14"><p:sp><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="127000" cy="127000"/></a:xfrm></p:spPr></p:sp></mc:Choice>
+        <mc:Fallback>
+          <p:sp>
+            <p:nvSpPr><p:cNvPr id="41" name="Equation"/></p:nvSpPr>
+            <p:spPr>
+              <a:xfrm><a:off x="127000" y="254000"/><a:ext cx="381000" cy="508000"/></a:xfrm>
+              <a:blipFill><a:blip r:embed="rId2"/></a:blipFill>
+            </p:spPr>
+            <p:txBody><a:p><a:r><a:rPr><a:noFill/></a:rPr><a:t>${'\u00a0'}</a:t></a:r></a:p></p:txBody>
+          </p:sp>
+        </mc:Fallback>
+      </mc:AlternateContent>
     </p:spTree>
   </p:cSld>
 </p:sld>`
@@ -131,6 +148,10 @@ function buildSamplePptxBytes(): Uint8Array {
     'ppt/slides/slide1.xml': strToU8(slide1Xml),
     'ppt/slides/_rels/slide1.xml.rels': strToU8(slide1Rels),
     'ppt/notesSlides/notesSlide1.xml': strToU8(notesSlide1Xml),
+    'ppt/slides/_rels/slide2.xml.rels': strToU8(
+      '<Relationships><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>'
+    ),
+    'ppt/media/image1.png': new Uint8Array([137, 80, 78, 71]),
     'ppt/slides/slide2.xml': strToU8(slide2Xml)
   })
 }
@@ -158,7 +179,8 @@ describe('pptx-ooxml-parser', () => {
     const slide1 = presentation.slides[0]
     expect(slide1.backgroundColor).toBe('#FAFAFA')
     expect(slide1.notesText).toBe('这是第一页演讲者备注')
-    expect(slide1.shapes).toHaveLength(2)
+    expect(slide1.shapes).toHaveLength(3)
+    expect(slide1.shapes[2]).toMatchObject({ id: '32', rect: slide1.shapes[0].rect })
 
     const title = slide1.shapes[0]
     expect(title.id).toBe('2')
@@ -172,6 +194,13 @@ describe('pptx-ooxml-parser', () => {
     expect(grouped.rect).toEqual({ x: 120, y: 220, w: 200, h: 100 })
 
     const slide2 = presentation.slides[1]
+    expect(slide2.shapes).toHaveLength(2)
+    expect(slide2.shapes[1]).toMatchObject({
+      id: '41',
+      kind: 'image',
+      imageDataUrl: 'data:image/png;base64,iVBORw==',
+      rect: { x: 10, y: 20, w: 30, h: 40 }
+    })
     const tableShape = slide2.shapes[0]
     expect(tableShape.kind).toBe('table')
     expect(tableShape.table?.rows).toHaveLength(2)
