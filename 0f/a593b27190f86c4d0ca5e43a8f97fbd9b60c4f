@@ -1,0 +1,40 @@
+ref/orca-customizations/behaviors/M199.json
+  s_ea0d2096daf334::t_73066c86a948b6 2,9,16,19-24,32,37
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_ea0d2096daf334::t_f1b4c21f94ce91 1,211,318-322,333,336,338,364
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_ea0d2096daf334::t_50ddf43757bdc7 167
+  s_ea0d2096daf334::t_f1b4c21f94ce91 163-166,168,170-173,228-229,253-254
+src/renderer/src/workbench/use-team-save-recovery.ts
+  s_ea0d2096daf334::t_f1b4c21f94ce91 4-8,34-37
+src/renderer/src/workbench/use-wall-projects.ts
+  s_ea0d2096daf334::t_f0cd7c304a5bba 75-77
+src/main/workbench/team-collaboration/team-directory-merge.ts
+  s_ea0d2096daf334::t_f1b4c21f94ce91 195-200,202-205,216-219,221
+docs/05-features/team-collaboration/spec.md
+  s_ea0d2096daf334::t_e17cd03156f2c3 225-233
+src/renderer/src/workbench/team-project-registration.ts
+  s_ea0d2096daf334::t_f1b4c21f94ce91 21-36,153-155,161,166
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  s_ea0d2096daf334::t_e17cd03156f2c3 151-154,156-163
+  s_ea0d2096daf334::t_aabeb7d5ca78ba 155
+tests/monica-e2e/cases/sharing/assisted.js
+  s_ea0d2096daf334::t_aabeb7d5ca78ba 544-545
+  s_ea0d2096daf334::t_e17cd03156f2c3 548-550
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0fa593b27190f86c4d0ca5e43a8f97fbd9b60c4f",
+  "prompts": {},
+  "sessions": {
+    "s_ea0d2096daf334": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c170-50f2-71a0-88a6-15a3c518fc03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
