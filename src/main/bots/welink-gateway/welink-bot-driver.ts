@@ -10,6 +10,9 @@ import {
   conversationTitle,
   messageBody,
   laneKey,
+  matchesSideTarget,
+  resolveChatRoute,
+  type QueuedChat,
   type ChatInput,
   type ChatTurn
 } from './welink-chat-routing'
@@ -138,7 +141,8 @@ export class WelinkBotDriver {
 
   private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
     const mode = this.deps.conversations.mode()
-    const key = parseNativeChatSideChatDraft(input.text)
+    const side = parseNativeChatSideChatDraft(input.text)
+    const key = side
       ? `side:${laneKey(input, mode, false)}`
       : laneKey(input, mode, independentCommand(input.text))
     return this.enqueue(key, () => {
@@ -147,7 +151,7 @@ export class WelinkBotDriver {
       if (!this.modeIsCurrent(mode)) {
         return this.enqueueChat(input, queueNoticeSent)
       }
-      return this.processChat({ ...input, mode }, queueNoticeSent)
+      return this.processChat({ ...input, mode, side }, queueNoticeSent)
     })
   }
 
@@ -156,11 +160,17 @@ export class WelinkBotDriver {
     return current.epoch === mode.epoch && current.parallel === mode.parallel
   }
 
-  private async processChat(turn: ChatTurn, queueNoticeSent: boolean): Promise<void> {
+  private async processChat(input: QueuedChat, queueNoticeSent: boolean): Promise<void> {
     if (this.disposed) {
       return
     }
-    const { toolSessionId, groupId, sender, text, mode } = turn
+    const entry = this.deps.conversations.get(input.toolSessionId)
+    const { turn, rejected } = resolveChatRoute(input, entry)
+    logRoute(turn, entry, rejected)
+    if (rejected) {
+      return
+    }
+    const { toolSessionId, welinkSessionId, groupId, sender, text, mode, side } = turn
     const initialBot = this.deps.getBot()
     turn.names = undefined
     if (
@@ -179,19 +189,6 @@ export class WelinkBotDriver {
       return
     }
     const privateAccount = groupId === null ? sender.trim() || undefined : undefined
-    const entry = this.deps.conversations.get(toolSessionId)
-    const side = parseNativeChatSideChatDraft(text)
-    // chat can omit the ID assigned at create_session. Resolve after dequeue.
-    const welinkSessionId =
-      turn.welinkSessionId ?? (groupId ? entry?.welinkSessionId : undefined) ?? toolSessionId
-    const rejected =
-      !!side &&
-      !!entry?.chatReceived &&
-      (entry.groupId !== groupId || entry.welinkSessionId !== welinkSessionId)
-    logRoute(turn, entry, welinkSessionId, !!side, rejected)
-    if (rejected) {
-      return
-    }
     const chat = { groupId, privateAccount, chatReceived: true }
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
@@ -225,7 +222,10 @@ export class WelinkBotDriver {
         starting: () => this.starting.has(laneKey(turn, mode, false)),
         available: this.admitted < BOT_TURN_CONCURRENCY,
         acquire: () => this.acquireSlot(),
-        current: () => !this.disposed && this.modeIsCurrent(mode),
+        current: () =>
+          !this.disposed &&
+          this.modeIsCurrent(mode) &&
+          matchesSideTarget(turn, this.deps.conversations.get(toolSessionId)),
         reply: (text) => this.pushText(turn, text),
         follow: (send, finish) => void this.followTurn(turn, send, finish, false)
       })
@@ -284,7 +284,7 @@ export class WelinkBotDriver {
     }
     if (!this.modeIsCurrent(mode)) {
       turnDone()
-      return this.enqueueChat(turn, queueNoticeSent)
+      return this.enqueueChat(input, queueNoticeSent)
     }
     await this.runTurn(turn, turnDone)
   }
@@ -517,7 +517,10 @@ export class WelinkBotDriver {
    *  conversations. A direct chat has one human and serial mode one conversation, so their replies
    *  read as they always did. */
   private pushText(turn: ChatTurn, text: string): void {
-    if (this.disposed) {
+    const stale = () =>
+      this.disposed ||
+      (turn.side && !matchesSideTarget(turn, this.deps.conversations.get(turn.toolSessionId)))
+    if (stale()) {
       return
     }
     if (turn.names) {
@@ -526,7 +529,7 @@ export class WelinkBotDriver {
         const names = await turn.names
         const bot = this.deps.getBot()
         if (
-          this.disposed ||
+          stale() ||
           !bot ||
           bot.paused ||
           this.deps.conversations.get(turn.toolSessionId)?.groupId !== turn.groupId

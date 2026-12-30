@@ -1,5 +1,5 @@
 import type { context, Mentions } from './welink-business'
-import { groupAddress } from './welink-conversation-map'
+import { groupAddress, type WelinkConversationEntry } from './welink-conversation-map'
 import type { WelinkGroupMode } from './welink-group-mode'
 
 /** In parallel mode, names the sender so the bot's Chats panel tells the group's conversations apart. */
@@ -52,4 +52,36 @@ export type ChatInput = {
 
 /** A message and the mode it starts in: routing, session titles
  *  and reply naming then agree for the whole turn, even if the owner switches while it runs. */
-export type ChatTurn = ChatInput & { mode: WelinkGroupMode; names?: Promise<Mentions | undefined> }
+export type QueuedChat = ChatInput & {
+  mode: WelinkGroupMode
+  side: { question: string } | null
+}
+
+export type ChatTurn = QueuedChat & {
+  welinkSessionId: string
+  names?: Promise<Mentions | undefined>
+}
+
+// Resolve after dequeue. Only a pending create_session has no chat owner yet.
+export function resolveChatRoute(input: QueuedChat, entry: WelinkConversationEntry | null) {
+  const welinkSessionId = input.welinkSessionId ?? entry?.welinkSessionId ?? input.toolSessionId
+  const turn: ChatTurn = { ...input, welinkSessionId }
+  const rejected =
+    !!turn.side &&
+    !!entry &&
+    (entry.chatReceived === false
+      ? entry.welinkSessionId !== welinkSessionId
+      : !matchesSideTarget(turn, entry))
+  return { turn, rejected }
+}
+
+/** A null group identifies a direct chat, not which account owns it. */
+export function matchesSideTarget(turn: ChatTurn, entry: WelinkConversationEntry | null): boolean {
+  return (
+    entry?.toolSessionId === turn.toolSessionId &&
+    entry.welinkSessionId === turn.welinkSessionId &&
+    entry.groupId === turn.groupId &&
+    (turn.groupId !== null ||
+      (!!entry.privateAccount && entry.privateAccount === turn.sender.trim()))
+  )
+}

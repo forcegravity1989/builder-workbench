@@ -24,8 +24,11 @@ export async function turnProgress(
     ([send, turn]) =>
       send.sessionId === sessionId &&
       turn.toolSessionId === question.toolSessionId &&
+      turn.welinkSessionId === question.welinkSessionId &&
       turn.groupId === question.groupId &&
-      (!question.mode.parallel || turn.sender === question.sender)
+      (question.groupId === null
+        ? turn.sender.trim() === question.sender.trim()
+        : !question.mode.parallel || turn.sender === question.sender)
   )
   if (!candidates.length) {
     return unavailable

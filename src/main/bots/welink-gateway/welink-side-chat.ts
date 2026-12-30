@@ -55,11 +55,7 @@ export async function askSide(
   if (!bot) {
     return reply(COPY.unavailable)
   }
-  const current = () =>
-    gate.current() &&
-    deps.getBot()?.paused === false &&
-    deps.conversations.get(toolSessionId)?.groupId === groupId &&
-    parent() === sessionId
+  const current = () => gate.current() && deps.getBot()?.paused === false && parent() === sessionId
   // Sending and journal publication are separate. Never fork an older answer in that gap.
   const pending = () =>
     gate.starting() ||

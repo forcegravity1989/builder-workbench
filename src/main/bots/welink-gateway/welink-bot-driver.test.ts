@@ -6,7 +6,6 @@ import { mkdirSync, readFileSync, existsSync, mkdtempSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Bot } from '../../../shared/bot-types'
 import { removeTreeSync } from '../../../shared/file-write/windows-transient-lock-removal'
 import type { WelinkBotDriverDeps } from './welink-bot-driver'
 import { writeWelinkGroupParallel } from './welink-group-mode'
@@ -14,31 +13,16 @@ import { attachmentId } from './welink-attachment-quote'
 import { context, mediaType, readAttachments, releaseAttachments } from './welink-business'
 import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
-import type { WelinkInvoke } from './welink-gateway-connection'
 import { buildReplyFrames } from './welink-protocol'
 import { createWelinkPushServer } from './welink-push-server'
 
 import type { BotTurnEnd } from '../bot-run-turn-watch'
 import { botMessageBody } from '../bot-run-message-body'
+import { chatInvoke, createDriverDeps, SEND } from './welink-bot-driver.test-support'
 import { installJournal } from './welink-progress.test-support'
 
 const IMAGE_TEXT =
   '/:um_begin{https://clouddrive.example/file123|Img|20480|screenshot.png|tail;EC0DE}/:um_end'
-
-function chatInvoke(text: string, imGroupId?: string): WelinkInvoke {
-  return {
-    action: 'chat',
-    welinkSessionId: 'wl-1',
-    payload: {
-      toolSessionId: 'tool-1',
-      text,
-      sendUserAccount: 'user-1',
-      ...(imGroupId ? { imGroupId } : {})
-    }
-  }
-}
-
-const SEND = { sessionId: 'orca-1', clientMessageId: 'm-1', fingerprint: 'f-1' }
 
 describe('WelinkBotDriver 命令路由与图片标记', () => {
   let folder: string
@@ -52,55 +36,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     sent = []
     sessionTexts = []
     mkdirSync(join(folder, 'memory'))
-    deps = {
-      mentionHome: folder,
-      resolveNames: async (ids: string[]) =>
-        new Map(ids.map((id) => [id, id.startsWith('dig_') ? '助手' : '小张'])),
-      getBot: (): Bot => ({
-        id: 'bot-1',
-        name: '测试助手',
-        hostId: 'local',
-        folder,
-        folderWorkspaceId: 'fw-1',
-        agent: 'claude',
-        avatar: null,
-        paused: false,
-        permissionMode: 'ask',
-        notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
-        members: [],
-        slack: null,
-        chatSessionId: null,
-        linear: null,
-        github: null,
-        createdAt: 1,
-        updatedAt: 1
-      }),
-      connection: {
-        send: (frame) => {
-          sent.push(frame)
-          return true
-        },
-        currentStatus: { state: 'open' }
-      },
-      conversations: new WelinkConversationStore('bot-1', folder),
-      sessions: {
-        startConversation: async (_bot: unknown, options: { text: string }) => {
-          sessionTexts.push(options.text)
-          return SEND
-        },
-        sendToSession: async (_bot: unknown, _id: string, text: string) => {
-          sessionTexts.push(text)
-          return SEND
-        }
-      },
-      watchTurns: async () => ({
-        next: () => new Promise<never>(() => {}),
-        dispose: () => {}
-      }),
-      sessionHost: () => null,
-      stopTurn: async () => false,
-      turnRunning: () => false
-    }
+    deps = createDriverDeps(folder, sent, sessionTexts)
     driver = new WelinkBotDriver(deps)
   })
 
@@ -197,7 +133,56 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     await sending
   })
 
-  it('首轮未答时 /btw 可先回答，/cancel 和续聊仍指向主任务', async () => {
+  it('私聊插问不允许更换账号、群或会话号，也不覆盖原绑定', async () => {
+    answerMain()
+    await driver.handleInvoke(chatInvoke('主问题'))
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('旧答案'))
+    const original = { ...deps.conversations.get('tool-1')! }
+    const host = vi.spyOn(deps, 'sessionHost')
+    const start = vi.spyOn(deps.sessions, 'startConversation')
+    const question = chatInvoke('/btw 进度')
+    for (const [sendUserAccount, welinkSessionId, imGroupId] of [
+      ['other', undefined],
+      ['other', 'wl-1'],
+      [' ', undefined],
+      ['user-1', 'another'],
+      ['user-1', undefined, 'group']
+    ]) {
+      await driver.handleInvoke({
+        ...question,
+        welinkSessionId,
+        payload: { ...question.payload, sendUserAccount, imGroupId }
+      })
+      expect(host).not.toHaveBeenCalled()
+      expect(start).not.toHaveBeenCalled()
+      expect(deps.conversations.get('tool-1')).toEqual(original)
+    }
+    const legacy = { ...original, chatReceived: undefined, privateAccount: undefined }
+    deps.conversations.put(legacy)
+    await driver.handleInvoke(question)
+    expect(host).not.toHaveBeenCalled()
+    expect(deps.conversations.get('tool-1')).toEqual(legacy)
+
+    deps.conversations.put(original)
+    installJournal(deps).completed()
+    const answer = Promise.withResolvers<BotTurnEnd>()
+    const disposed = vi.fn()
+    deps.watchTurns = async () => ({ next: () => answer.promise, dispose: disposed })
+    start.mockResolvedValue({ ...SEND, sessionId: 'side' })
+    await driver.handleInvoke(chatInvoke('/side 补充问题'))
+    const check = start.mock.calls[0][1].beforeDelivery
+    expect(check?.()).toBe(true)
+    deps.conversations.put({ ...original, privateAccount: 'other' })
+    expect(check?.()).toBe(false)
+    answer.resolve({ outcome: 'success', message: '旧账号的插问答复' })
+    await vi.waitFor(() => expect(disposed).toHaveBeenCalled())
+    expect(JSON.stringify(sent)).not.toContain('旧账号的插问答复')
+  })
+
+  it.each([
+    ['/btw', undefined],
+    ['@测试助手 /btw', 'group']
+  ])('首轮未答且缺少会话号时 %s 可先回答，/cancel 和续聊仍指向主任务', async (command, group) => {
     const main = Promise.withResolvers<BotTurnEnd>()
     const progress = `已核对发票 ${crypto.randomUUID()}`
     let sideReply = ''
@@ -208,7 +193,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
           : { outcome: 'success', message: sideReply },
       dispose: () => {}
     })
-    await driver.handleInvoke(chatInvoke('核对发票', 'group'))
+    await driver.handleInvoke(chatInvoke('核对发票', group))
     const journal = installJournal(deps)
     const userItemId = journal.submit(SEND.clientMessageId, sessionTexts[0])
     journal.append('now', { kind: 'turn', turnId: 'now', state: 'running', userItemId })
@@ -223,19 +208,20 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       })
     const stop = vi.spyOn(deps, 'stopTurn').mockResolvedValue(false)
     const resume = vi.spyOn(deps.sessions, 'sendToSession')
-    const question = chatInvoke('@测试助手 /btw 现在在做什么', 'group')
+    const question = chatInvoke(`${command} 现在在做什么`, group)
     delete question.welinkSessionId
     await driver.handleInvoke(question)
+    expect(start).toHaveBeenCalledOnce()
     expect(start.mock.calls[0][1].text).toContain('核对发票')
     expect(start.mock.calls[0][1].forkFrom).toBeUndefined()
     await vi.waitFor(() => expect(JSON.stringify(sent)).toContain(progress))
     expect(stop).not.toHaveBeenCalled()
-    await driver.handleInvoke(chatInvoke('/cancel', 'group'))
+    await driver.handleInvoke(chatInvoke('/cancel', group))
     expect(stop).toHaveBeenCalledWith(SEND.sessionId)
     main.resolve({ outcome: 'success', message: '主任务后回' })
     await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('主任务后回'))
     deps.turnRunning = () => false
-    await driver.handleInvoke(chatInvoke('继续', 'group'))
+    await driver.handleInvoke(chatInvoke('继续', group))
     expect(resume.mock.calls[0][1]).toBe(SEND.sessionId)
   })
 

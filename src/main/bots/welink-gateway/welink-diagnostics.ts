@@ -1,4 +1,5 @@
 import type { ChatTurn } from './welink-chat-routing'
+import type { WelinkConversationEntry } from './welink-conversation-map'
 import { startSpan } from '../../observability/tracer'
 
 // Process-local sequence only. Never attach upstream IDs, message text or exception details.
@@ -23,22 +24,17 @@ export function logChat(
   gatewayEvent('chat', { request, hasTool, hasText, hasWelinkSession })
 }
 
-export function logRoute(
-  turn: ChatTurn,
-  entry:
-    | { groupId: string | null; welinkSessionId: string; chatReceived?: boolean }
-    | null
-    | undefined,
-  session: string,
-  side: boolean,
-  rejected: boolean
-) {
+export function logRoute(turn: ChatTurn, entry: WelinkConversationEntry | null, rejected: boolean) {
   gatewayEvent('route', {
     request: turn.request,
-    side,
+    side: !!turn.side,
     rejected,
-    bound: !!entry?.chatReceived,
+    bound: !!entry && entry.chatReceived !== false,
     groupMatches: entry?.groupId === turn.groupId,
-    sessionMatches: entry?.welinkSessionId === session
+    sessionMatches: entry?.welinkSessionId === turn.welinkSessionId,
+    accountMatches:
+      turn.groupId === null
+        ? !!entry?.privateAccount && entry.privateAccount === turn.sender.trim()
+        : undefined
   })
 }
