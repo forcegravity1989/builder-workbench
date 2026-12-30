@@ -1,3 +1,6 @@
+import { sameProjectSource } from './team-project-registration'
+import { useAppStore } from '@/store'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
@@ -207,7 +210,14 @@ export function TeamSettingsProjectsSection({
   onToggleProject,
   onRegisterProjects
 }: TeamSettingsProjectsSectionProps): React.JSX.Element {
-  const [removing, setRemoving] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<TeamDirectory['projects'][number] | null>(null)
+  const repos = useAppStore((state) => state.repos)
+  const ownSources = new Map<string, number>()
+  for (const entry of projects) {
+    if (currentMemberId && entry.source?.member_id === currentMemberId) {
+      ownSources.set(entry.repo_id, (ownSources.get(entry.repo_id) ?? 0) + 1)
+    }
+  }
   const multiIds = selectedProjectIds.filter((id) => manifests?.has(id))
   const sharing = projectRegisterOpen && multiIds.length > 0
   return (
@@ -314,7 +324,11 @@ export function TeamSettingsProjectsSection({
             <tbody>
               {projects.map((project) => (
                 <tr
-                  key={project.source ? JSON.stringify(project.source) : project.repo_id}
+                  key={JSON.stringify([
+                    project.repo_id,
+                    project.source?.member_id,
+                    project.source?.local_repo_id
+                  ])}
                   className="border-b border-border/60 last:border-b-0"
                 >
                   <td className="px-2 py-2.5">
@@ -325,13 +339,23 @@ export function TeamSettingsProjectsSection({
                       {sharedProjectId(project.repo_id)
                         ? '多仓项目'
                         : (project.repository ?? project.repo_id)}
-                      {sharedProjectId(project.repo_id) &&
-                        currentMemberId &&
+                      {currentMemberId &&
+                        project.source?.member_id === currentMemberId &&
+                        (ownSources.get(project.repo_id) ?? 0) > 1 && (
+                          <div>
+                            {repos.find(
+                              (repo) =>
+                                repo.id === project.source?.local_repo_id &&
+                                getRepoExecutionHostId(repo) === 'local'
+                            )?.path || `登记编号 ${project.source.local_repo_id}`}
+                          </div>
+                        )}
+                      {currentMemberId &&
                         project.source?.member_id === currentMemberId &&
                         onUnregister &&
-                        (removing === project.repo_id ? (
+                        (removing && sameProjectSource(removing, project) ? (
                           <div>
-                            只撤下团队墙入口，原地址和历史保留。
+                            只取消本群这条登记，保留其他登记、本地仓库、项目组和历史。
                             <Button
                               size="sm"
                               variant="ghost"
@@ -357,7 +381,7 @@ export function TeamSettingsProjectsSection({
                             size="sm"
                             variant="ghost"
                             disabled={!canRegister}
-                            onClick={() => setRemoving(project.repo_id)}
+                            onClick={() => setRemoving(project)}
                           >
                             取消登记
                           </Button>

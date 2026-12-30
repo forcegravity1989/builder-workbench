@@ -1158,7 +1158,7 @@ module.exports = {
   publish: {
     provider: 'github',
     owner: workbench ? 'forcegravity1989' : 'stablyai',
-    repo: workbench ? 'builder-workbench' : (devChannelRepo ?? 'orca'),
+    repo: workbench ? 'monica' : (devChannelRepo ?? 'orca'),
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',
     ...getWindowsUpdateChannelPublishOptions()

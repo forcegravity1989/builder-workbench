@@ -21,7 +21,7 @@ it('finishes the pinned GitHub package when its feed retires during transfer', a
   const paths: string[] = []
   let finishDownload: (() => void) | undefined
   const feed = await startRecoverableUpdateFeed({
-    upstream: 'https://github.com/forcegravity1989/builder-workbench/releases/latest/download',
+    upstream: 'https://github.com/forcegravity1989/monica/releases/latest/download',
     cacheDir,
     fetch: async (url) => {
       paths.push(url)
@@ -76,7 +76,7 @@ it('finishes the pinned GitHub package when its feed retires during transfer', a
   }
   expect(Buffer.concat(chunks)).toEqual(bytes)
   expect(paths).toEqual([
-    'https://github.com/forcegravity1989/builder-workbench/releases/latest/download/latest.yml',
-    'https://github.com/forcegravity1989/builder-workbench/releases/download/v0.8.0/workbench-windows-setup.exe'
+    'https://github.com/forcegravity1989/monica/releases/latest/download/latest.yml',
+    'https://github.com/forcegravity1989/monica/releases/download/v0.8.0/workbench-windows-setup.exe'
   ])
 })
