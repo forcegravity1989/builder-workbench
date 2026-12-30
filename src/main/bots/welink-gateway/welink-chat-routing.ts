@@ -8,7 +8,11 @@ export function conversationTitle(groupId: string | null, sender: string): strin
   return sender ? `${place} · ${sender}` : place
 }
 
-export function messageBody({ groupId, sender, business }: ChatTurn, body: string): string {
+export function messageBody(
+  { groupId, sender, business }: ChatTurn,
+  body: string,
+  prefix = business.prefix
+): string {
   // The group context the skills read (groupId for history/push, sender for attribution):
   // startConversation has no per-message system prompt, so the source rides on the text.
   const address = groupAddress(groupId)
@@ -18,7 +22,7 @@ export function messageBody({ groupId, sender, business }: ChatTurn, body: strin
 
   const origin =
     groupId && sender.startsWith('dig_') ? '来自助手，本轮不要转派或再次提及助手。\n' : ''
-  return `${sourceLine}\n${origin}${business.prefix}${body}`
+  return `${sourceLine}\n${origin}${prefix}${body}`
 }
 /** One sender's questions within one conversation, so two of theirs cannot each open a session.
  *  Commands ride their own lane: a question waiting for a free slot must not hold up the very cancel

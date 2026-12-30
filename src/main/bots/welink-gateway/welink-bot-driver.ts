@@ -40,6 +40,7 @@ export type { ChatTurn } from './welink-chat-routing'
 export class WelinkBotDriver {
   /** Ask-fallback timers still polling, so dispose() can stop them instead of leaking a 2s interval. */
   private readonly watches = new Set<BotTurnWatch>()
+  private readonly mainSends = new Map<BotRunSend, ChatTurn>()
   private readonly inFlightTimers = new Set<NodeJS.Timeout>()
   /** Sends go in order within a lane: two first messages must not each open a session. */
   private readonly tails = new Map<string, Promise<unknown>>()
@@ -47,8 +48,8 @@ export class WelinkBotDriver {
   /** Requests in the gate, running or waiting. Counted as each enters, before anything is awaited,
    *  so a burst arriving together still sees the gate full and says so instead of waiting silently. */
   private admitted = 0
-  /** A sender's first session still being created, and whether /new asked to discard it. Commands
-   *  ride their own lane, so a reset can arrive before there is a session to reset. */
+  /** A main send is in progress before its session or journal is available to /btw.
+   *  The flag remembers whether a parallel /new asked to discard the new binding. */
   private readonly starting = new Map<string, boolean>()
   private readonly turnsAbort = new AbortController()
   private disposed = false
@@ -220,20 +221,10 @@ export class WelinkBotDriver {
 
     if (side) {
       await askSide(turn, side.question, this.deps, {
+        mainSends: this.mainSends,
+        starting: () => this.starting.has(laneKey(turn, mode, false)),
         available: this.admitted < BOT_TURN_CONCURRENCY,
-        acquire: async () => {
-          this.admitted++
-          try {
-            const release = await this.slots.acquire(0, this.turnsAbort.signal)
-            return () => {
-              this.admitted--
-              release()
-            }
-          } catch (error) {
-            this.admitted--
-            throw error
-          }
-        },
+        acquire: () => this.acquireSlot(),
         current: () => !this.disposed && this.modeIsCurrent(mode),
         reply: (text) => this.pushText(turn, text),
         follow: (send, finish) => void this.followTurn(turn, send, finish, false)
@@ -280,21 +271,12 @@ export class WelinkBotDriver {
       this.pushText({ ...turn, traceId: undefined }, `已排队：前面还有 ${this.admitted} 个请求。`)
       queueNoticeSent = true
     }
-    this.admitted++
-    const finished = (): void => {
-      this.admitted--
-    }
-    let release: () => void
+    let turnDone: () => void
     try {
-      release = await this.slots.acquire(0, this.turnsAbort.signal)
+      turnDone = await this.acquireSlot()
     } catch {
       // dispose() cut the wait short; this bot posts to its group no more.
-      finished()
       return
-    }
-    const turnDone = (): void => {
-      finished()
-      release()
     }
     if (this.disposed) {
       turnDone()
@@ -305,6 +287,20 @@ export class WelinkBotDriver {
       return this.enqueueChat(turn, queueNoticeSent)
     }
     await this.runTurn(turn, turnDone)
+  }
+
+  private async acquireSlot(): Promise<() => void> {
+    this.admitted++
+    try {
+      const release = await this.slots.acquire(0, this.turnsAbort.signal)
+      return () => {
+        this.admitted--
+        release()
+      }
+    } catch (error) {
+      this.admitted--
+      throw error
+    }
   }
 
   /** Delivers one message and follows its turn; `turnDone` frees whatever admission held. */
@@ -321,9 +317,7 @@ export class WelinkBotDriver {
     // Creating a first session takes time, and /new rides its own lane: remember this one is on its
     // way, so a reset typed meanwhile is not undone by the session that was already being made.
     const lane = laneKey(turn, mode, false)
-    if (mode.parallel) {
-      this.starting.set(lane, false)
-    }
+    this.starting.set(lane, false)
     try {
       this.activeBot()
       const body = text.includes('/:um_begin{')
@@ -350,6 +344,7 @@ export class WelinkBotDriver {
     if (!discard) {
       this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, send.sessionId)
     }
+    this.mainSends.set(send, turn)
     void this.followTurn(turn, send, finish, dirs.length > 0)
   }
 
@@ -500,6 +495,7 @@ export class WelinkBotDriver {
         this.pushText(turn, `${COPY.failedPrefix}${errorMessage(error)}`)
       }
     } finally {
+      this.mainSends.delete(send)
       if (askFallback) {
         clearTimeout(askFallback)
         this.inFlightTimers.delete(askFallback)
@@ -547,6 +543,7 @@ export class WelinkBotDriver {
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */
   dispose(): void {
     this.disposed = true
+    this.mainSends.clear()
     this.turnsAbort.abort()
     for (const dirs of this.attachmentDirs) {
       releaseAttachments(dirs)
