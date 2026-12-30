@@ -1,0 +1,19 @@
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_7526dc12aeb9f6::t_17cedd71a20bab 126-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "6c1e8b7dd238dad17d9bf8fb873e0584d7208cdd",
+  "prompts": {},
+  "sessions": {
+    "s_7526dc12aeb9f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c1c0-5093-7b23-88cf-cc3f4f08b978",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
