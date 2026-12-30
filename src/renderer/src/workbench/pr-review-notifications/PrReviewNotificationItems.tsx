@@ -37,6 +37,13 @@ function formatTime(iso: string): string {
   }).format(date)
 }
 
+function formatReviewErrorSummary(error: string, checkedAt?: string | null): string {
+  const reason = summarizeReviewReadbackError(error)
+  return checkedAt
+    ? `${reason} · 查看详情 · ${formatTime(checkedAt)}`
+    : `${reason} · 查看详情`
+}
+
 function ProjectLabel({ path }: { path: string }): React.JSX.Element {
   return <span className="truncate text-[11px] text-muted-foreground">{path}</span>
 }
@@ -219,9 +226,8 @@ export function OutgoingReviewItem({
           <AlertCircle className="size-3 shrink-0" />
           <div className="min-w-0 break-words">
             <ErrorDetails
-              summary={`${summarizeReviewReadbackError(status.error)} · 查看详情`}
+              summary={formatReviewErrorSummary(status.error, status.checkedAt)}
               detail={status.error}
-              footer={status.checkedAt ? `上次 ${formatTime(status.checkedAt)}` : undefined}
             />
           </div>
         </div>
@@ -351,11 +357,8 @@ export function IncomingReviewItem({
       {readbackError ? (
         <div className="text-[11px] text-destructive">
           <ErrorDetails
-            summary={`${summarizeReviewReadbackError(readbackError)} · 查看详情`}
+            summary={formatReviewErrorSummary(readbackError, note.readback?.checkedAt)}
             detail={readbackError}
-            footer={
-              note.readback?.checkedAt ? `上次 ${formatTime(note.readback.checkedAt)}` : undefined
-            }
           />
         </div>
       ) : null}
