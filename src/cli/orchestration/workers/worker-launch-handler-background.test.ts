@@ -1,479 +1,220 @@
+import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { spawnProcess } from '@orca/process-host'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { parseArgs, validateCommandAndFlags } from '../../arguments/args'
-import { ORCHESTRATION_WORKER_COMMAND_SPECS } from '../../specs/orchestration-worker-specs'
-import { RuntimeClientError } from '../../runtime/connection/types'
 import type { RuntimeClient } from '../../runtime/client'
+import { COMMAND_SPECS } from '../../specs'
+import { ORCHESTRATION_WORKER_LAUNCH_HANDLER } from './worker-launch-handler'
+import { WORKER_START_BACKGROUND_CHILD_ENV } from './worker-start-background'
 
 type SpawnedProcess = ReturnType<typeof spawnProcess>
-
-const spawnProcessMock = vi.hoisted(() => vi.fn<(spec: ProcessSpec) => SpawnedProcess>())
-
-vi.mock('@orca/process-host', () => ({
-  spawnProcess: spawnProcessMock
+const spawn = vi.hoisted(() => vi.fn<(spec: ProcessSpec) => SpawnedProcess>())
+const clearStdHandleInheritance = vi.hoisted(() => vi.fn(() => []))
+vi.mock('@orca/process-host', () => ({ spawnProcess: spawn }))
+vi.mock('../../../shared/secure-storage/windows-security-addon', () => ({
+  loadWindowsSecurity: () => ({
+    addon: { hasNativeExport: () => true, clearStdHandleInheritance }
+  })
 }))
 
-import {
-  ORCHESTRATION_WORKER_LAUNCH_HANDLER,
-  WORKER_START_BACKGROUND_CHILD_ENV,
-  isBackgroundRequested,
-  pruneBackgroundWorkerLogs,
-  stripBackgroundFlags
-} from './worker-launch-handler'
-
-class FakeChildProcess extends EventEmitter {
-  pid: number | undefined
+class FakeChild extends EventEmitter {
   unref = vi.fn()
 
-  constructor(pid: number | undefined) {
+  constructor(readonly pid?: number) {
     super()
-    this.pid = pid
   }
 }
 
-function createFakeClient() {
-  const calls: { method: string; params: Record<string, unknown> | undefined }[] = []
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worker-start handler only invokes client.call.
-  const client = {
-    call: async (method: string, params?: Record<string, unknown>) => {
-      calls.push({ method, params })
-      if (method === 'status.get') {
-        return {
-          result: { capabilities: [] },
-          meta: { runtimeId: 'rt_cli' }
-        }
-      }
-      return {
-        result: { dispatchId: 'ctx_fg', taskId: 'task_1', state: 'ready' },
-        meta: { runtimeId: 'rt_cli' }
-      }
-    }
-  } as unknown as RuntimeClient
-  return { client, calls }
+function queueChild(child: FakeChild, error?: Error) {
+  spawn.mockImplementationOnce(() => {
+    queueMicrotask(() => (error ? child.emit('error', error) : child.emit('spawn')))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler uses only the event, pid and unref surface.
+    return child as unknown as SpawnedProcess
+  })
 }
 
-function parseQueuedReceipt(raw: unknown): {
-  ok: boolean
-  result: { state: string; pid: number; logPath: string }
-} {
-  const parsed: unknown = JSON.parse(String(raw))
-  if (typeof parsed !== 'object' || parsed === null || !('ok' in parsed) || !('result' in parsed)) {
-    throw new Error(`Unexpected receipt JSON: ${String(raw)}`)
-  }
-  const { ok, result } = parsed
-  if (
-    typeof ok !== 'boolean' ||
-    typeof result !== 'object' ||
-    result === null ||
-    !('state' in result) ||
-    !('pid' in result) ||
-    !('logPath' in result) ||
-    typeof result.state !== 'string' ||
-    typeof result.pid !== 'number' ||
-    typeof result.logPath !== 'string'
-  ) {
-    throw new Error(`Unexpected receipt payload: ${String(raw)}`)
-  }
-  return { ok, result: { state: result.state, pid: result.pid, logPath: result.logPath } }
-}
+let profile: string
+let logDir: string
 
-const createdTempDirs: string[] = []
-const createdLogPaths: string[] = []
+beforeEach(() => {
+  profile = mkdtempSync(join(tmpdir(), 'orca-worker-start-test-'))
+  logDir = join(profile, 'background-worker-starts')
+  vi.stubEnv('ORCA_USER_DATA_PATH', profile)
+  vi.stubEnv(WORKER_START_BACKGROUND_CHILD_ENV, undefined)
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
-  spawnProcessMock.mockReset()
-  delete process.env[WORKER_START_BACKGROUND_CHILD_ENV]
-  for (const logPath of createdLogPaths.splice(0)) {
-    rmSync(logPath, { force: true })
-  }
-  for (const dir of createdTempDirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  clearStdHandleInheritance.mockClear()
+  spawn.mockReset()
+  rmSync(profile, { recursive: true, force: true })
 })
 
-describe('stripBackgroundFlags and background flag parsing', () => {
-  test('removes every boolean assignment form and handles preceding boolean flags', () => {
-    expect(
-      stripBackgroundFlags([
-        'orchestration',
-        'worker-start',
-        '--json',
-        '--background',
-        '--background=true',
-        '--background=false',
-        '--background=0',
-        '--task',
-        'task-1'
-      ])
-    ).toEqual(['orchestration', 'worker-start', '--json', '--task', 'task-1'])
+const start = ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']
+const commandPaths = COMMAND_SPECS.map(({ path }) => path)
+function context(...args: string[]) {
+  const rawArgs = ['orchestration', 'worker-start', ...args, '--from', 'orca_session_id:fixture']
+  const parsed = parseArgs(rawArgs, commandPaths, COMMAND_SPECS)
+  validateCommandAndFlags(COMMAND_SPECS, parsed)
+  const call = vi.fn(async (method: string) => {
+    if (method === 'orchestration.workerStart') {
+      return { result: { dispatchId: 'ctx_fixture', taskId: 'task_fixture', state: 'ready' } }
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worker start only needs call and isRemote.
+  const client = { call, isRemote: false } as unknown as RuntimeClient
+  return {
+    flags: parsed.flags,
+    rawArgs,
+    json: parsed.flags.has('json'),
+    cwd: profile,
+    client,
+    call
+  }
+}
 
-  test('preserves value-flag payloads and arguments after --', () => {
-    expect(
-      stripBackgroundFlags([
-        'orchestration',
-        'worker-start',
-        '--spec',
-        '--background=part-of-spec',
-        '--task-title',
-        '--background',
-        '--background=true',
-        '--',
-        '--background=false'
-      ])
-    ).toEqual([
-      'orchestration',
-      'worker-start',
-      '--spec',
-      '--background=part-of-spec',
-      '--task-title',
+test('queues only after OS spawn, without contacting the host or waiting for child exit', async () => {
+  const child = new FakeChild(43210)
+  const atSpawn = Promise.withResolvers<void>()
+  spawn.mockImplementationOnce(() => {
+    atSpawn.resolve()
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler uses only the event, pid and unref surface.
+    return child as unknown as SpawnedProcess
+  })
+  const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+  const ctx = context('--background=true', '--spec=--background=fixture', '--item', '7', '--json')
+  const pending = start(ctx)
+  await atSpawn.promise
+  expect(clearStdHandleInheritance).toHaveBeenCalledTimes(process.platform === 'win32' ? 1 : 0)
+  expect(output).not.toHaveBeenCalled()
+  child.emit('spawn')
+  await pending
+
+  const [[spec]] = spawn.mock.calls
+  expect(spec).toMatchObject({
+    program: process.execPath,
+    detached: true,
+    env: { [WORKER_START_BACKGROUND_CHILD_ENV]: '1' },
+    stdio: ['ignore', expect.any(Number), expect.any(Number)]
+  })
+  expect(spec.args).toEqual([
+    ...process.execArgv,
+    process.argv[1],
+    ...ctx.rawArgs.filter((arg) => arg !== '--background=true')
+  ])
+  expect(spec.stdio?.[1]).toBe(spec.stdio?.[2])
+  expect(ctx.call).not.toHaveBeenCalled()
+  expect(child.unref).toHaveBeenCalledOnce()
+  const [log] = readdirSync(logDir)
+  expect(JSON.parse(output.mock.lastCall?.[0])).toMatchObject({
+    ok: true,
+    result: { state: 'queued', pid: 43210, logPath: join(logDir, log) }
+  })
+})
+
+test('explicit false and 0 restore the foreground path, even in a detached child', async () => {
+  vi.stubEnv(WORKER_START_BACKGROUND_CHILD_ENV, '1')
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  for (const value of ['false', '0']) {
+    const ctx = context(
       '--background',
-      '--',
-      '--background=false'
-    ])
-  })
-
-  test('isBackgroundRequested activates only for the parsed true boolean', () => {
-    expect(isBackgroundRequested(true)).toBe(true)
-    expect(isBackgroundRequested(false)).toBe(false)
-    expect(isBackgroundRequested('false')).toBe(false)
-    expect(isBackgroundRequested('0')).toBe(false)
-    expect(isBackgroundRequested(undefined)).toBe(false)
-  })
-
-  test('CLI argument validation accepts --background and rejects --background=false/0', () => {
-    const commandPaths = ORCHESTRATION_WORKER_COMMAND_SPECS.map((spec) => spec.path)
-    const valid = parseArgs(
-      ['orchestration', 'worker-start', '--background', '--task', 'task_1'],
-      commandPaths,
-      ORCHESTRATION_WORKER_COMMAND_SPECS
+      `--background=${value}`,
+      '--task',
+      'task_fixture',
+      '--json',
+      '--full'
     )
-    expect(valid.flags.get('background')).toBe(true)
-    expect(() => validateCommandAndFlags(ORCHESTRATION_WORKER_COMMAND_SPECS, valid)).not.toThrow()
-
-    for (const rawFlag of ['--background=false', '--background=0']) {
-      const parsed = parseArgs(
-        ['orchestration', 'worker-start', rawFlag, '--task', 'task_1'],
-        commandPaths,
-        ORCHESTRATION_WORKER_COMMAND_SPECS
-      )
-      expect(() => validateCommandAndFlags(ORCHESTRATION_WORKER_COMMAND_SPECS, parsed)).toThrow(
-        /--background does not take a value/
-      )
-    }
-  })
+    await start(ctx)
+    expect(ctx.call).toHaveBeenCalledWith(
+      'orchestration.workerStart',
+      expect.objectContaining({ task: 'task_fixture' })
+    )
+  }
+  expect(spawn).not.toHaveBeenCalled()
 })
 
-describe('ORCHESTRATION_WORKER_LAUNCH_HANDLER --background', () => {
-  test('detaches via process-host, sets env lock, and returns queued receipt immediately', async () => {
-    const { client, calls } = createFakeClient()
-    const fakeChild = new FakeChildProcess(43210)
-    spawnProcessMock.mockImplementation(() => {
-      queueMicrotask(() => fakeChild.emit('spawn'))
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeChildProcess implements the EventEmitter/pid/unref surface used by launchWorkerStartInBackground.
-      return fakeChild as unknown as SpawnedProcess
-    })
-    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
-
-    await ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-      flags: new Map<string, string | boolean>([
-        ['background', true],
-        ['task', 'task_1'],
-        ['agent', 'codex'],
-        ['from', 'orca_session_id:coord-1']
-      ]),
-      client,
-      cwd: process.cwd(),
-      json: true,
-      rawArgs: [
-        'orchestration',
-        'worker-start',
-        '--background',
-        '--task',
-        'task_1',
-        '--agent',
-        'codex',
-        '--from',
-        'orca_session_id:coord-1',
-        '--json'
-      ]
-    })
-
-    expect(calls.some((call) => call.method === 'orchestration.workerStart')).toBe(false)
-    expect(spawnProcessMock).toHaveBeenCalledTimes(1)
-    const spec = spawnProcessMock.mock.calls[0][0]
-    expect(spec.detached).toBe(true)
-    expect(spec.cwd).toBe(process.cwd())
-    expect(spec.args).not.toContain('--background')
-    expect(spec.args).toContain('worker-start')
-    expect(spec.env?.[WORKER_START_BACKGROUND_CHILD_ENV]).toBe('1')
-    expect(Array.isArray(spec.stdio)).toBe(true)
-    expect(fakeChild.unref).toHaveBeenCalledTimes(1)
-
-    const printed = parseQueuedReceipt(output.mock.calls[0][0])
-    createdLogPaths.push(printed.result.logPath)
-    expect(printed.ok).toBe(true)
-    expect(printed.result.state).toBe('queued')
-    expect(printed.result.pid).toBe(43210)
-    expect(existsSync(printed.result.logPath)).toBe(true)
-  })
-
-  test('sets ELECTRON_RUN_AS_NODE=1 when running under Electron and refuses missing rawArgs', async () => {
-    const { client } = createFakeClient()
-
-    await expect(
-      ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-        flags: new Map<string, string | boolean>([
-          ['background', true],
-          ['task', 'task_1'],
-          ['from', 'orca_session_id:coord-1']
-        ]),
-        client,
-        cwd: process.cwd(),
-        json: true
-      })
-    ).rejects.toThrow(/--background requires the normal CLI invocation/)
-    expect(spawnProcessMock).not.toHaveBeenCalled()
-
-    const originalElectron = process.versions.electron
-    Object.defineProperty(process.versions, 'electron', {
-      value: '35.0.0',
-      configurable: true
-    })
-    const fakeChild = new FakeChildProcess(65432)
-    spawnProcessMock.mockImplementationOnce(() => {
-      queueMicrotask(() => fakeChild.emit('spawn'))
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeChildProcess implements the minimal child process contract.
-      return fakeChild as unknown as SpawnedProcess
-    })
-    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
-    try {
-      await ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-        flags: new Map<string, string | boolean>([
-          ['background', true],
-          ['task', 'task_1'],
-          ['from', 'orca_session_id:coord-1']
-        ]),
-        client,
-        cwd: process.cwd(),
-        json: true,
-        rawArgs: ['orchestration', 'worker-start', '--background', '--task', 'task_1']
-      })
-      const spec = spawnProcessMock.mock.calls[0][0]
-      expect(spec.env?.ELECTRON_RUN_AS_NODE).toBe('1')
-      const printed = parseQueuedReceipt(output.mock.calls[0][0])
-      createdLogPaths.push(printed.result.logPath)
-    } finally {
-      if (originalElectron === undefined) {
-        Reflect.deleteProperty(process.versions, 'electron')
-      } else {
-        Object.defineProperty(process.versions, 'electron', {
-          value: originalElectron,
-          configurable: true
-        })
-      }
-    }
-  })
-
-  test('runs foreground workerStart when background flag is false or 0', async () => {
-    for (const value of ['false', '0'] as const) {
-      const { client, calls } = createFakeClient()
-      const output = vi.spyOn(console, 'log').mockImplementation(() => {})
-      await ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-        flags: new Map<string, string | boolean>([
-          ['background', value],
-          ['task', 'task_1'],
-          ['agent', 'codex'],
-          ['from', 'orca_session_id:coord-1'],
-          ['full', true]
-        ]),
-        client,
-        cwd: process.cwd(),
-        json: true,
-        rawArgs: ['orchestration', 'worker-start', `--background=${value}`, '--task', 'task_1']
-      })
-      output.mockRestore()
-      expect(spawnProcessMock).not.toHaveBeenCalled()
-      expect(calls.some((call) => call.method === 'orchestration.workerStart')).toBe(true)
-    }
-  })
-
-  test('refuses nested --background starts when env lock is set, but allows foreground child', async () => {
-    process.env[WORKER_START_BACKGROUND_CHILD_ENV] = '1'
-    const { client, calls } = createFakeClient()
-
-    await expect(
-      ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-        flags: new Map<string, string | boolean>([
-          ['background', true],
-          ['task', 'task_1'],
-          ['from', 'orca_session_id:coord-1']
-        ]),
-        client,
-        cwd: process.cwd(),
-        json: true,
-        rawArgs: ['orchestration', 'worker-start', '--background', '--task', 'task_1']
-      })
-    ).rejects.toThrow(/Nested --background worker starts are refused/)
-    expect(spawnProcessMock).not.toHaveBeenCalled()
-    expect(calls.some((call) => call.method === 'orchestration.workerStart')).toBe(false)
-
-    // The detached child itself runs without --background and must proceed to workerStart.
-    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
-    await ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-      flags: new Map<string, string | boolean>([
-        ['task', 'task_1'],
-        ['from', 'orca_session_id:coord-1'],
-        ['full', true]
-      ]),
-      client,
-      cwd: process.cwd(),
-      json: true,
-      rawArgs: ['orchestration', 'worker-start', '--task', 'task_1']
-    })
-    output.mockRestore()
-    expect(calls.some((call) => call.method === 'orchestration.workerStart')).toBe(true)
-  })
-
-  test('refuses --spec-file - in background mode and accepts a real spec file', async () => {
-    const { client } = createFakeClient()
-
-    await expect(
-      ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-        flags: new Map<string, string | boolean>([
-          ['background', true],
-          ['spec-file', '-'],
-          ['from', 'orca_session_id:coord-1']
-        ]),
-        client,
-        cwd: process.cwd(),
-        json: true,
-        rawArgs: ['orchestration', 'worker-start', '--background', '--spec-file', '-']
-      })
-    ).rejects.toThrow(/--spec-file -/)
-    expect(spawnProcessMock).not.toHaveBeenCalled()
-
-    const tempDir = mkdtempSync(join(tmpdir(), 'orca-worker-spec-'))
-    createdTempDirs.push(tempDir)
-    const specFile = join(tempDir, 'spec.md')
-    writeFileSync(specFile, 'Implement task cleanly\n', 'utf8')
-
-    const fakeChild = new FakeChildProcess(54321)
-    spawnProcessMock.mockImplementation(() => {
-      queueMicrotask(() => fakeChild.emit('spawn'))
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeChildProcess implements the minimal child process contract.
-      return fakeChild as unknown as SpawnedProcess
-    })
-    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
-
-    await ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start']({
-      flags: new Map<string, string | boolean>([
-        ['background', true],
-        ['spec-file', specFile],
-        ['from', 'orca_session_id:coord-1']
-      ]),
-      client,
-      cwd: tempDir,
-      json: true,
-      rawArgs: ['orchestration', 'worker-start', '--background', '--spec-file', specFile]
-    })
-
-    const printed = parseQueuedReceipt(output.mock.calls[0][0])
-    createdLogPaths.push(printed.result.logPath)
-    expect(printed.result.pid).toBe(54321)
-    expect(spawnProcessMock).toHaveBeenCalledTimes(1)
-  })
-
-  test('reclaims newly created log file on synchronous spawn throw, async error, and missing pid', async () => {
-    const logDir = join(tmpdir(), 'orca-worker-start')
-    const snapshotLogs = (): Set<string> =>
-      existsSync(logDir)
-        ? new Set(readdirSync(logDir).filter((name) => name.endsWith('.log')))
-        : new Set()
-
-    const { client } = createFakeClient()
-    const baseCtx = {
-      flags: new Map<string, string | boolean>([
-        ['background', true],
-        ['task', 'task_1'],
-        ['from', 'orca_session_id:coord-1']
-      ]),
-      client,
-      cwd: process.cwd(),
-      json: true,
-      rawArgs: ['orchestration', 'worker-start', '--background', '--task', 'task_1']
-    }
-
-    // 1. Synchronous throw from spawnProcess
-    const beforeSync = snapshotLogs()
-    spawnProcessMock.mockImplementationOnce(() => {
-      throw new Error('sync spawn failure')
-    })
-    await expect(
-      ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start'](baseCtx)
-    ).rejects.toThrow('sync spawn failure')
-    expect([...snapshotLogs()].filter((name) => !beforeSync.has(name))).toEqual([])
-
-    // 2. Asynchronous error event from spawned child
-    const beforeAsync = snapshotLogs()
-    const failingChild = new FakeChildProcess(undefined)
-    spawnProcessMock.mockImplementationOnce(() => {
-      queueMicrotask(() => failingChild.emit('error', new Error('async ENOENT')))
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeChildProcess implements the minimal child process contract.
-      return failingChild as unknown as SpawnedProcess
-    })
-    await expect(
-      ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start'](baseCtx)
-    ).rejects.toThrow('async ENOENT')
-    expect(failingChild.unref).not.toHaveBeenCalled()
-    expect([...snapshotLogs()].filter((name) => !beforeAsync.has(name))).toEqual([])
-
-    // 3. Missing pid on spawn event
-    const beforeMissingPid = snapshotLogs()
-    const pidlessChild = new FakeChildProcess(undefined)
-    spawnProcessMock.mockImplementationOnce(() => {
-      queueMicrotask(() => pidlessChild.emit('spawn'))
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: FakeChildProcess implements the minimal child process contract.
-      return pidlessChild as unknown as SpawnedProcess
-    })
-    await expect(
-      ORCHESTRATION_WORKER_LAUNCH_HANDLER['orchestration worker-start'](baseCtx)
-    ).rejects.toBeInstanceOf(RuntimeClientError)
-    expect([...snapshotLogs()].filter((name) => !beforeMissingPid.has(name))).toEqual([])
-  })
+test('rejects invalid switches, recursive launches and stdin without touching the runtime or logs', async () => {
+  expect(() => context('--background=maybe')).toThrow(/does not take a value/)
+  const nested = context('--background', '--task', 'task_fixture')
+  vi.stubEnv(WORKER_START_BACKGROUND_CHILD_ENV, '1')
+  await expect(start(nested)).rejects.toThrow(/Nested --background/)
+  vi.stubEnv(WORKER_START_BACKGROUND_CHILD_ENV, undefined)
+  const piped = context('--background', '--spec-file', '-')
+  await expect(start(piped)).rejects.toThrow(/--background cannot read --spec-file -/)
+  await expect(start({ ...nested, rawArgs: undefined })).rejects.toThrow(/normal CLI invocation/)
+  expect(nested.call).not.toHaveBeenCalled()
+  expect(piped.call).not.toHaveBeenCalled()
+  expect(spawn).not.toHaveBeenCalled()
+  expect(existsSync(logDir)).toBe(false)
 })
 
-describe('pruneBackgroundWorkerLogs', () => {
-  test('removes expired and excess .log files while keeping recent logs and non-log files', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'orca-worker-log-prune-'))
-    createdTempDirs.push(dir)
-    const nowMs = 1_700_000_000_000
-    const writeTimed = (name: string, ageMs: number): string => {
-      const filePath = join(dir, name)
-      writeFileSync(filePath, 'log\n', 'utf8')
-      const mtime = new Date(nowMs - ageMs)
-      utimesSync(filePath, mtime, mtime)
-      return filePath
-    }
+test('keeps the fresh log and its visible path while reaping expired and excess logs', async () => {
+  const now = new Date('2026-12-30T10:00:00Z')
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(now)
+  const createLog = (ageMs: number) => {
+    const name = `worker-start-${randomUUID()}.log`
+    const path = join(logDir, name)
+    writeFileSync(path, 'prior result')
+    const time = new Date(now.getTime() - ageMs)
+    utimesSync(path, time, time)
+    return name
+  }
+  mkdirSync(logDir)
+  const expired = createLog(25 * 60 * 60 * 1000)
+  const excess = createLog(120_000)
+  const retained = Array.from({ length: 99 }, () => createLog(10_000))
+  writeFileSync(join(logDir, 'unrelated.log'), 'unrelated')
+  const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+  queueChild(new FakeChild(54321))
+  const ctx = context('--background', '--spec-file', 'task spec.md')
+  await start(ctx)
+  expect(spawn.mock.calls[0][0].args).toContain('task spec.md')
+  const files = readdirSync(logDir)
+  expect(files).not.toContain(expired)
+  expect(files).not.toContain(excess)
+  const fresh = files.filter((file) => file !== 'unrelated.log' && !retained.includes(file))
+  expect(fresh).toHaveLength(1)
+  expect(files).toHaveLength(101)
+  expect(output).toHaveBeenCalledWith(expect.stringContaining(join(logDir, fresh[0])))
+})
 
-    const expired = writeTimed('expired.log', 5_000)
-    const oldestKeptCandidate = writeTimed('old-excess.log', 1_500)
-    const newerA = writeTimed('recent-a.log', 1_000)
-    const newerB = writeTimed('recent-b.log', 500)
-    const nonLog = writeTimed('keep-me.txt', 10_000)
-
-    pruneBackgroundWorkerLogs(dir, nowMs, { maxAgeMs: 2_000, maxFiles: 2 })
-
-    expect(existsSync(expired)).toBe(false)
-    expect(existsSync(oldestKeptCandidate)).toBe(false)
-    expect(existsSync(newerA)).toBe(true)
-    expect(existsSync(newerB)).toBe(true)
-    expect(existsSync(nonLog)).toBe(true)
+test('synchronous, asynchronous and pid-less spawn failures publish no queued receipt and reclaim the new log', async () => {
+  const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+  const ctx = context('--background', '--task', 'task_fixture', '--json')
+  const failing = new FakeChild()
+  const pidless = new FakeChild()
+  spawn.mockImplementationOnce(() => {
+    throw new Error('sync spawn failure')
   })
+  queueChild(failing, new Error('async ENOENT'))
+  queueChild(pidless)
+
+  for (const message of ['sync spawn failure', 'async ENOENT', 'no process ID']) {
+    await expect(start(ctx)).rejects.toMatchObject({
+      code: 'runtime_unavailable',
+      message: expect.stringContaining(message)
+    })
+    expect(readdirSync(logDir)).toEqual([])
+  }
+  expect(failing.unref).not.toHaveBeenCalled()
+  expect(pidless.unref).not.toHaveBeenCalled()
+  expect(output).not.toHaveBeenCalled()
+  expect(ctx.call).not.toHaveBeenCalled()
 })

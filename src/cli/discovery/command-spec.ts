@@ -13,6 +13,8 @@ export type CommandSpec = {
   // Per-command overrides of CLI_BOOLEAN_FLAGS, which stays the default: switches here, and flags
   // that take a value here though they are switches elsewhere (sheets --tab <name>).
   booleanFlags?: string[]
+  // Switches that also accept an explicit =true, =false, =1, or =0 assignment.
+  booleanValueFlags?: string[]
   valueFlags?: string[]
   positionalArgs?: string[]
   variadicPositional?: boolean
