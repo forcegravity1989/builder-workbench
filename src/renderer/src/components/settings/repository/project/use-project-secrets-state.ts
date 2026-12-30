@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -75,7 +76,7 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
       targets.push({
         id: setup.hostId,
         label: isRemote
-          ? (env?.name ?? parsed.environmentId)
+          ? (runtimeDisplayName(env) ?? parsed.environmentId)
           : t('settings.project.secrets.localHost', 'This device'),
         isRemote
       })

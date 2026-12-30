@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useRef, useState } from 'react'
 import {
   getOrcadSshDeployment,
@@ -328,7 +329,7 @@ export function RuntimeServerRow({
         name={
           deployment
             ? (sshTargets.find((target) => target.id === deployment.sshTargetId)?.label ??
-              environment.name)
+              runtimeDisplayName(environment))
             : row.title
         }
         descriptor={row.hostDescriptorText}
@@ -397,7 +398,7 @@ export function RuntimeServerRow({
         open={repairOpen}
         onOpenChange={setRepairOpen}
         environmentId={environment.id}
-        name={environment.name}
+        name={runtimeDisplayName(environment)}
         onCloseAutoFocus={(event) => {
           const trigger = repairTriggerRef.current ?? menuTriggerRef.current
           if (trigger?.isConnected) {

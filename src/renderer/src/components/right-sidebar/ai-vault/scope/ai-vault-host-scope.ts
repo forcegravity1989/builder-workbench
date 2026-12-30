@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onWorkspaceCleanupRunFinished } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
@@ -175,7 +176,7 @@ export function buildRuntimeAiVaultHostScopeOptions(
 ): AiVaultHostScopeOption[] {
   return runtimeEnvironments.map((environment) => {
     const id = toRuntimeExecutionHostId(environment.id)
-    const label = environment.name.trim() || getExecutionHostLabel(id)
+    const label = runtimeDisplayName(environment).trim() || getExecutionHostLabel(id)
     return { id, label }
   })
 }

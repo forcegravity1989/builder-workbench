@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../shared/execution-host/runtime-display-name'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { appStoreActions } from '@/store/actions'
 import { useEffect, useState } from 'react'
@@ -43,8 +44,8 @@ function ActiveReadOnlyHostMode({
   environmentId: string
 }): React.JSX.Element | null {
   const [confirmedReadOnly, setConfirmedReadOnly] = useState(false)
-  const hostName = useAppStore(
-    (state) => state.runtimeEnvironments.find((host) => host.id === environmentId)?.name
+  const hostName = useAppStore((state) =>
+    runtimeDisplayName(state.runtimeEnvironments.find((host) => host.id === environmentId))
   )
   const statusAccessMode = useRuntimeHostStatusSelector(
     environmentId,

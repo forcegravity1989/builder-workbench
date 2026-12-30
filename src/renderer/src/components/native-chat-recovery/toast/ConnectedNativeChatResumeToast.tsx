@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
@@ -65,7 +66,9 @@ export function ConnectedNativeChatResumeToast({
   const machineName = useAppStore((state) =>
     environmentId === null
       ? undefined
-      : state.runtimeEnvironments.find((environment) => environment.id === environmentId)?.name
+      : runtimeDisplayName(
+          state.runtimeEnvironments.find((environment) => environment.id === environmentId)
+        )
   )
   const close = useCallback(() => snoozeResumeToast(store), [store])
 

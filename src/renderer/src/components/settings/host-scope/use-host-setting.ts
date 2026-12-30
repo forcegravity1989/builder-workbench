@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -202,7 +203,7 @@ export function useSettingsHostLabel(owner: RuntimeClientTarget): string {
   const environmentId = owner.kind === 'environment' ? owner.environmentId : null
   const hostName = useAppStateValue((state) =>
     environmentId
-      ? state.runtimeEnvironments.find((entry) => entry.id === environmentId)?.name
+      ? runtimeDisplayName(state.runtimeEnvironments.find((entry) => entry.id === environmentId))
       : null
   )
   return hostName ?? getLocalExecutionHostLabel()

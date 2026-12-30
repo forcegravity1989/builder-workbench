@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { Bot, MessageCircleQuestion, Siren } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
@@ -32,8 +33,8 @@ export function ServerNotificationsPane({
   environmentId: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const hostName = useAppStateValue(
-    (state) => state.runtimeEnvironments.find((entry) => entry.id === environmentId)?.name
+  const hostName = useAppStateValue((state) =>
+    runtimeDisplayName(state.runtimeEnvironments.find((entry) => entry.id === environmentId))
   )
   const host = hostName ?? t('components.settings.notifications.server.fallbackHost', 'this server')
   const { setting, update, retry } = useServerSettingValue({
