@@ -23,23 +23,24 @@ footer{margin-top:18px}strong{color:#07564c}code{font-size:1.04em}
 <main>
 <header><b>MONICA　/　WeLink</b><span>验证记录　#1375　·　PR #1413</span></header>
 <h1>主任务还在执行，<code>/btw</code> 能读到哪一步？</h1>
-<p>隔离测试中，插问先返回了本轮中途才出现的进展。主任务仍在运行。真实群接入真实模型后的时延与回答质量待验证。</p>
+<p>群聊和私聊都先收到本轮进展，真实模型的速度与质量待验。</p>
 <section>
-<div class="tag">01　当前版本　·　隔离测试　<span class="id">89e14f59c9</span></div>
-<h2>第一轮还没有最终回答，插问已拿到本轮进展</h2>
-<small>本地 WeLink 网关与内存 SQLite 会话日志参与测试。会话宿主和模型使用替身。下列为测试断言摘要。</small>
+<div class="tag">01　隔离测试　<span class="id">fa2448ca3c</span></div>
+<h2>工具号与会话号不同，插问省略会话号</h2>
+<small>本地网关与 SQLite 日志实跑，宿主与模型模拟。</small>
 <div class="grid">
-<article><h3>① 发起首个主任务</h3><p>提交“核对发票”，保持主任务运行。向本轮公开进展写入唯一随机标记。</p></article>
-<article class="active"><h3>② 插问先答</h3><p>发送“<code>/btw</code> 现在在做什么”。独立会话从引用记录取出标记，网关发回的消息包含同一标记。</p></article>
-<article><h3>③ 主任务后答</h3><p>确认插问已回后才允许主任务结束。取消命令与后续普通消息仍指向主会话。</p></article>
+<article><h3>① 主任务执行中</h3><p>首轮未结束，公开进展写入随机标记。</p></article>
+<article class="active"><h3>② 插问先答</h3><p><code>/btw</code> 进展如何？答复含同一标记。</p></article>
+<article><h3>③ 主任务后答</h3><p>放行后正常答复。取消和续聊仍指向主任务。</p></article>
 </div>
-<p class="strip"><strong>另一组用例</strong>　读取到“已核对第 37 项”，Read 已完成，Search 仍在运行。引用中没有旧答、内部推理、子任务、工具参数和原始输出。主任务刚启动或混入桌面追加输入时提示重试。</p>
+<p class="strip"><strong>可见范围</strong>　读到第 37 项、Read 完成、Search 运行中。排除旧答、推理、参数和原始输出。</p>
+<p><strong>归属检查</strong>　跨群、私聊账号不明或不符、会话号冲突均拦截。换绑后不回发。</p>
+<p><strong><code>/help</code></strong>　忙时问本轮，空闲时和 <code>/side</code> 一样问已完成回答。</p>
 </section>
-<section>
-<div class="tag">02　此前版本　·　独立 WeLink 测试群　<span class="id">6c1e8b7dd2</span></div>
-<h2>缺少会话号的插问可以送达，群历史确认了回复顺序</h2>
+<section><div class="tag">02　此前版本　·　独立 WeLink 测试群　<span class="id">6c1e8b7dd2</span></div>
+<h2>群历史仅验证缺号路由和回复顺序</h2>
 <div class="row"><span><time>15:26:15</time>　发起主任务</span><span><time>15:26:21</time>　发出插问，同秒收到回复</span><span><time>15:26:33</time>　收到主答</span></div>
-<p>修复前仅收到主答。复测使用真实群收发和本地网关，预置已有会话绑定，已完成回答、宿主与模型使用替身。此结果只覆盖消息路由和顺序。当前版本尚未在真实群复测，也未核验桌面 Bot 历史。</p>
+<p>预置绑定，模拟历史、宿主与模型。新版未实测真实群聊、私聊或桌面历史。</p>
 </section>
-<footer><span>网关测试 33 项通过　·　原生 Bot 聊天行为保持不变</span><span>脱敏记录页　/　可离线阅读</span></footer>
+<footer><span>网关 35 项通过　·　原生 Bot 聊天未改</span><span>脱敏验证摘要　/　可离线阅读</span></footer>
 </main></html>
