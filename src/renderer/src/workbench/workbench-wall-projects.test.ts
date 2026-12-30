@@ -347,6 +347,22 @@ describe('buildWallProjects', () => {
     expect(remoteGroup.slots.map((slot) => slot.repo)).toEqual([remoteA, remoteD])
     expect(wallProjectTypeRows(remoteGroup)).toEqual([remoteA, remoteD])
     expect(wallProjectTypeRows(buildWallProjects([remoteA, local], [])[0])).toEqual([local])
+    const sameGroupCopy = { ...local, id: 'a-copy', path: '/a-copy' }
+    const copies = [local, sameGroupCopy, localB]
+    const projection = projectHostSetupProjectionFromRepos(copies)
+    const [localGroup] = buildWallProjects(
+      copies,
+      groups,
+      null,
+      projectSectionIndex({
+        projects: projection.projects,
+        projectHostSetups: projection.setups,
+        groupingSettings: { mode: 'repository' }
+      })
+    )
+    expect(localGroup.rows).toContain(sameGroupCopy)
+    expect(localGroup.slots.map((slot) => slot.repo)).toEqual([local, localB])
+    expect(wallProjectTypeRows(localGroup)).toEqual([local, localB])
     const upstream = { owner: 'acme', repo: 'app' }
     const fork = repo({
       id: 'fork',

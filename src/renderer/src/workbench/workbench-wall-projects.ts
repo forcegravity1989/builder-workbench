@@ -215,14 +215,16 @@ export function isWallRowVisible(repo: Repo): boolean {
   )
 }
 
-export function wallProjectTypeRows({ group, rows }: Pick<WallProject, 'group' | 'rows'>): Repo[] {
+export function wallProjectTypeRows({ group, rows, slots }: WallProject): Repo[] {
   return group
-    ? rows.filter(
-        (row) =>
-          row.projectVisibility !== 'team' &&
-          row.projectGroupId === group.id &&
-          rowHostId(row) === getRepoExecutionHostId(group)
-      )
+    ? slots
+        .map((slot) => slot.repo)
+        .filter(
+          (row) =>
+            row.projectVisibility !== 'team' &&
+            row.projectGroupId === group.id &&
+            rowHostId(row) === getRepoExecutionHostId(group)
+        )
     : [rows[0]]
 }
 
