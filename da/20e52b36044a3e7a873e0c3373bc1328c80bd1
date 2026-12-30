@@ -1,0 +1,26 @@
+src/renderer/src/components/bots/bot-side-chat-pin.test.tsx
+  s_1ba57f91967a2a::t_ac42bf9629dbd2 10,24,26-33,37,67
+src/renderer/src/components/tab-bar/TabBarBotHome.fixture.tsx
+  h_d0d195a8c70989 253,255-270,274-282,284-294,297-301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "da20e52b36044a3e7a873e0c3373bc1328c80bd1",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1ba57f91967a2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2653c111-f61c-4b4c-a148-263afc864093",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
