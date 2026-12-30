@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 // Hand to bot…: pick a bot (or make one) for a workspace and, optionally, say what it should do. The
 // workspace moves under the bot's home and its agents keep running as the bot's workers.
@@ -361,7 +362,9 @@ function useTakeOver(worktree: Worktree, agentTypes: readonly string[]): BotTake
   const environment = parsed?.kind === 'runtime' ? parsed.environmentId : undefined
   // A paired computer, by the name the owner gave it.
   const computer = useAppStore((s) =>
-    environment ? s.runtimeEnvironments.find((entry) => entry.id === environment)?.name : undefined
+    environment
+      ? runtimeDisplayName(s.runtimeEnvironments.find((entry) => entry.id === environment))
+      : undefined
   )
   const agents = agentTypes.join('\n')
   return useMemo(

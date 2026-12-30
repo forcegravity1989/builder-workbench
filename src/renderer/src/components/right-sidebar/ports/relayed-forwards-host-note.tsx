@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import React, { useSyncExternalStore } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -40,7 +41,9 @@ export function RelayedForwardsHostNote({
   const machineName = useAppStore((state) =>
     target
       ? (host?.pairedName ??
-        state.runtimeEnvironments?.find((entry) => entry.id === target.pairedEnvironmentId)?.name ??
+        runtimeDisplayName(
+          state.runtimeEnvironments?.find((entry) => entry.id === target.pairedEnvironmentId)
+        ) ??
         null)
       : null
   )

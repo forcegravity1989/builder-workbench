@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
 import { useAppStore } from '@/store/index'
-import { useRemoteServerUpdates } from '@/runtime/hosts/updates/use-remote-server-updates'
+import { useRemoteServerUpdateRows } from '@/runtime/hosts/updates/use-remote-server-updates'
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import { isRemoteServerCurrentButOlderThanClient } from '../../../../../../shared/remote-runtime/host-updates/remote-server-version-skew'
 import type { RemoteServerUpdateCheck } from '@/store/slices/runtime-host-updates/remote-server-updates'
@@ -154,8 +154,7 @@ export function RemoteServerUpdateDialog(): React.JSX.Element {
   const t = useTranslate()
   const open = useAppStore((state) => state.remoteServerUpdateDialogOpen)
   const setOpen = appStoreActions.setRemoteServerUpdateDialogOpen
-  const entryMap = useRemoteServerUpdates()
-  const entries = [...entryMap.values()]
+  const entries = useRemoteServerUpdateRows()
   const checking = useAppStore((state) => state.remoteServerUpdatesChecking)
   const running = useAppStore((state) => state.remoteServerUpdatesRunning)
   const refresh = appStoreActions.refreshRemoteServerUpdates

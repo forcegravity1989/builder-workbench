@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import React, { useCallback } from 'react'
 import { toast } from 'sonner'
 import {
@@ -77,7 +78,9 @@ const NonGitFolderDialog = React.memo(function NonGitFolderDialog() {
   const displayName = typeof modalData.displayName === 'string' ? modalData.displayName.trim() : ''
   const runtimeEnvironmentName =
     runtimeEnvironmentId &&
-    (runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)?.name ||
+    (runtimeDisplayName(
+      runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)
+    ) ||
       runtimeEnvironmentId)
   const checkedHostDescription = connectionId
     ? t(
