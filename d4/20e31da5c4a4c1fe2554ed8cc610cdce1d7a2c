@@ -1,0 +1,19 @@
+ref/orca-customizations/behaviors/M088.json
+  s_bbb4344589ffa3::t_d224166f47b85b 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d420e31da5c4a4c1fe2554ed8cc610cdce1d7a2c",
+  "prompts": {},
+  "sessions": {
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

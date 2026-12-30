@@ -1,0 +1,115 @@
+src/renderer/src/components/settings/session-history/SessionHistorySettingsPane.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,85
+src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,332,401
+src/renderer/src/components/skills/installation/SkillInstallMachineSelect.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,22
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsSection.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,61
+src/renderer/src/components/native-chat/session/options/controls/NativeChatHarnessSwitcherPopover.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,128-130
+src/renderer/src/workbench/version-worktree-host.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,11-14,70-72
+src/renderer/src/store/repos/owner-routing.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,12
+src/renderer/src/components/settings/page/settings-render-context.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,30-32
+src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderWindowMenuItems.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,73
+src/renderer/src/components/bots/bot-create-hosts.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,73
+src/renderer/src/components/right-sidebar/ai-vault/scope/ai-vault-host-scope.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,179
+src/renderer/src/components/sidebar/workspace-card/controller/use-worktree-card-host-status.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,55
+src/renderer/src/components/settings/host-scope/use-host-setting.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,206
+src/renderer/src/components/status-bar/host-connections/SshStatusSegment.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,93-94,151
+src/renderer/src/workbench/pr-review-notifications/prototype-review-target.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,21-25
+src/renderer/src/components/new-workspace/name-field/use-smart-workspace-name-field-controller.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,130-132
+src/renderer/src/components/bots/bot-offer-acceptance.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,79
+src/renderer/src/workbench/team-host-labels.ts
+  s_bbb4344589ffa3::t_1a9683774a01aa 68,75,86
+  s_bbb4344589ffa3::t_476ab1e92d3613 1-2,5,63-67,69-74,76-85,87-96
+src/renderer/src/components/right-sidebar/ports/relayed-forwards-host-note.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,44-46
+src/renderer/src/components/settings/terminal/TerminalPredictiveEchoSetting.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,83,125
+src/renderer/src/components/sidebar/project-admission/dialog/NonGitFolderDialog.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,81-83
+src/renderer/src/components/bots/hand-to-bot/HandToBotFlow.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,365-367
+src/renderer/src/components/automations/hosts/use-automation-host-catalog-source-state.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,64
+src/renderer/src/components/settings/source-control/PRAutoRefreshSetting.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,103-105
+src/renderer/src/workbench/wall-host-facts.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,33
+src/renderer/src/components/automations/use-automations-page-presentation-state.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,102
+src/renderer/src/components/settings/repository/project/use-project-secrets-state.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,79
+src/renderer/src/components/activity/thread-preview/activity-thread-hover-card-summary.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,58
+src/renderer/src/workbench/ReadOnlyHostMode.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,47-48
+src/renderer/src/components/skills/installation/SkillInstallTargetFields.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,197
+src/renderer/src/runtime/hosts/display/execution-host-display-label.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,43-45,52-54,59-61
+src/renderer/src/components/settings/accounts/AccountsPane.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,104-105
+src/shared/execution-host/runtime-display-name.ts
+  s_bbb4344589ffa3::t_804b828902cba2 5-7
+  s_bbb4344589ffa3::t_476ab1e92d3613 1-4,8
+src/renderer/src/components/status-bar/resources/use-resource-usage-status-controller.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,150-152
+src/renderer/src/store/index.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,182
+src/renderer/src/components/browser-pane/assemble-chrome/feedback/browser-egress-indicator.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,145-149,250-253
+src/renderer/src/components/settings/session-history/SessionHistoryServerRow.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,86,107
+src/renderer/src/components/settings/notifications/ServerNotificationsPane.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,36-37
+src/renderer/src/components/status-bar/usage/use-owner-usage-rate-limits.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,165-167
+src/renderer/src/store/slices/runtime-status/create-runtime-status-slice.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,121
+src/renderer/src/store/slices/runtime-status/runtime-environment-disconnect-toast.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,27
+src/renderer/src/lib/source-control/graph/git-graph-tab.ts
+  s_bbb4344589ffa3::t_a0390114590c8a 1,117
+src/renderer/src/components/settings/host-scope/SettingsHostScopePicker.tsx
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,53
+src/renderer/src/components/status-bar/host-connections/PortsStatusSegment.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,52-54
+src/shared/execution-host/execution-host-registry.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,145
+src/renderer/src/components/native-chat-recovery/toast/ConnectedNativeChatResumeToast.tsx
+  s_bbb4344589ffa3::t_a0390114590c8a 1,69-71
+src/renderer/src/components/agent-cli-update/use-agent-cli-update-groups.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,26
+src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row-state.ts
+  s_bbb4344589ffa3::t_476ab1e92d3613 1,89,106,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a4fb63a1b1575df0a629c12e8669033a94361a16",
+  "prompts": {},
+  "sessions": {
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+ref/orca-customizations/behaviors/M088.json
+  s_bbb4344589ffa3::t_be545d08de0215 19
+  s_6d5e083812ab76::t_6a3979ddf4b924 20,90
+tests/monica-e2e/cases/sharing/assisted.js
+  s_bbb4344589ffa3::t_be545d08de0215 217
+ref/orca-customizations/paths/4e831719df66eb37cff2-runtime-environment-dialogs.tsx.json
+  s_bbb4344589ffa3::t_e8322ec48d2b92 1-11
+ref/orca-customizations/paths/d1e42cb7925bc627aaa4-use-runtime-environment-connection-actio.json
+  s_bbb4344589ffa3::t_e8322ec48d2b92 1-11
+ref/orca-customizations/paths/f1366500f58bcd70f859-use-runtime-environment-mutation-actions.json
+  s_bbb4344589ffa3::t_e8322ec48d2b92 1-11
+ref/orca-customizations/paths/9aa34b1bde43008e6531-runtime-ssh-access-dialog.tsx.json
+  s_bbb4344589ffa3::t_e8322ec48d2b92 1-11
+ref/orca-customizations/paths/0ed0a64ec412cfe494f5-RuntimeEnvironmentsPane.tsx.json
+  s_bbb4344589ffa3::t_e8322ec48d2b92 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a60e7a0adc33eef821368a5c67591c85cd498b17",
+  "prompts": {},
+  "sessions": {
+    "s_6d5e083812ab76": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c624-8263-74e2-9ea9-3543be54b589",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
