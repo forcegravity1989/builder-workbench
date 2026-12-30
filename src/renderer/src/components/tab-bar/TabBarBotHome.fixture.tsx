@@ -238,6 +238,27 @@ export const homeBesideActiveSideChat = defineFixture({
 
 const EMPTY_TABS: Tab[] = []
 
+function parseSetTabPropsCommand(params: unknown): { tabId: string; isPinned: boolean } | null {
+  if (typeof params !== 'object' || params === null || !('command' in params)) {
+    return null
+  }
+  const { command } = params
+  if (
+    typeof command !== 'object' ||
+    command === null ||
+    !('type' in command) ||
+    !('tabId' in command) ||
+    !('isPinned' in command)
+  ) {
+    return null
+  }
+  const { type, tabId, isPinned } = command
+  if (type === 'setTabProps' && typeof tabId === 'string' && typeof isPinned === 'boolean') {
+    return { tabId, isPinned }
+  }
+  return null
+}
+
 function StatefulBotSideChatPinFixture(): React.JSX.Element {
   const storeTabs = useAppStore((s) => s.unifiedTabsByWorktree[WORKSPACE_ID] ?? EMPTY_TABS)
   const storeGroup = useAppStore((s) => s.groupsByWorktree[WORKSPACE_ID]?.[0])
@@ -253,22 +274,13 @@ function StatefulBotSideChatPinFixture(): React.JSX.Element {
     const prevApi = window.api
     const prevCall = prevApi?.runtime?.call
     const stubCall: NonNullable<typeof prevCall> = async (req) => {
-      if (req.method === 'layout.apply' && typeof req.params === 'object' && req.params !== null) {
-        const command: unknown = Reflect.get(req.params, 'command')
-        if (typeof command === 'object' && command !== null) {
-          const type: unknown = Reflect.get(command, 'type')
-          const tabId: unknown = Reflect.get(command, 'tabId')
-          const isPinned: unknown = Reflect.get(command, 'isPinned')
-          if (
-            type === 'setTabProps' &&
-            typeof tabId === 'string' &&
-            typeof isPinned === 'boolean'
-          ) {
-            if (isPinned) {
-              useAppStore.getState().pinTab(tabId, { layoutOwnerHandled: true })
-            } else {
-              useAppStore.getState().unpinTab(tabId, { layoutOwnerHandled: true })
-            }
+      if (req.method === 'layout.apply') {
+        const parsed = parseSetTabPropsCommand(req.params)
+        if (parsed) {
+          if (parsed.isPinned) {
+            useAppStore.getState().pinTab(parsed.tabId, { layoutOwnerHandled: true })
+          } else {
+            useAppStore.getState().unpinTab(parsed.tabId, { layoutOwnerHandled: true })
           }
         }
         return {
