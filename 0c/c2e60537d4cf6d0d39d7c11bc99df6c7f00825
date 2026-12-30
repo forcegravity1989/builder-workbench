@@ -1,0 +1,34 @@
+src/cli/specs/orchestration-worker-specs.ts
+  h_d0d195a8c70989 9,15
+  s_72b9154aa6567c::t_afe5a60ff0f5ba 65
+src/shared/cli/cli-argument-boundary.ts
+  s_72b9154aa6567c::t_2f7da7c41515a0 12
+src/cli/orchestration/workers/worker-launch-handler-background.test.ts
+  s_72b9154aa6567c::t_7eb79d921bd70e 1-44
+src/cli/orchestration/workers/worker-launch-handler.ts
+  s_72b9154aa6567c::t_ccde76c289b262 35-37,54,59,62,66-67,69-78,81-86,93-95,98,105-106,111-116,118-119,121-164,175-180,183,192
+  h_d0d195a8c70989 34,40-44,48,52,55-56,60,63-64,79-80,87-92,96-97,102,107-110,117,120,165,170-174,181-182,184-191,193-199
+  s_72b9154aa6567c::t_503896ded9a202 68
+  s_72b9154aa6567c::t_886e1fad4f7406 38-39,45-47,49-51,53,57-58,61,65,99-101,103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "0cc2e60537d4cf6d0d39d7c11bc99df6c7f00825",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_72b9154aa6567c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c646-aca8-7c90-9d3f-c3c0edde09a1",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
