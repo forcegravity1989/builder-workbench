@@ -123,7 +123,18 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       next: async () => ({ outcome: 'success', message: '插问答复' }),
       dispose: () => {}
     })
-    await driver.handleInvoke(chatInvoke(`${command} 补充问题`, group))
+    const question = chatInvoke(`${command} 补充问题`, group)
+    if (group) {
+      await driver.handleInvoke({ ...question, welinkSessionId: 'another' })
+      await driver.handleInvoke({
+        ...question,
+        welinkSessionId: undefined,
+        payload: { ...question.payload, imGroupId: 'another' }
+      })
+      expect(start).not.toHaveBeenCalled()
+      delete question.welinkSessionId
+    }
+    await driver.handleInvoke(question)
     expect(start.mock.calls[0][1]).toMatchObject({
       forkFrom: { sessionId: SEND.sessionId, throughItemId: 'answer' },
       text: expect.stringContaining('补充问题')
