@@ -1,0 +1,19 @@
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_ea0d2096daf334::t_1ea1c1fbc1684b 218-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "9820749a9289fdf03e9c6667b759982fe7193f58",
+  "prompts": {},
+  "sessions": {
+    "s_ea0d2096daf334": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c170-50f2-71a0-88a6-15a3c518fc03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
