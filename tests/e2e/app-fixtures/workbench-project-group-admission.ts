@@ -335,6 +335,7 @@ export async function verifyWallProjectGroupAdmission(
     await expect(members).toHaveCount(0)
     await localGroup.getByRole('button', { name: '成员', exact: true }).click()
     await expect(member('peer-repo')).toBeVisible()
+    await expect(member('bridge-repo')).toHaveCount(0)
     await expect(member('remote-anchor')).toHaveCount(0)
     await page.screenshot({
       animations: 'disabled',
