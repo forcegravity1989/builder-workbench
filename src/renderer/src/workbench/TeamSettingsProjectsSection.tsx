@@ -1,4 +1,6 @@
 import { sameProjectSource } from './team-project-registration'
+import { useAppStore } from '@/store'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
@@ -209,6 +211,13 @@ export function TeamSettingsProjectsSection({
   onRegisterProjects
 }: TeamSettingsProjectsSectionProps): React.JSX.Element {
   const [removing, setRemoving] = useState<TeamDirectory['projects'][number] | null>(null)
+  const repos = useAppStore((state) => state.repos)
+  const ownSources = new Map<string, number>()
+  for (const entry of projects) {
+    if (currentMemberId && entry.source?.member_id === currentMemberId) {
+      ownSources.set(entry.repo_id, (ownSources.get(entry.repo_id) ?? 0) + 1)
+    }
+  }
   const multiIds = selectedProjectIds.filter((id) => manifests?.has(id))
   const sharing = projectRegisterOpen && multiIds.length > 0
   return (
@@ -330,6 +339,17 @@ export function TeamSettingsProjectsSection({
                       {sharedProjectId(project.repo_id)
                         ? '多仓项目'
                         : (project.repository ?? project.repo_id)}
+                      {currentMemberId &&
+                        project.source?.member_id === currentMemberId &&
+                        (ownSources.get(project.repo_id) ?? 0) > 1 && (
+                          <div>
+                            {repos.find(
+                              (repo) =>
+                                repo.id === project.source?.local_repo_id &&
+                                getRepoExecutionHostId(repo) === 'local'
+                            )?.path || `登记编号 ${project.source.local_repo_id}`}
+                          </div>
+                        )}
                       {currentMemberId &&
                         project.source?.member_id === currentMemberId &&
                         onUnregister &&
