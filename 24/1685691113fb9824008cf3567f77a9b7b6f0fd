@@ -1,0 +1,27 @@
+ref/orca-customizations/paths/4ca260d206e47ce056bc-GeneralRemoteServerUpdates.tsx.json
+  s_bbb4344589ffa3::t_c4e77c972e0c1a 1-11
+tests/monica-e2e/cases/sharing/assisted.js
+  s_bbb4344589ffa3::t_c4e77c972e0c1a 217
+ref/orca-customizations/paths/78050822fe61de4ba8cb-RemoteServerUpdateDialog.tsx.json
+  s_bbb4344589ffa3::t_c4e77c972e0c1a 1-11
+ref/orca-customizations/paths/ac402dc4f6cb552dcc81-use-remote-server-updates.ts.json
+  s_bbb4344589ffa3::t_c4e77c972e0c1a 1-11
+ref/orca-customizations/behaviors/M088.json
+  s_bbb4344589ffa3::t_c4e77c972e0c1a 20-21,91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "241685691113fb9824008cf3567f77a9b7b6f0fd",
+  "prompts": {},
+  "sessions": {
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
