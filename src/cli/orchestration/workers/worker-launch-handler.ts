@@ -32,11 +32,17 @@ import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
 import { randomUUID } from 'node:crypto'
-import { closeSync, mkdirSync, openSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
+import { CLI_BOOLEAN_FLAGS } from '../../../shared/cli/cli-argument-boundary'
+
+export const WORKER_START_BACKGROUND_CHILD_ENV = 'ORCA_WORKER_START_BACKGROUND_CHILD'
+const BACKGROUND_LOG_DIR_NAME = 'orca-worker-start'
+const BACKGROUND_LOG_MAX_AGE_MS = 24 * 60 * 60 * 1000
+const BACKGROUND_LOG_MAX_FILES = 100
 
 /** Start the real worker command outside the scheduler process. The child uses the
  * existing worker-start path, so item linking, permissions and mutation receipts
@@ -61,7 +67,13 @@ export function stripBackgroundFlags(rawArgs: readonly string[]): string[] {
       continue
     }
     result.push(arg)
-    if (arg === '--spec' || arg === '--spec-file') {
+    if (
+      !afterTerminator &&
+      arg.startsWith('--') &&
+      arg.length > 2 &&
+      !arg.includes('=') &&
+      !CLI_BOOLEAN_FLAGS.has(arg.slice(2))
+    ) {
       consumesNext = true
     }
   }
@@ -72,14 +84,67 @@ export function isBackgroundRequested(value: string | boolean | undefined): bool
   return value === true
 }
 
+export function pruneBackgroundWorkerLogs(
+  logDir: string,
+  nowMs = Date.now(),
+  options: { maxAgeMs?: number; maxFiles?: number } = {}
+): void {
+  const maxAgeMs = options.maxAgeMs ?? BACKGROUND_LOG_MAX_AGE_MS
+  const maxFiles = options.maxFiles ?? BACKGROUND_LOG_MAX_FILES
+  let entries: string[]
+  try {
+    entries = readdirSync(logDir).filter((name) => name.endsWith('.log'))
+  } catch {
+    return
+  }
+  const dated: { path: string; mtimeMs: number }[] = []
+  for (const name of entries) {
+    const filePath = join(logDir, name)
+    try {
+      const stats = statSync(filePath)
+      if (!stats.isFile()) {
+        continue
+      }
+      if (nowMs - stats.mtimeMs > maxAgeMs) {
+        rmSync(filePath, { force: true })
+        continue
+      }
+      dated.push({ path: filePath, mtimeMs: stats.mtimeMs })
+    } catch {
+      // Ignore files that disappeared or are locked by an active child.
+    }
+  }
+  if (dated.length <= maxFiles) {
+    return
+  }
+  dated.sort((a, b) => a.mtimeMs - b.mtimeMs)
+  const excess = dated.length - maxFiles
+  for (let index = 0; index < excess; index += 1) {
+    try {
+      rmSync(dated[index].path, { force: true })
+    } catch {
+      // Ignore files locked by an active child on Windows.
+    }
+  }
+}
+
+function cleanupLogFile(logPath: string): void {
+  try {
+    rmSync(logPath, { force: true })
+  } catch {
+    // Best-effort cleanup so spawn errors are never masked.
+  }
+}
+
 async function launchWorkerStartInBackground(
   rawArgs: readonly string[],
   cwd: string
 ): Promise<{ pid: number; logPath: string }> {
   const args = stripBackgroundFlags(rawArgs)
   const script = process.argv[1]
-  const logDir = join(tmpdir(), 'orca-worker-start')
+  const logDir = join(tmpdir(), BACKGROUND_LOG_DIR_NAME)
   mkdirSync(logDir, { recursive: true })
+  pruneBackgroundWorkerLogs(logDir)
   const logPath = join(logDir, `${randomUUID()}.log`)
   const logFd = openSync(logPath, 'a')
   const command = script ? process.execPath : 'orca'
@@ -92,7 +157,7 @@ async function launchWorkerStartInBackground(
     stdio: ['ignore', logFd, logFd],
     env: {
       ...process.env,
-      ORCA_WORKER_START_BACKGROUND_CHILD: '1',
+      [WORKER_START_BACKGROUND_CHILD_ENV]: '1',
       ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {})
     }
   }
@@ -101,14 +166,32 @@ async function launchWorkerStartInBackground(
     child = spawnProcess(spec)
   } catch (error) {
     closeSync(logFd)
+    cleanupLogFile(logPath)
     throw error
   }
-  const pid = await new Promise<number>((resolve, reject) => {
-    child.once('spawn', () => resolve(child.pid ?? 0))
-    child.once('error', (error) => reject(error))
-  }).finally(() => closeSync(logFd))
+  let pid: number
+  try {
+    pid = await new Promise<number>((resolve, reject) => {
+      const onSpawn = (): void => {
+        child.off('error', onError)
+        resolve(child.pid ?? 0)
+      }
+      const onError = (error: Error): void => {
+        child.off('spawn', onSpawn)
+        reject(error)
+      }
+      child.once('spawn', onSpawn)
+      child.once('error', onError)
+    })
+  } catch (error) {
+    closeSync(logFd)
+    cleanupLogFile(logPath)
+    throw error
+  }
+  closeSync(logFd)
   child.unref()
   if (!pid) {
+    cleanupLogFile(logPath)
     throw new RuntimeClientError(
       'runtime_unavailable',
       'Background worker failed to report a process id'
@@ -174,7 +257,7 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
           '--background requires the normal CLI invocation so the worker can be detached safely.'
         )
       }
-      if (process.env.ORCA_WORKER_START_BACKGROUND_CHILD === '1') {
+      if (process.env[WORKER_START_BACKGROUND_CHILD_ENV] === '1') {
         throw new RuntimeClientError(
           'invalid_argument',
           'Nested --background worker starts are refused.'
