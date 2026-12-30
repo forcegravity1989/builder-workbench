@@ -47,14 +47,10 @@ export function botHomeChatPinRefusal(
   if (isPinned === undefined || !homeSessionId) {
     return null
   }
-  const home = sessionId === homeSessionId
-  if (home === isPinned) {
-    return null
-  }
-  return home ? "A bot's Home chat stays pinned" : "A bot's side chats can't be pinned"
+  return sessionId === homeSessionId && !isPinned ? "A bot's Home chat stays pinned" : null
 }
 
-/** Why a pin edit on a bot's page is refused; null when allowed. Home stays pinned, side chats never pin. */
+/** Why a pin edit on a bot's page is refused; null when allowed. Home stays pinned; side chats may pin or unpin. */
 export function botHomePinRefusal(
   snapshot: Pick<RuntimeMobileSessionTabsSnapshot, 'tabs'> | undefined,
   homeSessionId: string | null,
@@ -70,22 +66,22 @@ export function botHomePinRefusal(
 
 type PinnableRow = { type: string; id: string; isPinned?: boolean; sessionId?: string }
 
-/** Every agent row says whether it is pinned, false too: a client keeps its own pin when the field is absent. */
+/** Every agent row says whether it is pinned, false too: Home stays pinned and side chats preserve their own pin state. */
 export function withBotHomePins<T extends { tabs: readonly PinnableRow[] }>(
   result: T,
   homeSessionId: string
 ): T {
+  const desiredPin = (tab: PinnableRow): boolean =>
+    tab.sessionId === homeSessionId ? true : tab.isPinned === true
   if (
-    result.tabs.every(
-      (tab) => tab.type !== 'agent-session' || tab.isPinned === (tab.sessionId === homeSessionId)
-    )
+    result.tabs.every((tab) => tab.type !== 'agent-session' || tab.isPinned === desiredPin(tab))
   ) {
     return result
   }
   return {
     ...result,
     tabs: result.tabs.map((tab) =>
-      tab.type === 'agent-session' ? { ...tab, isPinned: tab.sessionId === homeSessionId } : tab
+      tab.type === 'agent-session' ? { ...tab, isPinned: desiredPin(tab) } : tab
     )
   }
 }
