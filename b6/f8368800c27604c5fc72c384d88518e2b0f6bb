@@ -1,0 +1,27 @@
+config/electron-builder.config.cjs
+  s_a4fccbc361bee2::t_b86fae7e4ba194 1161
+src/main/updater/releases/updater-release-feed-fetch.test.ts
+  s_a4fccbc361bee2::t_b86fae7e4ba194 6,15,86
+src/shared/updater/release-channel.ts
+  s_a4fccbc361bee2::t_b86fae7e4ba194 26
+src/main/updater/recoverable-update-feed.test.ts
+  s_a4fccbc361bee2::t_b86fae7e4ba194 24,79-80
+src/main/updater/updater-generic-feed-options.test.ts
+  s_a4fccbc361bee2::t_b86fae7e4ba194 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "b6f8368800c27604c5fc72c384d88518e2b0f6bb",
+  "prompts": {},
+  "sessions": {
+    "s_a4fccbc361bee2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4d9-9286-7ba1-a90a-958e53b0ec3f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
