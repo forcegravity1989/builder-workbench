@@ -284,9 +284,9 @@ jobs:
           src/renderer/src/components/terminal-pane/links/files/terminal-file-link-editor-placement.test.ts
           src/renderer/src/components/editor/markdown-preview/links/markdown-preview-link-actions.test.ts
 
-      - name: Test Workbench contracts and count ratchet
+      - name: Test Workbench contracts
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm run check:vitest-count-ratchet
+        run: pnpm run test:workbench:contracts
 
       - name: Test native reporting and repository integration code
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

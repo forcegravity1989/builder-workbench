@@ -34,6 +34,12 @@ def select_cases(cases, selectors):
         if not matches:
             raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
         selected.update(dict.fromkeys(matches))
+    scripts = {case["id"] for case in cases if case["环境"] == "普通脚本"}
+    if scripts.intersection(selected):
+        print("普通脚本请通过 script.config.ts 独立运行：" + ", ".join(sorted(scripts.intersection(selected))), flush=True)
+        if scripts.intersection(selectors) or "scripts" in selectors:
+            raise SystemExit("请分开指定普通脚本和真机用例")
+        selected = {key: None for key in selected if key not in scripts}
     paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")}
     long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
     special = paired | long_running

@@ -185,6 +185,7 @@ function visit(suite) {
     }
     assert(
       [
+        '普通脚本',
         '本机工作树',
         '本机终端',
         '双工作树终端',
@@ -196,12 +197,21 @@ function visit(suite) {
       ].includes(entry.环境),
       `${id} 仅支持隔离的本地环境`
     )
+    const plain = spec.file.replaceAll('\\', '/').startsWith('scripts/')
+    assert.equal(plain, entry.环境 === '普通脚本', `${id} 文件位置与验证方式不符`)
+    if (plain) {
+      assert(
+        points.every((p) => Object.keys(conditions).some((c) => c === p || c.startsWith(`${p}/`))),
+        `${id} 普通脚本必须关联到具体验收条件`
+      )
+    }
     cases.set(id, entry)
   }
   suite.suites?.forEach(visit)
 }
 visit(discovery)
 assert(cases.size, '未发现用例')
+const plainIds = [...cases.values()].filter((c) => c.环境 === '普通脚本').map((c) => c.id)
 const index = new Map()
 for (const { id, points, conditions } of cases.values()) {
   for (const point of new Set([...points, ...Object.keys(conditions)])) {
@@ -252,7 +262,7 @@ if (mode === '--snapshot') {
     writeFileSync(args[0], output)
   }
 } else if (mode === '--matrix') {
-  const page = matrixPage(view, bindings)
+  const page = matrixPage(view, bindings, plainIds)
   if (args[0] === '-') {
     process.stdout.write(page)
   } else {
@@ -335,7 +345,7 @@ if (mode === '--snapshot') {
       }
     }
     for (const c of linked) {
-      console.log(c.id, c.title, `· cases/${c.file}`, '·', c.范围)
+      console.log(c.id, c.title, c.环境, `· cases/${c.file}`, '·', c.范围)
     }
   }
 } else {
@@ -346,5 +356,14 @@ if (mode === '--snapshot') {
   }
 }
 if (args[0] !== '-') {
-  console.log('已发现', cases.size, '例，未启动真机。', mode ? '' : `${dir}/inventory.json`)
+  console.log(
+    '已发现',
+    cases.size,
+    '例，普通脚本',
+    plainIds.length,
+    '例，真机',
+    cases.size - plainIds.length,
+    '例。仅登记，未运行。',
+    mode ? '' : `${dir}/inventory.json`
+  )
 }

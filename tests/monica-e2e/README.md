@@ -1,12 +1,16 @@
-# Monica 工作台真机测试
+# Monica 工作台专项验证
 
 > 给编写、执行和审阅同步前后对照的同事与 agent。这里只维护本目录的入口、证据和扩展约定，脚本或报告结构变化时同步更新。判据查[行为矩阵](../../ref/orca-customizations/README.md#怎样使用)，测试分类和交付要求查[开发规范](../../docs/development.md)。
 
-编写和检视按[真机测试 Skill](../../.claude/skills/monica-e2e/SKILL.md)执行。从仓根使用以下命令。
+编写和检视按[专项验证 Skill](../../.claude/skills/monica-e2e/SKILL.md)执行。从仓根使用以下命令。
 
 ## 从仓根运行
 
-使用仓库的 Node、pnpm、Git 和已安装的 Electron 依赖。Windows 另需 Python 3，启动器只用标准库。先按仓库要求准备依赖，发现用例不会启动桌面应用。
+先用 `node tests/monica-e2e/inventory.mjs --review M137 M039` 看每条要求已有的证据入口。清单和矩阵只发现用例，不代表执行通过。两种方式使用相同的中文报告。按需分别运行。
+
+**普通脚本**。例如 `pnpm exec playwright test --config tests/monica-e2e/script.config.ts --grep "M137-01 · "`。使用 Playwright 组织步骤和报告，跳过 Electron 构建、应用启动和桌面环境准备。只运行指定的规则，结果不含界面截图。
+
+**真机脚本**。使用仓库的 Node、pnpm、Git 和已安装的 Electron 依赖。Windows 另需 Python 3，启动器只用标准库。先按仓库要求准备依赖，发现用例不会启动桌面应用。
 
 ```powershell
 node .claude/skills/workbench-start/scripts/run-bw-verification.mjs prepare --root . --assistant codex
@@ -14,7 +18,7 @@ node tests/monica-e2e/inventory.mjs
 python tests/monica-e2e/run-windows.py M039-01
 ```
 
-Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-02`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行普通单实例用例。真实到期用例需单独指定 `python tests/monica-e2e/run-windows.py M084-03`，保持测试机唤醒，预留约 65 分钟。双进程和三进程用例需显式给出编号。Windows 联接文件复开用例 `M204-01` 会实际等待 605 秒，单独运行并预留 16 分钟。三进程使用一个隔离宿主和两个访客，优先在内存充足的测试机运行。多进程运行方式，例如 `python tests/monica-e2e/run-windows.py M093-02`。按业务域或行为筛选时会提示省略项。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
+Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-02`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行默认的单实例真机用例。遇到普通脚本会提示分开运行。真实到期用例需单独指定 `python tests/monica-e2e/run-windows.py M084-03`，保持测试机唤醒，预留约 65 分钟。双进程和三进程用例需显式给出编号。Windows 联接文件复开用例 `M204-01` 会实际等待 605 秒，单独运行并预留 16 分钟。三进程使用一个隔离宿主和两个访客，优先在内存充足的测试机运行。多进程运行方式，例如 `python tests/monica-e2e/run-windows.py M093-02`。按业务域或行为筛选时会提示省略项。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
 
 默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
 
@@ -26,10 +30,10 @@ M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node c
 
 ## 如何看结果
 
-按终端「中文报告」打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。按编号、结果或属性筛选，查看本轮范围、执行耗时和通过数。展开后默认展示最后一步，点步骤看前提、预期、实测和截图。右上角可打开同轮导出的全量 W。在 W 中搜完整条件（如 `M039/pin/hover`），可从本轮用例跳回对应截图。筛选和统计按匹配的验收要求计算，「整项行为无自动脚本」看整行。脚本状态只代表该用例，未执行、未登记均不推算为通过。两个离线页面放在同一目录，分享前逐图检查脱敏。
+按终端「中文报告」打开 `.bw/runtime/verification/monica-e2e/<运行时间戳>/review.html`。按编号、结果或属性筛选，查看本轮范围、执行耗时和通过数。展开后默认展示最后一步，点步骤看前提、预期、实测和截图。右上角可打开同轮导出的全量 W。在 W 中搜完整条件（如 `M039/pin/hover`），可跳回本轮用例，按步骤号查看实测。筛选和统计按匹配的验收要求计算，「整项行为无自动脚本」看整行。脚本状态只代表该用例，未执行、未登记均不推算为通过。两个离线页面放在同一目录，分享前逐图检查脱敏。
 
-- **先看整轮**。核对进程退出码、上级目录的 `last-run.json` 和本轮 `revision.json` 的起止提交、工作树状态与指纹。未提交或未跟踪的文件需核实影响，不能仅凭提交号认定与 PR 一致。运行中版本或输入变化须复跑。构建和应用产物由启动器独立核对。
-- **再看单例**。通过仅证明实际断言。弹窗取图前等短动画结束，全屏和局部来自同一帧。嵌入的网页可能由独立进程绘制，标为「内置网页单独取图」的原图由网页直接提供，不用它判断遮挡。标记「截图待复核」时先看原图，目标移动、被遮挡或无法辨认就重新取证。自动检测只采样命中区域，分享前仍须逐图打开核对。沿用 Orca 失败时保留 trace 的设置。失败图和 trace 仅留本机。核对 `playwright-report/index.html`、`results.json` 和 `results/`，缺图时写明。原生日志可能含本机路径。
+- **先看整轮**。核对进程退出码、本轮 `results.json` 和 `revision.json` 的起止提交、工作树状态与指纹。未提交或未跟踪的文件需核实影响，不能仅凭提交号认定与 PR 一致。运行中版本或输入变化须复跑。普通脚本复用 Vitest 时核对本轮 `results/` 里的 `vitest.json`，确认目标文件、完整标题和实际通过数。只有真机脚本另查启动器的 `last-run.json`、构建和应用产物。
+- **再看单例**。通过仅证明实际断言。以下取图和追踪仅适用于真机。弹窗取图前等短动画结束，全屏和局部来自同一帧。嵌入的网页可能由独立进程绘制，标为「内置网页单独取图」的原图由网页直接提供，不用它判断遮挡。标记「截图待复核」时先看原图，目标移动、被遮挡或无法辨认就重新取证。自动检测只采样命中区域，分享前仍须逐图打开核对。沿用 Orca 失败时保留 trace 的设置。失败图和 trace 仅留本机。核对 `playwright-report/index.html`、`results.json` 和 `results/`，缺图时写明。原生日志可能含本机路径。
 - **按条件读证据**。在报告搜索完整键（如 `M039/delete/hover`）可精确查已登记该条件的用例。展开「逐项查看验收条件与改动依据」，按步骤号对照实测。只列为未验的条件不进入精确匹配。关联步骤通过仅反映该用例的断言与取证，还要独立检查是否验对了对象。共用步骤、共用脚本只算一次。不同入口、另一台主机或一次失败后的重试分开报告。
 - **保留首轮**。先看在哪一步停止。准备失败、操作中断、断言不符和收尾失败分别记录。清理失败也算用例未通过，不能据此断定产品回归。前置或定位失败记受阻，稳定复现的用户结果差异记产品偏差，未走到的条件记未验。保留首次失败目录，按相同筛选和前提复跑对照。
 
@@ -51,10 +55,14 @@ M136 的 Windows 下载另用现成的 Electron 更新器夹具。执行 `node c
 - **前提和操作**交代谁在什么页面、原来有什么。一次操作配一条可观察的预期。两端协作写清谁操作、谁核对。避免一句「分别试一遍」包办多个入口。
 - **预期与实测**说清结果属于哪个对象、什么保持原样。用实际画面或独立读回值说明发生了什么。例如「甲切为只读，原窗口尝试发送」后查甲的草稿、主机端是否新增消息，以及乙的权限。入口已隐藏，不能据此判断主机收到了请求。
 
+**普通脚本**。按[配置选择](cases/scripts/profile-choice.spec.ts)在 `cases/scripts/` 内用 `test(...ruleCase(...))` 注册。一次调用对应一个可判断的用户结果，关联精确条件。直接调用产品逻辑并断言后返回读回值，或用 [verifyVitest](support/vitest-case.ts) 指定已有文件和完整测试名，先核对实际断言再关联。目标缺失、跳过、重复或失败都不能算通过。复用旧断言时报告说明哪些既有检查通过，不伪造运行时读数。未打开的窗口、未接入的服务写进范围。禁止用源码字符串或预设结果证明产品可用。
+
+**真机脚本**。
+
 1. 在 `cases/<业务域>/<行为>.spec.ts` 使用「编号-序号 · 用户结果」。没有细分条件时用 `...pointNotes('M040', ['version'])`带出 W 的模块、类型、依据和判据。混合或跨行为关联时，把每个结果绑到实际操作，如 `{ 'title/codehub': check, command: inspectTerminal }`。已有细分条件的点必须指定条件键。[Windows 上的 CodeHub](cases/tasks/windows-codehub.spec.ts) 用一次启动核对两处入口，分别保留实测。只关联实际观察的点。一次悬停看到三个按钮只计一例，不能证明执行删除。用例另写场景、环境、前提和范围，明确排除项。
 2. 有条件时使用 [M039 的悬停用例](cases/workspaces/quick-delete.spec.ts) 或 [M096 的常用链接](cases/browser/placement.spec.ts)。例，`pointNotes('M039', { 'delete/hover': '悬停普通工作树', 'delete/main': '悬停主工作树' })` 声明条件和操作。一个条件依赖多步时填有序操作名数组。动作和对象写成用户能照做的短句。预期写看得见的变化，实测返回真实标题、位置、读数或独立读回，范围写明还没验到的相邻入口。不要把内部函数或测试准备步骤当成用户操作。
 3. 引入 [test 与 evidence](support/evidence.ts)。调用 `proof.check(操作, 预期, 截图目标, 验证函数)`，每步动作名唯一且可作文件名。验证函数操作真实控件，断言后返回实际读数。能确认部分结果时，抛出 `FailedObservation` 写明做到哪一步、缺什么。只传可分享的观察，不拼接原始错误、身份或路径，失败仍判未通过。检查了条件的步骤用第五个参数显式传完整键数组，如 `['M039/delete/hover']`。只有断言、读回、取图成功才会写入本机 `results.json` 的「已核对条件」附件。执行与声明的操作不一致会失败。用例未整体通过时不计为通过证据。先布置前置数据，受测动作不得直接写状态。每个关键状态单独留图，目标选能看出结果的可见区域。页面更换后重建 evidence，在 finally 中释放。
-4. [配置](playwright.config.ts)串行且不自动重试。专项入口、清单和报告共用同一组用例。通用呈现维护在 [review.ts](reporters/review.ts) 和同名 CSS、JS。
+4. [配置](playwright.config.ts)串行且不自动重试。重复执行同一编号的报告不可采信，复跑应另开一轮。专项入口、清单和报告共用同一组用例。通用呈现维护在 [review.ts](reporters/review.ts) 和同名 CSS、JS。
 
 ## 有前置条件的场景
 

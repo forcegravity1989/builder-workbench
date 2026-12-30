@@ -107,7 +107,7 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <input id="q" class="input" type="search" autocomplete="off" aria-label="搜索行为或用例" placeholder="搜标题、M039、M039-04、M039/pin/hover 或 #656">
 <select class="input" id="type" aria-label="改动类型"><option value="">全部改动类型</option></select>
 <select class="input" id="cases" aria-label="关联用例">
-<option value="">全部复验方式</option><option value="auto">有自动脚本</option><option value="guided">有仅分步复验的要求</option><option value="missing">有待补的要求</option><option value="no">整项行为无自动脚本</option><option value="unknown">关联未知</option>
+<option value="">全部复验方式</option><option value="auto">有自动脚本</option><option value="script">普通脚本</option><option value="desktop">真机脚本</option><option value="guided">有仅分步复验的要求</option><option value="missing">有待补的要求</option><option value="no">整项行为无自动脚本</option><option value="unknown">关联未知</option>
 </select>
 <select class="input" id="status" aria-label="核实状态">
 <option value="">全部核实状态</option><option>已核实</option><option>待梳理</option>
@@ -132,10 +132,11 @@ const caseIndex = globalThis.monicaCaseIndex
 const run = $('run-data') ? JSON.parse($('run-data').textContent) : null
 if(run){
   $('run-status').hidden=false
-  $('run-status').innerHTML='<a href="review.html">本轮真机用例 ↗</a>　'+escapeHtml(run.summary)
+  $('run-status').innerHTML='<a href="review.html">本轮验证报告 ↗</a>　'+escapeHtml(run.summary)
 }
+const scriptIds=new Set(globalThis.monicaScriptIds)
 function caseLabel(id){
-  const label=escapeHtml(id)
+  const label=escapeHtml(id)+(scriptIds.has(id)?' · 普通':' · 真机')
   if(!run)return label
   const result=run.cases[id]
   if(!result)return label+' · 本轮无记录'
@@ -269,12 +270,13 @@ function focusRow(r, type, route, keys, tests) {
   if(!r.changes.length) return !type&&!keys.length&&!tests.length&&(!route||route==='unknown') ? r : null
   if(route==='no' && r.caseStatus!=='no')return null
   if(!type&&!keys.length&&!tests.length&&!route)return r
-  const matchTest=id=>!tests.length||tests.includes(id.toLowerCase())
+  const method=route==='desktop'||route==='script'
+  const matchTest=id=>(!tests.length||tests.includes(id.toLowerCase()))&&(!method||scriptIds.has(id)===(route==='script'))
   const changes=[]
   for(const c of r.changes){
     if(type&&c.type!==type)continue
     const checks=c.checks.filter(v=>{
-      if(route&&route!=='no'&&v.route!==route)return false
+      if(method ? !v.ids.some(matchTest) : route&&route!=='no'&&v.route!==route)return false
       const tag=v.tag.toLowerCase()
       return (!keys.length||keys.some(key=>tag===key||tag.startsWith(key+'/')))&&
         (!tests.length||v.ids.some(matchTest))

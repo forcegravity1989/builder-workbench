@@ -8,7 +8,7 @@ function inline(source, reference, content) {
   return source.replace(reference, () => content)
 }
 
-export function matrixPage(view, bindings) {
+export function matrixPage(view, bindings, plainIds) {
   const read = (name) => readFileSync(name, 'utf8')
   const font = 'src/renderer/src/assets/fonts/Geist-Variable.woff2'
   const bytes = readFileSync(font).toString('base64')
@@ -27,6 +27,10 @@ export function matrixPage(view, bindings) {
     `<style>${css}</style>`
   )
   page = inline(page, `<script src="../../${guided}"></script>`, `<script>${steps}</script>`)
-  page = inline(page, '<!-- monica-cases -->', `<script>${caseScript(bindings)}</script>`)
+  page = inline(
+    page,
+    '<!-- monica-cases -->',
+    `<script>globalThis.monicaScriptIds = ${JSON.stringify(plainIds)};${caseScript(bindings)}</script>`
+  )
   return inline(page, '<!-- monica-behaviors -->', `<script>${behaviorScript(view)}</script>`)
 }

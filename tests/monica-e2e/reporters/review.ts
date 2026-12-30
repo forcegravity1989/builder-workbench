@@ -32,7 +32,10 @@ function checkout() {
   const inputs = [
     'tests',
     '.claude/skills/orca-sync/scripts',
-    'src/renderer/src/assets/fonts/Geist-Variable.woff2',
+    'src',
+    'config',
+    'package.json',
+    'pnpm-lock.yaml',
     'ref/orca-customizations',
     'docs/04-design-system',
     '.claude/skills/workbench-start/scripts'
@@ -109,7 +112,7 @@ function panels(id: string, steps: Step[], pre: string) {
   const figures = steps
     .map(
       ({ action, expected, actual, full, detail, guest, warning }) =>
-        `<figure><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}${warning ? '<p class="bad">截图目标可能移动或被遮挡，请核对原图。</p>' : ''}</div>
+        `<figure class="${full || guest || detail ? 'visual' : 'text'}"><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}${warning ? '<p class="bad">截图目标可能移动或被遮挡，请核对原图。</p>' : ''}</div>
  <div>${full ? `<label>原始尺寸（可滚动）<input type="checkbox"><span>${image(full, `全屏-${action}`)}</span></label>` : ''}
  ${guest ? `<details open><summary>内置网页单独取图</summary>${image(guest, `网页-${action}`)}</details>` : ''}
  ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}</div></figure>`
@@ -156,14 +159,24 @@ function scopeOf(test: TestCase, point: Point, steps: Step[], passed: boolean) {
   )
 }
 
-function render(test: TestCase, result: TestResult, steps: Step[], points: Point[]) {
+function render(
+  test: TestCase,
+  result: TestResult,
+  steps: Step[],
+  points: Point[],
+  single: boolean
+) {
   const note = (type: string) =>
     html(test.annotations.find((a) => a.type === type)?.description ?? '')
   const passed = result.status === 'passed'
   const warning = steps.some((s) => s.warning)
   const scene = result.attachments.some((a) => a.name === '失败现场' && a.path)
   const evidence =
-    result.status === 'skipped' ? '' : scene ? '失败现场已保留在本机。' : '未取得失败现场图。'
+    result.status === 'skipped' || note('环境') === '普通脚本'
+      ? ''
+      : scene
+        ? '失败现场已保留在本机。'
+        : '未取得失败现场图。'
   const failure =
     result.status === 'timedOut'
       ? '执行超时'
@@ -199,7 +212,7 @@ function render(test: TestCase, result: TestResult, steps: Step[], points: Point
     )
     .join('')
   return `<article id="case-${html(test.id)}" data-state="${state}" data-module="${note('模块')}" data-type="${note('改动类型')}" data-env="${note('环境')}" data-points="${html(JSON.stringify(points.map(({ id, label }) => [id, label])))}">
- <details class="case" ${state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)}</small>${warning ? '<small class="bad">截图待复核</small>' : ''}</summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
+ <details class="case" ${single || state === '未通过' ? 'open' : ''}><summary><strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure}</strong> ${html(title.join(' · '))} <small>${html(id)} · ${note('环境') === '普通脚本' ? '普通脚本' : '真机'}</small>${warning ? '<small class="bad">截图待复核</small>' : ''}</summary><header><small> ${note('模块')}${note('关联操作') ? ` / ${note('关联操作')}` : ''}　<em>${note('改动类型')}</em></small>
  <strong class="${passed ? 'ok' : 'bad'}">${passed ? '通过' : failure} · ${(result.duration / 1000).toFixed(1)} 秒</strong></header>
  <p class="lead">${note('场景')}</p>
  <details class="basis"><summary>逐项查看验收条件与改动依据</summary>${note('改动依据')}${criteria}</details>
@@ -222,6 +235,7 @@ export default class Review implements Reporter {
   private readonly matrix = loadMatrix()
   private sections: string[] = []
   private selected = 0
+  private invalid = ''
   private outcomes = new Map<string, { anchor: string; state: string }>()
   onBegin(_config: FullConfig, suite: Suite) {
     this.selected = new Set(suite.allTests().map((test) => test.title.split(' · ')[0])).size
@@ -232,7 +246,33 @@ export default class Review implements Reporter {
     this.out = options.out
   }
   onTestEnd(test: TestCase, result: TestResult) {
+    const key = test.title.split(' · ')[0]
+    if (this.outcomes.has(key) || result.retry > 0 || test.repeatEachIndex > 0) {
+      this.invalid = '同一用例重复执行，请关闭重试并分轮复跑。本轮结果不可采信。'
+      return
+    }
     const steps = collect(result)
+    if (
+      result.status === 'passed' &&
+      test.annotations.some((note) => note.type === '环境' && note.description === '普通脚本')
+    ) {
+      const conditions = test.annotations.filter((a) => a.type.startsWith('验收条件/'))
+      if (
+        !conditions.length ||
+        !steps.length ||
+        steps.some((s) => !s.actual?.trim() || !s.expected?.trim()) ||
+        conditions.some(
+          (note) =>
+            JSON.stringify(
+              steps
+                .filter((s) => s.conditions?.includes(note.type.slice('验收条件/'.length)))
+                .map((s) => s.action)
+            ) !== note.description
+        )
+      ) {
+        this.invalid = '普通脚本缺少实际结果或关联步骤，不能判为通过。'
+      }
+    }
     this.maxSteps = Math.max(this.maxSteps, steps.length)
     const points: Point[] = []
     for (const note of test.annotations) {
@@ -259,10 +299,10 @@ export default class Review implements Reporter {
       const [label, expected, conditions] = data
       points.push({ id, label, expected, conditions })
     }
-    this.sections.push(render(test, result, steps, points))
+    this.sections.push(render(test, result, steps, points, this.selected === 1))
     const state =
       result.status === 'passed' ? '通过' : result.status === 'skipped' ? '未执行' : '未通过'
-    this.outcomes.set(test.title.split(' · ')[0], { anchor: test.id, state })
+    this.outcomes.set(key, { anchor: test.id, state })
   }
   onEnd(run: FullResult) {
     const end = checkout()
@@ -291,12 +331,14 @@ export default class Review implements Reporter {
     const failed = executed - passed
     const extra =
       (failed ? ` · 未通过 ${failed}` : '') + (remaining ? ` · 未执行 ${remaining}` : '')
-    const summary = changed
-      ? '运行中版本变化，结果不可采信'
-      : `选中 ${this.selected} · 执行 ${executed} · 通过 ${passed}${extra} · ${elapsed}${run.status === 'passed' ? '' : ' · 整轮未成功'}`
+    const summary =
+      this.invalid ||
+      (changed
+        ? '运行中版本变化，结果不可采信'
+        : `选中 ${this.selected} · 执行 ${executed} · 通过 ${passed}${extra} · ${elapsed}${run.status === 'passed' ? '' : ' · 整轮未成功'}`)
     const runData = JSON.stringify({
       summary,
-      cases: changed ? {} : Object.fromEntries(this.outcomes)
+      cases: changed || this.invalid ? {} : Object.fromEntries(this.outcomes)
     }).replaceAll('<', '\\u003c')
     const main = '<main class="wrap">'
     if (!this.matrix.includes(main)) {
@@ -312,7 +354,11 @@ export default class Review implements Reporter {
 
     writeFileSync(
       path.join(this.out, 'revision.json'),
-      JSON.stringify({ start: this.start, end, changed }, null, 2)
+      JSON.stringify(
+        { start: this.start, end, changed, invalid: this.invalid || undefined },
+        null,
+        2
+      )
     )
     writeFileSync(
       file,
@@ -320,7 +366,7 @@ export default class Review implements Reporter {
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${digest}'">
  <title>Monica · 工作台行为复核</title>
  <style>${css}${selectors}</style>
- <main><header><h1>Monica　工作台真机测试</h1><strong>${html(summary)}</strong></header>
+ <main><header><h1>Monica　工作台验证</h1><strong>${html(summary)}</strong></header>
  <div class="meta"><small title="${this.start.head}">${process.platform === 'win32' ? 'Windows' : process.platform} · ${version} · ${run.startTime.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} 北京时间</small><a href="matrix.html">产品行为矩阵 ↗</a></div>
  ${changed ? '<p class="bad">运行期间版本、工作树状态或测试资料有变化，本轮不可作为该提交的验收证据。</p>' : ''}
  <form hidden><input type="search" placeholder="搜索用例或编号" aria-label="搜索用例或编号">
@@ -331,10 +377,10 @@ export default class Review implements Reporter {
  <select name="env" aria-label="环境"><option value="">全部环境</option></select>
  <button type="button">重置</button><output></output></form>
  ${run.status === 'passed' && this.sections.length ? '' : '<p class="bad">本轮未成功完成，请同时检查运行日志和环境清理结果。</p>'}
- ${this.sections.join('')}</main><script>${script}</script></html>`
+ ${this.invalid ? `<p class="bad">${html(this.invalid)}</p>` : this.sections.join('')}</main><script>${script}</script></html>`
     )
     console.log('中文报告', file)
-    if (changed) {
+    if (changed || this.invalid) {
       return { status: 'failed' as const }
     }
   }
