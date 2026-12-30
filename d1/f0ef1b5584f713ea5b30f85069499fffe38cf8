@@ -1,0 +1,25 @@
+src/shared/execution-host/runtime-display-name.ts
+  s_bbb4344589ffa3::t_b35d015d9cde38 4-7,11
+src/renderer/src/runtime/hosts/updates/use-remote-server-updates.ts
+  s_bbb4344589ffa3::t_b35d015d9cde38 3,56-68
+src/renderer/src/components/settings/runtime-environments/updates/RemoteServerUpdateDialog.tsx
+  s_bbb4344589ffa3::t_9de13eaa71f5d5 15,157
+src/renderer/src/components/settings/updates/GeneralRemoteServerUpdates.tsx
+  s_bbb4344589ffa3::t_9de13eaa71f5d5 7,64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d1f0ef1b5584f713ea5b30f85069499fffe38cf8",
+  "prompts": {},
+  "sessions": {
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
