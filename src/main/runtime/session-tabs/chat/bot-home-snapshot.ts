@@ -1,4 +1,4 @@
-// A bot's Home holds the left of its page on every client this host serves; its side chats never pin.
+// A bot's Home holds the left of its page on every client this host serves; side chats may also pin.
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
   collectTabGroupLayoutGroupIds,

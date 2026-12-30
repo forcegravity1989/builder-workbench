@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DndContext } from '@dnd-kit/core'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
+import { useAppStore } from '@/store'
+import { installBotHomeTabPlacement } from '../bots/bot-home-tab-placement'
 import type { Bot } from '../../../../shared/bot-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -232,4 +234,113 @@ export const homeBesideActiveSideChat = defineFixture({
   store: STORE,
   setup,
   render: () => <BotHomeTabsFixture sideChats={3} activeSideIndex={0} />
+})
+
+const EMPTY_TABS: Tab[] = []
+
+function StatefulBotSideChatPinFixture(): React.JSX.Element {
+  const storeTabs = useAppStore((s) => s.unifiedTabsByWorktree[WORKSPACE_ID] ?? EMPTY_TABS)
+  const storeGroup = useAppStore((s) => s.groupsByWorktree[WORKSPACE_ID]?.[0])
+  const agentSessionTabs = storeTabs.filter(
+    (tab): tab is Tab & { contentType: 'agent-session' } => tab.contentType === 'agent-session'
+  )
+  const tabBarOrder = storeGroup?.tabOrder ?? agentSessionTabs.map((t) => t.id)
+  const [activeTabId, setActiveTabId] = useState('side-1')
+
+  useEffect(() => installBotHomeTabPlacement(useAppStore), [])
+
+  useEffect(() => {
+    type FixtureRuntimeCall = (req: {
+      method: string
+      params?: Record<string, unknown>
+    }) => Promise<unknown>
+    const win = window as unknown as {
+      api?: { runtime?: { call?: FixtureRuntimeCall } }
+    }
+    const prevApi = win.api
+    const prevCall = prevApi?.runtime?.call
+    win.api = {
+      ...prevApi,
+      runtime: {
+        ...prevApi?.runtime,
+        call: async (req) => {
+          if (req.method === 'layout.apply') {
+            const cmd = req.params?.command as
+              | { type?: string; tabId?: string; isPinned?: boolean }
+              | undefined
+            if (cmd?.type === 'setTabProps' && cmd.tabId && typeof cmd.isPinned === 'boolean') {
+              if (cmd.isPinned) {
+                useAppStore.getState().pinTab(cmd.tabId, { layoutOwnerHandled: true })
+              } else {
+                useAppStore.getState().unpinTab(cmd.tabId, { layoutOwnerHandled: true })
+              }
+            }
+            return { ok: true, result: { applied: true, frameSeq: 0 } }
+          }
+          return prevCall ? prevCall(req) : { ok: true, result: {} }
+        }
+      }
+    }
+    return () => {
+      win.api = prevApi
+    }
+  }, [])
+
+  return (
+    <DndContext>
+      <div data-shell-card="">
+        <div data-tab-group-strip-id={GROUP_ID} className="@container/tab-strip h-8 bg-card">
+          <TabBar
+            tabs={[]}
+            agentSessionTabs={agentSessionTabs}
+            tabBarOrder={tabBarOrder}
+            activeTabId={activeTabId}
+            activeTabType="agent-session"
+            worktreeId={WORKSPACE_ID}
+            groupId={GROUP_ID}
+            expandedPaneByTabId={{}}
+            showAgentLaunchItems={false}
+            onActivate={setActiveTabId}
+            onActivateAgentSession={setActiveTabId}
+            onClose={noop}
+            onCloseOthers={noop}
+            onCloseToRight={noop}
+            onCloseToLeft={noop}
+            onNewTerminalTab={noop}
+            onNewBrowserTab={noop}
+            onSetCustomTitle={noop}
+            onSetTabColor={noop}
+            onTogglePaneExpand={noop}
+          />
+        </div>
+      </div>
+    </DndContext>
+  )
+}
+
+const STATEFUL_TABS = [
+  chatTab('home-tab', bot.chatSessionId!, 'Home', 0),
+  chatTab('side-0', 'side-chat-0', SIDE_TITLES[0], 1),
+  chatTab('side-1', 'side-chat-1', SIDE_TITLES[1], 2),
+  chatTab('side-2', 'side-chat-2', SIDE_TITLES[2], 3)
+]
+
+export const homeWithStatefulSideChatPin = defineFixture({
+  width: 900,
+  store: {
+    ...STORE,
+    unifiedTabsByWorktree: { [WORKSPACE_ID]: STATEFUL_TABS },
+    groupsByWorktree: {
+      [WORKSPACE_ID]: [
+        {
+          id: GROUP_ID,
+          worktreeId: WORKSPACE_ID,
+          activeTabId: 'side-1',
+          tabOrder: STATEFUL_TABS.map((t) => t.id)
+        }
+      ]
+    }
+  },
+  setup,
+  render: () => <StatefulBotSideChatPinFixture />
 })
