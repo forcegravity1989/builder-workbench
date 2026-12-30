@@ -31,10 +31,172 @@ import { withResolvedNextCommands } from '../recovery/orchestration-mutation-rec
 import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
+import { randomUUID } from 'node:crypto'
+import { closeSync, mkdirSync, openSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnProcess } from '@orca/process-host'
+import type { ProcessSpec } from '@orca/process-host/process-spec'
+
+/** Start the real worker command outside the scheduler process. The child uses the
+ * existing worker-start path, so item linking, permissions and mutation receipts
+ * remain authoritative on the Orca host while the caller gets a queue response. */
+export function stripBackgroundFlags(rawArgs: readonly string[]): string[] {
+  const result: string[] = []
+  let consumesNext = false
+  let afterTerminator = false
+  for (const arg of rawArgs) {
+    if (arg === '--') {
+      consumesNext = false
+      afterTerminator = true
+      result.push(arg)
+      continue
+    }
+    if (consumesNext) {
+      result.push(arg)
+      consumesNext = false
+      continue
+    }
+    if (!afterTerminator && (arg === '--background' || arg.startsWith('--background='))) {
+      continue
+    }
+    result.push(arg)
+    if (arg === '--spec' || arg === '--spec-file') {
+      consumesNext = true
+    }
+  }
+  return result
+}
+
+export function isBackgroundRequested(value: string | boolean | undefined): boolean {
+  return value === true
+}
+
+async function launchWorkerStartInBackground(
+  rawArgs: readonly string[],
+  cwd: string
+): Promise<{ pid: number; logPath: string }> {
+  const args = stripBackgroundFlags(rawArgs)
+  const script = process.argv[1]
+  const logDir = join(tmpdir(), 'orca-worker-start')
+  mkdirSync(logDir, { recursive: true })
+  const logPath = join(logDir, `${randomUUID()}.log`)
+  const logFd = openSync(logPath, 'a')
+  const command = script ? process.execPath : 'orca'
+  const commandArgs = script ? [...process.execArgv, script, ...args] : args
+  const spec: ProcessSpec = {
+    program: command,
+    args: commandArgs,
+    cwd,
+    detached: true,
+    stdio: ['ignore', logFd, logFd],
+    env: {
+      ...process.env,
+      ORCA_WORKER_START_BACKGROUND_CHILD: '1',
+      ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {})
+    }
+  }
+  let child
+  try {
+    child = spawnProcess(spec)
+  } catch (error) {
+    closeSync(logFd)
+    throw error
+  }
+  const pid = await new Promise<number>((resolve, reject) => {
+    child.once('spawn', () => resolve(child.pid ?? 0))
+    child.once('error', (error) => reject(error))
+  }).finally(() => closeSync(logFd))
+  child.unref()
+  if (!pid) {
+    throw new RuntimeClientError(
+      'runtime_unavailable',
+      'Background worker failed to report a process id'
+    )
+  }
+  return { pid, logPath }
+}
+
+async function validateBackgroundStart(ctx: Parameters<CommandHandler>[0]): Promise<void> {
+  const { flags, client, cwd } = ctx
+  await refuseAgentServerRoute('worker-start', ctx)
+  const model = getOptionalStringFlag(flags, 'model')
+  const effort = getOptionalStringFlag(flags, 'effort')
+  if (model || effort) {
+    const status = await client.call<RuntimeStatus>('status.get')
+    if (
+      !status.result.capabilities?.includes(
+        ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY
+      )
+    ) {
+      throw new RuntimeClientError(
+        'incompatible_runtime',
+        'The connected Orca runtime does not support worker model or effort overrides.'
+      )
+    }
+  }
+  getPresentNonBlankStringFlag(flags, 'task')
+  if (flags.get('spec-file') === '-') {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      '--background cannot read --spec-file - because stdin belongs to the caller.'
+    )
+  }
+  await readTextOrFileFlag(flags, cwd, 'spec', false)
+  getOptionalStringFlag(flags, 'task-title')
+  getPresentNonBlankStringFlag(flags, 'deps')
+  getPresentStringFlag(flags, 'parent')
+  getOptionalStringFlag(flags, 'item')
+  getOptionalStringFlag(flags, 'for')
+  getPresentStringFlag(flags, 'on')
+  getPresentStringFlag(flags, 'worktree')
+  getOptionalStringFlag(flags, 'name')
+  getPresentStringFlag(flags, 'repo')
+  getPresentNonBlankStringFlag(flags, 'base-branch')
+  getOptionalStringFlag(flags, 'display-name')
+  getOptionalStringFlag(flags, 'comment')
+  getOptionalStringFlag(flags, 'setup')
+  getOptionalStringFlag(flags, 'agent')
+  getPresentStringFlag(flags, 'terminal')
+  getOptionalStringFlag(flags, 'retry-of')
+  getOptionalPositiveIntegerValueFlag(flags, 'timeout-ms')
+  getPresentNonBlankStringFlag(flags, 'run')
+  await resolveCoordinatorTerminalHandle(flags, cwd, client)
+}
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
     const { flags, client, cwd, json } = ctx
+    if (isBackgroundRequested(flags.get('background'))) {
+      if (!ctx.rawArgs) {
+        throw new RuntimeClientError(
+          'invalid_argument',
+          '--background requires the normal CLI invocation so the worker can be detached safely.'
+        )
+      }
+      if (process.env.ORCA_WORKER_START_BACKGROUND_CHILD === '1') {
+        throw new RuntimeClientError(
+          'invalid_argument',
+          'Nested --background worker starts are refused.'
+        )
+      }
+      await validateBackgroundStart(ctx)
+      const { pid, logPath } = await launchWorkerStartInBackground(ctx.rawArgs, cwd)
+      const queued = {
+        id: randomUUID(),
+        ok: true as const,
+        _meta: { runtimeId: 'local-cli' },
+        result: {
+          state: 'queued' as const,
+          pid,
+          logPath,
+          message:
+            'Worker accepted in background. Follow the linked item or dispatch for the result.'
+        }
+      }
+      printResult(queued, json, (value) => `${value.message} (pid ${value.pid})`)
+      return
+    }
     // Read first, while the starting turn still runs, so a later turn this start wakes is told where
     // it came from.
     const wakeNote = await readWorkerStartWakeNote(client)
