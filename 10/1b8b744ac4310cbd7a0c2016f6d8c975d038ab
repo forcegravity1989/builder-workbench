@@ -1,0 +1,36 @@
+src/renderer/src/components/settings/runtime-environments/catalog/use-runtime-environment-connection-actions.ts
+  s_bbb4344589ffa3::t_a220d47a7ff727 61,125
+src/renderer/src/components/settings/runtime-environments/catalog/use-runtime-environment-mutation-actions.ts
+  s_bbb4344589ffa3::t_a220d47a7ff727 1,163
+src/renderer/src/components/settings/runtime-environments/catalog/RuntimeEnvironmentsPane.tsx
+  s_bbb4344589ffa3::t_a220d47a7ff727 1,54,67
+  s_8b372419f806bb::t_3a0468aabdfaa3 68,80-82
+src/renderer/src/components/settings/runtime-environments/ssh-access/runtime-ssh-access-dialog.tsx
+  s_bbb4344589ffa3::t_a220d47a7ff727 1,40
+src/renderer/src/components/settings/runtime-environments/catalog/runtime-environment-dialogs.tsx
+  s_bbb4344589ffa3::t_a220d47a7ff727 1,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "101b8b744ac4310cbd7a0c2016f6d8c975d038ab",
+  "prompts": {},
+  "sessions": {
+    "s_8b372419f806bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5db-6f61-7912-a4ae-cc020c289f67",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
