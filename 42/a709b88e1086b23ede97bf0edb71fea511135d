@@ -1,0 +1,33 @@
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_7526dc12aeb9f6::t_07535377d225cc 21-23,107-113,118,120-125,156,159-160,174-318
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_7526dc12aeb9f6::t_7f5e1d21c1bf29 43,51-52,224-225,227,274,276,292-305,320,347,498,546
+src/main/bots/welink-gateway/welink-business.ts
+  s_7526dc12aeb9f6::t_88e0caf11371cb 84-87,206
+src/main/bots/welink-gateway/welink-chat-routing.ts
+  s_7526dc12aeb9f6::t_443b180a36c5b1 11-15,25
+src/main/bots/welink-gateway/welink-commands.ts
+  s_7526dc12aeb9f6::t_2d71fbc2a526c7 19,147-148
+src/main/bots/welink-gateway/welink-progress.test-support.ts
+  s_7526dc12aeb9f6::t_3929c842e7a711 1-103
+src/main/bots/welink-gateway/welink-side-chat.ts
+  s_7526dc12aeb9f6::t_20033a41e63337 6,16-17,36,38-41,43,63-68,71-105,107,110,112,121-125
+src/main/bots/welink-gateway/welink-turn-progress.ts
+  s_7526dc12aeb9f6::t_9eecfa0d0a21b8 1-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "42a709b88e1086b23ede97bf0edb71fea511135d",
+  "prompts": {},
+  "sessions": {
+    "s_7526dc12aeb9f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c1c0-5093-7b23-88cf-cc3f4f08b978",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
