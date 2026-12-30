@@ -1,0 +1,36 @@
+src/main/bots/welink-gateway/welink-bot-driver.test.ts
+  s_7526dc12aeb9f6::t_2f557d8b689458 21,39,136-185,196,211,214,219,224
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_7526dc12aeb9f6::t_d78e6cfdd9c0ab 13-15,144-145,154,163,167-173,225-228,287,520-523,532
+src/main/bots/welink-gateway/welink-chat-routing.ts
+  s_7526dc12aeb9f6::t_0a508332a51125 2,55-87
+src/main/bots/welink-gateway/welink-diagnostics.ts
+  s_7526dc12aeb9f6::t_bdc8513da854fd 2,27,30,32,34-38
+src/main/bots/welink-gateway/welink-side-chat.ts
+  s_7526dc12aeb9f6::t_3d138c652112a6 58
+src/main/bots/welink-gateway/welink-turn-progress.ts
+  s_7526dc12aeb9f6::t_92f57a99940149 27,29-31
+src/main/bots/welink-gateway/welink-bot-driver.test-support.ts
+  h_d0d195a8c70989 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "06f93f73cc89c775b3a9810170d1a692823c64f8",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_7526dc12aeb9f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c1c0-5093-7b23-88cf-cc3f4f08b978",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
