@@ -1,0 +1,52 @@
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_ea0d2096daf334::t_f0e0e4def9a2a3 35,57,252
+  s_ea0d2096daf334::t_b5f21e93e67558 250-251,259,265,271
+  s_ea0d2096daf334::t_04b71ffd46921d 163,167,175,178-181,187,249
+  s_ea0d2096daf334::t_06e2c31d01a4cd 176-177,221-224,230,253-256,266-270
+ref/orca-customizations/behaviors/M199.json
+  s_ea0d2096daf334::t_7f67b660d535b1 2,19,23
+  s_ea0d2096daf334::t_54eb5b569fe86f 53,60-62
+src/renderer/src/workbench/wall-native-project-actions.tsx
+  s_ea0d2096daf334::t_04b71ffd46921d 1,21
+  s_ea0d2096daf334::t_f0e0e4def9a2a3 12-13
+  s_ea0d2096daf334::t_06e2c31d01a4cd 43-78
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_ea0d2096daf334::t_afc4971a6fa811 350
+  s_ea0d2096daf334::t_6dda6aada6b554 342-343,347-348
+  s_ea0d2096daf334::t_7f67b660d535b1 2-3,214-220,344-346,349,351-352
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  s_ea0d2096daf334::t_06e2c31d01a4cd 163-169,226-232,234-237,243-246
+  s_ea0d2096daf334::t_b5f21e93e67558 152-153,159-162,225,233,238-242,247-248
+  s_ea0d2096daf334::t_fcd0f5c50d00c9 249
+src/renderer/src/workbench/use-wall-projects.ts
+  s_ea0d2096daf334::t_04b71ffd46921d 75
+docs/05-features/project-intake/spec.md
+  s_ea0d2096daf334::t_54eb5b569fe86f 64,76,78-84,150
+docs/04-design-system/guidance.md
+  s_ea0d2096daf334::t_abe72938e9068b 104
+ref/orca-customizations/behaviors/M029.json
+  s_ea0d2096daf334::t_54eb5b569fe86f 2,47,52,64,70
+tests/monica-e2e/cases/sharing/assisted.js
+  s_ea0d2096daf334::t_92867741c53570 530-537
+  s_ea0d2096daf334::t_7f67b660d535b1 6,8,10-11,570-571
+  s_ea0d2096daf334::t_35953a51fa76c8 3-5,7,9,12-15,529
+docs/05-features/team-collaboration/spec.md
+  s_ea0d2096daf334::t_7f67b660d535b1 228
+  s_ea0d2096daf334::t_992db876db7b0b 225-227,229-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "d1f14dbc7c658075bfbf06da86bed21d7a092b90",
+  "prompts": {},
+  "sessions": {
+    "s_ea0d2096daf334": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c170-50f2-71a0-88a6-15a3c518fc03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}

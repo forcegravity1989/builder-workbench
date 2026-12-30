@@ -1,0 +1,22 @@
+ref/orca-customizations/behaviors/M029.json
+  s_ea0d2096daf334::t_5208ed7a5ffd78 2
+  s_ea0d2096daf334::t_783f438442c7f5 27,34
+tests/e2e/app-fixtures/workbench-project-group-admission.ts
+  s_ea0d2096daf334::t_783f438442c7f5 338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "dd861a86c4e82c633744d75297e1500e6d425ba7",
+  "prompts": {},
+  "sessions": {
+    "s_ea0d2096daf334": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c170-50f2-71a0-88a6-15a3c518fc03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
