@@ -36,10 +36,11 @@ export function laneKey(
 }
 
 export type ChatInput = {
+  request?: number
   traceId?: string
   business: ReturnType<typeof context>
   toolSessionId: string
-  welinkSessionId: string
+  welinkSessionId?: string
   groupId: string | null
   sender: string
   text: string

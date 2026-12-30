@@ -10,6 +10,7 @@ import {
   WELINK_GATEWAY_URL
 } from './welink-protocol'
 
+import { gatewayEvent, nextGatewayEventId } from './welink-diagnostics'
 export type { WelinkGatewayStatus }
 
 export type WelinkInvoke = {
@@ -40,6 +41,7 @@ export type WelinkGatewayConnectionOptions = {
 const DUPLICATE_CONNECTION_RETRY_MS = 30_000
 
 export class WelinkGatewayConnection {
+  private readonly connection = nextGatewayEventId()
   private ws: WebSocket | null = null
   private heartbeatTimer: NodeJS.Timeout | null = null
   private reconnectTimer: NodeJS.Timeout | null = null
@@ -61,6 +63,7 @@ export class WelinkGatewayConnection {
 
   private setStatus(status: WelinkGatewayStatus): void {
     this.status = status
+    gatewayEvent('connection', { connection: this.connection, state: status.state })
     this.options.onStatusChange?.(status)
   }
 
@@ -118,6 +121,11 @@ export class WelinkGatewayConnection {
             fail(typeof message.reason === 'string' ? message.reason : 'register rejected')
           }
         } else if (this.isOpen && message?.type === 'invoke') {
+          const action = message.action
+          gatewayEvent('invoke', {
+            connection: this.connection,
+            action: action === 'chat' || action === 'create_session' ? action : 'other'
+          })
           this.options.onInvoke(message)
         }
       })

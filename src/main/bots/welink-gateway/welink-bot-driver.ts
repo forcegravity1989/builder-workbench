@@ -3,6 +3,7 @@
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
+import { logChat, logRoute, nextGatewayEventId } from './welink-diagnostics'
 import { BOT_QUIET_MARKER } from '../../../shared/bot-quiet-result'
 import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
 import {
@@ -116,15 +117,17 @@ export class WelinkBotDriver {
       groupId ? this.deps.getBot()?.name : undefined,
       groupAddress(groupId).assistant
     )
+    const request = nextGatewayEventId()
+    logChat(request, !!toolSessionId, !!text, invoke.welinkSessionId != null)
     if (!toolSessionId || !text) {
       return
     }
     const sender = typeof payload.sendUserAccount === 'string' ? payload.sendUserAccount : ''
-    const welinkSessionId = invoke.welinkSessionId ?? toolSessionId
     await this.enqueueChat({
+      request,
       traceId: invoke.traceId,
       toolSessionId,
-      welinkSessionId,
+      welinkSessionId: invoke.welinkSessionId,
       groupId,
       sender,
       text,
@@ -156,7 +159,7 @@ export class WelinkBotDriver {
     if (this.disposed) {
       return
     }
-    const { toolSessionId, welinkSessionId, groupId, sender, text, mode } = turn
+    const { toolSessionId, groupId, sender, text, mode } = turn
     const initialBot = this.deps.getBot()
     turn.names = undefined
     if (
@@ -177,11 +180,15 @@ export class WelinkBotDriver {
     const privateAccount = groupId === null ? sender.trim() || undefined : undefined
     const entry = this.deps.conversations.get(toolSessionId)
     const side = parseNativeChatSideChatDraft(text)
-    if (
-      side &&
-      entry?.chatReceived &&
+    // chat can omit the ID assigned at create_session. Resolve after dequeue.
+    const welinkSessionId =
+      turn.welinkSessionId ?? (groupId ? entry?.welinkSessionId : undefined) ?? toolSessionId
+    const rejected =
+      !!side &&
+      !!entry?.chatReceived &&
       (entry.groupId !== groupId || entry.welinkSessionId !== welinkSessionId)
-    ) {
+    logRoute(turn, entry, welinkSessionId, !!side, rejected)
+    if (rejected) {
       return
     }
     const chat = { groupId, privateAccount, chatReceived: true }
