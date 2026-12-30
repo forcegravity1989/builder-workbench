@@ -1,0 +1,34 @@
+src/cli/arguments/args.ts
+  s_1ba57f91967a2a::t_42e9e29fec79f6 121-122,125-134
+src/cli/discovery/command-spec.ts
+  s_1ba57f91967a2a::t_5c40a388a6da4b 16-17
+src/cli/orchestration/workers/worker-launch-handler.ts
+  s_1ba57f91967a2a::t_c48edd28ebeecf 34,38-41,44
+src/cli/orchestration/workers/worker-start-background.ts
+  s_1ba57f91967a2a::t_e5105db6022a9f 1-154
+src/cli/specs/orchestration-worker-specs.ts
+  s_1ba57f91967a2a::t_a462552124edeb 40,66
+src/cli/orchestration/workers/worker-launch-handler-background.test.ts
+  h_d0d195a8c70989 1,3-11,16,19-21,24-30,33,36,41-46,49-50,52-57,61-65,68-76,78,80-90,92-98,100-114,116-127,129,131-150,152-165,167-196,198-204,206-207,209-212,214-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "940287147c5eff85ef7c605edeab4aa4b2c501fb",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_1ba57f91967a2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2653c111-f61c-4b4c-a148-263afc864093",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}

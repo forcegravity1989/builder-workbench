@@ -1,0 +1,29 @@
+src/cli/orchestration/workers/worker-launch-handler-background.test.ts
+  s_72b9154aa6567c::t_55fb520da23125 1-11,13-97,100-130,135-136,140-449,452-478
+src/cli/orchestration/workers/worker-launch-handler.ts
+  s_3fbd401dbc3d32::t_3add64f53e71b1 35,40-45,70-76,87-138,145,147,160,169-188,191,194,260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6e50e625de7bd6c6f401c69fc15e6a27ab62f6c8",
+  "prompts": {},
+  "sessions": {
+    "s_3fbd401dbc3d32": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c674-0d2c-7670-94ba-c82b938d8ad8",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_72b9154aa6567c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c646-aca8-7c90-9d3f-c3c0edde09a1",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
