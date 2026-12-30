@@ -1,0 +1,118 @@
+ref/orca-customizations/paths/162d633314c1c0fb3a53-git-graph-tab.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/197e63accc0eecb85cf2-execution-host-display-label.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/0cf760b088106d3b4d6c-runtime-server-row.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/b6d459fca184933bced8-AgentLaunchSettingsSection.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/7aa0b3bbb83bf597cad4-use-owner-usage-rate-limits.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/6450c5dffaf8f6c7e028-use-host-setting.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/fa4c5ff3fe579a73c6ce-PortsStatusSegment.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/dbfe416cf507a166282a-use-automation-host-catalog-source-state.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/behaviors/M088.json
+  s_bbb4344589ffa3::t_445b284f95a07a 2,9-20,88-90,93
+  s_8b372419f806bb::t_5147ecb5fff37d 94
+tests/monica-e2e/cases/sharing/assisted.js
+  s_bbb4344589ffa3::t_445b284f95a07a 217-218
+ref/orca-customizations/paths/67673d5754900f790e4a-AccountsPane.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/8c3755a0ff69a6ef2ea5-relayed-forwards-host-note.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/e0dfbed9031684462552-use-smart-workspace-name-field-controlle.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 3,10
+ref/orca-customizations/paths/8d0ecf1c93e408976477-TerminalPredictiveEchoSetting.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/655fa28c8f1b46ba6d81-SettingsHostScopePicker.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/8beeff1c0799c5934925-SkillInstallTargetFields.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 10
+ref/orca-customizations/paths/af5a742cb5a2d169101d-SessionHistorySettingsPane.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 10
+ref/orca-customizations/paths/579eb7e0a3e75aecaf57-owner-routing.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/0736b33a827088d5aa9a-SessionHistoryServerRow.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/10191dcb7565728ae0a2-ai-vault-host-scope.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 10
+ref/orca-customizations/paths/5f1350a5e389e7fa1845-use-resource-usage-status-controller.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/6f44fe3d814e79713316-PRAutoRefreshSetting.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/bfde77f1bd6e8fa869b2-SshStatusSegment.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 10
+docs/05-features/team-collaboration/design.md
+  s_bbb4344589ffa3::t_445b284f95a07a 26
+ref/upstream.md
+  s_bbb4344589ffa3::t_445b284f95a07a 45
+ref/orca-customizations/paths/c3ddbd052778274ff236-NonGitFolderDialog.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 3,10
+ref/orca-customizations/paths/77325b09f0baa72e96b4-index.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/7f54654b4cb6eaa01e96-ConnectedNativeChatResumeToast.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/5f21f2406405e6c41985-runtime-environment-disconnect-toast.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/513a22881e7b596a44e4-ServerNotificationsPane.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/6744f2fe36b5ed018cc3-use-worktree-card-host-status.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/812adbc18d81fa872e34-settings-render-context.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/9194f4f34eeb27a16d62-use-agent-cli-update-groups.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/920b4ebf3332d4395c8e-NativeChatHarnessSwitcherPopover.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/976749dc9586a1fa4160-activity-thread-hover-card-summary.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/a69bd887cd3bc50f01f3-use-project-secrets-state.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/a747129a1f1d6923b413-RepoHeaderWindowMenuItems.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/b0f943b913cf0d84866c-HandToBotFlow.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/fb8d0410a38e63f6dc35-browser-egress-indicator.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/842bb2bc8434f8dbf3b9-create-runtime-status-slice.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 3,10
+ref/orca-customizations/paths/fe796edec7cf78f9f356-execution-host-registry.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/23c470e23bc4a4ca6f3a-runtime-server-row-state.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/8c9de30607a4d90b78ac-bot-offer-acceptance.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/7572a99289881df8723d-SkillInstallMachineSelect.tsx.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 10
+ref/orca-customizations/paths/df7c5590cc6474cf5654-use-automations-page-presentation-state..json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+ref/orca-customizations/paths/7ba7cc84e9c3bf715ed4-bot-create-hosts.ts.json
+  s_bbb4344589ffa3::t_87bf0d73c3a64e 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "6c05e35f625eb10a76594cf36ae9e23086f39618",
+  "prompts": {},
+  "sessions": {
+    "s_8b372419f806bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5db-6f61-7912-a4ae-cc020c289f67",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_bbb4344589ffa3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-d279-7b31-8855-97f11195b346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
