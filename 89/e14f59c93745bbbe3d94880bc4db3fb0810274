@@ -1,0 +1,26 @@
+ref/orca-customizations/behaviors/M242.json
+  s_7526dc12aeb9f6::t_ec875372d1b33c 2,6,9,13,15-23,27,37-38
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 41-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "89e14f59c93745bbbe3d94880bc4db3fb0810274",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_7526dc12aeb9f6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c1c0-5093-7b23-88cf-cc3f4f08b978",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
