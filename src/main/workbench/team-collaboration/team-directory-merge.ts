@@ -192,12 +192,17 @@ function mergeProjects(
     const oldProject = oldRows[0]?.project
     const newProject = newRows[0]?.project
     const shared = sharedProjectId((oldProject ?? newProject).repo_id)
+    if ([...oldRows, ...newRows].some(({ project }) => project.source?.member_id !== memberId)) {
+      return conflict()
+    }
+    const removal =
+      newRows.length < oldRows.length &&
+      newRows.every(({ project }) => oldRows.some((old) => isDeepStrictEqual(old.project, project)))
     if (
-      [...oldRows, ...newRows].some(({ project }) => project.source?.member_id !== memberId) ||
-      newRows.length > 1 ||
-      (shared && oldProject && newProject) ||
-      (!shared && !newProject) ||
-      (newProject && oldRows.some(({ project }) => project.repo_id === newProject.repo_id))
+      !removal &&
+      (newRows.length > 1 ||
+        (shared && oldProject && newProject) ||
+        (newProject && oldRows.some(({ project }) => project.repo_id === newProject.repo_id)))
     ) {
       return conflict()
     }
@@ -208,10 +213,12 @@ function mergeProjects(
     if (!isDeepStrictEqual(projectValues(remoteRows), projectValues(oldRows))) {
       return conflict()
     }
-    for (const { raw } of remoteRows) {
-      replacements.set(raw, undefined)
+    for (const { raw, project } of remoteRows) {
+      if (!removal || !newRows.some((row) => row.project.repo_id === project.repo_id)) {
+        replacements.set(raw, undefined)
+      }
     }
-    if (newProject) {
+    if (!removal && newProject) {
       if (remoteRows.length === 1) {
         const { raw } = remoteRows[0]
         const updated = { ...raw, ...newProject, source: raw.source }
