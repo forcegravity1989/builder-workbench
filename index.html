@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>WeLink 插问本轮进展 · #1413 验证记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#112c40;font:16px/1.62 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}main{max-width:1100px;margin:auto;padding:32px 26px}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{color:#405867;font-size:14px}header b,code,time,.id{font-family:Consolas,monospace}header b{letter-spacing:1px;color:#075c54}
+h1{font-size:clamp(25px,3.5vw,38px);line-height:1.28;margin:26px 0 12px;letter-spacing:-.03em}p{margin:6px 0 0}
+h2{font-size:21px;margin:3px 0 10px}h3{font-size:16px;margin:0}small{font-size:14px;color:#405867}
+section{background:white;border:1px solid #bccdd7;border-radius:16px;padding:22px 26px;margin-top:18px}
+.tag{color:#07564c;font-weight:bold;font-size:14px} .grid{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;gap:12px}
+article{padding:15px 17px;background:#eef4f8;border:1px solid #c7d8e3;border-radius:9px;min-width:0}
+article p{font-size:15px}article.active{background:#e3f5ee;border-color:#6ba89a;color:#06493f}
+.strip{padding-top:13px;margin-top:16px;border-top:1px solid #cad6df;font-size:15px}
+time{font-size:17px;font-weight:700}.row{margin:9px 0 12px;padding:10px 16px;background:#f2f5f8;border-radius:7px}
+footer{margin-top:18px}strong{color:#07564c}code{font-size:1.04em}
+@media(max-width:720px){main{padding:20px 16px}.grid{grid-template-columns:1fr;gap:8px}section{padding:17px}header,footer,.row{gap:6px}.row{align-items:flex-start;flex-direction:column}h2{font-size:19px}article{padding:12px}h1{margin-top:18px}}
+@media(forced-colors:active){section,article,.row,article.active,.strip{border-color:CanvasText}article.active{border-width:3px}}
+</style>
+<main>
+<header><b>MONICA　/　WeLink</b><span>验证记录　#1375　·　PR #1413</span></header>
+<h1>主任务还在执行，<code>/btw</code> 能读到哪一步？</h1>
+<p>隔离测试中，插问先返回了本轮中途才出现的进展。主任务仍在运行。真实群接入真实模型后的时延与回答质量待验证。</p>
+<section>
+<div class="tag">01　当前版本　·　隔离测试　<span class="id">89e14f59c9</span></div>
+<h2>第一轮还没有最终回答，插问已拿到本轮进展</h2>
+<small>本地 WeLink 网关与内存 SQLite 会话日志参与测试。会话宿主和模型使用替身。下列为测试断言摘要。</small>
+<div class="grid">
+<article><h3>① 发起首个主任务</h3><p>提交“核对发票”，保持主任务运行。向本轮公开进展写入唯一随机标记。</p></article>
+<article class="active"><h3>② 插问先答</h3><p>发送“<code>/btw</code> 现在在做什么”。独立会话从引用记录取出标记，网关发回的消息包含同一标记。</p></article>
+<article><h3>③ 主任务后答</h3><p>确认插问已回后才允许主任务结束。取消命令与后续普通消息仍指向主会话。</p></article>
+</div>
+<p class="strip"><strong>另一组用例</strong>　读取到“已核对第 37 项”，Read 已完成，Search 仍在运行。引用中没有旧答、内部推理、子任务、工具参数和原始输出。主任务刚启动或混入桌面追加输入时提示重试。</p>
+</section>
+<section>
+<div class="tag">02　此前版本　·　独立 WeLink 测试群　<span class="id">6c1e8b7dd2</span></div>
+<h2>缺少会话号的插问可以送达，群历史确认了回复顺序</h2>
+<div class="row"><span><time>15:26:15</time>　发起主任务</span><span><time>15:26:21</time>　发出插问，同秒收到回复</span><span><time>15:26:33</time>　收到主答</span></div>
+<p>修复前仅收到主答。复测使用真实群收发和本地网关，预置已有会话绑定，已完成回答、宿主与模型使用替身。此结果只覆盖消息路由和顺序。当前版本尚未在真实群复测，也未核验桌面 Bot 历史。</p>
+</section>
+<footer><span>网关测试 33 项通过　·　原生 Bot 聊天行为保持不变</span><span>脱敏记录页　/　可离线阅读</span></footer>
+</main></html>
