@@ -215,7 +215,11 @@ export function isWallRowVisible(repo: Repo): boolean {
   )
 }
 
-export function wallProjectTypeRows({ group, rows, slots }: WallProject): Repo[] {
+export function wallProjectTypeRows({
+  group,
+  rows,
+  slots
+}: Pick<WallProject, 'group' | 'rows' | 'slots'>): Repo[] {
   return group
     ? slots
         .map((slot) => slot.repo)
