@@ -1,0 +1,19 @@
+.bw/project.toml
+  s_40389b2b3bdcc8::t_39737ddbbcf5ee 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "39026a8a372a33c8ca6c56628c0490febad873b4",
+  "prompts": {},
+  "sessions": {
+    "s_40389b2b3bdcc8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c50c-8271-74a1-8556-8848af039ccd",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
