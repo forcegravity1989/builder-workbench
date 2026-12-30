@@ -1,0 +1,36 @@
+ref/orca-customizations/behaviors/M029.json
+  s_ea0d2096daf334::t_b4f2146ac5c04d 2
+  s_3f8ec16a22341c::t_b38b3d2afce554 64,70
+tests/monica-e2e/cases/sharing/assisted.js
+  s_ea0d2096daf334::t_c8168e0bf7b804 6,12-13
+  s_ea0d2096daf334::t_c2d6884e5cef8f 9-11,15
+src/renderer/src/workbench/workbench-wall-projects.ts
+  s_ea0d2096daf334::t_c8168e0bf7b804 218
+  s_ea0d2096daf334::t_1bdebf6451c625 220-227
+src/renderer/src/workbench/workbench-wall-projects.test.ts
+  s_ea0d2096daf334::t_8f9cda83294e8e 350-365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "ebcc4819b4bdecf3d52f9f54fcd83107036d673a",
+  "prompts": {},
+  "sessions": {
+    "s_3f8ec16a22341c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c168-af0b-7a02-8303-e90e8bb082ac",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_ea0d2096daf334": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c170-50f2-71a0-88a6-15a3c518fc03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
