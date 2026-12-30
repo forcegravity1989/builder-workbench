@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>PR #1415 · 后台派发验证</title>
+<style>
+:root{color-scheme:light;background:#eef2f7;color:#182234;font:16px/1.6 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{max-width:58rem;margin:auto;padding:clamp(1rem,3.5vw,3rem)}header,section{margin-bottom:1rem;padding:clamp(1rem,3vw,1.75rem);background:#fff;border:1px solid #9da9ba;border-radius:.75rem}h1,h2,p{margin:0 0 .55rem}h1{font-size:clamp(1.55rem,3vw,2.2rem);line-height:1.22}h2{font-size:1.2rem}p:last-child{margin:0}ul{padding-inline-start:1.35rem;margin:0}li+li{margin-top:.35rem}.label{color:#294169;font-size:.875rem;font-weight:700}code{overflow-wrap:anywhere;font-size:.93em}.warn{border-left:.35rem solid #a35c00}.pending{color:#703a00;font-weight:700}
+</style>
+<main>
+<header><p class="label">PR #1415 · Windows · 940287147c</p><h1>派发先返回，启动结果稍后到达</h1><p>派发命令返回「已排队」不表示 Worker 已就绪。最终结果仍由原有派发记录和日志提供。</p></header>
+<section><h2>进程实测：父命令先退出</h2><ul><li>修复前的排查版本：Windows Electron 已打印 queued，但子进程仍持有父命令的输出管道；测试在 8 秒期限内没有收到正常退出。</li><li>修复后：真实 Node 与 Electron CLI 分别在 336 ms、321 ms 正常退出。此时隔离测试宿主仍扣着启动回复，随后释放，成功回执才写入日志。</li><li>宿主拒绝时，子进程日志记录拒绝原因；<code>--background=false</code> / <code>=0</code> 等待正常回执；递归派发和 stdin 规格被拒绝且未创建新日志。</li></ul></section>
+<section><h2>在本机 Orca 复验拒绝路径</h2><p>对不存在的任务，后台命令在 343 ms 返回「已排队」，随后日志记录 <code>task_not_found</code>；前台在 559 ms 直接返回同一错误。未创建 Worker、未打开窗口；已清理试验日志。</p></section>
+<section><h2>自动检查</h2><ul><li>本地完整类型检查与定向 Vitest（8 个文件，63 个用例）通过。定向覆盖参数、递归拒绝、日志保留回收与启动失败清理。</li><li>Windows 的三项字节校验受 CRLF 签出影响；临时恢复相应生成文件的仓库 LF 内容后，全量 47 项 lint 通过，随后还原工作区文件。远端 Workbench CI 8 项通过。</li></ul></section>
+<section class="warn"><h2>尚未验证</h2><p>成功启动只使用隔离测试宿主；未覆盖生产 Bot 主聊天派发真实模型任务。没有界面改动；截图仅用于核对本报告的呈现。</p><p class="pending">Issue 关联工作流未启动；待审核官复验报告，合入由主人决定。</p></section>
+</main>
+</html>
