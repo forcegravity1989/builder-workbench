@@ -250,39 +250,55 @@ function StatefulBotSideChatPinFixture(): React.JSX.Element {
   useEffect(() => installBotHomeTabPlacement(useAppStore), [])
 
   useEffect(() => {
-    type FixtureRuntimeCall = (req: {
-      method: string
-      params?: Record<string, unknown>
-    }) => Promise<unknown>
-    const win = window as unknown as {
-      api?: { runtime?: { call?: FixtureRuntimeCall } }
-    }
-    const prevApi = win.api
+    const prevApi = window.api
     const prevCall = prevApi?.runtime?.call
-    win.api = {
-      ...prevApi,
-      runtime: {
-        ...prevApi?.runtime,
-        call: async (req) => {
-          if (req.method === 'layout.apply') {
-            const cmd = req.params?.command as
-              | { type?: string; tabId?: string; isPinned?: boolean }
-              | undefined
-            if (cmd?.type === 'setTabProps' && cmd.tabId && typeof cmd.isPinned === 'boolean') {
-              if (cmd.isPinned) {
-                useAppStore.getState().pinTab(cmd.tabId, { layoutOwnerHandled: true })
-              } else {
-                useAppStore.getState().unpinTab(cmd.tabId, { layoutOwnerHandled: true })
-              }
+    const stubCall: NonNullable<typeof prevCall> = async (req) => {
+      if (req.method === 'layout.apply' && typeof req.params === 'object' && req.params !== null) {
+        const command: unknown = Reflect.get(req.params, 'command')
+        if (typeof command === 'object' && command !== null) {
+          const type: unknown = Reflect.get(command, 'type')
+          const tabId: unknown = Reflect.get(command, 'tabId')
+          const isPinned: unknown = Reflect.get(command, 'isPinned')
+          if (
+            type === 'setTabProps' &&
+            typeof tabId === 'string' &&
+            typeof isPinned === 'boolean'
+          ) {
+            if (isPinned) {
+              useAppStore.getState().pinTab(tabId, { layoutOwnerHandled: true })
+            } else {
+              useAppStore.getState().unpinTab(tabId, { layoutOwnerHandled: true })
             }
-            return { ok: true, result: { applied: true, frameSeq: 0 } }
           }
-          return prevCall ? prevCall(req) : { ok: true, result: {} }
+        }
+        return {
+          ok: true,
+          id: 'fixture-layout-apply',
+          _meta: { runtimeId: 'local' },
+          result: { applied: true, frameSeq: 0 }
         }
       }
+      if (prevCall) {
+        return prevCall(req)
+      }
+      return {
+        ok: true,
+        id: 'fixture-noop',
+        _meta: { runtimeId: 'local' },
+        result: {}
+      }
+    }
+    if (prevApi?.runtime) {
+      prevApi.runtime.call = stubCall
+    } else {
+      Reflect.set(window, 'api', { ...prevApi, runtime: { call: stubCall } })
     }
     return () => {
-      win.api = prevApi
+      if (prevApi?.runtime && prevCall) {
+        prevApi.runtime.call = prevCall
+      } else {
+        window.api = prevApi
+      }
     }
   }, [])
 

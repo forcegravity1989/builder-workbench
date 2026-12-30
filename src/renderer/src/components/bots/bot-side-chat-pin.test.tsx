@@ -7,7 +7,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { Bot } from '../../../../shared/bot-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-import type { AppState } from '@/store/types'
+import { createGlobalSettingsFixture } from '../../../../shared/settings/global-settings-test-fixture'
 
 const BOT_FOLDER_ID = 'bot-pin-test-folder'
 const WORKSPACE_ID = folderWorkspaceKey(BOT_FOLDER_ID)
@@ -21,11 +21,20 @@ function makeBot(): Bot {
     id: 'bot-pin-test',
     name: 'Pin Test Bot',
     hostId: LOCAL_EXECUTION_HOST_ID,
+    folder: 'bot-pin-test',
     folderWorkspaceId: BOT_FOLDER_ID,
+    agent: 'codex',
+    avatar: null,
+    paused: false,
+    notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+    members: [],
+    slack: null,
+    linear: null,
+    github: null,
     chatSessionId: HOME_SESSION,
     createdAt: 1,
     updatedAt: 1
-  } as Bot
+  }
 }
 
 function makeChatTab(id: string, entityId: string, sortOrder: number, isPinned = false): Tab {
@@ -55,9 +64,7 @@ describe('Bot side chat pinning in renderer store & placement', () => {
     useAppStore.setState((state) => ({
       ...state,
       workspaceSessionReady: true,
-      settings: state.settings
-        ? { ...state.settings, botsEnabled: true }
-        : ({ botsEnabled: true } as AppState['settings']),
+      settings: createGlobalSettingsFixture({ botsEnabled: true }),
       unifiedTabsByWorktree: {
         ...state.unifiedTabsByWorktree,
         [WORKSPACE_ID]: [homeTab, sideA, sideB]
