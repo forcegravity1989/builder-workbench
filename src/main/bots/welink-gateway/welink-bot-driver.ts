@@ -3,12 +3,16 @@
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
+import { logChat, logRoute, nextGatewayEventId } from './welink-diagnostics'
 import { BOT_QUIET_MARKER } from '../../../shared/bot-quiet-result'
 import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
 import {
   conversationTitle,
   messageBody,
   laneKey,
+  matchesSideTarget,
+  resolveChatRoute,
+  type QueuedChat,
   type ChatInput,
   type ChatTurn
 } from './welink-chat-routing'
@@ -39,6 +43,7 @@ export type { ChatTurn } from './welink-chat-routing'
 export class WelinkBotDriver {
   /** Ask-fallback timers still polling, so dispose() can stop them instead of leaking a 2s interval. */
   private readonly watches = new Set<BotTurnWatch>()
+  private readonly mainSends = new Map<BotRunSend, ChatTurn>()
   private readonly inFlightTimers = new Set<NodeJS.Timeout>()
   /** Sends go in order within a lane: two first messages must not each open a session. */
   private readonly tails = new Map<string, Promise<unknown>>()
@@ -46,8 +51,8 @@ export class WelinkBotDriver {
   /** Requests in the gate, running or waiting. Counted as each enters, before anything is awaited,
    *  so a burst arriving together still sees the gate full and says so instead of waiting silently. */
   private admitted = 0
-  /** A sender's first session still being created, and whether /new asked to discard it. Commands
-   *  ride their own lane, so a reset can arrive before there is a session to reset. */
+  /** A main send is in progress before its session or journal is available to /btw.
+   *  The flag remembers whether a parallel /new asked to discard the new binding. */
   private readonly starting = new Map<string, boolean>()
   private readonly turnsAbort = new AbortController()
   private disposed = false
@@ -116,15 +121,17 @@ export class WelinkBotDriver {
       groupId ? this.deps.getBot()?.name : undefined,
       groupAddress(groupId).assistant
     )
+    const request = nextGatewayEventId()
+    logChat(request, !!toolSessionId, !!text, invoke.welinkSessionId != null)
     if (!toolSessionId || !text) {
       return
     }
     const sender = typeof payload.sendUserAccount === 'string' ? payload.sendUserAccount : ''
-    const welinkSessionId = invoke.welinkSessionId ?? toolSessionId
     await this.enqueueChat({
+      request,
       traceId: invoke.traceId,
       toolSessionId,
-      welinkSessionId,
+      welinkSessionId: invoke.welinkSessionId,
       groupId,
       sender,
       text,
@@ -134,7 +141,8 @@ export class WelinkBotDriver {
 
   private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
     const mode = this.deps.conversations.mode()
-    const key = parseNativeChatSideChatDraft(input.text)
+    const side = parseNativeChatSideChatDraft(input.text)
+    const key = side
       ? `side:${laneKey(input, mode, false)}`
       : laneKey(input, mode, independentCommand(input.text))
     return this.enqueue(key, () => {
@@ -143,7 +151,7 @@ export class WelinkBotDriver {
       if (!this.modeIsCurrent(mode)) {
         return this.enqueueChat(input, queueNoticeSent)
       }
-      return this.processChat({ ...input, mode }, queueNoticeSent)
+      return this.processChat({ ...input, mode, side }, queueNoticeSent)
     })
   }
 
@@ -152,11 +160,17 @@ export class WelinkBotDriver {
     return current.epoch === mode.epoch && current.parallel === mode.parallel
   }
 
-  private async processChat(turn: ChatTurn, queueNoticeSent: boolean): Promise<void> {
+  private async processChat(input: QueuedChat, queueNoticeSent: boolean): Promise<void> {
     if (this.disposed) {
       return
     }
-    const { toolSessionId, welinkSessionId, groupId, sender, text, mode } = turn
+    const entry = this.deps.conversations.get(input.toolSessionId)
+    const { turn, rejected } = resolveChatRoute(input, entry)
+    logRoute(turn, entry, rejected)
+    if (rejected) {
+      return
+    }
+    const { toolSessionId, welinkSessionId, groupId, sender, text, mode, side } = turn
     const initialBot = this.deps.getBot()
     turn.names = undefined
     if (
@@ -175,15 +189,6 @@ export class WelinkBotDriver {
       return
     }
     const privateAccount = groupId === null ? sender.trim() || undefined : undefined
-    const entry = this.deps.conversations.get(toolSessionId)
-    const side = parseNativeChatSideChatDraft(text)
-    if (
-      side &&
-      entry?.chatReceived &&
-      (entry.groupId !== groupId || entry.welinkSessionId !== welinkSessionId)
-    ) {
-      return
-    }
     const chat = { groupId, privateAccount, chatReceived: true }
     if (!entry) {
       // A conversation this gateway never named (a gateway-side reset): adopt it.
@@ -213,21 +218,14 @@ export class WelinkBotDriver {
 
     if (side) {
       await askSide(turn, side.question, this.deps, {
+        mainSends: this.mainSends,
+        starting: () => this.starting.has(laneKey(turn, mode, false)),
         available: this.admitted < BOT_TURN_CONCURRENCY,
-        acquire: async () => {
-          this.admitted++
-          try {
-            const release = await this.slots.acquire(0, this.turnsAbort.signal)
-            return () => {
-              this.admitted--
-              release()
-            }
-          } catch (error) {
-            this.admitted--
-            throw error
-          }
-        },
-        current: () => !this.disposed && this.modeIsCurrent(mode),
+        acquire: () => this.acquireSlot(),
+        current: () =>
+          !this.disposed &&
+          this.modeIsCurrent(mode) &&
+          matchesSideTarget(turn, this.deps.conversations.get(toolSessionId)),
         reply: (text) => this.pushText(turn, text),
         follow: (send, finish) => void this.followTurn(turn, send, finish, false)
       })
@@ -273,21 +271,12 @@ export class WelinkBotDriver {
       this.pushText({ ...turn, traceId: undefined }, `已排队：前面还有 ${this.admitted} 个请求。`)
       queueNoticeSent = true
     }
-    this.admitted++
-    const finished = (): void => {
-      this.admitted--
-    }
-    let release: () => void
+    let turnDone: () => void
     try {
-      release = await this.slots.acquire(0, this.turnsAbort.signal)
+      turnDone = await this.acquireSlot()
     } catch {
       // dispose() cut the wait short; this bot posts to its group no more.
-      finished()
       return
-    }
-    const turnDone = (): void => {
-      finished()
-      release()
     }
     if (this.disposed) {
       turnDone()
@@ -295,9 +284,23 @@ export class WelinkBotDriver {
     }
     if (!this.modeIsCurrent(mode)) {
       turnDone()
-      return this.enqueueChat(turn, queueNoticeSent)
+      return this.enqueueChat(input, queueNoticeSent)
     }
     await this.runTurn(turn, turnDone)
+  }
+
+  private async acquireSlot(): Promise<() => void> {
+    this.admitted++
+    try {
+      const release = await this.slots.acquire(0, this.turnsAbort.signal)
+      return () => {
+        this.admitted--
+        release()
+      }
+    } catch (error) {
+      this.admitted--
+      throw error
+    }
   }
 
   /** Delivers one message and follows its turn; `turnDone` frees whatever admission held. */
@@ -314,9 +317,7 @@ export class WelinkBotDriver {
     // Creating a first session takes time, and /new rides its own lane: remember this one is on its
     // way, so a reset typed meanwhile is not undone by the session that was already being made.
     const lane = laneKey(turn, mode, false)
-    if (mode.parallel) {
-      this.starting.set(lane, false)
-    }
+    this.starting.set(lane, false)
     try {
       this.activeBot()
       const body = text.includes('/:um_begin{')
@@ -343,6 +344,7 @@ export class WelinkBotDriver {
     if (!discard) {
       this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, send.sessionId)
     }
+    this.mainSends.set(send, turn)
     void this.followTurn(turn, send, finish, dirs.length > 0)
   }
 
@@ -493,6 +495,7 @@ export class WelinkBotDriver {
         this.pushText(turn, `${COPY.failedPrefix}${errorMessage(error)}`)
       }
     } finally {
+      this.mainSends.delete(send)
       if (askFallback) {
         clearTimeout(askFallback)
         this.inFlightTimers.delete(askFallback)
@@ -514,7 +517,10 @@ export class WelinkBotDriver {
    *  conversations. A direct chat has one human and serial mode one conversation, so their replies
    *  read as they always did. */
   private pushText(turn: ChatTurn, text: string): void {
-    if (this.disposed) {
+    const stale = () =>
+      this.disposed ||
+      (turn.side && !matchesSideTarget(turn, this.deps.conversations.get(turn.toolSessionId)))
+    if (stale()) {
       return
     }
     if (turn.names) {
@@ -523,7 +529,7 @@ export class WelinkBotDriver {
         const names = await turn.names
         const bot = this.deps.getBot()
         if (
-          this.disposed ||
+          stale() ||
           !bot ||
           bot.paused ||
           this.deps.conversations.get(turn.toolSessionId)?.groupId !== turn.groupId
@@ -540,6 +546,7 @@ export class WelinkBotDriver {
   /** The bot went away: stop polling for its in-flight turns, and never post to its group again. */
   dispose(): void {
     this.disposed = true
+    this.mainSends.clear()
     this.turnsAbort.abort()
     for (const dirs of this.attachmentDirs) {
       releaseAttachments(dirs)

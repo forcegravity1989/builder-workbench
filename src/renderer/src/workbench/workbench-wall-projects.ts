@@ -32,7 +32,7 @@ export function unregisteredRepoAction(repository: string, local = false): WallR
 }
 
 export type WallRepoSlot = {
-  /** 组内成员取实际入组的登记，单仓优先本机。 */
+  /** 组内成员取实际入组的登记，单仓取主仓。 */
   repoId: string
   repo: Repo
   name: string
@@ -54,7 +54,7 @@ export type WallProject = {
   groupId: string | null
   group?: ProjectGroup | null
   name: string
-  /** 激活默认落点:本机主注册优先,其次组件内首行。 */
+  /** 激活、版本与管理共用的主仓。群内优先登记来源。 */
   primaryRepoId: string
   /** 全部成员行 id(含各主机注册),用于「当前项目」判定。 */
   repoIds: string[]
@@ -160,15 +160,31 @@ export function toSlotFromRows(
   }
 }
 
-/** 组内行排序:本机在前,再按用户组内顺序,最后按注册出现顺序(稳定)。 */
-function sortComponentRows(rows: readonly Repo[], indexById: Map<string, number>): Repo[] {
+/** 单仓按群登记、本机、目录顺序选主仓。只有个人组卡才读取组内顺序。 */
+function sortComponentRows(
+  rows: readonly Repo[],
+  indexById: Map<string, number>,
+  group: ProjectGroup | null,
+  registered?: (row: Repo) => boolean
+): Repo[] {
   return [...rows].sort((a, b) => {
+    const priority = Number(registered?.(b) ?? false) - Number(registered?.(a) ?? false)
+    if (priority) {
+      return priority
+    }
+    if (group) {
+      const teamDelta =
+        Number(a.projectVisibility === 'team') - Number(b.projectVisibility === 'team')
+      if (teamDelta) {
+        return teamDelta
+      }
+    }
     const localDelta = Number(isLocalRow(b)) - Number(isLocalRow(a))
     if (localDelta !== 0) {
       return localDelta
     }
     const orderDelta = (a.projectGroupOrder ?? 0) - (b.projectGroupOrder ?? 0)
-    if (orderDelta !== 0) {
+    if (group && orderDelta !== 0) {
       return orderDelta
     }
     return (indexById.get(rowKey(a)) ?? 0) - (indexById.get(rowKey(b)) ?? 0)
@@ -199,25 +215,33 @@ export function isWallRowVisible(repo: Repo): boolean {
   )
 }
 
-export function wallProjectTypeRows({ group, rows }: WallProject): Repo[] {
+export function wallProjectTypeRows({
+  group,
+  rows,
+  slots
+}: Pick<WallProject, 'group' | 'rows' | 'slots'>): Repo[] {
   return group
-    ? rows.filter(
-        (row) => row.projectGroupId === group.id && rowHostId(row) === getRepoExecutionHostId(group)
-      )
+    ? slots
+        .map((slot) => slot.repo)
+        .filter(
+          (row) =>
+            row.projectVisibility !== 'team' &&
+            row.projectGroupId === group.id &&
+            rowHostId(row) === getRepoExecutionHostId(group)
+        )
     : [rows[0]]
 }
 
 export function wallProjectVisibility(project: WallProject): 'personal' | 'team' {
-  return wallProjectTypeRows(project).every((row) => row.projectVisibility === 'team')
-    ? 'team'
-    : 'personal'
+  return !project.group && project.rows[0].projectVisibility === 'team' ? 'team' : 'personal'
 }
 
 export function buildWallProjects(
   repos: readonly Repo[],
   groups: readonly ProjectGroup[],
   hosts: WallHostCatalog | null = null,
-  index?: ProjectGroupingIndex | null
+  index?: ProjectGroupingIndex | null,
+  registered?: (row: Repo) => boolean
 ): WallProject[] {
   const rows = dedupeWallRows(repos, hosts)
   const indexById = new Map(rows.map((repo, i) => [rowKey(repo), i]))
@@ -227,22 +251,30 @@ export function buildWallProjects(
     { group: ProjectGroup | null; slots: ReturnType<typeof projectSections> }
   >()
 
-  // As in Orca's project tree, only the section anchor determines group placement.
   for (const section of projectSections(rows, index)) {
-    const { anchor } = section
-    const group = anchor.projectGroupId ? (groupById.get(rowGroupKey(anchor)) ?? null) : null
+    // 先选主登记。个人组沿用 Orca 的代表仓，团队副本的私人分组不能改变墙卡归属。
+    const ordered = sortComponentRows(section.rows, indexById, null, registered)
+    const primary = ordered[0]
+    const anchor = section.anchor.projectVisibility === 'team' ? primary : section.anchor
+    const group =
+      primary.projectVisibility !== 'team' && anchor.projectGroupId
+        ? (groupById.get(rowGroupKey(anchor)) ?? null)
+        : null
     const key = group ? `group:${groupKey(group)}` : `solo:${section.key}`
     const card = cards.get(key) ?? { group, slots: [] }
-    card.slots.push(section)
+    card.slots.push({ key: section.key, anchor, rows: ordered })
     cards.set(key, card)
   }
 
   const projects: WallProject[] = []
   for (const [key, { group, slots }] of cards) {
-    const sorted = sortComponentRows(
-      slots.flatMap((slot) => slot.rows),
-      indexById
-    )
+    const sorted = group
+      ? sortComponentRows(
+          slots.flatMap((slot) => slot.rows),
+          indexById,
+          group
+        )
+      : slots[0].rows
     const rank = new Map(sorted.map((row, i) => [row, i]))
     const members = slots.map(({ anchor, rows }) => {
       rows.sort((a, b) => rank.get(a)! - rank.get(b)!)

@@ -229,9 +229,7 @@ export function ContextualTourOverlaySurface({
           ) : null}
           <span className="min-w-0">{renderState.title}</span>
         </h2>
-        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-          {workspaceCopy.body ?? renderState.body}
-        </p>
+        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{renderState.body}</p>
         {renderState.control ? <ContextualTourControl control={renderState.control} /> : null}
         <div className="mt-3.5 flex items-center justify-between gap-3">
           <ContextualTourProgressDots

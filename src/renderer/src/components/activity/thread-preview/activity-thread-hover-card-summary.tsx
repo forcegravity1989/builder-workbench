@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import React, { useCallback, useMemo } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
@@ -54,7 +55,7 @@ export function ActivityThreadHoverCardSummary({
     if (parsedHost.kind === 'runtime') {
       const environment = runtimeEnvironments.find((entry) => entry.id === parsedHost.environmentId)
       if (environment?.name) {
-        return environment.name
+        return runtimeDisplayName(environment)
       }
     }
     if (parsedHost.kind === 'ssh') {

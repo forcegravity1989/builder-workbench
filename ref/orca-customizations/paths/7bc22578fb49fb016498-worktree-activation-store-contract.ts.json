@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/workspace/activation/worktree-activation-store-contract.ts",
+  "scenes": ["主工作区首次会话"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1382",
+  "category": "confirmed_product",
+  "source": "在恢复与显式启动优先的前提下，将首次进入和重选主工作区的意图传到空工作区启动逻辑。",
+  "journey": "已定位｜已有场景",
+  "reason": "首次进入空主工作区按偏好开始会话，重选保留已有会话，关空后重进只显示会话选择器。"
+}

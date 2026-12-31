@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useTranslate } from '@/i18n/use-translate'
 import { getLocalExecutionHostLabel } from '../../../../../shared/execution-host/execution-host'
 import { translateLocalExecutionHostLabel } from '../../../runtime/hosts/display/execution-host-label'
@@ -49,7 +50,7 @@ export function SettingsHostScopePicker({
       .filter((environment) => scope.available || environment.id !== scopeEnvironmentId)
       .map((environment) => ({
         value: `${ENVIRONMENT_VALUE_PREFIX}${environment.id}`,
-        label: environment.name,
+        label: runtimeDisplayName(environment),
         keywords: [environment.id]
       }))
   ]

@@ -88,6 +88,7 @@ export function useOnboardingFlow(
   const [, setError] = useState<string | null>(null)
 
   // Settings arrive after lazy initialization; sync before commit unless the user already edited.
+  const initialIvory = useRef(firstLaunch)
   const themeInteractedRef = useRef(false)
   const agentInteractedRef = useRef(false)
   const [settingsHydrated, setSettingsHydrated] = useState(settings != null)
@@ -324,6 +325,7 @@ export function useOnboardingFlow(
     yoloPermissions,
     setYoloPermissions: setYoloPermissionsInteractive,
     theme,
+    initialIvory,
     setTheme: setThemeInteractive,
     themeLookBaseline,
     setThemeLookBaseline,

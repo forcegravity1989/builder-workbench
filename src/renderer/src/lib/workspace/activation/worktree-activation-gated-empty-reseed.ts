@@ -26,6 +26,15 @@ export function gateAndReseedEmptyWorkspace(
   intent: GatedEmptyWorkspaceReseedIntent
 ): void {
   const gate = gateWorktreeAgentActivation(workspaceKey)
+  // A second click sees the visit stamped by the first click, even while restoration is pending.
+  const pending = latestReseedIntentByGate.get(gate)
+  if (
+    pending?.seedUserDefaultSurface === 'first-main' &&
+    intent.seedUserDefaultSurface === 'main-revisit' &&
+    pending.executionHostId === intent.executionHostId
+  ) {
+    return
+  }
   latestReseedIntentByGate.set(gate, intent)
   void gate.then((outcome) => {
     if (latestReseedIntentByGate.get(gate) !== intent) {
@@ -36,7 +45,8 @@ export function gateAndReseedEmptyWorkspace(
       return
     }
     const awaitsDetection =
-      intent.seedUserDefaultSurface && emptyWorkspaceDefaultChatAwaitsDetection(workspaceKey)
+      intent.seedUserDefaultSurface === true &&
+      emptyWorkspaceDefaultChatAwaitsDetection(workspaceKey)
     if (!awaitsDetection && !isEmptyWorkspaceDefaultSurfacePending(workspaceKey)) {
       reseedGatedEmptyWorkspace(workspaceKey, intent)
       return

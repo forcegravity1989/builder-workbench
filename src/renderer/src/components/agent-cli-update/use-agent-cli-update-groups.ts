@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../shared/execution-host/runtime-display-name'
 import { useMemo } from 'react'
 import { shallow } from '@/store/shallow'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -22,7 +23,7 @@ function hostNames(state: AppState): Readonly<Record<string, string>> {
   let names = NAMES_BY_CATALOG.get(catalog)
   if (!names) {
     const built = Object.fromEntries(
-      catalog.map((environment) => [environment.id, environment.name])
+      catalog.map((environment) => [environment.id, runtimeDisplayName(environment)])
     )
     // Equal names keep one object, so a catalog change that keeps every name (a last-used time) re-renders no reader.
     names = shallow(built, lastNames) ? lastNames : built

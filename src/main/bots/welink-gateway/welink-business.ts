@@ -81,6 +81,10 @@ export function replyMessage(text: string, mentions?: Mentions) {
 
 const marker = /\/:um_begin\{([\s\S]*?)(?:\}\/:um_end|$)/g
 const complete = '}/:um_end'
+
+export function withoutAttachments(text: string) {
+  return text.replace(marker, '[附件]')
+}
 const types = { Img: 'PICTURE_MSG', File: 'FILE_MSG', Video: 'VIDEO_MSG' } as const
 
 // Match the original path before URL normalization can erase traversal segments.
@@ -199,7 +203,7 @@ export function context(ext: unknown, group: string | null, text: string) {
         {
           senderAccount,
           timestamp: typeof timestamp === 'number' ? timestamp : undefined,
-          content: content.replace(marker, '[附件]').slice(0, 600)
+          content: withoutAttachments(content).slice(0, 600)
         }
       ]
     })

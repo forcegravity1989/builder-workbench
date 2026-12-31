@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import React, { useCallback, useMemo, useState } from 'react'
 import { Plug, ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react'
@@ -48,8 +49,9 @@ export const PortsStatusSegment = React.memo(function PortsStatusSegment(): Reac
         return hostScanKey
       }
       return (
-        runtimeEnvironments.find((environment) => environment.id === host.environmentId)?.name ??
-        host.environmentId
+        runtimeDisplayName(
+          runtimeEnvironments.find((environment) => environment.id === host.environmentId)
+        ) ?? host.environmentId
       )
     },
     [runtimeEnvironments]

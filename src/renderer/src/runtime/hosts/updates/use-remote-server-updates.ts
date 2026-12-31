@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { isRuntimeHostPairingRefused } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
+import { runtimeTeamHostLabel } from '../../../../../shared/execution-host/runtime-display-name'
 import type { RemoteServerUpdateEntry } from '../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
@@ -51,4 +52,17 @@ export function useRemoteServerUpdates(): Entries {
     () => withoutRefusedRemoteServerUpdates(entries, refusedIds),
     [entries, refusedIds]
   )
+}
+
+/** Settings shows live catalog labels without changing the update coordinator's records. */
+export function useRemoteServerUpdateRows(): RemoteServerUpdateEntry[] {
+  const entries = useRemoteServerUpdates()
+  const environments = useAppStore((state) => state.runtimeEnvironments)
+  return useMemo(() => {
+    const names = new Map(environments.map((row) => [row.id, runtimeTeamHostLabel(row)]))
+    return Array.from(entries.values(), (entry) => {
+      const name = names.get(entry.environmentId)
+      return name && name !== entry.name ? { ...entry, name } : entry
+    })
+  }, [entries, environments])
 }
