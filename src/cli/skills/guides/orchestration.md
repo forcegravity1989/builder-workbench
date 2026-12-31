@@ -34,7 +34,7 @@ Never use heredocs (<<) or here-strings (<<<); they can hang the shell.
 If send, reply or worker-start fails, do only what the CLI prints and keep that file unchanged. Never retry on your own or with a new ID.
 
 ```text
-ORCA orchestration worker-start --environment local --spec "<task>" --worktree current --agent <agent>
+ORCA orchestration worker-start --environment local --background --spec "<task>" --worktree current --agent <agent>
 ```
 
 `--environment local` keeps a command on this machine's Orca whatever
@@ -43,6 +43,13 @@ start you mean to run here, and on the commands that create or list that
 Run's Tasks and workers (`run-create`, `task-create`, `task-list`,
 `worker-list`) so they reach the same Orca; a start on a paired server takes
 `--on <server>` instead.
+
+For a dispatch from the main chat, add `--background` to the worker-start
+command. It returns a queued receipt after the detached CLI process is
+spawned while the child performs normal worker-start admission and readiness.
+Recover the eventual Dispatch or item result from Orca records and the
+printed start log. Keep foreground worker-start for calls that explicitly
+need readiness before continuing.
 
 `<agent>` is an Orca agent id: one the user named, else the agent you are
 running as when the worker shares your execution host. Otherwise, such as a
