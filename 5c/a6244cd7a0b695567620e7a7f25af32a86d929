@@ -1,0 +1,49 @@
+ref/orca-customizations/paths/286121a61ff62d53fcc4-use-bot-sidebar-arrangement.ts.json
+  s_27487a2f7223a1::t_17dbfd37167ee1 1-11
+ref/orca-customizations/paths/714a38b812582b22bf97-BotSearchResultRow.tsx.json
+  s_716fde05cf7cf2::t_4722e8b92025bf 1-11
+ref/orca-customizations/paths/72632d900bd17f108e2b-bot-sidebar-entry-keys.ts.json
+  s_716fde05cf7cf2::t_08945582eed2ef 1-11
+ref/orca-customizations/paths/bcc7d64ffcf7cbf6dbd2-BotSidebarSearch.tsx.json
+  s_716fde05cf7cf2::t_fa4eb2d926301b 1-11
+ref/orca-customizations/paths/cb0aa34ed607a1473dd4-BotSidebarSectionHeader.tsx.json
+  s_716fde05cf7cf2::t_3400f6b4117f31 1-11
+tests/monica-e2e/support/full-desktop-pair.ts
+  s_716fde05cf7cf2::t_4c6c51bcd30bff 6-9,17,29,44,52,55
+ref/orca-customizations/behaviors/M527852586876898678815984845751.json
+  s_0494e585bc2378::t_e5ffc3f1cd735f 2,9,43-44,54
+tests/monica-e2e/cases/bots/team-read-paired.spec.ts
+  s_0494e585bc2378::t_8715f3188b3e7c 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "5ca6244cd7a0b695567620e7a7f25af32a86d929",
+  "prompts": {},
+  "sessions": {
+    "s_0494e585bc2378": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c1-5e2c-7b01-bca0-1508e33da773",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_27487a2f7223a1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb1d-5d8b-7480-be31-b57618379f7f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_716fde05cf7cf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ad-6320-7061-8a8f-a04aa91632d0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
