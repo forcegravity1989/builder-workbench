@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { HostCombobox } from '../../host-picker/HostCombobox'
 
 export function SkillInstallMachineSelect(props: {
@@ -18,7 +19,7 @@ export function SkillInstallMachineSelect(props: {
         { id: 'local', label: props.localLabel },
         ...props.environments.map((environment) => ({
           id: environment.id,
-          label: environment.name
+          label: runtimeDisplayName(environment)
         }))
       ]}
     />

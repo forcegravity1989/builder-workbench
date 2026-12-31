@@ -1,0 +1,6 @@
+{
+  "name": "主工作区首次会话",
+  "scope": "W01 明确方向",
+  "acceptance": "添加项目后首次进入空主工作区，按新建工作区偏好启动智能体。无可用项显示会话选择器，明确选择空白终端时保留终端。重进保留已有内容，关空后重进只显示会话选择器。",
+  "references": "[入口与接线](../../src/renderer/src/lib/workspace/activation/worktree-activation.ts) · [实现或消费者](../../src/renderer/src/workbench/first-main-workspace.ts)"
+}

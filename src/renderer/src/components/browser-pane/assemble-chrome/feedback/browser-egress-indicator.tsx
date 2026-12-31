@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useState } from 'react'
 import { Globe, Monitor, Server } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -141,7 +142,11 @@ export function SshEgressIndicator({
   const routed = routeEligibility?.eligible ?? false
   const hostLabel =
     host?.kind === 'runtime'
-      ? runtimeHostLabel({ hostSettingOverrides }, host.environmentId, environment?.name)
+      ? runtimeHostLabel(
+          { hostSettingOverrides },
+          host.environmentId,
+          runtimeDisplayName(environment)
+        )
       : targetId
         ? (getHostSettingOverride(
             { hostSettingOverrides },
@@ -242,9 +247,10 @@ export function RemoteRuntimeEgressIndicator({
 }): React.JSX.Element {
   const t = useTranslate()
   const hostSettingOverrides = useAppStore((s) => s.settings?.hostSettingOverrides)
-  const environmentName = useAppStore(
-    (s) =>
-      s.runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)?.name
+  const environmentName = useAppStore((s) =>
+    runtimeDisplayName(
+      s.runtimeEnvironments.find((environment) => environment.id === runtimeEnvironmentId)
+    )
   )
   const hostLabel = runtimeHostLabel(
     { hostSettingOverrides },

@@ -18,7 +18,7 @@ import {
   type ProjectVersionPreference
 } from './project-version-catalog-merge'
 type Reader = { repo: Repo; key: string }
-type CatalogRead = { state: VersionCatalogState; errors: string[] }
+type CatalogRead = { revision: number; state: VersionCatalogState; errors: string[] }
 
 export function versionCatalogErrors(state: VersionCatalogState | null | undefined): string[] {
   if (!state) {
@@ -42,12 +42,12 @@ function CatalogReader({
 }: {
   reader: Reader
   revision: number
-  report: (key: string, state: VersionCatalogState | null) => void
+  report: (key: string, revision: number, state: VersionCatalogState | null) => void
 }) {
   const { repo, key } = reader
   const state = useVersionCatalogForRepo(repo.id, getRepoExecutionHostId(repo), revision, true)
-  useEffect(() => report(key, state), [key, report, state])
-  useEffect(() => () => report(key, null), [key, report])
+  useEffect(() => report(key, revision, state), [key, report, revision, state])
+  useEffect(() => () => report(key, revision, null), [key, report, revision])
   return null
 }
 
@@ -60,7 +60,8 @@ export function useProjectVersionCatalog(
   primaryRepo: Repo | null,
   refresh?: ReturnType<typeof useWallRefresh>,
   preference?: ProjectVersionPreference,
-  registrationOnly = false
+  registrationOnly = false,
+  manualRevision = 0
 ) {
   const repos = useAppStore((state) => state.repos)
   const environments = useAppStore((state) => state.runtimeEnvironments)
@@ -90,7 +91,7 @@ export function useProjectVersionCatalog(
     })
   }, [environments, primaryRepo, repos, registrationOnly])
   const [reads, setReads] = useState<Record<string, CatalogRead>>({})
-  const report = useCallback((key: string, state: VersionCatalogState | null) => {
+  const report = useCallback((key: string, revision: number, state: VersionCatalogState | null) => {
     setReads((current) => {
       const previous = current[key]
       if (!state) {
@@ -101,11 +102,11 @@ export function useProjectVersionCatalog(
         delete next[key]
         return next
       }
-      if (previous?.state === state) {
+      if (previous?.state === state && previous.revision === revision) {
         return current
       }
       const errors = state.loading ? (previous?.errors ?? []) : versionCatalogErrors(state)
-      return { ...current, [key]: { state, errors } }
+      return { ...current, [key]: { revision, state, errors } }
     })
   }, [])
   const sources = useMemo(
@@ -127,13 +128,16 @@ export function useProjectVersionCatalog(
       ),
     [sources, primary, preference]
   )
+  const readerRevision = (reader: Reader) =>
+    Math.max(
+      manualRevision,
+      refresh ? Math.max(refresh.visitRevision, wallReadRevision(refresh, [reader.repo])) : 0
+    )
   const catalogReaders = readers.map((reader) => (
     <CatalogReader
       key={reader.key}
       reader={reader}
-      revision={
-        refresh ? Math.max(refresh.visitRevision, wallReadRevision(refresh, [reader.repo])) : 0
-      }
+      revision={readerRevision(reader)}
       report={report}
     />
   ))
@@ -155,7 +159,10 @@ export function useProjectVersionCatalog(
     primary: primary?.state ?? null,
     worktrees,
     repoIds: readers.map(({ repo }) => repo.id),
-    loading: readers.length > sources.length || sources.some(({ state }) => state.loading),
+    loading: readers.some((reader) => {
+      const read = reads[reader.key]
+      return !read || read.revision < readerRevision(reader) || read.state.loading
+    }),
     // An unmerged version has its own workspace time and can be shown while
     // merged-plan Git entry times are still loading.
     planOrderPending:

@@ -1,5 +1,6 @@
 // @protected-copy scope=file
 // Its copy is fixed: a bot from someone else's link is made here, on the security surface.
+import { guideFirstBot } from '@/workbench/bots/BotWelinkGuide'
 import React, { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
@@ -311,15 +312,22 @@ export function NewBotDialog({
     toast.success(
       t('bots.settingsView.welink.credentialsSaved', 'WeLink assistant credentials saved')
     )
-    finishCreation(bot)
+    finishCreation(bot, true)
   }
 
-  const finishCreation = (bot: Bot): void => {
+  const finishCreation = (bot: Bot, credentialsSaved = false): void => {
     // Closes once the bot exists, as a new workspace's composer does; its page opens next and shows
     // its agent starting.
     createdBot.current = true
     close(bot)
     void openCreatedBot(bot, offer.reveal(bot)).then((opened) => {
+      if (
+        opened &&
+        hostId === LOCAL_EXECUTION_HOST_ID &&
+        hostBots.every((item) => item.id === bot.id)
+      ) {
+        guideFirstBot(bot.id, !credentialsSaved)
+      }
       if (opened || takingOver) {
         onCreated?.(bot)
       }

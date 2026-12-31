@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import type { Translate } from '@/i18n/use-translate'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { SettingsStoreModel } from './use-settings-store-model'
@@ -26,7 +27,8 @@ export function getSettingsHostServerName(
 ): string | null {
   const { target } = model.settingsHostScope
   return target.kind === 'environment'
-    ? (model.runtimeEnvironments.find((entry) => entry.id === target.environmentId)?.name ??
-        t('components.settings.notifications.server.fallbackHost', 'this server'))
+    ? (runtimeDisplayName(
+        model.runtimeEnvironments.find((entry) => entry.id === target.environmentId)
+      ) ?? t('components.settings.notifications.server.fallbackHost', 'this server'))
     : null
 }

@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../shared/execution-host/runtime-display-name'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { createBot, openBotHomeTab, readHostBots, refreshBotHost } from '@/lib/bot-catalog'
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
@@ -75,7 +76,7 @@ export function botOfferRoutes(
         status.capabilities.includes(BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY)
       return {
         hostId: toRuntimeExecutionHostId(environment.id),
-        label: environment.name,
+        label: runtimeDisplayName(environment),
         revision,
         installationId: status?.hostDescriptor?.installationId,
         runtimeId: status?.runtimeId,

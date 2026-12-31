@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../shared/execution-host/runtime-display-name'
 import React from 'react'
 import { ServerOff } from 'lucide-react'
 import { useAppStore } from '@/store'
@@ -7,7 +8,10 @@ import {
   isDisconnectedRuntimeHostState,
   runtimeHostConnectionStateForEntry
 } from '@/runtime/hosts/connections/runtime-host-connection-state'
-import { parseExecutionHostId, toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  parseExecutionHostId,
+  toRuntimeExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
 import { closeProjectPage } from './project-page-state'
@@ -63,7 +67,9 @@ export function VersionWorktreeHostGlyph({ tree }: { tree: Worktree }): React.JS
   const host = parseExecutionHostId(owner ? toRuntimeExecutionHostId(owner) : tree.hostId)
   const label = useAppStore((state) =>
     host?.kind === 'runtime'
-      ? state.runtimeEnvironments.find((environment) => environment.id === host.environmentId)?.name
+      ? runtimeDisplayName(
+          state.runtimeEnvironments.find((environment) => environment.id === host.environmentId)
+        )
       : null
   )
   const disconnected = useAppStore(
