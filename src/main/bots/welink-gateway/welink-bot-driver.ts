@@ -265,7 +265,8 @@ export class WelinkBotDriver {
         },
         this.admitted,
         this.slots.pendingCount,
-        BOT_TURN_CONCURRENCY
+        BOT_TURN_CONCURRENCY,
+        (id) => this.topics.invalidate(turn, id)
       )
       return
     }
@@ -310,9 +311,12 @@ export class WelinkBotDriver {
         this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, topic.sessionId)
         return
       }
-      if (topic && delivery === 'steer' && this.topics.opener(turn)) {
-        await this.runTurn(turn, () => {})
-        return
+      if (topic && delivery === 'steer') {
+        if (this.topics.opener(turn)) {
+          await this.runTurn(turn, () => {})
+          return
+        }
+        turn.route.delivery = 'followup'
       }
     }
     // One notice per message: a full gate already tells the sender they wait, and saying it twice
@@ -340,14 +344,18 @@ export class WelinkBotDriver {
     }
     // Waiting for a free execution slot must not block corrections to running topics.
     if (gateFull && turn.route) {
-      // Reserve a reset for this message now. A later /new belongs to the next message.
-      const entry = this.deps.conversations.get(toolSessionId)
-      if (entry?.fresh?.includes(sender)) {
-        this.deps.conversations.put({ ...entry, fresh: entry.fresh.filter((s) => s !== sender) })
-      }
+      this.topics.reserve(turn)
       void this.acquireSlot().then(
         (release) =>
           this.enqueue(JSON.stringify(['topics', toolSessionId, mode.epoch]), async () => {
+            // Candidate eviction keeps the destination. An explicit clear or replacement revokes it.
+            if (!this.topics.waiting.delete(turn)) {
+              release()
+              if (!this.disposed && this.currentTarget(turn)) {
+                this.pushText(turn, '话题已失效，请重新提问。')
+              }
+              return
+            }
             if (!this.disposed && !this.modeIsCurrent(mode)) {
               release()
               return this.enqueueChat(input, queueNoticeSent)
@@ -356,14 +364,9 @@ export class WelinkBotDriver {
               release()
               return
             }
-            if (turn.route?.topic && !this.topics.current(turn)) {
-              release()
-              this.pushText(turn, '话题已失效，请重新提问。')
-              return
-            }
             await this.runTurn(turn, release, true)
           }),
-        () => {}
+        () => this.topics.waiting.delete(turn)
       )
       return
     }
@@ -448,7 +451,8 @@ export class WelinkBotDriver {
       const entry = this.deps.conversations.get(toolSessionId)
       const resetWhileWaiting = waited && entry?.fresh?.includes(sender)
       if (turn.route && entry) {
-        const updated = updateTopics(entry, turn, send.sessionId, context.remaining)
+        const active = new Set(Array.from(this.mainSends.keys(), (send) => send.sessionId))
+        const updated = updateTopics(entry, turn, send.sessionId, context.remaining, active)
         if (resetWhileWaiting) {
           updated.fresh = entry.fresh
         }

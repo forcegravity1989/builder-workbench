@@ -11,6 +11,30 @@ export class TopicDelivery {
     private readonly activeBot: () => Bot,
     private readonly currentTarget: (turn: ChatTurn) => boolean
   ) {}
+  readonly waiting = new Set<ChatTurn>()
+
+  reserve(turn: ChatTurn) {
+    const { toolSessionId, sender } = turn
+    // Reserve a reset for this message now. A later /new belongs to the next message.
+    const entry = this.deps.conversations.get(toolSessionId)
+    if (entry?.fresh?.includes(sender)) {
+      this.deps.conversations.put({ ...entry, fresh: entry.fresh.filter((s) => s !== sender) })
+    }
+    this.waiting.add(turn)
+  }
+
+  invalidate(source: ChatTurn, sessionId: string) {
+    for (const turn of this.waiting) {
+      if (
+        turn.toolSessionId === source.toolSessionId &&
+        turn.mode.epoch === source.mode.epoch &&
+        turn.route?.topic?.sessionId === sessionId
+      ) {
+        this.waiting.delete(turn)
+      }
+    }
+  }
+
   current(turn: ChatTurn) {
     const topic = turn.route?.topic
     return (

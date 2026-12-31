@@ -59,7 +59,8 @@ export async function routeCommand(
   reset: () => void,
   admitted: number,
   waiting: number,
-  limit: number
+  limit: number,
+  invalidate?: (sessionId: string) => void
 ): Promise<void> {
   const { toolSessionId, sender, mode, text } = turn
   const { parallel } = mode
@@ -242,6 +243,9 @@ export async function routeCommand(
             }
             const replacement = response.value.replacementSessionId
             if (mode.smart && turn.groupId) {
+              if (name === 'clear' || (replacement && replacement !== sessionId)) {
+                invalidate?.(sessionId)
+              }
               const entry = deps.conversations.get(toolSessionId)
               if (
                 entry?.modeEpoch === mode.epoch &&

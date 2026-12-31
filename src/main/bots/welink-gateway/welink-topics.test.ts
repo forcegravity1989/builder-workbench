@@ -42,50 +42,67 @@ function setup() {
 }
 let clean: () => void
 afterEach(() => clean())
-it('opens two live topics for one sender and lets a peer steer only the selected one', async () => {
-  const { ask, route, start, deliver } = setup()
+it('limits peer corrections and cancellation to a validated group topic', async () => {
+  const { ask, route, start, deliver, deps } = setup()
+  const stop = vi.spyOn(deps, 'stopTurn')
   await Promise.all([ask('预算'), ask('排期')])
   expect(start).toHaveBeenCalledTimes(2)
-  route.mockResolvedValueOnce('{"destination":"2","delivery":"steer"}')
-  await ask('预算按美元', 'bob')
-  expect(deliver.mock.calls[0]?.[1]).toBe('s1')
-  expect(deliver.mock.calls[0]?.[3]?.steer).toBe(true)
-})
-it('buffers background once, queues a dependent question and honors reset', async () => {
-  const { ask, route, start, deliver, restart } = setup()
-  await ask('预算')
-  route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
-  await ask('仅供参考汇率7')
-  expect(deliver).not.toHaveBeenCalled()
-  restart()
-  route.mockResolvedValue('{"destination":"1","delivery":"followup"}')
-  await ask('折合人民币多少')
-  expect(deliver.mock.calls[0]?.[2]).toContain('汇率7')
-  expect(deliver.mock.calls[0]?.[3]?.steer).toBeFalsy()
-  await ask('/new')
-  await ask('重新算')
-  expect(start).toHaveBeenCalledTimes(2)
-})
-it('rejects reused keys across groups and never falls back to sender on invalid output', async () => {
-  const { ask, route, start, deliver } = setup()
-  await ask('预算')
+  route.mockClear()
   await ask('外群消息', 'alice', 'two')
   expect(route).not.toHaveBeenCalled()
   route.mockResolvedValueOnce('{"destination":"s1","delivery":"steer"}')
   await ask('未知目标')
-  expect(start).toHaveBeenCalledTimes(1)
+  expect(start).toHaveBeenCalledTimes(2)
   expect(deliver).not.toHaveBeenCalled()
+  route.mockResolvedValueOnce('{"destination":"2","delivery":"steer"}')
+  await ask('预算按美元', 'bob')
+  expect(deliver.mock.calls[0]?.[1]).toBe('s1')
+  expect(deliver.mock.calls[0]?.[3]?.steer).toBe(true)
+  route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
+  await ask('仅供参考汇率7')
+  await ask('/cancel')
+  expect(stop).toHaveBeenCalledWith('s1')
 })
 
-it('routes corrections even while another question waits for capacity', async () => {
-  const { ask, route, start, deliver } = setup()
-  for (const question of ['one', 'two', 'three', 'four', 'five']) {
-    await ask(question)
+it('delivers a queued followup once to its original session after a thirteenth topic opens', async () => {
+  const { ask, route, start, finishes, deliver, deps, sent } = setup()
+  for (let i = 1; i <= 12; i++) {
+    await ask(`topic ${i}`, `user${i}`)
+    if (i >= 2 && i <= 9) {
+      finishes[i - 1]!()
+      await new Promise<void>((resolve) => setImmediate(resolve))
+    }
   }
-  expect(start).toHaveBeenCalledTimes(4)
-  route.mockResolvedValueOnce('{"destination":"4","delivery":"steer"}')
-  await ask('correct the first')
+  expect(start).toHaveBeenCalledTimes(12)
+  await ask('topic 13')
+  route.mockResolvedValueOnce('{"destination":"10","delivery":"followup"}')
+  await ask('stale third')
+  route.mockResolvedValueOnce('{"destination":"12","delivery":"followup"}')
+  await ask('continue first')
+  route.mockResolvedValueOnce('{"destination":"11","delivery":"followup"}')
+  await ask('continue second')
+  expect(deliver).not.toHaveBeenCalled()
+  finishes[9]!()
+  await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(13))
+  deps.turnRunning = (id) => id !== 's3'
+  deps.sessionHost = () =>
+    ({
+      deps: {
+        store: { getConversation: () => ({ provider: 'codex', currentFence: 7 }) },
+        agents: { capabilities: () => ({ compact: true }) }
+      },
+      conversationCommand: async () => ({ ok: true, value: { state: 'completed' } })
+    }) as unknown as NonNullable<ReturnType<typeof deps.sessionHost>>
+  await ask('/clear', 'user3')
+  finishes[10]!()
+  await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(1))
   expect(deliver.mock.calls[0]?.[1]).toBe('s1')
+  expect(JSON.stringify(sent)).toContain('话题已失效')
+  expect(deliver.mock.calls[0]?.[2]).toContain('continue first')
+  expect(start).toHaveBeenCalledTimes(13)
+  finishes[11]!()
+  await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(2))
+  expect(deliver.mock.calls[1]?.[1]).toBe('s2')
 })
 
 it('a waiting followup cannot consume a later /new', async () => {
@@ -122,35 +139,39 @@ it('requeues the fifth question in the new mode when a slot opens', async () => 
   )
 })
 
-it('targets cancellation at the topic that just received background', async () => {
-  const { ask, route, deps } = setup()
-  const stop = vi.spyOn(deps, 'stopTurn')
-  await ask('a')
-  await ask('b')
-  route.mockResolvedValueOnce('{"destination":"2","delivery":"inject"}')
-  await ask('background for a')
-  await ask('/cancel')
-  expect(stop).toHaveBeenCalledWith('s1')
-})
-
 it('only consumes background present when a waiting followup arrived', async () => {
-  const { ask, route, finishes, deliver } = setup()
-  for (const q of ['a', 'b', 'c', 'd']) {
-    await ask(q)
-  }
-  route.mockResolvedValue('{"destination":"1","delivery":"followup"}')
+  const { ask, route, finishes, deliver, restart } = setup()
+  await ask('d')
   route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
   await ask('early')
+  expect(deliver).not.toHaveBeenCalled()
+  restart()
+  route.mockResolvedValueOnce('{"destination":"1","delivery":"followup"}')
+  await ask('resume')
+  expect(deliver.mock.calls[0]?.[2]).toContain('early')
+  deliver.mockClear()
+  route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
+  await ask('early')
+  for (const q of ['a', 'b', 'c']) {
+    await ask(q)
+  }
+  route.mockResolvedValueOnce('{"destination":"4","delivery":"followup"}')
   await ask('continue d')
+  route.mockResolvedValueOnce('{"destination":"4","delivery":"steer"}')
+  await ask('correct d')
+  expect(deliver.mock.calls[0]?.[3]?.steer).toBe(true)
+  expect(deliver.mock.calls[0]?.[2]).not.toContain('early')
   route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
   await ask('late')
-  finishes[0]!()
-  await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(1))
-  expect(deliver.mock.calls[0]?.[2]).toContain('early')
-  expect(deliver.mock.calls[0]?.[2]).not.toContain('late')
-  await ask('continue again')
-  finishes[1]!()
+  finishes[2]!()
   await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(2))
-  expect(deliver.mock.calls[1]?.[2]).toContain('late')
-  expect(deliver.mock.calls[1]?.[2]).not.toContain('early')
+  expect(deliver.mock.calls[1]?.[2].match(/early/g)).toHaveLength(1)
+  expect(deliver.mock.calls[1]?.[2]).not.toContain('late')
+  expect(deliver.mock.calls[1]?.[3]?.steer).toBeFalsy()
+  route.mockResolvedValueOnce('{"destination":"1","delivery":"followup"}')
+  await ask('continue again')
+  finishes[3]!()
+  await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(3))
+  expect(deliver.mock.calls[2]?.[2]).toContain('late')
+  expect(deliver.mock.calls[2]?.[2]).not.toContain('early')
 })

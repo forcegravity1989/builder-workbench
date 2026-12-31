@@ -54,6 +54,9 @@ ${JSON.stringify({ candidates, input: withoutAttachments(turn.text).slice(0, 409
 // The map keeps immutable message objects while this driver lives. Intersect by identity so
 // repeated text, a later injection or an intervening steer cannot change a queued turn's input.
 export function background(turn: ChatTurn, current?: Topic) {
+  if (turn.route?.delivery === 'steer') {
+    return { text: '', remaining: current?.pending }
+  }
   const snapshot = new Set(turn.route?.topic?.pending)
   const pending = current?.pending ?? []
   const remaining = pending.filter((item) => !snapshot.has(item))
@@ -70,7 +73,8 @@ export function updateTopics(
   entry: WelinkConversationEntry,
   turn: ChatTurn,
   sessionId: string,
-  pending?: Topic['pending']
+  pending?: Topic['pending'],
+  active?: ReadonlySet<string>
 ): WelinkConversationEntry {
   const previous = turn.route?.topic
   const last = withoutAttachments(turn.text).slice(0, 512)
@@ -80,13 +84,10 @@ export function updateTopics(
   )
   const topics = [topic, ...rest]
   if (topics.length > 12) {
-    topics.splice(
-      Math.max(
-        1,
-        topics.findLastIndex((t) => !t.pending)
-      ),
-      1
-    )
+    // Prefer idle candidates. Never drop buffered input, even if every other topic is busy.
+    const idle = rest.findLastIndex((t) => !t.pending && !active?.has(t.sessionId))
+    const index = idle !== -1 ? idle : rest.findLastIndex((t) => !t.pending)
+    topics.splice(index + 1, 1)
   }
   return { ...entry, topics, fresh: entry.fresh?.filter((s) => s !== turn.sender) }
 }

@@ -84,11 +84,6 @@ describe('bots made from Workbench templates', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it('keeps agents without a routing model usable in serial mode', async () => {
-    const bot = await deps(root).bots.create({ name: 'Other', agent: 'grok' })
-    expect(readWelinkGroupParallel(bot.id)).toBe(false)
-  })
-
   it('gets the whole welink-meeting skill folder from the BW skill package', async () => {
     const bot = await createBotFromTemplate(deps(root), {
       name: 'WeLink meeting assistant',
@@ -115,6 +110,8 @@ describe('bots made from Workbench templates', () => {
     writeWelinkGroupParallel('existing-parallel', true)
     writeWelinkGroupParallel('existing-serial', true)
     writeWelinkGroupParallel('existing-serial', false)
+    const other = await deps(root).bots.create({ name: 'Other', agent: 'grok' })
+    expect(readWelinkGroupParallel(other.id)).toBe(false)
     const blank = await deps(root).bots.create({ name: 'Blank' })
     expect(readWelinkGroupParallel(blank.id)).toBe('smart')
     expect(readWelinkGroupParallel('legacy-without-file')).toBe(false)
