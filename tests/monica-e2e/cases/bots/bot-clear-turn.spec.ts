@@ -1,43 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import path from 'node:path'
 import { z } from 'zod'
 import {
   createStructuredAgentSessionOperationId,
   structuredAgentSessionPayloadFingerprint
 } from '../../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
-import { installClaudeStubForGolden } from '../../../e2e/golden-journeys/multi-window/multi-window-bot-golden-setup'
 import { withLocalBots } from '../../support/local-bots'
-import { projectTest } from '../../support/project-links'
+import { botProviderTest as test } from '../../support/offline-bot-provider'
 import { evidence } from '../../support/evidence'
 import { notes } from '../../support/version-projects'
-
-const test = projectTest.extend<{ slowProvider: ReturnType<typeof installClaudeStubForGolden> }>({
-  slowProvider: async ({ projects }, provide) =>
-    provide(installClaudeStubForGolden(path.dirname(projects.A))),
-  launchEnv: async ({ slowProvider }, provide) => {
-    const key = Object.keys(process.env).find((k) => k.toLowerCase() === 'path') ?? 'PATH'
-    const dirs = (process.env[key] ?? '')
-      .split(path.delimiter)
-      .filter(
-        (dir) =>
-          path.isAbsolute(dir) &&
-          !dir.includes('%') &&
-          !['', '.cmd', '.exe', '.ps1', '.bat', '.com'].some((ext) =>
-            existsSync(path.join(dir, `claude${ext}`))
-          )
-      )
-    await provide({
-      [key]: [slowProvider.binDir, ...dirs].join(path.delimiter),
-      CLAUDE_CODE_OAUTH_TOKEN: '',
-      CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR: '',
-      ANTHROPIC_API_KEY: '',
-      ANTHROPIC_AUTH_TOKEN: '',
-      ANTHROPIC_BASE_URL: 'http://127.0.0.1:1'
-    })
-  }
-})
 
 const block = '在助手主聊天发送测试词，等当前回合开始后请求清空'
 const finish = '等待原回合答复，再读回原消息和回合编号'
@@ -71,9 +43,9 @@ test(
     '本机临时助手，使用 Orca 离线 Claude 程序的慢回合，不执行工具。',
     '从聊天框发送合成消息，通过桌面会话接口提交 /clear，核对拒绝原因、界面和历史。未操作斜线菜单或启动子任务。'
   ),
-  async ({ workbenchPage: page, slowProvider }, info) => {
+  async ({ workbenchPage: page, stub }, info) => {
     test.setTimeout(190000)
-    const wrapper = `"${slowProvider.wrapperPath}"`
+    const wrapper = `"${stub.wrapperPath}"`
     await page.evaluate(
       (wrapper) =>
         window.__store!.getState().updateSettingsOrThrow({
@@ -112,7 +84,7 @@ test(
         .object({ sessionId: z.string().min(1) })
         .parse(await call('bots.chat.open', { botId: bot.id }))
       const marker = `slow-${randomUUID()}`
-      const inputLog = slowProvider.launchLogPath.replace(/\.jsonl$/, '-inputs.jsonl')
+      const inputLog = stub.launchLogPath.replace(/\.jsonl$/, '-inputs.jsonl')
       const history = async () => {
         const result = await call('agentSession.history', {
           sessionId,

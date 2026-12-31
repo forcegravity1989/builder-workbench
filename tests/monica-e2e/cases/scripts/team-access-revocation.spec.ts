@@ -76,28 +76,34 @@ test(
   ...ruleCase(
     {
       id: 'M208-12',
-      title: '收回团队助手后，排队请求失效，重新公开也不能重放原请求',
+      title: '收回助手并确认退信后，重新公开或重新配对也不会执行旧请求',
       scene: '同一台电脑获准向两位团队助手派单。第二位助手恰好与第一位的编号同名。',
       precondition:
-        '只走反向请求。内存数据库保存真实许可和队列，模拟助手目录、调用者身份和权限变化。',
-      action: '完全访问者收回第一位助手，按旧编号重发。降级后尝试公开，再由本人公开并重放原请求',
+        '只走反向请求。临时磁盘数据库保存真实许可和队列，模拟助手目录、调用者身份和权限变化。',
+      action:
+        '完全访问者收回第一位助手，按旧编号重发。降级后尝试公开，在退信签收前、签收并重开后各重新公开并重试原任务，最后重新配对',
       expected:
-        '原任务退出执行队列，旧编号与不存在的目标同样被拒。原窗口和模型不能公开。重新公开后只有新请求可入队，另一位助手的队列和整机许可不变。',
-      conditions: ['revoke/queue', 'target/reverse'],
+        '原任务退出执行队列，旧编号与不存在的目标同样被拒。原窗口和模型不能公开。重新公开后只有新请求可入队，解除配对前另一位助手的队列和整机许可不变。重新配对后只有新会话能提交新任务。',
+      conditions: ['revoke/queue', 'target/reverse', 'revoke/retry'],
       related: { M527852586876898678815984845751: ['visibility/manage', 'visibility/agent'] },
       scope:
-        '核对可见范围写入处理器、反向收件、退信及执行队列。未启动模型、连接两台设备、重启或重新配对。'
+        '核对可见范围写入处理器、反向收件、退信及执行队列。数据库重开并模拟新配对，未启动模型、联网或重启桌面。'
     },
     async () => {
+      const file = test.info().outputPath('retry.sqlite')
       const {
-        db,
+        OrchestrationDb,
+        setPairedServerAccess,
+        settleRemovedPairedServerAsks,
         updateBot,
         importPairedServerItem,
         generateId,
         getPairedServerAccess,
         getPairedServerAsk
-      } = await allowedServer()
+      } = await loadTeamAccess()
+      let db = new OrchestrationDb(file)
       try {
+        setPairedServerAccess(db, { ...server, state: 'allowed' })
         let target = makeTestBot({ id: 'docs', name: '文档', teamVisibility: 'team' })
         const other = makeTestBot({ id: 'notes', name: 'docs', teamVisibility: 'team' })
         const host = {
@@ -137,8 +143,8 @@ test(
                 : {})
             }
           )
-        const request = (id: string) => ({
-          conversationId: generateId('peerconv'),
+        const request = (id: string, conversationId = generateId('peerconv')) => ({
+          conversationId,
           messageId: generateId('msg'),
           kind: 'client_ask',
           payload: JSON.stringify({
@@ -198,12 +204,76 @@ test(
         expect(target.teamVisibility).toBe('team')
         await send(old)
         expect(rejected(old)).toMatch(/declined/i)
-        const fresh = request(target.id)
-        await send(fresh)
-        expect(queued(fresh)).toMatchObject({ bot_id: target.id, state: 'admit' })
+        await change({ kind: 'desktop' }, 'personal')
+        expect(target.teamVisibility).toBe('personal')
+        const replies = db.listPendingFederationRelay(old.conversationId, 'to_home')
+        expect(replies).toHaveLength(1)
+        expect(replies[0].message_id).toBe(`${old.messageId}_declined`)
+        db.acknowledgeFederationRelay({
+          dispatchId: old.conversationId,
+          direction: 'to_home',
+          throughSequence: replies[0].sequence
+        })
+        expect(db.listPendingFederationRelay(old.conversationId, 'to_home')).toEqual([])
+        // Keep the same request, acknowledgement and second assistant across the reopen.
+        db.close()
+        db = new OrchestrationDb(file)
+        const replacement = {
+          ...server,
+          environmentId: 'new-pair',
+          pairing: 'second',
+          wire: { ...server.wire, session: 'two' }
+        }
+        const absent = (id: string) => {
+          expect(getPairedServerAsk(db, id)).toBeUndefined()
+          expect(db.getMessageById(id)).toBeUndefined()
+          expect(db.getBotRequest(id)).toBeUndefined()
+          expect(db.getPeerMailMessage(id)).toBeUndefined()
+        }
+        const retry = async (link: typeof server) => {
+          expect(await importPairedServerItem(runtime, db, link, old)).toEqual({ card: false })
+          absent(old.messageId)
+          expect(rejected(old)).toMatch(/declined/i)
+          expect(db.listPendingFederationRelay(old.conversationId, 'to_home')).toEqual([])
+          expect(
+            db.db
+              .prepare(
+                "SELECT message_id FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home'"
+              )
+              .all(old.conversationId)
+          ).toEqual([{ message_id: `${old.messageId}_declined` }])
+        }
+        await change({ kind: 'desktop' }, 'team')
+        expect(target.teamVisibility).toBe('team')
+        expect(getPairedServerAccess(db, server.serverKey)?.state).toBe('allowed')
+        await retry(server)
+        const control = request(target.id)
+        await importPairedServerItem(runtime, db, server, control)
+        expect(queued(control)).toMatchObject({ bot_id: target.id, state: 'admit' })
         expect(queued(retained)).toEqual(before)
         expect(getPairedServerAccess(db, server.serverKey)?.state).toBe('allowed')
-        return '原请求已退回，按旧编号和不存在的编号均收到无可用助手的退信。三次越权公开均被拒。本人公开后原请求未重入队，新请求和另一位助手的请求等待执行，整机仍允许。'
+        settleRemovedPairedServerAsks(runtime, server.environmentId)
+        expect(getPairedServerAccess(db, server.serverKey)).toBeNull()
+        absent(control.messageId)
+        await retry(replacement)
+        const stale = request(target.id, old.conversationId)
+        await expect(importPairedServerItem(runtime, db, replacement, stale)).rejects.toThrow(
+          /belongs to another server/
+        )
+        absent(stale.messageId)
+        const fresh = request(target.id)
+        expect(await importPairedServerItem(runtime, db, replacement, fresh)).toEqual({
+          card: true
+        })
+        expect(getPairedServerAsk(db, fresh.messageId)).toMatchObject({
+          state: 'card',
+          bot_id: target.id,
+          environment_id: replacement.environmentId
+        })
+        expect(db.db.prepare('SELECT message_id FROM paired_server_asks').all()).toEqual([
+          { message_id: fresh.messageId }
+        ])
+        return '原请求已退回，三次越权公开均被拒。重开后原任务没有再入队或重复退信，另一位助手的任务保持原样。换配对后旧会话被拒，只有新会话出现一张待批卡。'
       } finally {
         db.close()
       }
