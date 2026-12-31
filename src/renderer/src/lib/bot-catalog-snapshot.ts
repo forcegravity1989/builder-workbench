@@ -5,7 +5,8 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import { keepBotHostList } from './bot-host-kept-lists'
+import { shareIdOfSharedHostId } from '../../../shared/workspace/identity/shared-folder-workspace-id'
+import { flushKeptBotHostLists, keepBotHostList } from './bot-host-kept-lists'
 import { reuseEqualJson } from '../../../shared/reuse-equal-json'
 import type { BotNeedsYouCounts } from '../../../shared/bots/bot-change-scope'
 import {
@@ -50,6 +51,29 @@ function reflatten(): void {
 /** A bot a host answered with, stamped with that host, as its listing would. */
 export function stampBotHost(hostId: ExecutionHostId, bot: Bot): Bot {
   return stampBotHostEntries(hostId, [bot])[0]
+}
+
+export function canRemoveBotFromThisComputer(hostId: ExecutionHostId): boolean {
+  return (
+    hostId !== LOCAL_EXECUTION_HOST_ID &&
+    !shareIdOfSharedHostId(hostId) &&
+    readBotHostState(hostId) === 'offline'
+  )
+}
+
+/** Only remove the row for which the confirmation opened. */
+export function removeBotFromThisComputer(bot: Bot): boolean {
+  const { hostId } = bot
+  const bots = readHostBots(hostId)
+  if (!canRemoveBotFromThisComputer(hostId) || !bots.includes(bot)) {
+    return false
+  }
+  const next = bots.filter((item) => item !== bot)
+  // No host answer here. Persist just the list and let the next real answer restore the row.
+  keepBotHostList(hostId, { bots: next })
+  flushKeptBotHostLists()
+  publishBots(next, undefined, hostId)
+  return true
 }
 
 /** An edit's optimistic list leaves the host's answer as it was. Unlisted hosts are ignored. */

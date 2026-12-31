@@ -3,6 +3,9 @@ import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { deleteFolderWorkspaceUnlessUnsaved } from '@/components/sidebar/workspace-actions/deletion/folder-workspace-delete'
 import { useTranslate } from '@/i18n/use-translate'
+import { botHostGeneration } from '@/lib/bot-host-link-read'
+import { removeBotFromThisComputer } from '@/lib/bot-catalog-snapshot'
+import { useBotHostLabel } from './use-bot-host-label'
 import { deleteBot } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
@@ -74,5 +77,34 @@ export function useDeleteBot(bot: Bot): () => Promise<boolean> {
       return false
     }
     return deleteConfirmedBot(bot)
+  }
+}
+
+export function useRemoveBotFromThisComputer(bot: Bot): () => Promise<void> {
+  const t = useTranslate()
+  const confirm = useConfirmationDialog()
+  const host = useBotHostLabel(bot.hostId)
+  return async () => {
+    // The same row can survive a reconnect followed by another disconnection.
+    const generation = botHostGeneration(bot.hostId)
+    const confirmed = await confirm({
+      title: t('bots.row.removeLocalTitle', 'Remove {{name}} from this computer?', {
+        name: bot.name
+      }),
+      description: t(
+        'bots.row.removeLocalDescription',
+        'The bot and its files will stay on {{host}}. The bot will reappear when you reconnect.',
+        { host: host || bot.hostId }
+      ),
+      confirmLabel: t('bots.row.removeLocal', 'Remove from this computer')
+    })
+    if (
+      confirmed &&
+      (generation !== botHostGeneration(bot.hostId) || !removeBotFromThisComputer(bot))
+    ) {
+      toast.info(
+        t('bots.row.removeLocalChanged', 'The connection or bot list changed. Nothing was removed.')
+      )
+    }
   }
 }
