@@ -1,4 +1,5 @@
 import { ErrorDetails } from '../error-feedback'
+import { MinutesComparison } from '../version-cycle/MinutesComparison'
 import type { AcceptanceMaterial } from '../../../../shared/workbench/version-material'
 import type { MaterialDraft, MaterialDraftController } from '../version-cycle/material-draft'
 
@@ -44,6 +45,10 @@ export function AcceptanceNotices({
           <summary>远端材料已变化，本地输入已保留</summary>
           {draft.remote ? (
             <>
+              <MinutesComparison
+                local={draft.document.minutes}
+                remote={draft.remote.document.minutes}
+              />
               <button
                 className="wb-btn wb-btn-sm"
                 onClick={() => {
