@@ -1,6 +1,12 @@
 import { getSecretStore, hasSecretStore } from '../../../../../shared/secure-storage/secret-store'
 import { isWorkbenchProduct } from '../../../../startup/workbench-product'
-import { isExpiredPairingOffer, type DeviceEntry } from './device-entry'
+import type { DeviceRegistry } from './device-registry'
+import {
+  effectiveRuntimeAccessMode,
+  isExpiredPairingOffer,
+  type DeviceEntry,
+  type TokenDeviceEntry
+} from './device-entry'
 import { matchesDeviceToken } from './device-token-hash'
 
 export function isWorkbenchRuntimeLink(device: DeviceEntry): boolean {
@@ -14,6 +20,29 @@ export function isWorkbenchRuntimeLink(device: DeviceEntry): boolean {
     !device.bearerRetired &&
     !isExpiredPairingOffer(device, Date.now())
   )
+}
+
+// A team can publish the same host in several groups. The original group remains
+// part of the credential and its grants, not the identity of the sharing account.
+export function workbenchTeamLinks(registry: DeviceRegistry, owner: string): TokenDeviceEntry[] {
+  return registry.listDevices({ fresh: true }).flatMap((row) => {
+    if (
+      !row.teamBinding?.teamGroupId.trim() ||
+      row.teamBinding.memberId.toLowerCase() !== owner.toLowerCase() ||
+      effectiveRuntimeAccessMode(row) !== 'team-read' ||
+      row.pairingReach !== 'network' ||
+      row.relayBinding ||
+      row.grants?.length ||
+      row.offerExpiresAt !== undefined ||
+      row.createdByDeviceId ||
+      row.forkedFrom ||
+      !isWorkbenchRuntimeLink(row)
+    ) {
+      return []
+    }
+    const link = registry.getWorkbenchRuntimeLink(row.deviceId)
+    return link ? [link] : []
+  })
 }
 
 export class WorkbenchPairingProtectionError extends Error {}

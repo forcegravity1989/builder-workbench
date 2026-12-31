@@ -22,6 +22,7 @@ import {
   teamHostName,
   teamHostLabelTarget,
   planTeamHostRefresh,
+  selectTeamHostOffer,
   type TeamSavedHost
 } from '../../../shared/team-host-refresh'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
@@ -29,6 +30,7 @@ import { writePluginFileAtomically } from '../../plugins/installation/plugin-ato
 export type TeamHostSyncDeps = {
   userDataPath: string
   preserveOtherHosts?: boolean
+  incomplete?: boolean
   refreshAddresses?: boolean
   isCurrentBinding?: () => boolean
   /** Keeps a freshly saved host disconnected until the user connects it. */
@@ -173,53 +175,63 @@ async function syncTeamHostsOnce(
   const offers = hosts.flatMap((host) => {
     const pairingCode = host.orca_endpoint
     const offer = pairingCode ? parsePairingCode(pairingCode) : null
-    return pairingCode && offer ? [{ host, pairingCode, offer }] : []
+    if (
+      !pairingCode ||
+      !offer ||
+      offer.relay ||
+      offer.scope === 'mobile' ||
+      (offer.teamBinding &&
+        (offer.teamBinding.memberId.toLowerCase() !== host.member_id.toLowerCase() ||
+          !offer.teamBinding.teamGroupId.trim()))
+    ) {
+      return []
+    }
+    return [{ host, pairingCode, offer }]
   })
-  // Binding order is stable. Use the first offer for each device and member, even if
-  // another group still has an older token. Keep different members for conflict checks.
-  const published = deps.preserveOtherHosts
-    ? offers.filter(
-        ({ host, offer }, index) =>
-          !offers
-            .slice(0, index)
-            .some(
-              (previous) =>
-                previous.host.member_id.toLowerCase() === host.member_id.toLowerCase() &&
-                sameHostKeyB64(previous.offer.publicKeyB64, offer.publicKeyB64)
-            )
-      )
-    : offers
-  for (const { host, pairingCode, offer } of published) {
+  const groups: (typeof offers)[] = []
+  for (const candidate of offers) {
+    const group = groups.find(
+      ([first]) =>
+        first &&
+        first.host.member_id.toLowerCase() === candidate.host.member_id.toLowerCase() &&
+        sameHostKeyB64(first.offer.publicKeyB64, candidate.offer.publicKeyB64)
+    )
+    if (group) {
+      group.push(candidate)
+    } else {
+      groups.push([candidate])
+    }
+  }
+  for (const group of groups) {
     if (deps.isCurrentBinding?.() === false) {
       break
     }
-    if (host.member_id.toLowerCase() === currentMemberId?.toLowerCase()) {
+    const first = group[0]
+    if (!first || first.host.member_id.toLowerCase() === currentMemberId?.toLowerCase()) {
       continue
     }
-    const name = host.name ?? host.member_id
+    const name = first.host.name ?? first.host.member_id
     try {
       const listed = await listEnvironments(deps.userDataPath)
       if (deps.isCurrentBinding?.() === false) {
         break
       }
-      const uniqueOwner = !published.some(
+      const saved = savedHosts(listed, managed, deps.refreshAddresses === true)
+      const selected = selectTeamHostOffer(group, saved, !!deps.incomplete)
+      if (selected === 'skip') {
+        continue
+      }
+      if (selected === 'conflict') {
+        fail(name, 'conflict')
+        continue
+      }
+      const { host, offer, pairingCode } = selected
+      const uniqueOwner = !offers.some(
         (other) =>
           other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
           sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
       )
-      const saved = savedHosts(listed, managed, deps.refreshAddresses === true)
-      const plan = planTeamHostRefresh(
-        host,
-        {
-          endpoint: offer.endpoint,
-          deviceToken: offer.deviceToken,
-          publicKeyB64: offer.publicKeyB64,
-          accessMode: offer.accessMode
-        },
-        saved,
-        uniqueOwner,
-        deps.preserveOtherHosts
-      )
+      const plan = planTeamHostRefresh(host, offer, saved, uniqueOwner, deps.preserveOtherHosts)
       if (plan.action === 'conflict') {
         fail(name, 'conflict')
         continue

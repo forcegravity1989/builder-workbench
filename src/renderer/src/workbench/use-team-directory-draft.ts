@@ -1,3 +1,4 @@
+import type { TeamLinkChoice } from '../../../preload/api/mobile/mobile-api'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { TeamDirectory } from '../../../shared/team-directory'
@@ -21,6 +22,7 @@ export function useTeamDirectoryDraft(
     cached?.directory ?? null
   )
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null)
+  const [teamLinks, setTeamLinks] = useState<TeamLinkChoice[]>()
   const [generatingHostId, setGeneratingHostId] = useState<string | null>(null)
   const [fileId, setFileId] = useState<string | null>(cached?.fileId ?? null)
   const directoryRef = useRef<TeamDirectory | null>(directory)
@@ -59,6 +61,7 @@ export function useTeamDirectoryDraft(
     memberId: string | null,
     fromRead = false
   ) {
+    setTeamLinks(undefined)
     setFileId(fileId)
     if (!fromRead) {
       writeDirectoryCache(next, fileId, memberId)
@@ -75,7 +78,10 @@ export function useTeamDirectoryDraft(
 
   const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void =>
     setDirectory((cur) => patchTeamDirectoryHost(cur, memberId, patch))
-  const generateHostAddress = async (memberId: string): Promise<void> => {
+  const generateHostAddress = async (
+    memberId: string,
+    teamLinkDeviceId?: string
+  ): Promise<void> => {
     const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
     if (generatingHostId || !directory?.team_group_id || currentMemberId !== memberId || !host) {
       return
@@ -83,7 +89,14 @@ export function useTeamDirectoryDraft(
     onEdit()
     setGeneratingHostId(memberId)
     try {
-      const result = await mintTeamHostPairingLink(directory, host, memberId)
+      const result = await mintTeamHostPairingLink(directory, host, memberId, teamLinkDeviceId)
+      if (directoryRef.current !== directory) {
+        return
+      }
+      setTeamLinks(result.available ? undefined : result.teamLinks)
+      if (!result.available) {
+        return
+      }
       patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
     } catch (cause) {
       notifyWorkbenchError(
@@ -125,6 +138,15 @@ export function useTeamDirectoryDraft(
     adoptDirectory,
     syncHosts,
     generateHostAddress,
+    teamLinkPicker:
+      teamLinks && currentMemberId
+        ? {
+            links: teamLinks,
+            busy: !!generatingHostId,
+            onClose: () => setTeamLinks(undefined),
+            onChoose: (id: string) => void generateHostAddress(currentMemberId, id)
+          }
+        : null,
     changeEndpoint: (memberId: string, endpoint: string) => {
       onEdit()
       patchHost(memberId, { orca_endpoint: endpoint || undefined })

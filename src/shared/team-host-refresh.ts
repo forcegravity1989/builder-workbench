@@ -29,6 +29,7 @@ export type TeamPublishedLink = {
   endpoint: string
   deviceToken: string
   publicKeyB64: string
+  teamBinding?: { teamGroupId: string; memberId: string }
   accessMode?: 'full' | 'team-read'
 }
 
@@ -46,6 +47,45 @@ function sameMember(memberId: string | null | undefined, host: TeamDirectoryMemb
 
 function keyMatches(host: TeamSavedHost, offer: TeamPublishedLink): boolean {
   return host.publicKeys.some((key) => sameHostKeyB64(key, offer.publicKeyB64))
+}
+
+// Directory order changes when the primary group changes. A credential already
+// in use breaks ties only within its own host, never by its permission level.
+export function selectTeamHostOffer<T extends { offer: TeamPublishedLink }>(
+  candidates: readonly T[],
+  saved: readonly TeamSavedHost[],
+  incomplete: boolean
+): T | 'skip' | 'conflict' {
+  const first = candidates[0]
+  if (!first) {
+    return 'skip'
+  }
+  const current = saved.find((row) => keyMatches(row, first.offer))
+  if (current && incomplete) {
+    return 'skip'
+  }
+  const team = candidates.filter(({ offer }) => offer.accessMode === 'team-read')
+  if (!team.length && current?.accessMode === 'team-read') {
+    return 'skip'
+  }
+  // Only a bound link can identify visitors for per-member grants.
+  const bound = team.filter(({ offer }) => offer.teamBinding)
+  const eligible = bound.length ? bound : team.length ? team : candidates
+  const matching = eligible.filter(({ offer }) => offer.deviceToken === current?.deviceToken)
+  const choices = matching.length ? matching : eligible
+  const selected = choices.find(({ offer }) => offer.endpoint === current?.endpoint) ?? choices[0]
+  if (
+    !selected ||
+    choices.some(
+      ({ offer }) =>
+        offer.deviceToken !== selected.offer.deviceToken ||
+        (selected.offer.endpoint !== current?.endpoint &&
+          offer.endpoint !== selected.offer.endpoint)
+    )
+  ) {
+    return 'conflict'
+  }
+  return selected
 }
 
 function linkAlreadyCurrent(saved: TeamSavedHost, offer: TeamPublishedLink): boolean {
@@ -131,11 +171,19 @@ export function planTeamHostRefresh(
         ? environment.managed || environment.accessMode === 'team-read'
         : sameMember(environment.memberId, host))
   )
-  const memberMatches = environments.filter((environment) => sameMember(environment.memberId, host))
+  const memberMatches = environments.filter(
+    (environment) =>
+      environment.managed &&
+      environment.accessMode !== 'full' &&
+      sameMember(environment.memberId, host)
+  )
   const legacyName = `${host.name ?? host.member_id}（${host.member_id}）`
   const legacy = environments.filter(
     (environment) =>
-      environment.managed && environment.memberId === null && environment.name === legacyName
+      environment.managed &&
+      environment.accessMode !== 'full' &&
+      environment.memberId === null &&
+      environment.name === legacyName
   )
   const legacyKey = hostKeyUniqueInDirectory
     ? environments.filter(
@@ -167,7 +215,11 @@ export function planTeamHostRefresh(
       ? { action: 'skip', environmentId: null, removeEnvironmentIds: [], memberId }
       : { action: 'address', environmentId: keyOwner.id, removeEnvironmentIds: [], memberId }
   }
-  if (preserveOtherHosts && keyOwners.length === 1 && keyOwner?.accessMode === 'full') {
+  if (
+    keyOwners.length === 1 &&
+    keyOwner?.accessMode === 'full' &&
+    (preserveOtherHosts || keyOwner.managed)
+  ) {
     return { action: 'skip', environmentId: null, removeEnvironmentIds: [], memberId }
   }
   if (

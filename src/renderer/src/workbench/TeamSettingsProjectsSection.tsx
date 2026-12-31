@@ -1,3 +1,4 @@
+import type { TeamLinkChoice } from '../../../preload/api/mobile/mobile-api'
 import { sameProjectSource } from './team-project-registration'
 import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -7,8 +8,6 @@ import type { PreloadedTeamDirectory } from '../../../preload/api/team-collabora
 import { sharedProjectId, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
-import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-pairing-link-state'
-import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -21,7 +20,7 @@ import {
 import type { Repo } from '../../../shared/repository/repo-types'
 import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import { notifyWorkbenchError } from './error-feedback'
-import { rememberedTeamBinding, syncTeamHosts } from './team-hosts'
+import { syncTeamHosts } from './team-hosts'
 
 const HOST_SYNC_FAILURE_REASONS = {
   conflict: '无法确认主机归属',
@@ -97,34 +96,76 @@ export function TeamSettingsDialogHeader({
 export async function mintTeamHostPairingLink(
   directory: TeamDirectory,
   host: TeamDirectoryMember,
-  memberId: string
-): Promise<{ deviceId: string; pairingUrl: string }> {
+  memberId: string,
+  teamLinkDeviceId?: string
+): ReturnType<typeof window.api.mobile.getRuntimePairingUrl> {
+  const key = `monica.teamLink.${memberId.toLowerCase()}`
   const result = await window.api.mobile.getRuntimePairingUrl({
-    // A fresh team-read link is the only link this host can safely mint.
+    teamLinkDeviceId: teamLinkDeviceId ?? localStorage.getItem(key) ?? undefined,
     rotate: false,
     reach: 'network',
     accessMode: 'team-read',
     teamBinding: {
-      teamGroupId: rememberedTeamBinding().groupId || directory.team_group_id,
+      teamGroupId: directory.team_group_id,
       memberId
     },
     name: `${host.name ?? memberId}的团队共享链接`,
     ...(host.avatar ? { avatar: host.avatar } : {})
   })
   if (!result.available) {
-    throw new Error(result.guidance ?? '当前主机无法生成 Orca 共享地址。')
+    if (!result.teamLinks) {
+      throw new Error(result.guidance ?? '当前主机无法生成共享地址。')
+    }
+    localStorage.removeItem(key)
+    if (!result.teamLinks.length) {
+      throw new Error('原团队链接已失效，请重新填入。')
+    }
+  } else if (teamLinkDeviceId) {
+    localStorage.setItem(key, result.deviceId)
   }
-  const offer = parsePairingCode(result.pairingUrl)
-  if (offer) {
-    cacheGeneratedRuntimePairingLink({
-      address: offer.endpoint,
-      intent: 'another',
-      pairingUrl: result.pairingUrl,
-      webClientUrl: result.webClientUrl,
-      deviceId: result.deviceId
-    })
-  }
-  return { deviceId: result.deviceId, pairingUrl: result.pairingUrl }
+  return result
+}
+
+export function TeamLinkDialog({
+  links,
+  busy,
+  onClose,
+  onChoose
+}: {
+  links: TeamLinkChoice[]
+  busy: boolean
+  onClose: () => void
+  onChoose: (id: string) => void
+}): React.JSX.Element {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose()
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogTitle>选择要复用的团队链接</DialogTitle>
+        <DialogDescription>保存后只更新当前群。每条链接保留各自的成员授权。</DialogDescription>
+        <div className="flex max-h-72 flex-col gap-2 overflow-auto scrollbar-sleek">
+          {links.map((link) => (
+            <Button
+              key={link.deviceId}
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => onChoose(link.deviceId)}
+            >
+              {new Date(link.createdAt).toLocaleString()} · 群 {link.groupId} ·{' '}
+              {link.deviceId.slice(-6)}
+            </Button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 export function TeamSettingsFooter({

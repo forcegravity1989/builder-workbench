@@ -148,6 +148,7 @@ export async function requestRuntimePairingOffer(
     avatar?: string
     accessMode?: RuntimeAccessMode
     teamBinding?: RuntimeTeamBinding
+    teamLinkDeviceId?: string
     offerTtlMs?: number
     createdByDeviceId?: string
   },
@@ -184,6 +185,7 @@ export async function requestRuntimePairingOffer(
     avatar: args.avatar,
     accessMode: args.accessMode,
     teamBinding: args.teamBinding,
+    ...(args.teamLinkDeviceId ? { teamLinkDeviceId: args.teamLinkDeviceId } : {}),
     scope: 'runtime',
     // Persist local reach so local authentication cannot expose the next launch to the LAN.
     reach: thisComputerOnly ? 'this-computer' : 'network',

@@ -16,6 +16,7 @@ import { TeamSettingsDirectoryBody } from './TeamSettingsDirectoryBody'
 import {
   syncLoadedTeamHosts,
   TeamDirectoryFilePreviewDialog,
+  TeamLinkDialog,
   TeamSettingsDialogHeader
 } from './TeamSettingsProjectsSection'
 import { TeamSettingsSkeleton, WelinkTopProgressBar } from './TeamSettingsSkeleton'
@@ -581,6 +582,7 @@ export function TeamSettingsDialog({
             onSave={() => void saveDirectory()}
           />
         )}
+        {draft.teamLinkPicker && <TeamLinkDialog {...draft.teamLinkPicker} />}
         {recovery.review && (
           <TeamDirectoryFilePreviewDialog
             open
