@@ -12,12 +12,59 @@ import { evidence } from '../../support/evidence'
 import { withLocalDesktop } from '../../support/local-desktop'
 import { checkMode, withMembers, type Member } from '../../support/permission-pair'
 import { pointNotes } from '../../support/point-notes'
-import { test } from '../../support/read-only-pair'
+import { hostName, test } from '../../support/read-only-pair'
 
 const stages = ['初始只读', '只给甲完全访问后', '恢复甲只读后']
 const actions = stages.map((stage) =>
   ['甲', '乙'].map((name) => `${stage}由${name}在原终端输入新标记并回车`)
 )
+
+const historyActions = stages.map((stage) =>
+  ['甲', '乙'].map((name) => `${stage}由${name}查看会话历史来源主机`)
+)
+
+async function checkHistory(
+  page: Page,
+  proof: Awaited<ReturnType<typeof evidence>>,
+  action: string,
+  allowed: boolean
+) {
+  const options = page.getByRole('button', {
+    name: /会话历史查看选项|Session History view options/i
+  })
+  const source = page.getByRole('button', { name: /^(会话历史主机：|Session History host:)/i })
+  await proof.check(
+    action,
+    allowed
+      ? '来源菜单可先切到本机，再切回原共享主机。'
+      : '历史面板和查看选项可用，唯一的远端只读，不能切到该主机。',
+    allowed ? source : options,
+    async () => {
+      await page.evaluate(() => {
+        const state = window.__store!.getState()
+        state.setRightSidebarOpen(true)
+        state.setRightSidebarTab('vault')
+      })
+      await expect(options).toBeVisible()
+      await expect(options).toBeEnabled()
+      if (!allowed) {
+        await expect(source).toHaveCount(0)
+        return '会话历史面板可见，未提供切换远端来源的按钮。'
+      }
+      const local = /本地 Windows|此计算机|本机|此电脑|Local Windows|This computer/i
+      await source.click()
+      await page.getByRole('menuitemradio', { name: local }).click()
+      await expect(source).toHaveAccessibleName(local)
+      await source.click()
+      await page.getByRole('menuitemradio', { name: hostName, exact: true }).click()
+      await expect(source).toHaveAccessibleName(new RegExp(hostName))
+      return `已从本机切回共享主机，${await source.getAttribute('aria-label')}。`
+    },
+    ['M091/picker/history']
+  )
+  await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
+  await expect(options).toBeHidden()
+}
 
 async function observe(page: Page, tab: string, token: string) {
   return page.evaluate(
@@ -89,10 +136,14 @@ async function watch(page: Page, member: Member, tab: string, token: string) {
 
 test.use({ trace: 'off' })
 test(
-  'M091-06 · 原终端临时只接受甲的输入，收回权限后仍有输出且甲乙均无法提交完整标记',
+  'M091-06 · 仅甲获权时能在原终端输入和选择远端历史，收权后两人均受限',
   {
     annotation: [
-      ...pointNotes('M091', { 'live/grant': actions[1], 'live/restore': actions[2] }),
+      ...pointNotes('M091', {
+        'live/grant': actions[1],
+        'live/restore': actions[2],
+        'picker/history': historyActions.flat()
+      }),
       { type: '环境', description: '本机三进程' },
       {
         type: '前提',
@@ -101,12 +152,13 @@ test(
       },
       {
         type: '场景',
-        description: '主人从共享此电脑在线调整甲的权限，甲乙保持原连接，逐次对照主机两份记录。'
+        description:
+          '主人从共享此电脑在线调整甲的权限，甲乙保持原连接，逐次对照主机两份记录、终端输入和会话历史来源。'
       },
       {
         type: '范围',
         description:
-          '仅查原连接上的输出和主机收到的完整测试行，不判断零散字节、真实群身份、物理双机、重连和改权审计。'
+          '仅有一个远端，以本机为对照，未测第二台远端、全部主机检索和历史内容。终端只查完整测试行，不判断零散字节、真实群身份、物理双机、重连和改权审计。'
       }
     ]
   },
@@ -222,6 +274,7 @@ test(
                     },
                     phase ? [full ? 'M091/live/grant' : 'M091/live/restore'] : []
                   )
+                  await checkHistory(client.page, proof, historyActions[phase][i], allowed)
                 } finally {
                   await proof.close()
                 }

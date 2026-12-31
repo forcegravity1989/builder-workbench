@@ -18,7 +18,10 @@ export type Shell = { app: ElectronApplication; page: Page; pid: number }
 type Repo = { id: string; path: string; displayName: string }
 export type Profile = { folder: string; repo: Repo; theme: 'dark' | 'light' }
 
-export async function inspectWindows(script: 'wizard' | 'native' | 'monica', ...args: string[]) {
+export async function inspectWindows(
+  script: 'wizard' | 'native' | 'monica' | 'profile',
+  ...args: string[]
+) {
   const shell = path.join(process.env.SystemRoot!, 'System32/WindowsPowerShell/v1.0/powershell.exe')
   const file = path.resolve(__dirname, `installed-${script}.ps1`)
   const result = await promisify(execFile)(
@@ -29,7 +32,10 @@ export async function inspectWindows(script: 'wizard' | 'native' | 'monica', ...
   return result.stdout.trim()
 }
 
-export async function install(runId: string, stage: 'Old' | 'New' | 'Update'): Promise<Setup> {
+export async function install(
+  runId: string,
+  stage: 'Old' | 'New' | 'Update' | 'Guard' | 'Profile'
+): Promise<Setup> {
   const data: Setup = JSON.parse(await inspectWindows('wizard', '-RunId', runId, '-Stage', stage))
   expect(path.relative(data.root, data.exe)).toBe(path.join('Monica', 'Workbench.exe'))
   expect(path.basename(data.root)).toBe(`MonicaE2E-${runId}`)
@@ -62,7 +68,10 @@ export async function withProgram<T>(exe: string, run: (shell: Shell) => Promise
       env[name] = value
     }
   }
-  env.ORCA_E2E_HEADFUL = '1'
+  // A hidden launch suppresses the very dialog the recovery journeys must detect.
+  if (!/^M137-0[23]$/.test(process.env.MONICA_E2E_CASE ?? '')) {
+    env.ORCA_E2E_HEADFUL = '1'
+  }
   const app = await _electron.launch({ executablePath: exe, args: [], env, timeout: 90000 })
   try {
     const page = await app.firstWindow({ timeout: 90000 })

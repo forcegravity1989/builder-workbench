@@ -1,0 +1,261 @@
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, normalize } from 'node:path'
+import { PNG } from 'pngjs'
+import { expect } from '../../../e2e/app-fixtures/workbench-app'
+import { evidence } from '../../support/evidence'
+import { fullDesktopPair } from '../../support/full-desktop-pair'
+import { selectMain } from '../../support/paired-worktree'
+import { pointNotes } from '../../support/point-notes'
+import { test } from '../../support/read-only-pair'
+
+const first = '甲从原型评审通知打开乙的页面，核对跨目录背景和根目录访问请求'
+const deny = '甲关闭根目录请求，操作页面并检查两张未显示的图片'
+const reopen = '关闭预览，再从同一条通知打开并核对新授权'
+const retry = '乙补回插图目录，甲在重开的预览中点击重新加载'
+const title = 'review-card.html'
+const sender = '原型编写人'
+const palette = 'rgb(46, 86, 124)'
+
+function png(width: number, height: number) {
+  const image = new PNG({ width, height })
+  image.data.fill(255)
+  return PNG.sync.write(image)
+}
+
+test.use({ trace: 'off' })
+test(
+  'M083-02 · 从评审通知重开远程原型，拒绝根目录仍有样式，补回插图后可重试',
+  {
+    annotation: [
+      ...pointNotes('M083', {
+        'resources/sibling': first,
+        'resources/root': first,
+        'resources/deny': deny,
+        'resources/missing': deny,
+        'resources/reopen': reopen,
+        'resources/retry': retry
+      }),
+      { type: '环境', description: '本机双进程' },
+      {
+        type: '前提',
+        description: 'Windows 回环配对，乙项目有页面、样式和根级图片，插图目录尚未创建。'
+      },
+      {
+        type: '场景',
+        description: '甲两次从同一通知打开原型，拒绝开放工作树根目录，再加载乙补回的插图。'
+      },
+      {
+        type: '范围',
+        description:
+          '从访客本机收件接口准备通知，验证桌面卡片、远端文档预览和资源请求。未发通知、未验跨机或分享服务。'
+      }
+    ]
+  },
+  async ({ pair, projects }, info) => {
+    const { host, guest } = pair
+    const page = guest.page
+    const root = projects.A
+    const file = join(root, 'docs', title)
+    mkdirSync(join(root, 'docs'))
+    mkdirSync(join(root, 'styles'))
+    writeFileSync(
+      join(root, 'styles', 'theme.css'),
+      `body {background-color:${palette};color:white}`
+    )
+    writeFileSync(join(root, 'root.png'), png(41, 17))
+    writeFileSync(
+      file,
+      `<!doctype html><meta charset="utf-8"><title>${title}</title>
+      <link rel="stylesheet" href="../styles/theme.css">
+      <h1>确认页原型</h1><button style="position:absolute;top:120px;left:20px;width:160px;height:50px"
+      onclick="this.textContent='已确认'">确认</button>
+      <img src="../root.png" alt="根级图"><img src="../figures/card.png" alt="插图">`
+    )
+    const repo = await host.page.evaluate(async (path) => {
+      const result = await window.api.repos.add({ path })
+      if ('error' in result) {
+        throw new Error('未能登记主机项目')
+      }
+      return result.repo.displayName
+    }, root)
+    const tree = await selectMain(host.page, repo, null)
+    const pairName = '乙的原型主机'
+    const pairing = await fullDesktopPair(pair, pairName)
+    try {
+      const environment = await pairing.connect(false)
+      expect(await selectMain(page, repo, environment)).toBe(tree)
+      const now = new Date().toISOString()
+      const request = await page.evaluate(
+        async ({ environment, pageRef, cycleId, now, sender }) => {
+          const row = (await window.api.runtimeEnvironments.getStatusSnapshots()).find(
+            (s) => s.environmentId === environment
+          )
+          if (
+            !row?.status?.runtimeId ||
+            row.transport !== 'ready' ||
+            row.verification !== 'verified'
+          ) {
+            throw new Error('未确认原型主机身份')
+          }
+          return window.api.runtime.call({
+            method: 'workbench.prototypeReview.receive',
+            params: {
+              event: 'prototype-review',
+              purpose: 'invite',
+              sender,
+              cycleId,
+              cycleStartedAt: now,
+              round: 1,
+              sentAt: now,
+              page: { ...pageRef, sourceRuntimeId: row.status.runtimeId }
+            }
+          })
+        },
+        {
+          environment,
+          cycleId: randomUUID(),
+          now,
+          sender,
+          pageRef: {
+            sourceEnvironmentId: 'local',
+            sourceHostName: pairName,
+            worktreeId: tree,
+            documentKey: file,
+            title
+          }
+        }
+      )
+      expect(request).toMatchObject({ ok: true, result: { accepted: true } })
+      const web = page.locator('webview[partition="orca-doc-preview"]:visible')
+      const pane = page.locator('[data-browser-page-viewport-id]').filter({ has: web })
+      const banner = pane.getByRole('status').filter({
+        has: page.getByRole('button', { name: /^(允许访问文件夹|Allow folder)$/i })
+      })
+      const dismiss = banner.getByRole('button', { name: /^(关闭|Dismiss)$/i })
+      const check = async (restored: boolean) => {
+        await expect(web).toBeVisible({ timeout: 30000 })
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const state = window.__store!.getState()
+              return [state.activeWorktreeId, state.activeWorkspaceExecutionHostId]
+            })
+          )
+          .toEqual([tree, `runtime:${encodeURIComponent(environment)}`])
+        await expect
+          .poll(
+            () =>
+              web.evaluate(async (guest: Electron.WebviewTag) => {
+                try {
+                  return await guest.executeJavaScript(`({
+                scheme: location.protocol,
+                loaded: document.readyState,
+                heading: document.querySelector('h1')?.textContent,
+                color: getComputedStyle(document.body).backgroundColor,
+                images: [...document.images].map(i => [i.complete, i.naturalWidth, i.naturalHeight]),
+                requests: performance.getEntriesByType('resource').map(e => new URL(e.name).pathname.split('/').pop()).sort()
+              })`)
+                } catch {
+                  return null
+                }
+              }),
+            { timeout: 30000 }
+          )
+          .toEqual({
+            scheme: 'orca-preview:',
+            loaded: 'complete',
+            heading: '确认页原型',
+            color: palette,
+            images: [[true, 0, 0], restored ? [true, 32, 24] : [true, 0, 0]],
+            requests: expect.arrayContaining(['card.png', 'root.png', 'theme.css'])
+          })
+      }
+      const fromInbox = async () => {
+        await page.getByRole('button', { name: /^评审通知，共/ }).click()
+        await page.getByRole('button', { name: '原型评审', exact: true }).click()
+        await page.getByRole('button', { name: `${sender} · ${title}`, exact: true }).click()
+        await expect(banner).toBeVisible({ timeout: 30000 })
+        const directory = await banner.locator('span[title]').getAttribute('title')
+        expect(normalize(directory ?? '')).toBe(normalize(root))
+        await check(false)
+        return web.evaluate((guest: Electron.WebviewTag) => new URL(guest.getURL()).hostname)
+      }
+      const proof = await evidence(page, info)
+      let grant = ''
+      try {
+        await proof.check(
+          first,
+          '页面加载其他目录样式，弹出的是工作树根目录请求，根级图未加载。',
+          web,
+          async () => {
+            grant = await fromInbox()
+            expect(grant.length).toBeGreaterThan(0)
+            return '样式请求后背景为蓝色，根级图尺寸为零，授权栏指向乙的工作树根目录。'
+          },
+          ['M083/resources/sibling', 'M083/resources/root']
+        )
+        await proof.check(
+          deny,
+          '授权栏消失，背景和标题仍在，两张图均未加载，按钮能确认。',
+          web,
+          async () => {
+            await dismiss.click()
+            await expect(banner).toBeHidden()
+            await check(false)
+            const zoom = await web.evaluate((guest: Electron.WebviewTag) => guest.getZoomFactor())
+            await web.click({ position: { x: 70 * zoom, y: 140 * zoom } })
+            await expect
+              .poll(() =>
+                web.evaluate((guest: Electron.WebviewTag) =>
+                  guest.executeJavaScript('document.querySelector("button").textContent')
+                )
+              )
+              .toBe('已确认')
+            return '关闭请求后标题和背景正常，两张图无尺寸，点击确认后文字变为已确认。'
+          },
+          ['M083/resources/deny', 'M083/resources/missing']
+        )
+        await proof.check(
+          reopen,
+          '关闭旧标签后从原通知重开，重新申请根目录，背景正常，根级图仍未显示。',
+          web,
+          async () => {
+            const tab = page
+              .locator('div[data-tab-id][data-active="true"]:visible')
+              .filter({ hasText: title })
+            await tab.click({ button: 'middle' })
+            await expect(web).toHaveCount(0)
+            const next = await fromInbox()
+            expect(next.length).toBeGreaterThan(0)
+            expect(next === grant).toBe(false)
+            await dismiss.click()
+            await expect(banner).toBeHidden()
+            return '新预览使用不同授权，根目录再次单独询问，背景已恢复，未显示根级图。'
+          },
+          ['M083/resources/reopen']
+        )
+        await proof.check(
+          retry,
+          '重载同一预览，插图显示为 32 × 24，根级图仍不可见，标题和背景保留。',
+          web,
+          async () => {
+            const id = await pane.getAttribute('data-browser-page-viewport-id')
+            expect(id).toBeTruthy()
+            mkdirSync(join(root, 'figures'))
+            writeFileSync(join(root, 'figures', 'card.png'), png(32, 24))
+            await pane.getByRole('button', { name: /^(重新加载预览|Reload preview)$/i }).click()
+            await check(true)
+            await expect(pane).toHaveAttribute('data-browser-page-viewport-id', id!)
+            return '原预览重新请求三份资源，插图尺寸为 32 × 24，背景仍为蓝色，根级图无内容。'
+          },
+          ['M083/resources/retry']
+        )
+      } finally {
+        await proof.close()
+      }
+    } finally {
+      await pairing.revoke()
+    }
+  }
+)

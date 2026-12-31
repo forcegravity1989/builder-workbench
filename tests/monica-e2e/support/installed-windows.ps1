@@ -3,7 +3,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $who = [Security.Principal.WindowsIdentity]::GetCurrent()
-if ($env:MONICA_E2E_INSTALLED -ne '1' -or $env:MONICA_E2E_CASE -cnotin @('M001-02','M006-06','M020-04') -or
+if ($env:MONICA_E2E_INSTALLED -ne '1' -or $env:MONICA_E2E_CASE -cnotin @('M001-02','M001-03','M137-02','M137-03','M006-06','M020-04') -or
     !$env:MONICA_E2E_DISPOSABLE_USER -or $who.Name -ine $env:MONICA_E2E_DISPOSABLE_USER -or
     $who.Name -notmatch ('^' + [regex]::Escape($env:COMPUTERNAME) + '\\MonicaE2E[A-Za-z0-9_-]*$') -or
     ([Security.Principal.WindowsPrincipal]::new($who)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -or

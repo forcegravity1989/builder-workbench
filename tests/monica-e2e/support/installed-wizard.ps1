@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$RunId,
-  [Parameter(Mandatory)][ValidateSet('Old','New','Update')][string]$Stage
+  [Parameter(Mandatory)][ValidateSet('Old','New','Update','Guard','Profile')][string]$Stage
 )
 . "$PSScriptRoot\installed-windows.ps1"
 if (Get-Process -Name Workbench,Orca,monica-windows-setup -ErrorAction SilentlyContinue) {
@@ -38,7 +38,9 @@ function Get-ReleaseVersion($File) {
 $old = Get-ReleaseVersion $packages.Old
 $new = Get-ReleaseVersion $packages.New
 if ($old -ge $new) { throw 'Versions are not increasing' }
-if ($Stage -eq 'Old') {
+if (($Stage -eq 'Guard') -ne ($env:MONICA_E2E_CASE -ceq 'M001-03')) { throw 'Unexpected directory guard scenario' }
+if (($Stage -eq 'Profile') -ne ($env:MONICA_E2E_CASE -cin @('M137-02','M137-03'))) { throw 'Unexpected profile recovery scenario' }
+if ($Stage -in @('Old','Guard','Profile')) {
   foreach ($entry in @($root,$reg,$remove,"HKLM:\Software\$guid",
       "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$guid",
       "$roaming\workbench","$roaming\orca",$menuLink,$pinnedLink,
@@ -119,35 +121,43 @@ public static class MonicaComparison {
   if ($peer.Path -ine $other -or $running.Path -ine $exe) { throw 'Unexpected process paths' }
 }
 # Never select all-users, consent to elevation, or automate an unrecognized page.
-$installer = Start-Process -FilePath $packages[$Stage].FullName -ArgumentList '/currentuser' -PassThru -WindowStyle Normal
-$window = Wait-Reading {
-  if ($installer.HasExited) { throw 'Installer exited before directory selection' }
-  Get-WindowElements $installer.Id | Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -cmatch 'Monica' }
-} 'No Monica wizard'
-if (@($window).Count -ne 1) { throw 'Ambiguous installer window' }
-function Get-Next {
-  $controls = @(Get-Controls $window ([System.Windows.Automation.ControlType]::Button) | Where-Object {
-    $_.Current.AutomationId -eq '1' -and $_.Current.IsEnabled
-  })
-  if ($controls.Count -eq 1) { return $controls[0] }
-}
-$edit = Wait-Reading {
-  $fields = @(Get-Controls $window ([System.Windows.Automation.ControlType]::Edit) | Where-Object { $_.Current.AutomationId -eq '1019' })
-  if ($fields.Count -eq 1) { return $fields[0] }
-  $next = Get-Next
-  if ($next -and $next.Current.Name -match 'Next|下一步') {
-    $radios = @(Get-Controls $window ([System.Windows.Automation.ControlType]::RadioButton))
-    if ($radios.Count) {
-      $mine = @($radios | Where-Object { $_.Current.Name -match 'only for me|仅为我|只为我|仅为当前用户' })
-      if ($mine.Count -ne 1) { throw 'Unknown install scope' }
-      $mine[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    }
-    Invoke-Control $next
+$openWizard = {
+  $installer = Start-Process -FilePath $packages[$Stage].FullName -ArgumentList '/currentuser' -PassThru -WindowStyle Normal
+  $window = Wait-Reading {
+    if ($installer.HasExited) { throw 'Installer exited before directory selection' }
+    Get-WindowElements $installer.Id | Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -cmatch 'Monica' }
+  } 'No Monica wizard'
+  if (@($window).Count -ne 1) { throw 'Ambiguous installer window' }
+  function Get-Next {
+    $controls = @(Get-Controls $window ([System.Windows.Automation.ControlType]::Button) | Where-Object {
+      $_.Current.AutomationId -eq '1' -and $_.Current.IsEnabled
+    })
+    if ($controls.Count -eq 1) { return $controls[0] }
   }
-} 'No install directory page'
-$value = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+  $edit = Wait-Reading {
+    $fields = @(Get-Controls $window ([System.Windows.Automation.ControlType]::Edit) | Where-Object { $_.Current.AutomationId -eq '1019' })
+    if ($fields.Count -eq 1) { return $fields[0] }
+    $next = Get-Next
+    if ($next -and $next.Current.Name -match 'Next|下一步') {
+      $radios = @(Get-Controls $window ([System.Windows.Automation.ControlType]::RadioButton))
+      if ($radios.Count) {
+        $mine = @($radios | Where-Object { $_.Current.Name -match 'only for me|仅为我|只为我|仅为当前用户' })
+        if ($mine.Count -ne 1) { throw 'Unknown install scope' }
+        $mine[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+      }
+      Invoke-Control $next
+    }
+  } 'No install directory page'
+  $value = $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+}
+if ($Stage -eq 'Guard') {
+  $packages.Guard = $packages.New
+  . "$PSScriptRoot\installed-guard.ps1"
+}
+if ($Stage -eq 'Profile') { $packages.Profile = $packages.New }
+. $openWizard
 $initial = $value.Current.Value.TrimEnd('\')
-if ($Stage -eq 'Old') {
+if ($Stage -in @('Old','Guard','Profile')) {
   if ((Split-Path $initial -Leaf) -cne 'Monica' -or $initial -ieq $target -or (Test-Path -LiteralPath $initial)) { throw 'Unexpected default location' }
   Save-WindowImage $window 'Default'
   $value.SetValue($target)
@@ -178,6 +188,10 @@ if ($Stage -eq 'New') {
   $peer.Kill()
 }
 Assert-LocalDirectory $target
+if ($Stage -eq 'Guard') {
+  if ((Invoke-ProjectGit rev-parse HEAD) -cne $commit -or (Compare-Object -CaseSensitive $original @(Read-ProjectFiles))) { throw 'Project changed during the empty-folder control' }
+}
+if ($Stage -eq 'Profile') { (Get-FileHash -LiteralPath $exe).Hash | Set-Content -LiteralPath "$root\installed.sha256" -Encoding ASCII }
 $actual = Get-ReleaseVersion (Get-Item -LiteralPath $exe)
 if ($actual -ne (Get-ReleaseVersion $packages[$Stage]) -or
     (Get-ItemProperty -LiteralPath $reg).InstallLocation.TrimEnd('\') -ine $target -or
