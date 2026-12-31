@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useMemo } from 'react'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
@@ -60,7 +61,7 @@ export function useAutomationHostCatalogSourceState({
         const managedSshTargetId = getManagedOrcadSshTargetId(environment)
         return {
           environmentId: environment.id,
-          label: environment.name,
+          label: runtimeDisplayName(environment),
           // Use creation time until a pairing revision exists, matching owner refs so re-pairs still change identity.
           pairingRevision: environment.pairingRevision ?? environment.createdAt,
           status: status ? { status: status.status } : undefined,

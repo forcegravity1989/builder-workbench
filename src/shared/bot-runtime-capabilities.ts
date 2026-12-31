@@ -75,7 +75,7 @@ export const BOTS_SLACK_ICON_RUNTIME_CAPABILITY = 'bots.slack-icon.v1' as const
 // and delivers them as image blocks to addressed members; an older host takes text only.
 export const BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY = 'bots.group-attachments.v1' as const
 
-// Host keeps each bot's Home pinned first and its side chats unpinned in what it serves; an older host
+// Host keeps each bot's Home pinned first while preserving pinned side chats in what it serves; an older host
 // leaves pins to each client, so a client shows the Home rule only where this is advertised.
 export const BOTS_HOME_PIN_RUNTIME_CAPABILITY = 'bots.home-pin.v1' as const
 

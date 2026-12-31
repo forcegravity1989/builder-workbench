@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { resolveTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import type { TeamDirectory, TeamDirectoryProject } from '../../../shared/team-directory'
-import { includesProjectSources } from './team-project-registration'
+import {
+  includesProjectSources,
+  registrationReplaced,
+  sameProjectSource
+} from './team-project-registration'
 
 type ReadResult = Awaited<ReturnType<typeof window.api.teamCollaboration.readDirectory>>
 export type TeamSaveGoal =
@@ -27,7 +31,10 @@ function matchesGoal(
   memberId: string
 ) {
   if (goal.type === 'remove') {
-    return !latest.projects.some((row) => row.repo_id === goal.project.repo_id)
+    return (
+      !registrationReplaced(draft.projects, latest.projects, goal.project) &&
+      !latest.projects.some((row) => sameProjectSource(row, goal.project))
+    )
   }
   if (goal.type === 'register') {
     return includesProjectSources(latest.projects, goal.projects)

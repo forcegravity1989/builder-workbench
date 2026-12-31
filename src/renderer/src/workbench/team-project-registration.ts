@@ -18,6 +18,22 @@ export function sameProjectSource(entry: Project, project: Project): boolean {
   )
 }
 
+// A shared ID is group-wide. Single checkouts can change remotes independently.
+export function registrationReplaced(
+  previous: Project[],
+  current: Project[],
+  target: Project
+): boolean {
+  return current.some((row) => {
+    const sameTarget = sharedProjectId(target.repo_id)
+      ? row.repo_id === target.repo_id
+      : target.source &&
+        !sharedProjectId(row.repo_id) &&
+        hasSource(row, target.source.member_id, target.source.local_repo_id)
+    return sameTarget && !previous.some((old) => sameProjectSource(old, row))
+  })
+}
+
 export function includesProjectSources(current: Project[], targets: Project[]): boolean {
   return (
     targets.length > 0 &&
@@ -134,20 +150,20 @@ export async function writeTeamProjectRegistrations(
   }
   if (
     remove &&
-    (!sharedProjectId(remove.repo_id) ||
-      remove.source?.member_id !== memberId ||
-      current.some((row) => row.repo_id === remove.repo_id && !sameProjectSource(row, remove)))
+    (remove.source?.member_id !== memberId ||
+      !directory.projects.some((row) => sameProjectSource(row, remove)) ||
+      registrationReplaced(directory.projects, current, remove))
   ) {
     throw new Error('登记来源已变化，请刷新团队目录后重试。')
   }
   // A selection that is already present still needs protection during local follow-up.
   onTargets?.([...requiredProjects, ...missing])
-  if (!missing.length && !current.some((row) => row.repo_id === remove?.repo_id)) {
+  if (!missing.length && (!remove || !current.some((row) => sameProjectSource(row, remove)))) {
     return latest
   }
   const retained = current.filter(
     (entry) =>
-      entry.repo_id !== remove?.repo_id &&
+      (!remove || !sameProjectSource(entry, remove)) &&
       !missing.some(
         (project) =>
           !sharedProjectId(project.repo_id) &&

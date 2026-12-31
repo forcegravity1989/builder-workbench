@@ -286,7 +286,6 @@ export function ProjectWallPage() {
               <h1>项目墙 {teams && <small>{cards.length + sharedRows.length} 个项目</small>}</h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
-              <WorkbenchWallGuide enabled={!selected && !teamSettingsOpen && !leaveAction} />
               <WorkbenchIconButton
                 label="刷新项目目录和墙卡信息"
                 icon={refreshing ? LoaderCircle : RefreshCw}
@@ -307,6 +306,7 @@ export function ProjectWallPage() {
                 icon={X}
                 onClick={() => leave(closeProjectPage)}
               />
+              <WorkbenchWallGuide enabled={!selected && !teamSettingsOpen && !leaveAction} />
             </div>
           </header>
 
@@ -315,7 +315,9 @@ export function ProjectWallPage() {
               aria-label="搜索项目"
               placeholder="搜索项目"
               data-contextual-tour-target={
-                filtered.length || !hasFilters ? 'workbench-wall-start' : undefined
+                hasProjects && (filtered.length || visibleShared.length || !hasFilters)
+                  ? 'workbench-wall-start'
+                  : undefined
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}

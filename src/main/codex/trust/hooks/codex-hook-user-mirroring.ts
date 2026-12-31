@@ -10,8 +10,15 @@ import {
 import {
   CODEX_PLUGIN_ONLY_HOOK_PLACEHOLDERS,
   getConfigPath,
+  getSystemCodexConfigTomlPath,
   getSystemConfigPath
 } from '../../hooks/definitions/codex-hook-definition'
+import { readObservedFileSync as readFileSync } from '../../../filesystem/file-content-observation'
+import {
+  extractInlineTomlHooks,
+  hasAnyHookEntries,
+  isCodexHooksFeatureDisabled
+} from '../../configuration/toml/config-toml-inline-hooks'
 import {
   getTrustedSystemUserHookSignatures,
   type TrustedSystemHookSignatureState
@@ -37,7 +44,8 @@ function removeCodexPluginEnvironmentCommands(definitions: HookDefinition[]): Ho
 export function getRuntimeHooksWithSystemUserHooks(
   runtimeHooks: Record<string, HookDefinition[]> | undefined,
   isManagedCommand: (command: string | undefined) => boolean,
-  runtimeConfigPath: string = getConfigPath()
+  runtimeConfigPath: string = getConfigPath(),
+  options: { includeInlineTomlHooks?: boolean } = {}
 ): {
   hooks: Record<string, HookDefinition[]>
   trustEntries: MirroredRuntimeUserHookTrustEntry[]
@@ -52,23 +60,49 @@ export function getRuntimeHooksWithSystemUserHooks(
     // Preserve last-known runtime hooks when the system source is unreadable.
     return null
   }
-  if (!systemConfig?.hooks) {
+  const systemJsonHooks = systemConfig?.hooks ?? {}
+  const shouldConsolidateInlineTomlHooks =
+    options.includeInlineTomlHooks === true || hasAnyHookEntries(systemJsonHooks)
+  const systemConfigTomlPath = getSystemCodexConfigTomlPath()
+  const inlineTomlHooks = shouldConsolidateInlineTomlHooks
+    ? readSystemInlineTomlHooks(systemConfigTomlPath)
+    : {}
+  if (!hasAnyHookEntries(systemJsonHooks) && !hasAnyHookEntries(inlineTomlHooks)) {
     return { hooks: {}, trustEntries: [] }
   }
 
   const nextHooks: Record<string, HookDefinition[]> = {}
   const trustedSystemHookSignatures = getTrustedSystemUserHookSignatures(
     systemConfigPath,
-    systemConfig.hooks,
+    systemJsonHooks,
     isManagedCommand
   )
-  for (const [eventName, systemDefinitions] of Object.entries(systemConfig.hooks)) {
-    if (!Array.isArray(systemDefinitions)) {
+  if (hasAnyHookEntries(inlineTomlHooks)) {
+    for (const [signature, state] of getTrustedSystemUserHookSignatures(
+      systemConfigTomlPath,
+      inlineTomlHooks,
+      isManagedCommand
+    )) {
+      if (state.enabled || !trustedSystemHookSignatures.has(signature)) {
+        trustedSystemHookSignatures.set(signature, state)
+      }
+    }
+  }
+  const eventNames = new Set([...Object.keys(systemJsonHooks), ...Object.keys(inlineTomlHooks)])
+  for (const eventName of eventNames) {
+    const jsonDefinitions = Array.isArray(systemJsonHooks[eventName])
+      ? systemJsonHooks[eventName]
+      : []
+    const tomlDefinitions = Array.isArray(inlineTomlHooks[eventName])
+      ? inlineTomlHooks[eventName]
+      : []
+    const combinedDefinitions = [...jsonDefinitions, ...tomlDefinitions]
+    if (combinedDefinitions.length === 0) {
       continue
     }
 
     const systemUserDefinitions = removeCodexPluginEnvironmentCommands(
-      removeManagedCommands(systemDefinitions, isManagedCommand)
+      removeManagedCommands(combinedDefinitions, isManagedCommand)
     )
     if (systemUserDefinitions.length === 0) {
       continue
@@ -86,6 +120,19 @@ export function getRuntimeHooksWithSystemUserHooks(
       trustedSystemHookSignatures,
       isManagedCommand
     )
+  }
+}
+
+function readSystemInlineTomlHooks(systemConfigTomlPath: string): Record<string, HookDefinition[]> {
+  try {
+    const rawToml = readFileSync(systemConfigTomlPath, 'utf-8')
+    // Respect `[features].hooks = false`: do not backfill inline TOML hooks while hooks are disabled.
+    if (isCodexHooksFeatureDisabled(rawToml)) {
+      return {}
+    }
+    return extractInlineTomlHooks(rawToml)
+  } catch {
+    return {}
   }
 }
 

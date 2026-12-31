@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/source-control/PRAutoRefreshSetting.tsx",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/a4fb63a1b1575df0a629c12e8669033a94361a16",
+  "category": "patch_traced",
+  "source": "团队主机姓名显示 | https://github.com/forcegravity1989/monica/commit/a4fb63a1b1575df0a629c12e8669033a94361a16",
+  "journey": "已定位",
+  "reason": "主机目录和显示入口共用可信姓名，补名不修改配对原名。"
+}

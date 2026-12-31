@@ -1,3 +1,4 @@
+import { withTeamHostLabels } from '../../../workbench/team-host-labels'
 import { NO_PAIRED_DEVICE_IDS } from './paired-device-id-slot'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { knownRuntimeHostIds } from '@/runtime/hosts/known-runtime-host-ids'
@@ -117,7 +118,7 @@ export const createRuntimeStatusSlice: (
       // IPC clones and endpoint redaction allocate equal rows; reconcile to preserve subscriber identity.
       const reconciled = reconcileCatalogRows(
         s.runtimeEnvironments,
-        environments,
+        withTeamHostLabels(environments),
         (environment) => environment.id
       )
       const catalogUnchanged = reconciled === s.runtimeEnvironments

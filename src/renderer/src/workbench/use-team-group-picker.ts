@@ -37,6 +37,19 @@ export type TeamGroupPicker = {
 // every dialog open. Same pattern as the directory snapshot in TeamSettingsDialog.
 const LIST_CACHE_TTL_MS = 5 * 60_000
 let listCache: { at: number; spaces: TeamGroupSpaceOption[]; truncated: boolean } | null = null
+let pendingList: Promise<TeamGroupSpaceListResult> | undefined
+function requestSpaces() {
+  // One list spans multiple OneBox pages. Share it across remounts within this W3 session.
+  if (!pendingList) {
+    const request = window.api.teamCollaboration.listGroupSpaces().finally(() => {
+      if (pendingList === request) {
+        pendingList = undefined
+      }
+    })
+    pendingList = request
+  }
+  return pendingList
+}
 let listCacheEpoch = 0
 let watchingW3Account = false
 const accountChangeListeners = new Set<() => void>()
@@ -48,6 +61,7 @@ function watchW3Account(): void {
   // The cache outlives the form, including while the user is in W3 settings.
   window.api.w3Account.onStatusChanged(() => {
     listCache = null
+    pendingList = undefined
     listCacheEpoch += 1
     for (const listener of accountChangeListeners) {
       listener()
@@ -98,7 +112,7 @@ export function useTeamGroupPicker(
     setListState({ phase: 'loading' })
     let result: TeamGroupSpaceListResult
     try {
-      result = await window.api.teamCollaboration.listGroupSpaces()
+      result = await requestSpaces()
     } catch {
       // A rejected IPC call carries no reason; the service was unreachable.
       result = { ok: false, reason: 'unreachable' }

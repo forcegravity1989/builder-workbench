@@ -40,6 +40,7 @@ type IntroNoticeState =
  */
 function useWorktreeCardsIntroNotice(): IntroNoticeState | null {
   // Why no hydration check: the flags default to true until persisted values arrive.
+  const blocked = useAppStoreKey('contextualToursBlockingSurfaceVisible')
   const classicSeen = useAppStoreKey('worktreeCardsIntroNoticeSeen')
   const v2Seen = useAppStoreKey('worktreeCardsV2IntroNoticeSeen')
   const minimalDisplaySeen = useAppStoreKey('worktreeCardsMinimalDisplayIntroSeen')
@@ -148,7 +149,7 @@ function useWorktreeCardsIntroNotice(): IntroNoticeState | null {
     }
   }, [minimalDisplayOpen, savedStyle, canSwitchCardStyle])
 
-  if (savedStyle === null) {
+  if (blocked || savedStyle === null) {
     return null
   }
   if (savedStyle === 'v2') {
