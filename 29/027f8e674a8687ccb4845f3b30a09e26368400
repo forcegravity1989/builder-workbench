@@ -1,0 +1,53 @@
+ref/orca-customizations/paths/927f1d2c29b21a3f904c-en.json.json
+  s_15aac0bcca66ef::t_73203f6a121298 23-24,28
+ref/orca-customizations/behaviors/M629418140345920420209064029604.json
+  s_15aac0bcca66ef::t_10c970e92ea57c 2
+  s_d168a89ba8f14f::t_7876e4f5ef2801 54
+src/renderer/src/i18n/locales/zh.json
+  s_15aac0bcca66ef::t_73203f6a121298 30723-30732
+  s_d168a89ba8f14f::t_73152c7c88d32b 30733-30734
+src/renderer/src/components/dictation/LuluStatus.tsx
+  s_15aac0bcca66ef::t_73203f6a121298 51,53-56,58,60-63,65-69,76,91
+tests/monica-e2e/cases/sharing/assisted.js
+  s_15aac0bcca66ef::t_b30837134a133e 66-71
+  s_9e0ddd3c85e552::t_f0b49b282afaca 65
+src/renderer/src/i18n/locales/en.json
+  s_15aac0bcca66ef::t_73203f6a121298 30956-30965
+  s_d168a89ba8f14f::t_9312cb1c13fd75 30966-30967
+ref/orca-customizations/paths/7aa1973811fc77c320ff-zh.json.json
+  s_15aac0bcca66ef::t_73203f6a121298 23-24,28
+src/main/workbench/lulu-speech.ts
+  s_15aac0bcca66ef::t_8ef5b60737248e 77,157-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "29027f8e674a8687ccb4845f3b30a09e26368400",
+  "prompts": {},
+  "sessions": {
+    "s_15aac0bcca66ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca69-25ba-7671-b953-01a784838885",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_9e0ddd3c85e552": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c620-f196-7771-b71b-fa29428e09b1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_d168a89ba8f14f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2caaf-a3dc-77e0-be72-0b9db76abb50",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
