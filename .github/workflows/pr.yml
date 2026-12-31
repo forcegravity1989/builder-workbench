@@ -190,7 +190,19 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          node .claude/skills/orca-sync/scripts/review.mjs matrix ${BASE_SHA:+"$BASE_SHA"}
+          args=()
+          if [[ -n "$BASE_SHA" ]]; then
+            args+=("$BASE_SHA")
+            # One reviewed key per trailer, scoped to PR commits. Never infer consent from the diff.
+            declared=$(git log --no-merges --format='%(trailers:key=W-Retire,valueonly)' "$BASE_SHA..HEAD" --)
+            if [[ -n "$declared" ]]; then
+              args+=(--retire)
+              while IFS= read -r key; do
+                if [[ -n "$key" ]]; then args+=("$key"); fi
+              done <<< "$declared"
+            fi
+          fi
+          node .claude/skills/orca-sync/scripts/review.mjs matrix "${args[@]}"
           node tests/monica-e2e/inventory.mjs --matrix
           node .claude/skills/orca-sync/scripts/check-parallel.mjs
 
