@@ -1,0 +1,19 @@
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_e3019807dfd90a::t_1e55c34173052d 4,162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "740ccfb4594c06ea5180a6c9fd4368fada7725f2",
+  "prompts": {},
+  "sessions": {
+    "s_e3019807dfd90a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9d4-b60b-7ac2-89b9-eb7db3cd26e8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
