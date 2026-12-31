@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { test, expect } from '@playwright/test'
 import { build } from 'esbuild'
+import { requireOfflineVm } from '../../support/offline-windows-vm'
 import { pointNotes } from '../../support/point-notes'
 import type * as Probe from './codex-home-check'
 
@@ -24,48 +25,13 @@ function cleanTempProfile(root: string, parent: string) {
   rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
 }
 
-// Match the offline Windows installation fixture's machine and account checks without touching the installer.
 function dedicatedVm() {
-  const systemRoot = process.env.SystemRoot
   const binary = process.env.ORCA_CODEX_CONTRACT_BINARY
   const digest = process.env.MONICA_E2E_CODEX_SHA256
-  if (
-    !systemRoot ||
-    !binary ||
-    !/^[a-z]:\\/i.test(binary) ||
-    !digest ||
-    !/^[a-f0-9]{64}$/.test(digest)
-  ) {
+  if (!binary || !/^[a-z]:\\/i.test(binary) || !digest || !/^[a-f0-9]{64}$/.test(digest)) {
     throw new Error('需要专机指定的本地 Codex 程序及散列')
   }
-  const shell = join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const check = String.raw`
-    $ErrorActionPreference='Stop'
-    $who=[Security.Principal.WindowsIdentity]::GetCurrent()
-    if ($who.Name -ine $env:MONICA_E2E_DISPOSABLE_USER -or
-        $who.Name -notmatch ('^'+[regex]::Escape($env:COMPUTERNAME)+'\\MonicaE2E[A-Za-z0-9_-]*$') -or
-        ([Security.Principal.WindowsPrincipal]::new($who)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -or
-        ![Environment]::Is64BitProcess -or ![Environment]::UserInteractive) {throw 'Expected a disposable non-admin user'}
-    if((Get-CimInstance Win32_ComputerSystem).Model -notmatch '^(Virtual Machine|VirtualBox|VMware Virtual Platform|KVM|Standard PC.*)$'){throw 'VM required'}
-    if(Get-NetAdapter | Where-Object Status -eq 'Up'){throw 'VM must be offline'}
-    if(Get-Process -Name codex -ErrorAction SilentlyContinue){throw 'Another Codex is running'}
-    foreach($path in @($env:ORCA_CODEX_CONTRACT_BINARY,[IO.Path]::GetTempPath())){
-      $item=Get-Item -LiteralPath $path
-      if($item.PSDrive.DisplayRoot -or $item.FullName -notmatch '^[A-Za-z]:\\'){throw 'Local disk required'}
-      while($item){
-        if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected link'}
-        if($item.PSIsContainer){$item=$item.Parent}else{$item=$item.Directory}
-      }
-    }
-    'isolated'
-  `
-  expect(
-    execFileSync(shell, ['-NoProfile', '-NonInteractive', '-Command', check], {
-      windowsHide: true,
-      timeout: 30000,
-      encoding: 'utf8'
-    }).trim()
-  ).toBe('isolated')
+  const systemRoot = requireOfflineVm('M119-03')
   const exe = realpathSync.native(binary)
   expect(basename(exe).toLowerCase()).toBe('codex.exe')
   expect(createHash('sha256').update(readFileSync(exe)).digest('hex')).toBe(digest)

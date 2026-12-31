@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { setImmediate as nextTurn } from 'node:timers/promises'
@@ -125,9 +127,11 @@ async function run(dir: string, phase: string) {
         }
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the child has no real gateway or account. Only the fixture's private and group conversations exist.
-      startWelinkGatewayService(
-        () => gateway as unknown as ReturnType<Parameters<typeof startWelinkGatewayService>[0]>
-      )
+      const isolated = gateway as unknown as ReturnType<
+        Parameters<typeof startWelinkGatewayService>[0]
+      >
+      startWelinkGatewayService(() => isolated)
+      const ownerFrame = z.object({ toolSessionId: z.literal('owner-chat') })
       const observe = async (text: string) => {
         await nextTurn()
         assert.equal(notices.length, 1)
@@ -135,7 +139,7 @@ async function run(dir: string, phase: string) {
         assert.match(JSON.stringify(frames), new RegExp(text))
         assert(frames.length > 0)
         for (const frame of frames) {
-          assert.equal(Reflect.get(Object(frame), 'toolSessionId'), 'owner-chat')
+          ownerFrame.parse(frame)
         }
         frames.length = 0
       }
@@ -172,9 +176,10 @@ async function run(dir: string, phase: string) {
         }
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: supply only the conversation lookup used by botOfSession, in this process only.
-      setStructuredAgentSessionHost(
-        sessionHost as unknown as Parameters<typeof setStructuredAgentSessionHost>[0]
-      )
+      const isolatedHost = sessionHost as unknown as Parameters<
+        typeof setStructuredAgentSessionHost
+      >[0]
+      setStructuredAgentSessionHost(isolatedHost)
       const file = path.join(dir, 'report.bin')
       const bytes = Buffer.alloc(204801, 57)
       writeFileSync(file, bytes, { flag: 'wx' })

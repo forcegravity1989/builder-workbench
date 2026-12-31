@@ -52,13 +52,16 @@ test(
   ...ruleCase(
     {
       id: 'M208-03',
-      title: '文件认领回执丢失后只认领一次，失败时双方都有提示',
-      scene: '同事向提问者的原会话回复附件。',
+      title: '两条来信只回复原会话，附件回执丢失也不重复认领',
+      scene: '配对电脑的助手发来两条提问，本机只答第一条，再核对附件回传。',
       precondition: '文件许可已开启，两次上传分别接受和拒绝认领，首次回执均丢失。',
-      action: '向原会话回传文件并核对回执重试后的通知、附件和投递结果',
-      expected: '认领前待确认，成功时文件字节一致，拒绝时双方均能看到失败。重试不重复上传或认领。',
-      conditions: ['files/failed', 'files/retry'],
-      scope: '验临时附件存储和模拟上传、认领，未验许可窗口、真实传输或取件失败。'
+      action:
+        '在本机按消息编号答复第一条，回到提问者查看原会话，再核对回传附件的重试通知和投递结果',
+      expected:
+        '提问者只收到对应回复，第二条仍待答。认领前待确认，成功时字节一致，拒绝时双方均看到失败，重试不重复认领。',
+      conditions: ['exchange/inbound', 'files/failed', 'files/retry'],
+      scope:
+        '核对配对双方的消息和待答记录，使用临时存储并模拟附件上传与认领。未验模型、物理双机或许可窗口。'
     },
     async () => {
       await verifyVitest(
@@ -66,7 +69,7 @@ test(
         'agents on a paired server messaging an agent on this computer',
         'returns text and uploaded answers, settling file claims once even after a lost ACK'
       )
-      return '既有检查通过，上传重试不重复认领，成功文件内容一致，拒绝认领时两端均记失败。'
+      return '本机收到两条来信。原会话只收到 docs/install.md，第一条结清而第二条仍待答。重试没有重复认领，附件内容一致，拒绝认领时两端均记失败。'
     }
   )
 )

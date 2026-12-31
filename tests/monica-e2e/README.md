@@ -33,6 +33,8 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 
 离线命令行专机的 `M119-03` 使用断网 Windows 虚拟机和下文同样的非管理员专用账号、单例配置与命令，无需安装包。预备同版 `pnpm run build:packages` 产物、短的本地临时目录、支持 `thread/turns/list` 的原生 Codex CLI 0.157 或更新版本。指定 `ORCA_CODEX_CONTRACT_BINARY` 和可信的 `MONICA_E2E_CODEX_SHA256` 小写摘要，确认没有其他 Codex 进程。回环服务提供两次合成回复，只验托管配置迁移和实际命令行回合。
 
+同样的离线专机运行 `M223-03` 时不需要安装包或 Codex。提前按 [Orca 构建入口](../e2e/global-setup.ts) 准备同版 Workbench E2E 桌面构建和 .NET Framework 4 的 64 位 C# 编译器。在没有 GH_*、GITHUB_TOKEN、CODEHUB_*、NODE_OPTIONS、SSH_AUTH_SOCK、ORCA_CLI_COMMAND 和 Git 配置注入的干净终端按下文指定单条编号。用例只改临时仓库里的同号议题，离线命令替代 CodeHub，不能据此认定真实服务已验证。
+
 安装版只用专用交互桌面和名以 `MonicaE2E` 开头的本地普通账号。保留默认任务栏和桌面，不用管理员、不重定向用户目录、无已有安装和配置。清除来自其他工作台的启动变量，事先准备依赖。在一次性终端设置以下变量，再运行 `pnpm exec playwright test --config tests/monica-e2e/isolated.config.ts`。
 
 - `MONICA_E2E_INSTALLED=1`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`、`MONICA_E2E_CASE` 为单条编号。

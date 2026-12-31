@@ -243,7 +243,8 @@ export async function checkHomes(root: string, exe: string, env: Record<string, 
         (program, args, options) => {
           assert.equal(program, exe)
           assert.equal(options.cwd, cwd)
-          const childEnv = options.env as NodeJS.ProcessEnv
+          const childEnv = options.env
+          assert(childEnv, '未传入隔离配置')
           assert(
             Object.keys(childEnv).length === Object.keys(clean).length &&
               Object.entries(clean).every(([key, value]) => childEnv[key] === value),
