@@ -1,0 +1,380 @@
+.gitignore
+  h_d0d195a8c70989 32-34,37-38,70
+CONTEXT.md
+  h_d0d195a8c70989 37
+docs/04-design-system/guidance.md
+  h_d0d195a8c70989 77-115,129,131
+docs/05-features/connectors/STATUS.md
+  h_d0d195a8c70989 11,49,51-52
+docs/05-features/connectors/intent.md
+  h_d0d195a8c70989 9
+docs/05-features/connectors/spec.md
+  h_d0d195a8c70989 41,47,49,51-55,147,150-151
+docs/05-features/team-collaboration/STATUS.md
+  h_d0d195a8c70989 5
+docs/05-features/team-collaboration/intent.md
+  h_d0d195a8c70989 36
+docs/05-features/team-collaboration/prototype/multi-team.html
+  h_d0d195a8c70989 41
+docs/05-features/team-collaboration/spec.md
+  h_d0d195a8c70989 30-31,107-108,213,237
+docs/05-features/version-acceptance/spec.md
+  h_d0d195a8c70989 19,53,59-75
+docs/05-features/version-planning/spec.md
+  h_d0d195a8c70989 25,27,39,53,59,67-80
+docs/06-module/会话与执行.md
+  h_d0d195a8c70989 39-41
+ref/orca-customizations/behaviors/M049.json
+  h_d0d195a8c70989 2,6,9,19-20,27-28
+ref/orca-customizations/behaviors/M050.json
+  h_d0d195a8c70989 2,6,9,19-20,27-30
+ref/orca-customizations/behaviors/M054.json
+  h_d0d195a8c70989 2,6,9,19-20,28-30
+ref/orca-customizations/behaviors/M057.json
+  h_d0d195a8c70989 2,6,9,19-20,28-32
+ref/orca-customizations/behaviors/M058.json
+  h_d0d195a8c70989 2,6,9,19-20,28-30
+ref/orca-customizations/behaviors/M096.json
+  h_d0d195a8c70989 2,6,9,42,47,62
+ref/orca-customizations/behaviors/M173.json
+  h_d0d195a8c70989 2,5-6,9,11-13,16,18-20,22,25-27
+ref/orca-customizations/behaviors/M186.json
+  h_d0d195a8c70989 2,5-6,9,11-12,18-19,24-26
+ref/orca-customizations/behaviors/M471427991179197324879132255954.json
+  h_d0d195a8c70989 1-39
+ref/orca-customizations/behaviors/M527852586876898678815984845751.json
+  h_d0d195a8c70989 2,9,43-44,54
+ref/orca-customizations/behaviors/M629418140345920420209064029604.json
+  h_d0d195a8c70989 1-60
+ref/orca-customizations/paths/286121a61ff62d53fcc4-use-bot-sidebar-arrangement.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/5238205ae9ad5c255ff9-VoicePane.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/547e9e2adcbc5527d3f7-use-delete-bot.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/651aa08b2482fec2d35a-loaded-state-parsing.ts.json
+  h_d0d195a8c70989 7-8
+ref/orca-customizations/paths/67064f3359aacfd3203a-dictation-transcript-delivery.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/714a38b812582b22bf97-BotSearchResultRow.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/72632d900bd17f108e2b-bot-sidebar-entry-keys.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/7aa1973811fc77c320ff-zh.json.json
+  h_d0d195a8c70989 22-24,28,30,32
+ref/orca-customizations/paths/927f1d2c29b21a3f904c-en.json.json
+  h_d0d195a8c70989 22-24,28,30,32
+ref/orca-customizations/paths/9408a943977935e37f15-BotRowContextMenu.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/a4850ebc12cf69366b69-model-manager.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/aca6a18c3c8193fbe0b5-electron-speech-services.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/b545a5f19578525d7b6a-VoiceSpeechModelSection.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/b722fa45107ed24127bc-speech.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/b9abb55cc08114a9bfa2-bot-catalog-snapshot.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/bcc7d64ffcf7cbf6dbd2-BotSidebarSearch.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/cb0aa34ed607a1473dd4-BotSidebarSectionHeader.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/cb57b497a48b53769e29-DictationController.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/dbda4ad2d46b1fd02b5b-use-file-explorer-tree-pane-state.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/e538a0d0d0790f19b9e1-bot-host-kept-lists.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/f8fb648bf22670c58be6-model-catalog.ts.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/fd03b790068e83acc777-VoiceSpeechModelRow.tsx.json
+  h_d0d195a8c70989 1-11
+ref/orca-customizations/paths/fdafe4738b18052b0333-BotSettingsRoot.tsx.json
+  h_d0d195a8c70989 3-8,11,13,15
+ref/orca-customizations/scenes/6585ed705ce3b3d7dd11-语音听写.json
+  h_d0d195a8c70989 1-6
+ref/upstream.md
+  h_d0d195a8c70989 325-348
+services/bw-share/README.md
+  h_d0d195a8c70989 31
+services/bw-share/src/project-documents.mjs
+  h_d0d195a8c70989 358
+services/bw-share/src/project-store.mjs
+  h_d0d195a8c70989 179,181,186-188
+services/bw-share/test/project.test.mjs
+  h_d0d195a8c70989 221-222
+src/main/bots/bot-chat-delivery.ts
+  h_d0d195a8c70989 70
+src/main/bots/bot-home-workspace.ts
+  h_d0d195a8c70989 9-10,45-48,52-55
+src/main/bots/bot-run-message-body.ts
+  h_d0d195a8c70989 12
+src/main/bots/bot-run-turn-watch.test.ts
+  h_d0d195a8c70989 442-450,495-496
+src/main/bots/bot-run-turn-watch.ts
+  h_d0d195a8c70989 68,116-128
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 15-19,48,78,82,93,110-114,116-119
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 1-2,9,21,24,27,59,61-66,149,162-166,236-250,268-269,274-321,325-327,345-372,406,415,431-437,450-463,466-479,493-498,512-513
+src/main/bots/welink-gateway/welink-chat-routing.ts
+  h_d0d195a8c70989 1,63,72
+src/main/bots/welink-gateway/welink-commands.ts
+  h_d0d195a8c70989 1-3,62-63,71,92-99,134-136,152-156,245-271,300,303,318-328
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  h_d0d195a8c70989 11-35,53-54,87-89,208-209,260-264
+src/main/bots/welink-gateway/welink-driver-deps.ts
+  h_d0d195a8c70989 1,12
+src/main/bots/welink-gateway/welink-follow-turn.ts
+  h_d0d195a8c70989 1-135
+src/main/bots/welink-gateway/welink-group-mode.ts
+  h_d0d195a8c70989 14,36,49-51,57,63,70-71
+src/main/bots/welink-gateway/welink-smart-model.ts
+  h_d0d195a8c70989 1-48
+src/main/bots/welink-gateway/welink-topic-delivery.ts
+  h_d0d195a8c70989 1-140
+src/main/bots/welink-gateway/welink-topics.test.ts
+  h_d0d195a8c70989 1-227
+src/main/bots/welink-gateway/welink-topics.ts
+  h_d0d195a8c70989 1-116
+src/main/host/electron-speech-services.ts
+  h_d0d195a8c70989 1-2,49-51,53-55
+src/main/ipc/mobile.ts
+  h_d0d195a8c70989 1,162,190-211,222,322
+src/main/ipc/speech.ts
+  h_d0d195a8c70989 57-59
+src/main/ipc/team-collaboration.ts
+  h_d0d195a8c70989 437-438,440,445
+src/main/ipc/welink-project-bot.ts
+  h_d0d195a8c70989 1,204,206,209-211
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  h_d0d195a8c70989 332-341
+src/main/runtime/rpc/server/pairing/device-registry-token-hash.test.ts
+  h_d0d195a8c70989 48-120
+src/main/runtime/rpc/server/pairing/device-registry.ts
+  h_d0d195a8c70989 10-11,90,99-129,286-287,296-304,308,318
+src/main/runtime/rpc/server/pairing/pairing-offer-requests.ts
+  h_d0d195a8c70989 151,188
+src/main/runtime/rpc/server/pairing/workbench-runtime-link-token.ts
+  h_d0d195a8c70989 3-9,25-47
+src/main/runtime/rpc/server/runtime-rpc-pairing.ts
+  h_d0d195a8c70989 348,391-396
+src/main/speech/model-catalog.ts
+  h_d0d195a8c70989 1,249-264
+src/main/speech/model-manager.ts
+  h_d0d195a8c70989 141-144,163-167
+src/main/text-generation/agent-generation-request.ts
+  h_d0d195a8c70989 57
+src/main/text-generation/failures/source-control-agent-failure.ts
+  h_d0d195a8c70989 53-56,118,131
+src/main/text-generation/policies/source-control-read-only-policy.ts
+  h_d0d195a8c70989 1,77,195-206
+src/main/text-generation/source-control-text-generation-types.ts
+  h_d0d195a8c70989 56
+src/main/workbench/committed-plan.ts
+  h_d0d195a8c70989 1-79
+src/main/workbench/lulu-manifest.ts
+  h_d0d195a8c70989 1-27
+src/main/workbench/lulu-models.ts
+  h_d0d195a8c70989 1-225
+src/main/workbench/lulu-speech.ts
+  h_d0d195a8c70989 1-276
+src/main/workbench/material-display.ts
+  h_d0d195a8c70989 1-75
+src/main/workbench/team-collaboration/project-material-sync.ts
+  h_d0d195a8c70989 74,178-181,184-186,188
+src/main/workbench/team-collaboration/project-service.ts
+  h_d0d195a8c70989 394-397
+src/main/workbench/team-collaboration/publish-project-documents.ts
+  h_d0d195a8c70989 24-31,39-40,43-51,53-54,56,75-76,79,88,91-92
+src/main/workbench/team-collaboration/team-host-sync.ts
+  h_d0d195a8c70989 24-25,33,178-189,191-195,199-200,203,210-219,222,224-225,270
+src/main/workbench/version-document-store.ts
+  h_d0d195a8c70989 24-25,70,88-90,110,112,117,120,127,154,156,190-191,194-196,207,210-221,226-237,250-251
+src/main/workbench/version-history-service.test.ts
+  h_d0d195a8c70989 540-551,557-575,577-585
+src/main/workbench/version-history-service.ts
+  h_d0d195a8c70989 1,66-69,76,220-226,251-263,266,287,292-294
+src/main/workbench/version-history-snapshot.ts
+  h_d0d195a8c70989 2,47
+src/main/workbench/version-material-service.test.ts
+  h_d0d195a8c70989 1,35-51,189,191,193-210,215-230,269
+src/main/workbench/version-material-workspace.ts
+  h_d0d195a8c70989 1-4,115,117,161,266-304,323
+src/preload/api/mobile/mobile-api.ts
+  h_d0d195a8c70989 18-19,72,78
+src/preload/api/welink-project-bot-api.ts
+  h_d0d195a8c70989 19-23
+src/preload/api/welink-project-bot-bridge.ts
+  h_d0d195a8c70989 19
+src/renderer/src/components/bots/BotRowContextMenu.tsx
+  h_d0d195a8c70989 53-54,253-254,260-261,264-266
+src/renderer/src/components/bots/BotSearchResultRow.tsx
+  h_d0d195a8c70989 38-39,42,64-65,126-133,138-145,188-190,232-234
+src/renderer/src/components/bots/BotSidebarSearch.tsx
+  h_d0d195a8c70989 197,203
+src/renderer/src/components/bots/BotSidebarSectionHeader.tsx
+  h_d0d195a8c70989 4,47
+src/renderer/src/components/bots/SidebarBotsSection.tsx
+  h_d0d195a8c70989 38-39,44,139-142,152,156,226-227,234-238,267,269-270,297,300,362-363,380,395-396,407,413,419,421,426-433
+src/renderer/src/components/bots/bot-sidebar-entry-keys.ts
+  h_d0d195a8c70989 3-6,40-69
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  h_d0d195a8c70989 51,396-403
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  h_d0d195a8c70989 1,14,91,249,256-266,455-467,469-470,472-490
+src/renderer/src/components/bots/use-bot-sidebar-arrangement.ts
+  h_d0d195a8c70989 52,212-214
+src/renderer/src/components/bots/use-bot-sidebar-search.ts
+  h_d0d195a8c70989 132-135
+src/renderer/src/components/bots/use-delete-bot.ts
+  h_d0d195a8c70989 6-8,82-119
+src/renderer/src/components/dictation/DictationController.tsx
+  h_d0d195a8c70989 1-2,50,194-218,234-247,268-271,278-290,321-337,400-406,411,487-489,505-517
+src/renderer/src/components/dictation/LuluStatus.tsx
+  h_d0d195a8c70989 1-100
+src/renderer/src/components/dictation/dictation-transcript-delivery.ts
+  h_d0d195a8c70989 24-27,44-46
+src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-pane-state.ts
+  h_d0d195a8c70989 4,268
+src/renderer/src/components/settings/RuntimeAccessGrantList.tsx
+  h_d0d195a8c70989 136-141,161,208,248,274
+src/renderer/src/components/settings/voice/VoicePane.tsx
+  h_d0d195a8c70989 243,344-349,351-356,358-370
+src/renderer/src/components/settings/voice/VoiceSpeechModelRow.tsx
+  h_d0d195a8c70989 74-75,109-110
+src/renderer/src/components/settings/voice/VoiceSpeechModelSection.tsx
+  h_d0d195a8c70989 57,99-113,141-146,158-164
+src/renderer/src/i18n/locales/en.json
+  h_d0d195a8c70989 30956-30967,31012-31016,33983,34045-34051
+src/renderer/src/i18n/locales/zh.json
+  h_d0d195a8c70989 30723-30734,31894-31898,33212,33269-33275
+src/renderer/src/lib/bot-catalog-snapshot.ts
+  h_d0d195a8c70989 8-9,56-79
+src/renderer/src/lib/bot-host-kept-lists.ts
+  h_d0d195a8c70989 138-166,184
+src/renderer/src/workbench/INVENTORY.md
+  h_d0d195a8c70989 26
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  h_d0d195a8c70989 19,101-106,291,423,590
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  h_d0d195a8c70989 1,4,24,100-102,104,109,115-116,118-160
+src/renderer/src/workbench/annotations/AnnotationPanel.tsx
+  h_d0d195a8c70989 1,14,19,25,44,56,94,109,151-157
+src/renderer/src/workbench/annotations/AnnotationPopover.tsx
+  h_d0d195a8c70989 4-5,20,25,30,47-54
+src/renderer/src/workbench/annotations/types.ts
+  h_d0d195a8c70989 4
+src/renderer/src/workbench/annotations/use-annotation-draft.ts
+  h_d0d195a8c70989 1-32
+src/renderer/src/workbench/annotations/use-board-annotations.ts
+  h_d0d195a8c70989 1,33-64,68-78,99,213,285
+src/renderer/src/workbench/bots/TeamBotCardRow.tsx
+  h_d0d195a8c70989 1-94
+src/renderer/src/workbench/browser/file-explorer-preview.ts
+  h_d0d195a8c70989 1-37
+src/renderer/src/workbench/cycle-view-state.ts
+  h_d0d195a8c70989 110
+src/renderer/src/workbench/milestone-fact-readers.tsx
+  h_d0d195a8c70989 202
+src/renderer/src/workbench/use-team-directory-draft.ts
+  h_d0d195a8c70989 1,25,29-31,65,67-85,87,100-105,108-111,117,120-149,152-154,161-163,196-204,207-208
+src/renderer/src/workbench/version-acceptance/AcceptanceBoardContent.tsx
+  h_d0d195a8c70989 1,70-72,74,346,348,351-370,420,456
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalRow.tsx
+  h_d0d195a8c70989 19,103,115-119,121,296-304
+src/renderer/src/workbench/version-acceptance/AcceptanceGoalRows.tsx
+  h_d0d195a8c70989 103
+src/renderer/src/workbench/version-acceptance/AcceptanceNotices.tsx
+  h_d0d195a8c70989 2,6,48-51
+src/renderer/src/workbench/version-acceptance/acceptance-issue-annotations.ts
+  h_d0d195a8c70989 131,138,141-150
+src/renderer/src/workbench/version-acceptance/acceptance-merge.ts
+  h_d0d195a8c70989 1,91-106
+src/renderer/src/workbench/version-acceptance/use-acceptance-board.ts
+  h_d0d195a8c70989 2,70-75,79-83,86,104,178-187,194,284
+src/renderer/src/workbench/version-acceptance/use-acceptance-draft.ts
+  h_d0d195a8c70989 9-10,24,26-40,65,79-90,102,125-132
+src/renderer/src/workbench/version-acceptance/use-acceptance-plan.ts
+  h_d0d195a8c70989 14,25,31,37,59,66,83,89-97,107
+src/renderer/src/workbench/version-cycle/MinutesComparison.tsx
+  h_d0d195a8c70989 1-33
+src/renderer/src/workbench/version-cycle/ReadonlyMaterialSections.tsx
+  h_d0d195a8c70989 27,61
+src/renderer/src/workbench/version-cycle/material-draft.test.ts
+  h_d0d195a8c70989 3-4,78,98-102,202-257
+src/renderer/src/workbench/version-cycle/material-draft.ts
+  h_d0d195a8c70989 1,12,25,31,34-35,41,74-78,115,165-187
+src/renderer/src/workbench/version-cycle/material-merge.ts
+  h_d0d195a8c70989 1-65
+src/renderer/src/workbench/version-cycle/material-recovery.ts
+  h_d0d195a8c70989 1-64
+src/renderer/src/workbench/version-cycle/version-cycle.css
+  h_d0d195a8c70989 221-230
+src/renderer/src/workbench/version-planning/PlanningAnnotationOverlays.tsx
+  h_d0d195a8c70989 28,57
+src/renderer/src/workbench/version-planning/PlanningBoard.tsx
+  h_d0d195a8c70989 98-100,102,182,337,341,344
+src/renderer/src/workbench/version-planning/PlanningMinutesSection.tsx
+  h_d0d195a8c70989 136-137,166,269-270,276
+src/renderer/src/workbench/version-planning/PlanningPersistenceNotice.tsx
+  h_d0d195a8c70989 2,26-31
+src/renderer/src/workbench/version-planning/PlanningPriorReview.tsx
+  h_d0d195a8c70989 64
+src/renderer/src/workbench/version-planning/planning-progress-source.ts
+  h_d0d195a8c70989 15,46-57,59
+src/renderer/src/workbench/version-planning/use-planning-material.ts
+  h_d0d195a8c70989 1-2,74,79-80,162-171,173-175
+src/renderer/src/workbench/version-planning/use-planning-prior-review.ts
+  h_d0d195a8c70989 6,13,34-35,37,95
+src/renderer/src/workbench/version-planning/use-prior-carryovers.ts
+  h_d0d195a8c70989 159-160,164,173-174,192,200-202,225-230,233,239-265,267,270,281-289,294
+src/shared/team-host-refresh.test.ts
+  h_d0d195a8c70989 8-9,179-229
+src/shared/team-host-refresh.ts
+  h_d0d195a8c70989 32,52-117,201-206,210-213,245-249
+src/shared/workbench/improvement-skill-package.json
+  h_d0d195a8c70989 4-7,9
+src/shared/workbench/version-history.ts
+  h_d0d195a8c70989 29
+src/shared/workbench/welink-project-bot.ts
+  h_d0d195a8c70989 102-105
+src/shared/workbench/workflows-skill-package.json
+  h_d0d195a8c70989 4-7,9
+standard/references/version-records.md
+  h_d0d195a8c70989 47,49,79-80
+standard/skills/version-acceptance/SKILL.md
+  h_d0d195a8c70989 34-37,47
+standard/skills/week-planning/SKILL.md
+  h_d0d195a8c70989 22-29,43-44
+standard/skills/week-planning/references/data-and-runtime.md
+  h_d0d195a8c70989 15,17,19,23,25
+tests/monica-e2e/cases/bots/remove-offline-paired.spec.ts
+  h_d0d195a8c70989 1-339
+tests/monica-e2e/cases/bots/team-read-paired.spec.ts
+  h_d0d195a8c70989 1-218
+tests/monica-e2e/cases/browser/file-explorer-placement.spec.ts
+  h_d0d195a8c70989 1-74
+tests/monica-e2e/cases/sharing/assisted.js
+  h_d0d195a8c70989 3-88
+tests/monica-e2e/cases/sharing/permissions-paired.spec.ts
+  h_d0d195a8c70989 118,142-150,206,454,457-469,471-473,477-479,481-491,496,506
+tests/monica-e2e/support/browser-placement.ts
+  h_d0d195a8c70989 19
+tests/monica-e2e/support/full-desktop-pair.ts
+  h_d0d195a8c70989 6-9,17,29,44,52,55
+tests/monica-e2e/support/project-links.ts
+  h_d0d195a8c70989 23-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "12810cc268f6c202ce9e8413028eaa7f7ce9a0c4",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
