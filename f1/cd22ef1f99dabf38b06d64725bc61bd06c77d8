@@ -1,0 +1,42 @@
+ref/orca-customizations/behaviors/M013678342647470635993118159964.json
+  s_246fa8b84d1977::t_a9583bdf1d3ff4 1-34
+ref/orca-customizations/paths/1c58ed62cc1f52f70740-AgentLaunchInstallPrompt.tsx.json
+  s_556393d27f7de7::t_4028cb56afc599 1-11
+ref/orca-customizations/paths/649d82cd05ec23c2e107-AgentInstallOffers.tsx.json
+  s_556393d27f7de7::t_0d7035c716ad57 1-11
+ref/orca-customizations/scenes/05b23a2f5de8d3d19a8d-本机-DSH-TUI-安装与升级.json
+  s_556393d27f7de7::t_3b2d15af4d7a56 1-6
+ref/orca-customizations/paths/956dd38f1491779d02c1-AgentLaunchSettingsCatalog.tsx.json
+  h_d0d195a8c70989 3-4,6,8,10
+ref/upstream.md
+  h_d0d195a8c70989 329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "f1cd22ef1f99dabf38b06d64725bc61bd06c77d8",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_246fa8b84d1977": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb77-f588-76f0-b2a9-e14fbb166eb4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_556393d27f7de7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba5d-58c7-7553-bb31-68db8dae0786",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
