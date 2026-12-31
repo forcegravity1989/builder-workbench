@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useEffect, useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import {
@@ -193,7 +194,7 @@ function skillInstallMachineOptions(
       status.capabilities?.includes(props.requiredCapability ?? SKILL_INSTALL_CAPABILITY) !== true
     return {
       id: environment.id,
-      label: environment.name,
+      label: runtimeDisplayName(environment),
       disabled: unsupported,
       detail: unsupported
         ? t('auto.components.skills.SkillInstallTargetFields.0785d0a503', '— update required')

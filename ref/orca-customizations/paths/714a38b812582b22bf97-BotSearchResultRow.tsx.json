@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/BotSearchResultRow.tsx",
+  "scenes": ["原生 Bots 与内外部连接", "团队配对、重连与访问等级"],
+  "comparison": "相对 Orca v1.4.310 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/monica/issues/1429",
+  "category": "confirmed_product_change",
+  "source": "只读团队名片只显示公开信息和所属主机，不提供主人工作区操作。",
+  "journey": "已定位／已有场景",
+  "reason": "只读配对后在侧栏查找团队 Bot"
+}

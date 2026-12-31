@@ -434,15 +434,15 @@ export function registerTeamCollaborationHandlers(store: Store): void {
               )
             : []
         )
-        const failedDirectories = results.flatMap((result) =>
-          result.status === 'rejected' ? [result.reason] : []
+        const directoryFailures = results.flatMap((result) =>
+          result.status === 'rejected' ? [formatTeamHostDirectoryFailure(result.reason)] : []
         )
-        const directoryFailures = failedDirectories.map(formatTeamHostDirectoryFailure)
-        const failedTeams = failedDirectories.length
+        const failedTeams = directoryFailures.length
         const synced = await withSpan('workbench.team.applyHosts', () =>
           syncTeamHosts(hosts, null, {
             userDataPath,
             preserveOtherHosts: multiTeam || failedTeams > 0,
+            incomplete: failedTeams > 0,
             refreshAddresses: args.refresh === true && !args.automatic && failedTeams === 0,
             isCurrentBinding: isCurrent,
             holdDisconnected: markRuntimeEnvironmentManuallyDisconnected,

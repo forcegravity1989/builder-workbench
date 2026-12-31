@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../../shared/execution-host/runtime-display-name'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
@@ -124,8 +125,9 @@ function HarnessSwitcherBody({
   const [searchQuery, setSearchQuery] = useState('')
   const hostName = useAppStateValue((state) =>
     unavailable
-      ? runtimeEnvironmentById(state.runtimeEnvironments, unavailable.environmentId)?.name.trim() ||
-        null
+      ? runtimeDisplayName(
+          runtimeEnvironmentById(state.runtimeEnvironments, unavailable.environmentId)
+        )?.trim() || null
       : null
   )
   const needHostVersion = unavailable?.reason === 'host-unsupported'

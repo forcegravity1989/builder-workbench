@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { useMemo, useRef } from 'react'
 import { useAppStore } from '@/store/index'
+import { openFileExplorerPreview } from '@/workbench/browser/file-explorer-preview'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { useWorkspaceFileBrowserActionPredicate } from '@/lib/browser/documents/file-preview'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -127,7 +128,6 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = appStoreActions.toggleDir
-  const openFile = appStoreActions.openFile
   const makePreviewFilePermanent = appStoreActions.makePreviewFilePermanent
   const showGitDecorations = !activeRepo || !isFolderRepo(activeRepo)
   const entries = useAppStore((s) =>
@@ -265,7 +265,7 @@ export function useFileExplorerTreePaneState({
   const handlers = useFileExplorerHandlers({
     activeWorktreeId,
     runtimeEnvironmentId: ownerRuntimeEnvironmentId,
-    openFile,
+    openFile: openFileExplorerPreview,
     makePreviewFilePermanent,
     toggleDir,
     loadDir,

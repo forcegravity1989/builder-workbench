@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from './runtime-display-name'
 import {
   LOCAL_EXECUTION_HOST_ID,
   getLocalExecutionHostLabel,
@@ -141,7 +142,7 @@ export function buildExecutionHostRegistry(args: {
     addRuntimeHost(
       hosts,
       environmentId,
-      normalizeHostPart(environment.name) ?? environmentId,
+      normalizeHostPart(runtimeDisplayName(environment)) ?? environmentId,
       environment.source,
       args.runtimeStatusByEnvironmentId
     )

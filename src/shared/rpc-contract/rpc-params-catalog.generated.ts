@@ -1320,7 +1320,11 @@ import {
   PackageLaunchSchema,
   PackagePipelineListSchema
 } from '../workbench/package-pipeline'
-import { ReviewDismissSchema, ReviewRequestSchema } from '../workbench/pr-review-request'
+import {
+  ReviewDismissSchema,
+  ReviewRequestSchema,
+  ReviewResolveRepoSchema
+} from '../workbench/pr-review-request'
 import {
   MilestoneDiscardRequestSchema,
   MilestoneReadRequestSchema,
@@ -2743,6 +2747,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'workbench.review.identity': null,
   'workbench.review.inbox': null,
   'workbench.review.receive': ReviewRequestSchema,
+  'workbench.review.resolveRepo': ReviewResolveRepoSchema,
   'workbench.review.submitVerdict': SubmitReviewVerdictSchema,
   'workbench.share.getLink': ShareSourceSchema,
   'workbench.share.list': ShareListSchema,

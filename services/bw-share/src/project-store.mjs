@@ -176,18 +176,16 @@ async function checkDocument(dir, records, path, raw, repositories) {
   if (!dependency) {
     return
   }
-  const { ref, type, results } = dependency
+  const { ref, results } = dependency
   requireInput(records.some((item) => item.revision === ref.sourceCommit))
-  const requested = `.bw/planning/${ref.version}/${type}.json`
+  const requested = `.bw/planning/${ref.version}/data.json`
   const file = (await snapshot(dir, ref.sourceCommit))[requested]
   requireInput(file && `sha256:${digest(file)}` === ref.revision)
   const pinned = JSON.parse(file)
   requireInput(pinned.version === ref.version && pinned.cycleId === ref.cycleId)
-  if (results) {
-    requireInput(fileRevisions(records, 0)[requested]?.revision === ref.sourceCommit)
-    const goals = new Set(pinned.goals.map((goal) => goal.goalId))
-    requireInput(results.every((row) => goals.has(row.goalId)))
-  }
+  requireInput(fileRevisions(records, 0)[requested]?.revision === ref.sourceCommit)
+  const goals = new Set(pinned.goals.map((goal) => goal.goalId))
+  requireInput(results.every((row) => goals.has(row.goalId)))
 }
 
 async function publish(dir, body, tip, initialInventory, checkInventory) {

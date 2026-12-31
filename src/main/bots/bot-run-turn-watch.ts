@@ -65,6 +65,7 @@ export function botTurnStartFailureFlags(
 /** The message a run sent, which names the turn it started, and its body's fingerprint, which a
  *  queued card keeps until it is edited. */
 export type BotRunSend = {
+  supplements?: Map<string, string>
   sessionId: string
   clientMessageId: string
   fingerprint: string
@@ -112,7 +113,19 @@ async function readRunTurnState(
   const observed = await observeStructuredSend(host, send, { withoutToolOutput: true }, { signal })
   const queued = observed.card?.state === 'waiting'
   const { items } = observed.journal
-  const placed = structuredAgentSessionSendTurn(observed.journal, send)
+  // The opener may include only WeLink supplements admitted with the exact same body.
+  // Any other input (including a local interruption) still suppresses the group reply.
+  const verified = send.supplements
+  const journal = verified
+    ? {
+        ...observed.journal,
+        submissions: observed.journal.submissions.filter(
+          (row) =>
+            !row.payloadFingerprint || verified.get(row.clientMessageId) !== row.payloadFingerprint
+        )
+      }
+    : observed.journal
+  const placed = structuredAgentSessionSendTurn(journal, send)
   let sent: { itemId: string; turn: AgentJournalTurnLifecycle }
   switch (placed.kind) {
     case 'unsent':

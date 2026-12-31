@@ -99,3 +99,7 @@ export function welinkBindingFromProject(project: {
   }
   return binding
 }
+
+export function supportsWelinkSmart(agent: string): boolean {
+  return ['claude', 'codex', 'dsh', 'antigravity'].includes(agent)
+}

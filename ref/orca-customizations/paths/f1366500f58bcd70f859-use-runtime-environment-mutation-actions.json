@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/runtime-environments/catalog/use-runtime-environment-mutation-actions.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/101b8b744ac4310cbd7a0c2016f6d8c975d038ab",
+  "category": "patch_traced",
+  "source": "团队主机姓名显示 | https://github.com/forcegravity1989/monica/commit/101b8b744ac4310cbd7a0c2016f6d8c975d038ab",
+  "journey": "已定位",
+  "reason": "主机目录和显示入口共用可信姓名，补名不修改配对原名。"
+}

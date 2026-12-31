@@ -16,6 +16,7 @@ import { TeamSettingsDirectoryBody } from './TeamSettingsDirectoryBody'
 import {
   syncLoadedTeamHosts,
   TeamDirectoryFilePreviewDialog,
+  TeamLinkDialog,
   TeamSettingsDialogHeader
 } from './TeamSettingsProjectsSection'
 import { TeamSettingsSkeleton, WelinkTopProgressBar } from './TeamSettingsSkeleton'
@@ -97,7 +98,12 @@ export function TeamSettingsDialog({
     if (!mountedRef.current) {
       return
     }
-    adoptDirectory(latest.directory, latest.fileId, latest.currentMemberId)
+    adoptDirectory(
+      latest.directory,
+      latest.fileId,
+      latest.currentMemberId,
+      goal?.type === 'host' ? 'host' : 'register'
+    )
     if (!goal || goal.type === 'register') {
       const remaining = goal?.remainingIds ?? []
       setSelectedProjectIds(remaining)
@@ -282,7 +288,7 @@ export function TeamSettingsDialog({
       if (!hadVisibleDirectory) {
         setFadeDirectoryIn(true)
       }
-      adoptDirectory(result.directory, result.fileId, result.currentMemberId, true)
+      adoptDirectory(result.directory, result.fileId, result.currentMemberId, 'read')
       if (operation === 'switch') {
         setContinuation(null)
         setSelectedProjectIds([])
@@ -414,7 +420,7 @@ export function TeamSettingsDialog({
         plan: savePlan,
         writeDirectory: (...args) => window.api.teamCollaboration.writeDirectory(...args),
         registerProjects: () => registerProjects({ fromSave: true }),
-        onHostWritten: (dir, fileId) => adoptDirectory(dir, fileId, currentMemberId),
+        onHostWritten: (dir, fileId) => adoptDirectory(dir, fileId, currentMemberId, 'host'),
         onNotifyChanged: notifyTeamDirectoryChanged,
         onSyncHosts: syncHosts
       })
@@ -581,6 +587,7 @@ export function TeamSettingsDialog({
             onSave={() => void saveDirectory()}
           />
         )}
+        {draft.teamLinkPicker && <TeamLinkDialog {...draft.teamLinkPicker} />}
         {recovery.review && (
           <TeamDirectoryFilePreviewDialog
             open

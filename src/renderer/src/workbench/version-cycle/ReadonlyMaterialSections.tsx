@@ -24,7 +24,7 @@ export type ViewState =
   | {
       kind: 'acceptance'
       document: AcceptanceMaterial
-      plan: PlanningMaterial
+      plan: PlanningMaterial | null
       sourceCommit: string
       committedAt?: string
     }
@@ -58,7 +58,7 @@ export function ReadonlyMaterialSections({
     result?: AcceptanceMaterial['results'][number]
   }[] =
     state.kind === 'acceptance'
-      ? state.plan.goals.map((goal) => ({
+      ? (state.plan?.goals ?? []).map((goal) => ({
           goalId: goal.goalId,
           goal,
           result: state.document.results.find((result) => result.goalId === goal.goalId)

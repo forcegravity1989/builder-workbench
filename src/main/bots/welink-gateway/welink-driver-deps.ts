@@ -1,3 +1,4 @@
+import type { generateRoute } from './welink-smart-model'
 import type { findAttachment } from './welink-attachment-quote'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotAutomationSessions } from '../../automations/bot-automation-launch'
@@ -8,6 +9,7 @@ import type { WelinkConversationStore } from './welink-conversation-map'
 import type { BotTurnWatch } from '../bot-run-turn-watch'
 
 export type WelinkBotDriverDeps = {
+  generateRoute?: typeof generateRoute
   findAttachment?: typeof findAttachment
   mentionHome?: string
   resolveNames?: typeof resolveMentions

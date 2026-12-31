@@ -54,6 +54,9 @@ export function registerSpeechHandlers(
       _event,
       args: { text: string; context?: DictationContext; requestId: string }
     ): Promise<DictationCleanupResult> => {
+      if (process.env.MONICA_LULU_ROOT) {
+        return Promise.resolve({ status: 'failed', reason: '噜噜仅支持本地纠词' })
+      }
       if (typeof args?.text !== 'string' || args.text.length > MAX_CLEANUP_TEXT_LENGTH) {
         return Promise.resolve({
           status: 'failed',

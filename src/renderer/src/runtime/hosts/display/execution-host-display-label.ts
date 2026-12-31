@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import {
   formatRelayedWslHostLabel,
   relayedWslHostOf
@@ -39,28 +40,25 @@ export function selectExecutionHostDisplayLabel(
   }
   const parsed = parseExecutionHostId(hostId)
   if (parsed?.kind === 'runtime') {
-    const name = runtimeEnvironmentById(
-      state.runtimeEnvironments,
-      parsed.environmentId
-    )?.name.trim()
+    const name = runtimeDisplayName(
+      runtimeEnvironmentById(state.runtimeEnvironments, parsed.environmentId)
+    )?.trim()
     if (name) {
       return name
     }
     const relayed = relayedWslHostOf(hostId)
     if (relayed) {
       const machine =
-        runtimeEnvironmentById(
-          state.runtimeEnvironments,
-          relayed.pairedEnvironmentId
-        )?.name.trim() || relayed.pairedName
+        runtimeDisplayName(
+          runtimeEnvironmentById(state.runtimeEnvironments, relayed.pairedEnvironmentId)
+        )?.trim() || relayed.pairedName
       return formatRelayedWslHostLabel(relayed.distro, machine, options.t ?? translate)
     }
     const relayedTarget = parseRelayedWslHostEnvironmentId(parsed.environmentId)
     if (relayedTarget) {
-      const machine = runtimeEnvironmentById(
-        state.runtimeEnvironments,
-        relayedTarget.pairedEnvironmentId
-      )?.name.trim()
+      const machine = runtimeDisplayName(
+        runtimeEnvironmentById(state.runtimeEnvironments, relayedTarget.pairedEnvironmentId)
+      )?.trim()
       const distro = relayedTarget.hostEnvironmentId.replace(/^wsl:/, '')
       if (distro && machine) {
         return (options.t ?? translate)('hosts.relayedWsl.label', '{{distro}} on {{machine}}', {

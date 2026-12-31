@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { RuntimeStatusSlice } from './runtime-status-types'
@@ -23,7 +24,7 @@ export function showRuntimeDisconnectedToast(
     ? translate(
         'auto.store.slices.runtime.status.runtimeHostUnreachableNamed',
         "Can't reach {{hostName}}",
-        { hostName: environment.name }
+        { hostName: runtimeDisplayName(environment) }
       )
     : translate(
         'auto.store.slices.runtime.status.runtimeHostUnreachable',

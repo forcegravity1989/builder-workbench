@@ -1,3 +1,4 @@
+import { luluDownloadFiles } from '../workbench/lulu-manifest'
 import type { SpeechModelManifest } from '../../shared/speech/speech-types'
 import {
   DICTATION_LANGUAGES,
@@ -244,6 +245,22 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     replacedBy: 'openai-gpt-transcribe'
   }
 ]
+
+if (process.env.MONICA_LULU_ROOT) {
+  SPEECH_MODEL_CATALOG.splice(0, SPEECH_MODEL_CATALOG.length, {
+    id: 'lulu-r2t2',
+    sizeBytes: 1_107_404_736 + 348_336_544,
+    label: '噜噜',
+    downloadFiles: luluDownloadFiles(process.env.MONICA_LULU_ROOT),
+    type: 'transducer',
+    provider: 'local',
+    language: 'zh-en',
+    languages: ['zh', 'en'],
+    sampleRate: 16000,
+    streaming: true,
+    recommended: true
+  })
+}
 
 export function getCatalogModel(id: string): SpeechModelManifest | undefined {
   return SPEECH_MODEL_CATALOG.find((m) => m.id === id)

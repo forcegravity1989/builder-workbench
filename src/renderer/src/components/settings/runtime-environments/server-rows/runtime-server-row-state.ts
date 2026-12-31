@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import {
   runtimePairingRepairRoute,
   type PublicKnownRuntimeEnvironment,
@@ -85,7 +86,7 @@ export function useRuntimeServerRowState(
   // Keep last verified descriptors across lost probes; latest status alone can be absent.
   const descriptorStatus = lastVerifiedRuntimeStatus(runtimeStatusEntry)
   const hostDisplay = resolveHostDisplay({
-    name: environment.name,
+    name: runtimeDisplayName(environment),
     machineName: descriptorStatus?.machineName,
     platform: descriptorStatus?.hostPlatform
   })
@@ -102,12 +103,12 @@ export function useRuntimeServerRowState(
     accessRevoked,
     repairRoute,
     problem: accessRevoked
-      ? getRevokedDescription(environment.name, repairRoute, t)
+      ? getRevokedDescription(runtimeDisplayName(environment), repairRoute, t)
       : serverReplaced
         ? t(
             'auto.components.settings.RuntimeEnvironmentsPane.serverReplaced',
             '{{value0}} is not the Orca server this computer paired with: Orca connects to the host as a different SSH user, or its server was reinstalled. Open the ⋯ menu here and choose Forget…, then connect the SSH host to pair with its current server.',
-            { value0: environment.name }
+            { value0: runtimeDisplayName(environment) }
           )
         : getHostDetailsDescription(effectiveDetails, t),
     probeFailed:

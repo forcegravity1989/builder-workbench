@@ -61,7 +61,7 @@ export function PlanningPriorReview({
       {state.kind === 'none' && <p className="g3-muted">暂无上版</p>}
       {state.kind === 'missing' && (
         <p className="g3-muted" role="status">
-          上版 {state.version} 尚未完成验收，回顾暂为空
+          暂未读到 {state.version} 的验收记录
         </p>
       )}
       <div className="g3-prior-card">

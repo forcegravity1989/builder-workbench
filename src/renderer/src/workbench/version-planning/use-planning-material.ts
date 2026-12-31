@@ -1,3 +1,5 @@
+import { mergeMaterial } from '../version-cycle/material-merge'
+import { recoverMaterial, persistMaterial } from '../version-cycle/material-recovery'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -69,15 +71,13 @@ export function usePlanningMaterial(
                 return
               }
               try {
-                localStorage.setItem(
-                  planningDraftKey(scopeKey, value.document.version),
-                  JSON.stringify(value)
-                )
+                persistMaterial(planningDraftKey(scopeKey, value.document.version), value)
                 setPersistError(null)
               } catch {
                 setPersistError('本机草稿恢复不可用，请保存后再离开。')
               }
-            }
+            },
+            mergeMaterial
           )
         : null,
     [port, scopeKey, isCurrent]
@@ -159,48 +159,21 @@ export function usePlanningMaterial(
         if (!isCurrent() || token !== selection.current.value) {
           return undefined
         }
-        let restored: MaterialDraft<PlanningMaterial> | null = null
-        const raw = localStorage.getItem(planningDraftKey(scopeKey, version))
-        if (raw) {
-          const candidate = JSON.parse(raw)
-          const document = PlanningMaterialSchema.parse(candidate.document)
-          if (
-            document.version === version &&
-            typeof candidate.dirty === 'boolean' &&
-            (candidate.expectedRevision === null ||
-              /^sha256:[a-f0-9]{64}$/.test(candidate.expectedRevision))
-          ) {
-            restored = {
-              document,
-              dirty: candidate.dirty,
-              expectedRevision: candidate.expectedRevision
-            }
-          } else {
-            throw new Error('本机草稿格式无法读取，保留原草稿待核。')
-          }
-        }
-        if (!snapshot && !restored?.dirty) {
-          throw new Error('该版本材料不存在；未创建替代文件。')
-        }
-        const document = snapshot
-          ? PlanningMaterialSchema.parse(snapshot.document)
-          : restored?.document
-        if (!document) {
-          throw new Error('该版本材料不存在；未创建替代文件。')
-        }
-        controller.restore(
-          restored?.dirty
-            ? {
-                ...restored,
-                ...(!snapshot || snapshot.revision !== restored.expectedRevision
-                  ? {
-                      remote: snapshot ? { ...snapshot, document } : null,
-                      error: '文件与待保存草稿不同，请核对。'
-                    }
-                  : {})
-              }
-            : { document, expectedRevision: snapshot?.revision ?? null, dirty: false }
+        const restored = recoverMaterial(
+          planningDraftKey(scopeKey, version),
+          version,
+          snapshot
+            ? { ...snapshot, document: PlanningMaterialSchema.parse(snapshot.document) }
+            : null,
+          (value) => PlanningMaterialSchema.parse(value)
         )
+        if (!restored) {
+          throw new Error('该版本材料不存在，未创建替代文件。')
+        }
+        controller.restore(restored)
+        if (restored.remote && restored.base) {
+          await controller.refresh()
+        }
         return controller.value?.document
       } catch (reason) {
         if (isCurrent() && token === selection.current.value) {

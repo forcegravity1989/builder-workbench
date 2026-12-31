@@ -1,11 +1,14 @@
+import type { TeamLinkChoice } from '../../../preload/api/mobile/mobile-api'
+import { sameProjectSource } from './team-project-registration'
+import { useAppStore } from '@/store'
+import { getIntlLocale } from '@/i18n/i18n'
+import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
 import { sharedProjectId, type ProjectManifest } from '../../../shared/workbench/team-project'
 import { Check, LoaderCircle, Plus, Save, UsersRound } from 'lucide-react'
 import type { TeamDirectory, TeamDirectoryMember } from '../../../shared/team-directory'
-import { cacheGeneratedRuntimePairingLink } from '@/components/settings/runtime-pairing-link-state'
-import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -18,7 +21,7 @@ import {
 import type { Repo } from '../../../shared/repository/repo-types'
 import { formatTeamCollaborationError } from '../../../shared/team-collaboration-error'
 import { notifyWorkbenchError } from './error-feedback'
-import { rememberedTeamBinding, syncTeamHosts } from './team-hosts'
+import { syncTeamHosts } from './team-hosts'
 
 const HOST_SYNC_FAILURE_REASONS = {
   conflict: '无法确认主机归属',
@@ -94,34 +97,67 @@ export function TeamSettingsDialogHeader({
 export async function mintTeamHostPairingLink(
   directory: TeamDirectory,
   host: TeamDirectoryMember,
-  memberId: string
-): Promise<{ deviceId: string; pairingUrl: string }> {
+  memberId: string,
+  teamLinkDeviceId?: string
+): ReturnType<typeof window.api.mobile.getRuntimePairingUrl> {
   const result = await window.api.mobile.getRuntimePairingUrl({
-    // A fresh team-read link is the only link this host can safely mint.
+    teamLinkDeviceId,
     rotate: false,
     reach: 'network',
     accessMode: 'team-read',
     teamBinding: {
-      teamGroupId: rememberedTeamBinding().groupId || directory.team_group_id,
+      teamGroupId: directory.team_group_id,
       memberId
     },
     name: `${host.name ?? memberId}的团队共享链接`,
     ...(host.avatar ? { avatar: host.avatar } : {})
   })
-  if (!result.available) {
-    throw new Error(result.guidance ?? '当前主机无法生成 Orca 共享地址。')
+  if (!result.available && !result.teamLinks) {
+    throw new Error(result.guidance ?? '当前主机无法生成共享地址。')
   }
-  const offer = parsePairingCode(result.pairingUrl)
-  if (offer) {
-    cacheGeneratedRuntimePairingLink({
-      address: offer.endpoint,
-      intent: 'another',
-      pairingUrl: result.pairingUrl,
-      webClientUrl: result.webClientUrl,
-      deviceId: result.deviceId
-    })
-  }
-  return { deviceId: result.deviceId, pairingUrl: result.pairingUrl }
+  return result
+}
+
+export function TeamLinkDialog({
+  links,
+  busy,
+  onClose,
+  onChoose
+}: {
+  links: TeamLinkChoice[]
+  busy: boolean
+  onClose: () => void
+  onChoose: (id: string) => void
+}): React.JSX.Element {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose()
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogTitle>选择要复用的团队链接</DialogTitle>
+        <DialogDescription>保存后只更新当前群。每条链接保留各自的成员授权。</DialogDescription>
+        <div className="flex max-h-72 flex-col gap-2 overflow-auto scrollbar-sleek">
+          {links.map((link) => (
+            <Button
+              key={link.deviceId}
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => onChoose(link.deviceId)}
+            >
+              {new Date(link.createdAt).toLocaleString(getIntlLocale())} · 群 {link.groupId} · #
+              {link.deviceId.slice(-12)}
+            </Button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 export function TeamSettingsFooter({
@@ -207,7 +243,14 @@ export function TeamSettingsProjectsSection({
   onToggleProject,
   onRegisterProjects
 }: TeamSettingsProjectsSectionProps): React.JSX.Element {
-  const [removing, setRemoving] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<TeamDirectory['projects'][number] | null>(null)
+  const repos = useAppStore((state) => state.repos)
+  const ownSources = new Map<string, number>()
+  for (const entry of projects) {
+    if (currentMemberId && entry.source?.member_id === currentMemberId) {
+      ownSources.set(entry.repo_id, (ownSources.get(entry.repo_id) ?? 0) + 1)
+    }
+  }
   const multiIds = selectedProjectIds.filter((id) => manifests?.has(id))
   const sharing = projectRegisterOpen && multiIds.length > 0
   return (
@@ -314,7 +357,11 @@ export function TeamSettingsProjectsSection({
             <tbody>
               {projects.map((project) => (
                 <tr
-                  key={project.source ? JSON.stringify(project.source) : project.repo_id}
+                  key={JSON.stringify([
+                    project.repo_id,
+                    project.source?.member_id,
+                    project.source?.local_repo_id
+                  ])}
                   className="border-b border-border/60 last:border-b-0"
                 >
                   <td className="px-2 py-2.5">
@@ -325,13 +372,23 @@ export function TeamSettingsProjectsSection({
                       {sharedProjectId(project.repo_id)
                         ? '多仓项目'
                         : (project.repository ?? project.repo_id)}
-                      {sharedProjectId(project.repo_id) &&
-                        currentMemberId &&
+                      {currentMemberId &&
+                        project.source?.member_id === currentMemberId &&
+                        (ownSources.get(project.repo_id) ?? 0) > 1 && (
+                          <div>
+                            {repos.find(
+                              (repo) =>
+                                repo.id === project.source?.local_repo_id &&
+                                getRepoExecutionHostId(repo) === 'local'
+                            )?.path || `登记编号 ${project.source.local_repo_id}`}
+                          </div>
+                        )}
+                      {currentMemberId &&
                         project.source?.member_id === currentMemberId &&
                         onUnregister &&
-                        (removing === project.repo_id ? (
+                        (removing && sameProjectSource(removing, project) ? (
                           <div>
-                            只撤下团队墙入口，原地址和历史保留。
+                            只取消本群这条登记，保留其他登记、本地仓库、项目组和历史。
                             <Button
                               size="sm"
                               variant="ghost"
@@ -357,7 +414,7 @@ export function TeamSettingsProjectsSection({
                             size="sm"
                             variant="ghost"
                             disabled={!canRegister}
-                            onClick={() => setRemoving(project.repo_id)}
+                            onClick={() => setRemoving(project)}
                           >
                             取消登记
                           </Button>

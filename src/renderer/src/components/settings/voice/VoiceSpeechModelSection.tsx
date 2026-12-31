@@ -54,6 +54,7 @@ export function VoiceSpeechModelSection({
   cloudSettings
 }: VoiceSpeechModelSectionProps): React.JSX.Element {
   const t = useTranslate()
+  const luluOnly = catalog.length === 1 && catalog[0].id === 'lulu-r2t2'
   const selectedModel = catalog.find((m) => m.id === voiceSettings.sttModel)
   const [chosenTab, setTab] = useState<VoiceSpeechModelTab | null>(null)
   // While a model is recommended, open on the tab that shows it.
@@ -95,19 +96,21 @@ export function VoiceSpeechModelSection({
       id={VOICE_SETTING_ANCHORS.speechModel}
       title={title}
       action={
-        <SettingsSegmentedControl
-          size="sm"
-          value={tab}
-          onChange={setTab}
-          ariaLabel={t('components.settings.voice.models.where', 'Where models run')}
-          options={[
-            {
-              value: 'local',
-              label: t('components.settings.voice.models.local', 'On this computer')
-            },
-            { value: 'cloud', label: t('components.settings.voice.models.cloud', 'Cloud') }
-          ]}
-        />
+        !luluOnly && (
+          <SettingsSegmentedControl
+            size="sm"
+            value={tab}
+            onChange={setTab}
+            ariaLabel={t('components.settings.voice.models.where', 'Where models run')}
+            options={[
+              {
+                value: 'local',
+                label: t('components.settings.voice.models.local', 'On this computer')
+              },
+              { value: 'cloud', label: t('components.settings.voice.models.cloud', 'Cloud') }
+            ]}
+          />
+        )
       }
     >
       {/* Model rows span the card so the selected row's highlight reaches its edges. */}
@@ -135,7 +138,12 @@ export function VoiceSpeechModelSection({
               setUpPending={setUpPending}
               deletePending={pendingDeleteModelIds.has(row.manifest.id)}
               onUse={(modelId) => onUpdateVoiceSettings({ sttModel: modelId })}
-              onDownload={(modelId) => startSpeechModelDownload(modelId, onRefreshModelStates)}
+              onDownload={(modelId) => {
+                if (luluOnly) {
+                  onUpdateVoiceSettings({ sttModel: modelId })
+                }
+                startSpeechModelDownload(modelId, onRefreshModelStates)
+              }}
               onCancelDownload={(modelId) =>
                 cancelSpeechModelDownload(modelId, onRefreshModelStates)
               }
@@ -147,11 +155,13 @@ export function VoiceSpeechModelSection({
         </div>
       </div>
       {tab === 'cloud' ? cloudSettings : null}
-      <VoiceDictationLanguageSetting
-        voiceSettings={voiceSettings}
-        selectedModel={selectedModel}
-        onUpdateVoiceSettings={onUpdateVoiceSettings}
-      />
+      {!luluOnly && (
+        <VoiceDictationLanguageSetting
+          voiceSettings={voiceSettings}
+          selectedModel={selectedModel}
+          onUpdateVoiceSettings={onUpdateVoiceSettings}
+        />
+      )}
     </SettingsGroup>
   )
 }

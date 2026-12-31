@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useChatSettingsOwnPermissions } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { toast } from 'sonner'
@@ -57,7 +58,7 @@ export function AgentLaunchSettingsSection({
           key={`${environmentId}:${environment.pairingRevision ?? environment.createdAt}`}
           environmentId={environmentId}
           pairingRevision={environment.pairingRevision ?? environment.createdAt}
-          hostName={environment.name}
+          hostName={runtimeDisplayName(environment)}
           renderPermissions={renderPermissions}
         />
       ) : !hostScope.available ? (

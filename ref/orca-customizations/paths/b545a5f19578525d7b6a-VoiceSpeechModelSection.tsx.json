@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/voice/VoiceSpeechModelSection.tsx",
+  "scenes": ["语音听写"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "15b84c6246b310f5066dfb9593a9aa42439c1e2f",
+  "category": "confirmed_product_change",
+  "source": "7c5fb290 → 15b84c6246b310f5066dfb9593a9aa42439c1e2f",
+  "journey": "已有场景",
+  "reason": "遵循原生开关，启用后仅显示噜噜。普通安装不变。"
+}
