@@ -46,6 +46,15 @@ export const ReviewDismissSchema = lazyZodSchema(() =>
   })
 )
 
+export const ReviewResolveRepoSchema = lazyZodSchema(() =>
+  z.object({
+    repo: z.string().min(1),
+    owner: z.string().trim().min(1).max(200),
+    ownerRepo: z.string().trim().min(1).max(200),
+    host: z.string().trim().min(1).max(200).optional()
+  })
+)
+
 export type ReviewPeerTarget = {
   environmentId: string
   name: string

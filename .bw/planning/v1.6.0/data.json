@@ -15,9 +15,9 @@
   "goals": [
     {
       "goalId": "G1",
-      "title": "Monica 安全加强",
-      "deliverable": "内源推广前完成共享主机安全验收。",
-      "acceptance": "1、范围：参考业界Codex\\Claude沙箱模式，复用Windows自带沙箱机制，确保仅共享的项目\\目录可以被访问。验证 Claude 会话无法越权访问其他目录，C 盘的 Agent 会话目录不会被一并共享。\n2、监控：共享后需要做好操作日志记录\n3、授权：当前\"只读\",\"全部\"两种权限都要默认是沙箱范围内,确保\"只读\"的绝对安全，否则引入更安全的初始协作权限级别。并且参考授权模式增加一个请求批准（对700+权限分类），例如在非“全部”模式下，向我的 Bot 派任务需先请求批准。\n4、Codex 请求优化等操作增加蓝区安全提示和免责声明。",
+      "title": "保障跨主机协作的基本安全",
+      "deliverable": "限制共享主机的界面访问范围，补齐跨主机 Bot 接收任务时的授权。",
+      "acceptance": "1、【v1.5.3 已交付、已验收】通过 Monica 界面访问共享主机时，只能浏览共享项目范围内的目录，不能进入其他目录。\n2、【v1.5.3 已交付、已验收】Codex 请求优化、局域网共享等操作有明确的安全风险说明。\n3、跨主机协作时，其他人的 Bot 向我的 Bot 派发任务，须经我授权后才能执行。",
       "owner": "安迪",
       "metricTargets": []
     },
@@ -31,17 +31,17 @@
     },
     {
       "goalId": "G3",
-      "title": "知识工程与 AI Workflow 提效",
-      "deliverable": "整理知识库，提升 workbench-start 自动化执行效果。",
-      "acceptance": "1、cfdcfd 知识库整理 PR 合入，有评审结论或指标数据支持合入。\n2、本周落地 AI Workflow 指标统计脚本，在 Monica 项目总览展示指标。对比 PR 合入前后的数据，持续跟踪知识库整理的效果。",
+      "title": "AI Workflow 效果跟踪",
+      "deliverable": "通过 AI Workflow 指标持续跟踪知识库整改效果。",
+      "acceptance": "1、落地 AI Workflow 指标统计脚本，在 Monica 项目总览中展示相关指标及变化趋势。\n2、【暂时搁置】cfdcfd 知识库整理 PR 合入，有评审结论或指标数据支持合入。",
       "owner": "福东",
       "metricTargets": []
     },
     {
       "goalId": "G4",
       "title": "保障 Monica 团队协作实战体验",
-      "deliverable": "确保周四向上汇报时，Monica 入门、团队协作和开发协作都能顺畅演示。",
-      "acceptance": "1、初始引导能走通，覆盖建木智能体、通知和样式配置，加群、共享主机、创建或导入项目、进入工作区。\n2、神盾局组的 Benchmark、MaaS 运维运营、Monica 三个样板项目，项目墙、里程碑、计划和验收均显示正常。一个项目有多个仓库时，能统一制定版本计划。\n3、解决 PR 评审打开慢的问题。优先改善工件分享和批注，让相关人收到评论和回复通知，分享到 WeLink 群后可由 Monica Bot 跟踪群内反馈。\n4、优先处理其他影响汇报和核心使用场景的 BUG。\n5、同一项目下，不同成员可按需关联不同的本地代码仓，项目墙仍统一展示为一个项目，里程碑、计划和验收保持一致。",
+      "deliverable": "保障周二南京例会分享，走通跨主机、WeLink、Bot 上下文共享协作及团队项目管理全流程。",
+      "acceptance": "1、安装引导：优化 Monica 安装及首次配置的分步引导。\n2、会话入门：首次进入会话界面，讲清 Bot、工作区、侧边栏恢复会话的使用方式，优先复用 Orca 原生引导。\n3、Bot 移动办公：引导用户通过 Bot 管理工作区，提供 WeLink 注册 AK/SK 的二维码，扫码即可快速接入。\n4、专项协作：创建 Bot 组并关联 WeLink 群，实现跨主机上下文共享和专项事项跟踪。\n5、开发协作：完善共享工件、PR 评审的首次多步骤引导及「探索 BW」内容。\n6、团队项目管理：走通项目登记、项目墙、里程碑创建、版本计划、版本验收全流程。\n7、【已完成】多仓库项目管理：同一项目下，不同成员可独立关联不同的本地代码仓，项目墙统一展示为一个项目，里程碑、版本计划和验收保持一致。",
       "owner": "朱宇",
       "metricTargets": []
     }
@@ -49,11 +49,11 @@
   "tasks": [],
   "workflow": {
     "stage": "archive",
-    "updatedAt": "2026-12-22T01:10:42.405Z",
+    "updatedAt": "2026-12-29T07:06:04.783Z",
     "archivePr": {
       "provider": "github",
-      "repository": "github.com/forcegravity1989/builder-workbench",
-      "number": 1205
+      "repository": "github.com/forcegravity1989/monica",
+      "number": 1391
     }
   }
 }

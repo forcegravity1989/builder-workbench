@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useState, type MutableRefObject } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -159,7 +160,7 @@ export function useRuntimeEnvironmentMutationActions({
       if (mountedRef.current && !warnWslHostServerStop(removal?.serverStop)) {
         toast.success(
           t('auto.components.settings.RuntimeEnvironmentsPane.b5b5114cb0', 'Removed {{value0}}.', {
-            value0: environment.name
+            value0: runtimeDisplayName(environment)
           })
         )
       }

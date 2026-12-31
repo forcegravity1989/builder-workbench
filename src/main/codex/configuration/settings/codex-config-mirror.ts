@@ -27,17 +27,28 @@ import {
   resolveCodexConfigMirrorHomes
 } from './codex-config-mirror-source'
 import { mergeSystemCodexConfigIntoRuntime } from './codex-config-mirror-merge'
+import {
+  hasHooksJsonEntries,
+  isCodexHooksFeatureDisabled,
+  stripInlineHookDefinitionTomlSections
+} from '../toml/config-toml-inline-hooks'
 
 // Mirrored MCP environment tokens require owner-only writes.
 const RUNTIME_CONFIG_WRITE = { mode: 0o600 } as const
+
+export type CodexConfigMirrorOptions = {
+  /** Strip inline `[[hooks.<Event>]]` definitions from the mirrored `config.toml` when `hooks.json` is the single representation. */
+  stripInlineTomlHooks?: boolean
+}
 
 export function syncSystemConfigIntoManagedCodexHome(
   homes: CodexSettingsPromotionHomes = {
     runtimeHomePath: getOrcaManagedCodexHomePath(),
     systemHomePath: getSystemCodexHomePath()
-  }
+  },
+  options?: CodexConfigMirrorOptions
 ): boolean {
-  const result = mirrorSystemConfigIntoManagedCodexHome(homes)
+  const result = mirrorSystemConfigIntoManagedCodexHome(homes, options)
   if (!result.ran) {
     // Apply the daemon guard even on mirror stalls so long home paths can still launch Codex.
     ensureCodexDaemonSocketGuard(homes.runtimeHomePath)
@@ -46,7 +57,10 @@ export function syncSystemConfigIntoManagedCodexHome(
 }
 
 /** A baseline failure prevents reuse without changing when the daemon guard is owed. */
-function mirrorSystemConfigIntoManagedCodexHome(homes: CodexSettingsPromotionHomes): {
+function mirrorSystemConfigIntoManagedCodexHome(
+  homes: CodexSettingsPromotionHomes,
+  options?: CodexConfigMirrorOptions
+): {
   ran: boolean
   complete: boolean
 } {
@@ -62,7 +76,7 @@ function mirrorSystemConfigIntoManagedCodexHome(homes: CodexSettingsPromotionHom
   }
   let mirrorResult: CodexConfigMirrorResult
   try {
-    mirrorResult = syncSystemConfigIntoManagedCodexHomeUnsafe(homes, promotionPlan)
+    mirrorResult = syncSystemConfigIntoManagedCodexHomeUnsafe(homes, promotionPlan, options)
   } catch (error) {
     // Latch mirror failures too, so the user sees their cause without repeated generic logging.
     reportCodexConfigSyncOutcome(homes.runtimeHomePath, getCodexConfigSyncStatus(homes), error)
@@ -181,12 +195,17 @@ export function syncSystemConfigIntoLegacySharedCodexHome(
             realHomes.runtime
           )
   }
-  const nextRuntimeConfig = applyMeasuredRuntimeOwnedConfig(
+  const rawNextRuntimeConfig = applyMeasuredRuntimeOwnedConfig(
     mirroredRuntimeConfig,
     homes.runtimeHomePath,
     runtimeConfigBeforeMirror,
     daemonGuarded
   )
+  const nextRuntimeConfig =
+    !isCodexHooksFeatureDisabled(rawSystemConfig) &&
+    hasHooksJsonEntries(join(homes.runtimeHomePath, 'hooks.json'))
+      ? stripInlineHookDefinitionTomlSections(rawNextRuntimeConfig)
+      : rawNextRuntimeConfig
   if ((runtimeConfigBeforeMirror ?? '') === nextRuntimeConfig) {
     return
   }
@@ -225,7 +244,8 @@ type CodexConfigMirrorResult =
 
 function syncSystemConfigIntoManagedCodexHomeUnsafe(
   homes: CodexSettingsPromotionHomes,
-  promotionPlan: CodexSettingsPromotionPlan
+  promotionPlan: CodexSettingsPromotionPlan,
+  options?: CodexConfigMirrorOptions
 ): CodexConfigMirrorResult {
   const { runtimeHomePath, systemHomePath, guestHome } = homes
   const systemConfigPath = join(systemHomePath, 'config.toml')
@@ -260,12 +280,18 @@ function syncSystemConfigIntoManagedCodexHomeUnsafe(
 
   const realHomes = resolveCodexConfigMirrorHomes(homes)
   const resourceLinkHome = guestHome ? undefined : realHomes.runtime
+  const shouldStripInlineTomlHooks =
+    !isCodexHooksFeatureDisabled(rawSystemConfig) &&
+    (options?.stripInlineTomlHooks ?? hasHooksJsonEntries(join(runtimeHomePath, 'hooks.json')))
   if (runtimeConfig === null) {
-    const freshRuntimeConfig = applyRuntimeOwnedConfig(
+    const rawFreshRuntimeConfig = applyRuntimeOwnedConfig(
       prepareSystemConfigForFreshRuntimeMirror(rawSystemConfig, realHomes.system, resourceLinkHome),
       runtimeHomePath,
       null
     )
+    const freshRuntimeConfig = shouldStripInlineTomlHooks
+      ? stripInlineHookDefinitionTomlSections(rawFreshRuntimeConfig)
+      : rawFreshRuntimeConfig
     const ownership = readMcpServerTomlOwnership(freshRuntimeConfig)
     if (
       !writeFileAtomicallyIfUnchanged(
@@ -303,12 +329,15 @@ function syncSystemConfigIntoManagedCodexHomeUnsafe(
     ),
     promotionPlan.runtimeValuesToPreserve
   )
-  const nextRuntimeConfig = applyMeasuredRuntimeOwnedConfig(
+  const rawNextRuntimeConfig = applyMeasuredRuntimeOwnedConfig(
     preserved.content,
     runtimeHomePath,
     runtimeConfig,
     daemonGuarded
   )
+  const nextRuntimeConfig = shouldStripInlineTomlHooks
+    ? stripInlineHookDefinitionTomlSections(rawNextRuntimeConfig)
+    : rawNextRuntimeConfig
   // Why: hook passes on the trust worker write this file too; a save made since this read wins,
   // and the next pass merges again.
   if (

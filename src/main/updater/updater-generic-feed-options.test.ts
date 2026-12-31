@@ -109,9 +109,7 @@ describe('Windows bridge updater feed and readiness', () => {
       const { getReleaseDownloadUrl, getPlatformManifestName } =
         await import('./releases/updater-release-readiness')
       const url = getReleaseDownloadUrl('v1.4.306')
-      expect(url).toBe(
-        'https://github.com/forcegravity1989/builder-workbench/releases/download/v1.4.306'
-      )
+      expect(url).toBe('https://github.com/forcegravity1989/monica/releases/download/v1.4.306')
       vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
       const arch = vi.spyOn(process, 'arch', 'get')
       for (const [cpu, channel] of [

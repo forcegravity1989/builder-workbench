@@ -69,6 +69,8 @@ export function WorkbenchVersionNav({
   cyclePreference,
   expandParent,
   createDialog,
+  refreshRevision = 0,
+  onRefreshSettled,
   repo
 }: {
   expandParent: () => void
@@ -76,6 +78,8 @@ export function WorkbenchVersionNav({
   activeProject: boolean
   cyclePreference?: ProjectVersionPreference
   nativeDisplay: VersionTreeDisplayInput
+  refreshRevision?: number
+  onRefreshSettled?: (rowKey: string, revision: number) => void
   repo: Repo
 }): React.JSX.Element {
   const repoId = repo.id
@@ -133,7 +137,8 @@ export function WorkbenchVersionNav({
     repo,
     undefined,
     preferenceBelongsToProject ? preference : undefined,
-    Boolean(navigationReveal)
+    Boolean(navigationReveal),
+    refreshRevision
   )
   const catalog = project.primary
   const materialReady = catalog?.materialReady ?? false
@@ -196,6 +201,11 @@ export function WorkbenchVersionNav({
   }, [expandedOverride, entries, browsedVersion])
 
   const rowKey = getRepoRowIdentity(repo)
+  useEffect(() => {
+    if (refreshRevision > 0 && !project.loading) {
+      onRefreshSettled?.(rowKey, refreshRevision)
+    }
+  }, [onRefreshSettled, rowKey, refreshRevision, project.loading])
   useEffect(() => {
     const versions = new Set(entries.map((entry) => entry.version))
     publishVersionSidebarProjection(

@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { SshTarget } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
 import type { ManagedOrcadPreloadApi } from '../../../../../../preload/api/runtime/managed-orcad-api'
@@ -36,7 +37,7 @@ export function RuntimeSshAccessDialog({
             {t(
               'auto.components.settings.serverList.sshDialogTitle',
               'Connect {{name}} through SSH',
-              { name: environment.name }
+              { name: runtimeDisplayName(environment) }
             )}
           </DialogTitle>
           <DialogDescription>

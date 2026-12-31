@@ -267,16 +267,17 @@ describe('main-owned session.tabs.setTabProps', () => {
     expect(layoutTab(fixture, 'slot-home', botWorkspaceId)?.isPinned).toBe(true)
     expect(setUserConversationName).not.toHaveBeenCalled()
 
-    await expect(
-      fixture.runtime.setMobileSessionTabProps(botSelector, {
-        tabId: 'slot-side',
-        isPinned: true
-      })
-    ).rejects.toMatchObject({
-      code: 'capability_unsupported',
-      message: "A bot's side chats can't be pinned"
+    await fixture.runtime.setMobileSessionTabProps(botSelector, {
+      tabId: 'slot-side',
+      isPinned: true
     })
-    expect(layoutTab(fixture, 'slot-side', botWorkspaceId)?.isPinned).not.toBe(true)
+    expect(layoutTab(fixture, 'slot-side', botWorkspaceId)?.isPinned).toBe(true)
+
+    await fixture.runtime.setMobileSessionTabProps(botSelector, {
+      tabId: 'slot-side',
+      isPinned: false
+    })
+    expect(layoutTab(fixture, 'slot-side', botWorkspaceId)?.isPinned).toBe(false)
 
     await fixture.runtime.setMobileSessionTabProps(botSelector, {
       tabId: 'slot-home',

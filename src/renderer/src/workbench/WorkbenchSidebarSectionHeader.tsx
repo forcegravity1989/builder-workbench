@@ -48,7 +48,8 @@ export function WorkbenchSidebarSectionHeader({
   return (
     <div
       className={cn(
-        'group/section-header flex h-7 items-center gap-1.5 pl-[10px] pr-2 text-[13px] font-semibold leading-none text-foreground',
+        // Inside worktree-sidebar-scrollbar (8px stable gutter), pr-0 aligns right-edge actions with the Projects header's px-2.
+        'group/section-header flex h-7 items-center gap-1.5 pl-[10px] pr-0 text-[13px] font-semibold leading-none text-foreground',
         interactive && 'cursor-pointer select-none'
       )}
       role={interactive ? 'button' : undefined}

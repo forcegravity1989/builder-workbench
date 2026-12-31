@@ -10,6 +10,19 @@ import {
 import type { dismissReviewRequest, readReviewInbox, receiveReviewRequest } from './review-inbox'
 import { installFakeAppEnvironment } from '../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 
+const { ghExecMock, resolveGitHubRepoExecutionMock } = vi.hoisted(() => ({
+  ghExecMock: vi.fn(),
+  resolveGitHubRepoExecutionMock: vi.fn()
+}))
+
+vi.mock('../git/command-runner/hosted-cli/gh-exec-file', () => ({
+  ghExecFileAsync: ghExecMock
+}))
+
+vi.mock('../github/repositories/github-api-repository', () => ({
+  resolveGitHubRepoExecution: resolveGitHubRepoExecutionMock
+}))
+
 type InboxModule = {
   dismissReviewRequest: typeof dismissReviewRequest
   readReviewInbox: typeof readReviewInbox
@@ -167,5 +180,51 @@ describe('review inbox and reviewer note stores', () => {
     await expect(
       freshNotes.addPrototypeReviewAnnotation(note('new', 'D:/repo/new.html'))
     ).resolves.toMatchObject({ id: 'new' })
+
+    // Main-process GitHub repo rename resolver follows 301 redirect, returns null on 404, and propagates rate limit errors.
+    resolveGitHubRepoExecutionMock.mockResolvedValue({
+      ownerRepo: { host: 'github.com', owner: 'forcegravity1989', repo: 'builder-workbench' },
+      ghOptions: { cwd: dir }
+    })
+    const { resolveCanonicalGitHubReviewRepo } = await import('./review-repo-resolve')
+    ghExecMock.mockResolvedValueOnce({
+      stdout: JSON.stringify({
+        full_name: 'forcegravity1989/monica',
+        html_url: 'https://github.com/forcegravity1989/monica'
+      })
+    })
+    await expect(
+      resolveCanonicalGitHubReviewRepo({
+        repoPath: dir,
+        owner: 'forcegravity1989',
+        repo: 'builder-workbench',
+        host: 'github.com'
+      })
+    ).resolves.toEqual({
+      canonical: { host: 'github.com', path: 'forcegravity1989/monica' }
+    })
+    expect(ghExecMock).toHaveBeenCalledWith(['api', 'repos/forcegravity1989/builder-workbench'], {
+      cwd: dir
+    })
+
+    ghExecMock.mockRejectedValueOnce(new Error('gh: Not Found (HTTP 404)'))
+    await expect(
+      resolveCanonicalGitHubReviewRepo({
+        repoPath: dir,
+        owner: 'forcegravity1989',
+        repo: 'nonexistent',
+        host: 'github.com'
+      })
+    ).resolves.toEqual({ canonical: null })
+
+    ghExecMock.mockRejectedValueOnce(new Error('gh: API rate limit exceeded (HTTP 429)'))
+    await expect(
+      resolveCanonicalGitHubReviewRepo({
+        repoPath: dir,
+        owner: 'forcegravity1989',
+        repo: 'builder-workbench',
+        host: 'github.com'
+      })
+    ).rejects.toThrow('rate limit')
   })
 })

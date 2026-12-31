@@ -22,7 +22,7 @@ import {
   type ReviewIncomingNote,
   type ReviewOutgoingNote
 } from './model'
-import { findRegisteredReviewRepo, readReviewTracking } from './review-target'
+import { readReviewTracking, resolveRegisteredReviewTarget } from './review-target'
 import { readStoredReviewNotifications, writeStoredReviewNotifications } from './storage'
 import {
   deliverReviewRequest,
@@ -179,11 +179,13 @@ async function refreshNoteReadback(
   inFlightRefresh.add(flightKey)
   lastRefreshAt.set(flightKey, Date.now())
   try {
-    const repo = findRegisteredReviewRepo(note.repo)
-    if (!repo) {
-      throw new Error('暂时无法访问该项目')
-    }
-    const readback = await readReviewTracking(repo, note.repo, note.prNumber, note.sentAt)
+    const resolved = await resolveRegisteredReviewTarget(note.repo)
+    const readback = await readReviewTracking(
+      resolved.repo,
+      resolved.identity,
+      note.prNumber,
+      note.sentAt
+    )
     setState(applyReviewReadback(state, direction, key, readback, null))
     const current = state.incoming.find((item) => item.id === note.id)
     if (
