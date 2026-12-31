@@ -25,7 +25,7 @@ class ProcessInfo(c.Structure):
 
 
 def select_cases(cases, selectors):
-    """Only start multi-process or real-time expiry checks by exact ID."""
+    """Use an explicit case ID for multi-process, long or dedicated desktop checks."""
     selected = {} if selectors else dict.fromkeys(case["id"] for case in cases)
     for selector in selectors:
         matches = [case["id"] for case in cases
@@ -40,13 +40,20 @@ def select_cases(cases, selectors):
         if scripts.intersection(selectors) or "scripts" in selectors:
             raise SystemExit("请分开指定普通脚本和真机用例")
         selected = {key: None for key in selected if key not in scripts}
+    installed = {case["id"] for case in cases if case["环境"] == "隔离安装版"}
+    if installed.intersection(selectors) or "isolated" in selectors:
+        raise SystemExit("安装版使用独立测试机和 isolated.config.ts")
+    if installed.intersection(selected):
+        print("仅限断网虚拟机，已省略安装用例 " + ", ".join(sorted(installed.intersection(selected))), flush=True)
+    selected = {key: None for key in selected if key not in installed}
     paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")}
     long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
-    special = paired | long_running
+    dedicated = {case["id"] for case in cases if case["环境"] in ("专用剪贴板", "本机克隆")}
+    special = paired | long_running | dedicated
     explicit = special.intersection(selectors)
     omitted = special.intersection(selected) - explicit
     if omitted:
-        print("未启用多进程或自然到期用例，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
+        print("未启用多进程、自然到期或专用环境用例，请单独指定 " + ", ".join(sorted(omitted)), flush=True)
     ids = [case for case in selected if case not in omitted]
     if not ids:
         raise SystemExit("没有匹配的默认用例")

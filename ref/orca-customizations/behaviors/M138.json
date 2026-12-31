@@ -1,5 +1,5 @@
 {
-  "revision": "3b839c3b11bd1feca194f89c6c74e6bc4d47b4777bd04d37f84b17bc5c4c0b75",
+  "revision": "cf0b0d88fa0d807f61df86882a655984cf772c75a42aa2d5c4f6c76bbee64d56",
   "id": "M138",
   "group": "外观与反馈",
   "title": "区分内部 Bot 分享和旧的社区链接",
@@ -24,7 +24,9 @@
         "botCopy": "复制 Bot 旧链接",
         "skillCopy": "复制技能旧链接",
         "botRevoke": "撤回 Bot 分享",
-        "skillRevoke": "撤回技能分享"
+        "skillRevoke": "撤回技能分享",
+        "addresses": "从两类旧记录复制时，交给剪贴板的内容分别对应所选地址",
+        "selection": "仅在确认后撤回所选记录，列表移除正确行并保留对照项"
       }
     },
     "entry": {

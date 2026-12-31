@@ -1,5 +1,5 @@
 {
-  "revision": "91ab79eba1ee63c7e4e66161124c64d95fd0f1a246c7ce2d271e7d5cf3035903",
+  "revision": "d600b0f282df82b760a2ed8cb383fe4264ff63e6ea11ddd5a9ea7aa31bb06926",
   "id": "M095",
   "group": "工作树交接",
   "title": "并行复制工作树，Bot 接管失败后原地重试",
@@ -40,7 +40,8 @@
       "conditions": {
         "terminal": "目标以终端启动",
         "structured": "目标以聊天启动",
-        "failure": "目标会话启动失败"
+        "failure": "目标会话启动失败",
+        "request": "两种启动都要求在副本后台打开，并区分启动成功和失败回执"
       },
       "dependencies": {
         "activate": "交接启动沿新标签和结构化会话分流传递不激活选项，终端还依赖面板挂载及创建回执。"

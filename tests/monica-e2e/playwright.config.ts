@@ -24,7 +24,9 @@ export default defineConfig({
   testDir: './cases',
   testMatch: '**/*.spec.ts',
   // The common inventory lists both routes. Desktop execution must never start rule checks.
-  testIgnore: process.argv.includes('--list') ? [] : ['**/cases/scripts/**'],
+  testIgnore: process.argv.includes('--list')
+    ? []
+    : ['**/cases/scripts/**', '**/cases/isolated/**'],
   globalSetup: '../e2e/global-setup.ts',
   globalTeardown: '../e2e/global-teardown.ts',
   forbidOnly: true,

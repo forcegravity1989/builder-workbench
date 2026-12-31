@@ -182,16 +182,21 @@ function visit(suite) {
         '本机双进程',
         '本机三进程',
         '自然到期',
+        '隔离安装版',
+        '专用剪贴板',
+        '本机克隆',
         '本机重启'
       ].includes(entry.环境),
       `${id} 仅支持隔离的本地环境`
     )
     const plain = spec.file.replaceAll('\\', '/').startsWith('scripts/')
     assert.equal(plain, entry.环境 === '普通脚本', `${id} 文件位置与验证方式不符`)
-    if (plain) {
+    const installed = spec.file.replaceAll('\\', '/').startsWith('isolated/')
+    assert.equal(installed, entry.环境 === '隔离安装版', `${id} 隔离安装版入口不符`)
+    if (plain || installed) {
       assert(
         points.every((p) => Object.keys(conditions).some((c) => c === p || c.startsWith(`${p}/`))),
-        `${id} 普通脚本必须关联到具体验收条件`
+        `${id} 独立执行的脚本必须关联到具体验收条件`
       )
     }
     cases.set(id, entry)

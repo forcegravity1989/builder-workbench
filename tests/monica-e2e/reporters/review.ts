@@ -63,6 +63,7 @@ type Step = {
   full?: string
   guest?: string
   detail?: string
+  comparisons?: { label: string; path: string }[]
 }
 
 function collect(result: TestResult) {
@@ -91,6 +92,11 @@ function collect(result: TestResult) {
       if (a.name === `局部-${step.action}`) {
         step.detail = a.path
       }
+      const prefix = `对照-${step.action} · `
+      if (a.name.startsWith(prefix)) {
+        step.comparisons ??= []
+        step.comparisons.push({ label: a.name.slice(prefix.length), path: a.path })
+      }
     }
   }
   return steps
@@ -112,11 +118,12 @@ function panels(id: string, steps: Step[], pre: string) {
     .join('')
   const figures = steps
     .map(
-      ({ action, expected, actual, full, detail, guest, warning }) =>
+      ({ action, expected, actual, full, detail, guest, warning, comparisons }) =>
         `<figure class="${full || guest || detail ? 'visual' : 'text'}"><div><h3>${html(action)}</h3><b>前提</b>${pre}<b>预期</b>${html(expected)}<b>实测</b>${html(actual ?? '未取得实测结果')}${warning ? '<p class="bad">截图目标可能移动或被遮挡，请核对原图。</p>' : ''}</div>
  <div>${full ? `<label>原始尺寸（可滚动）<input type="checkbox"><span>${image(full, `全屏-${action}`)}</span></label>` : ''}
  ${guest ? `<details open><summary>内置网页单独取图</summary>${image(guest, `网页-${action}`)}</details>` : ''}
- ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}</div></figure>`
+ ${detail ? `<details><summary>查看局部细节</summary>${image(detail, `局部-${action}`)}</details>` : ''}
+ ${(comparisons ?? []).map((item) => `<details><summary>${html(item.label)}</summary>${image(item.path, item.label)}</details>`).join('')}</div></figure>`
     )
     .join('')
   return `<section>${tabs}${figures}</section>`
@@ -255,7 +262,11 @@ export default class Review implements Reporter {
     const steps = collect(result)
     if (
       result.status === 'passed' &&
-      test.annotations.some((note) => note.type === '环境' && note.description === '普通脚本')
+      test.annotations.some(
+        (note) =>
+          note.type === '环境' &&
+          ['普通脚本', '专用剪贴板', '本机克隆', '隔离安装版'].includes(note.description ?? '')
+      )
     ) {
       const conditions = test.annotations.filter((a) => a.type.startsWith('验收条件/'))
       if (
@@ -271,7 +282,7 @@ export default class Review implements Reporter {
             ) !== note.description
         )
       ) {
-        this.invalid = '普通脚本缺少实际结果或关联步骤，不能判为通过。'
+        this.invalid = '缺少实际结果或关联步骤，不能判为通过。'
       }
     }
     this.maxSteps = Math.max(this.maxSteps, steps.length)

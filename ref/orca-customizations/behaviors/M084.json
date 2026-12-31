@@ -1,5 +1,5 @@
 {
-  "revision": "584d6932e4281ae27645a9df5d1c215f03a4d6e366d11c0cdd5f4da8682fc324",
+  "revision": "4543927c3ac8a4c83bbb4e63adba7b52ec57c5af0e4df00be843c75d47d3f121",
   "id": "M084",
   "group": "共享主机",
   "title": "重启后复制原配对地址",
@@ -51,6 +51,10 @@
       "exit": "上游也能仅凭有效的团队长期网络链接恢复首次访问，且不为本地链接开放网络时，可撤掉启动适配。",
       "dependencies": {
         "resolveInitialWebSocketBindHost": "其他已经连过的网络设备也会让主机接受外部连接，不能拿它们已经开启的监听证明首次访问。"
+      },
+      "conditions": {
+        "restart": "主机重启后仍保留未使用的团队链接和相应监听，撤销后恢复仅本机",
+        "peer": "另一台电脑从群目录首次连接到原主机，能读到指定项目且只有只读权限"
       }
     },
     "local": {

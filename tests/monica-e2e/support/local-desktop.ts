@@ -86,7 +86,8 @@ export async function withLocalDesktop(
   info: TestInfo,
   provideDesktop: (s: LocalDesktop) => Promise<void>,
   fixtureBin?: string,
-  headfulGuest = false
+  headfulGuest = false,
+  cloneTrace?: string
 ) {
   if (
     headfulGuest &&
@@ -114,6 +115,13 @@ export async function withLocalDesktop(
     extraEnv: {},
     launchEnv: {
       NODE_ENV: 'development',
+      ...(cloneTrace
+        ? {
+            GIT_TRACE2_EVENT: cloneTrace,
+            GIT_TERMINAL_PROMPT: '0',
+            NO_PROXY: '127.0.0.1,localhost'
+          }
+        : {}),
       // Like workbench-app on a virtual display, map only the tagged guest via showInactive.
       // Background flags alone cannot advance hover transitions in a never-shown window.
       ...(headfulGuest

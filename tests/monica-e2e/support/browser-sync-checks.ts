@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { createRequire } from 'node:module'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { evidence, FailedObservation } from './evidence'
@@ -27,23 +28,31 @@ export function browserNotes(id: string, plan: Plan, scene: string, setup: strin
   ]
 }
 
+type BrowserFixture = {
+  port?: number
+  M103?: { repo: string }
+  M096?: { url: string; content: { 常用链接: string } }
+}
+const source: Record<string, [string, string]> = {
+  M098: ['favicon', 'favicon'],
+  M102: ['annotate', 'annotate'],
+  M103: ['scroll', 'scroll'],
+  M148: ['tray', 'trayDraft']
+}
+const coordinate = z.object({ y: z.number() })
+const requests = z.object({ requests: z.number() })
+const announced = z.object({ iconRequests: z.number() })
+
 // Reuse the live sync checks. A screenshot alone cannot satisfy a step if its check disappeared.
 export async function browserChecks(
   page: Page,
   info: TestInfo,
   id: string,
   plan: Plan,
-  config: object = {}
+  config: BrowserFixture = {}
 ) {
-  const [file, name] = (
-    {
-      M098: ['favicon', 'favicon'],
-      M102: ['annotate', 'annotate'],
-      M103: ['scroll', 'scroll'],
-      M148: ['tray', 'trayDraft']
-    } as Record<string, string[]>
-  )[id]
-  const run = load(`${root + file}.mjs`)[name]
+  const [file, name] = source[id]
+  const run = load(`${root}${file}.mjs`)[name]
   const proof = await evidence(page, info)
   const pending = new Set(Object.keys(plan))
   const errors: unknown[] = []
@@ -95,52 +104,54 @@ export async function browserChecks(
               results.delete(label)
             }
             if (id === 'M103') {
-              const [first, second] = readings as {
-                badge?: { visible: boolean; y: number }
-                badgeBefore?: { y: number }
-                view?: { scrollTop: number }
-                notes?: unknown[]
-                markers?: unknown[]
-                restored?: { y: number }
-                bRequests?: number
-                aRequests?: number
-              }[]
-
+              const [first, second] = readings
               if (key === 'marker-before-inner-scroll') {
-                return `原标记纵坐标 ${first.badgeBefore?.y}`
+                const { badgeBefore } = z.object({ badgeBefore: coordinate }).parse(first)
+                return `原标记纵坐标 ${badgeBefore.y}`
               }
               if (key === 'document-a-reload') {
-                return `原页请求 ${first.aRequests} 次，保存记录 ${first.notes?.length} 条，恢复的标记纵坐标 ${second.restored?.y}，托盘正文和意图与刷新前一致。`
+                const { aRequests, notes } = z
+                  .object({ aRequests: z.number(), notes: z.array(z.unknown()) })
+                  .parse(first)
+                const { restored } = z.object({ restored: coordinate }).parse(second)
+                return `原页请求 ${aRequests} 次，保存记录 ${notes.length} 条，恢复的标记纵坐标 ${restored.y}，托盘正文和意图与刷新前一致。`
               }
               if (key === 'document-b-isolated') {
-                return `新页请求 ${first.bRequests} 次，未读到原页批注、标记或编辑框。`
+                const { bRequests } = z.object({ bRequests: z.number() }).parse(first)
+                return `新页请求 ${bRequests} 次，未读到原页批注、标记或编辑框。`
               }
-              const pos = first.badge?.visible ? `纵坐标 ${first.badge.y}` : '已隐藏'
-              return `内层滚动量 ${first.view?.scrollTop}，标记${pos}`
+              const { badge, view } = z
+                .object({
+                  badge: z.object({ visible: z.boolean(), y: z.number().nullish() }).nullish(),
+                  view: z.object({ scrollTop: z.number() })
+                })
+                .parse(first)
+              const pos = badge?.visible ? `纵坐标 ${coordinate.parse(badge).y}` : '已隐藏'
+              return `内层滚动量 ${view.scrollTop}，标记${pos}`
             }
-            const [a, b] = readings as {
-              requests?: number
-              redirects?: number
-              landingRequests?: number
-              iconRequests?: number
-              samples?: number
-              hit?: number[]
-              before?: boolean
-              after?: boolean
-            }[]
+            const [a, b] = readings
             switch (key) {
               case '02-same-reload':
-                return `同页请求 ${a.requests} 次，图标未清空，刷新后蓝色图标解码成功。`
-              case '03-cross-pending':
-                return `站内请求 ${a.requests} 次，图标保留。重定向 ${b.redirects} 次，新站请求 ${b.landingRequests} 次，响应前旧图标已清除。`
+                return `同页请求 ${requests.parse(a).requests} 次，图标未清空，刷新后蓝色图标解码成功。`
+              case '03-cross-pending': {
+                const hop = z
+                  .object({ redirects: z.number(), landingRequests: z.number() })
+                  .parse(b)
+                return `站内请求 ${requests.parse(a).requests} 次，图标保留。重定向 ${hop.redirects} 次，新站请求 ${hop.landingRequests} 次，响应前旧图标已清除。`
+              }
               case '04-cross-without-icon':
-                return `新图标请求 ${a.iconRequests} 次，通用图标可见。`
-              case '05-cross-site-b-icon':
-                return `新图标请求 ${a.iconRequests} 次，橙色图标已解码。重定向后共取样 ${a.samples} 次，蓝色图标未重现。`
-              case 'collapsed':
-                return `收起后网页在 (${b.hit?.join('，')}) 收到点击。`
+                return `新图标请求 ${announced.parse(a).iconRequests} 次，通用图标可见。`
+              case '05-cross-site-b-icon': {
+                const { iconRequests, samples } = announced.extend({ samples: z.number() }).parse(a)
+                return `新图标请求 ${iconRequests} 次，橙色图标已解码。重定向后共取样 ${samples} 次，蓝色图标未重现。`
+              }
+              case 'collapsed': {
+                const { hit } = z.object({ hit: z.array(z.number()).min(2) }).parse(b)
+                return `收起后网页在 (${hit.join('，')}) 收到点击。`
+              }
               case '截图上绘制真实笔画':
-                return `复制标注在绘制前${a.before ? '禁用' : '可用'}，绘制后${a.after ? '可用' : '禁用'}。`
+                z.object({ before: z.literal(true), after: z.literal(true) }).parse(a)
+                return '绘制前复制标注按钮禁用，实际画出笔画后按钮可用。'
               default:
                 return checks.join('。')
             }

@@ -20,6 +20,21 @@ python tests/monica-e2e/run-windows.py M039-01
 
 Windows 入口先校验清单。传入单例编号、行为编号（如 M039）或业务域（如 workspaces）可筛选复跑。一次可传多个筛选项，如 `python tests/monica-e2e/run-windows.py M096 M099-01 M099-02`。按清单顺序去重串行执行，任一项无匹配则整批停止。省略参数运行默认的单实例真机用例。遇到普通脚本会提示分开运行。真实到期用例需单独指定 `python tests/monica-e2e/run-windows.py M084-03`，保持测试机唤醒，预留约 65 分钟。双进程和三进程用例需显式给出编号。Windows 联接文件复开用例 `M204-01` 会实际等待 605 秒，单独运行并预留 16 分钟。三进程使用一个隔离宿主和两个访客，优先在内存充足的测试机运行。多进程运行方式，例如 `python tests/monica-e2e/run-windows.py M093-02`。按业务域或行为筛选时会提示省略项。Windows 入口新建隐藏桌面并等待仓库验证程序退出，创建失败即停止。其他平台须先具备隔离图形环境，再运行 `node .claude/skills/workbench-start/scripts/run-bw-verification.mjs --root . --config tests/monica-e2e/playwright.config.ts --grep "M039-01 · "`。不要连接个人窗口或复用个人资料。
 
+**需要单独准备的环境**。以下用例不随默认真机批次启动。普通脚本、开发版窗口和安装版分别运行，缺环境记未验。
+
+| 操作                               | 怎么运行                                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 本机克隆到收尾、导入和就绪         | 在留有临时磁盘空间的 Windows 机器运行 `python tests/monica-e2e/run-windows.py M026-01`，会创建大量临时小文件和回环 Git 服务。                                                              |
+| 重启后复制同一个共享地址           | 在专用 Windows 测试账号关闭剪贴板历史和同步，确认剪贴板可清空。仅本次设置 `MONICA_E2E_TEST_CLIPBOARD=1`，运行 `python tests/monica-e2e/run-windows.py M084-04`。不保留原地址或剪贴板内容。 |
+| 首次连接前重启共享服务             | 旧检查会临时监听所有网卡。在只剩回环网卡的断网测试机设置 `MONICA_E2E_OFFLINE_LINK=1`，用普通脚本命令指定 `M084-05`。不证明另一台电脑已连入。                                               |
+| 安装、自动重启或升级后检查上报偏好 | 每条从全新断网 Windows 11 x64 虚拟机快照开始，按下方要求运行 `M001-02`、`M006-06` 或 `M020-04`。真实写入当前用户的安装目录和系统登记，用完或失败都丢弃快照。                               |
+
+安装版只用专用交互桌面和名以 `MonicaE2E` 开头的本地普通账号。保留默认任务栏和桌面，不用管理员、不重定向用户目录、无已有安装和配置。清除来自其他工作台的启动变量，事先准备依赖。在一次性终端设置以下变量，再运行 `pnpm exec playwright test --config tests/monica-e2e/isolated.config.ts`。
+
+- `MONICA_E2E_INSTALLED=1`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`、`MONICA_E2E_CASE` 为单条编号。
+- `MONICA_E2E_OLD_SETUP` 和 `MONICA_E2E_NEW_SETUP` 为不同目录的 `monica-windows-setup.exe` 绝对路径。对应 `MONICA_E2E_OLD_SHA256` 和 `MONICA_E2E_NEW_SHA256` 使用可信发布校验值。
+- `M001-02` 另备未运行的原生 Orca，填写 `MONICA_E2E_ORCA_EXE` 和 `MONICA_E2E_ORCA_SHA256`。`M020-04` 的旧版须具备推广版开关。
+
 默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
 
 M001 在隔离 Windows 测试机完成安装后，按实际路径执行 `powershell.exe -NoProfile -NonInteractive -File tests/monica-e2e/support/installed-monica.ps1 -AppPath 'D:\Monica\Workbench.exe' -InstallerPath 'D:\Downloads\monica-windows-setup.exe'`。默认检查当前用户，全机安装加 `-Scope AllUsers`。只读核对未隐藏的安装登记、开始菜单和桌面快捷方式的名称和归属，以及程序和安装包的图标。不打开系统应用列表，不运行安装包，不验证向导、目录选择或升级。

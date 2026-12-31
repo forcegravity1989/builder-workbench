@@ -21,12 +21,12 @@
       {
         "action": "乙检查管理入口。甲修改样例说明，更新原分享，再由乙重开原链接。",
         "expected": "乙不能管理甲的分享。原链接的审核页显示新说明，乙已有副本不变。",
-        "points": ["manage/lifecycle", "manage/owner"]
+        "points": ["manage/lifecycle", "manage/owner", "manage/retained"]
       },
       {
         "action": "甲撤回该分享，在旧链接的发布设备核对只能撤回并撤回旧链接。乙重开新链接。",
         "expected": "旧链接没有可用的更新操作。服务记录两项均已撤回，新链接不再能创建，乙已有副本保留。",
-        "points": ["manage/lifecycle", "manage/owner", "manage/legacy"]
+        "points": ["manage/lifecycle", "manage/retained", "manage/legacy"]
       }
     ],
     "scope": "需要真实测试分享服务和旧发布记录。仅看本地预览不算发布。清理测试副本和分享。"
