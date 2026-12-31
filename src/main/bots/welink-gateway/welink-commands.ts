@@ -1,3 +1,6 @@
+import type { WelinkGroupMode } from './welink-group-mode'
+import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
+import { laneKey, type ChatInput } from './welink-chat-routing'
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import { modelCommand } from './welink-model'
 import { CompactInstructions } from '../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
@@ -290,9 +293,10 @@ export async function routeCommand(
 }
 
 // Context changes must finish before a following message selects its session.
-export function independentCommand(text: string): boolean {
+export function independentCommand(text: string, smart = false): boolean {
   return (
     isCommand(text) &&
+    !(smart && commandToken(text) === '/new') &&
     commandToken(text) !== '/model' &&
     !isAgentSessionConversationCommand(commandToken(text).slice(1))
   )
@@ -306,4 +310,15 @@ function commandToken(text: string): string {
 export function isCommand(text: string): boolean {
   // WeLink image markers are chat content.
   return text.startsWith('/') && !text.startsWith('/:um_begin{')
+}
+
+export function chatLane(input: ChatInput, mode: WelinkGroupMode) {
+  const side = parseNativeChatSideChatDraft(input.text)
+  const independent = independentCommand(input.text, mode.smart)
+  const key = side
+    ? `side:${laneKey(input, mode, false)}`
+    : mode.smart && !independent
+      ? JSON.stringify(['topics', input.toolSessionId, mode.epoch])
+      : laneKey(input, mode, independent)
+  return { key, side }
 }

@@ -7,7 +7,6 @@ import { selectTopic, updateTopics } from './welink-topics'
 // native session semantics for the sender who typed them.
 import { logChat, logRoute, nextGatewayEventId } from './welink-diagnostics'
 
-import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
 import {
   messageBody,
   laneKey,
@@ -19,7 +18,7 @@ import {
 } from './welink-chat-routing'
 import { askSide } from './welink-side-chat'
 import { WelinkDelivery } from './welink-delivery'
-import { COPY, commandText, independentCommand, isCommand, routeCommand } from './welink-commands'
+import { COPY, commandText, chatLane, isCommand, routeCommand } from './welink-commands'
 import { accounts, context, readAttachments, releaseAttachments } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
 import { TopicDelivery } from './welink-topic-delivery'
@@ -147,12 +146,7 @@ export class WelinkBotDriver {
 
   private enqueueChat(input: ChatInput, queueNoticeSent = false): Promise<void> {
     const mode = this.deps.conversations.mode()
-    const side = parseNativeChatSideChatDraft(input.text)
-    const key = side
-      ? `side:${laneKey(input, mode, false)}`
-      : mode.smart && !independentCommand(input.text)
-        ? JSON.stringify(['topics', input.toolSessionId, mode.epoch])
-        : laneKey(input, mode, independentCommand(input.text))
+    const { key, side } = chatLane(input, mode)
     return this.enqueue(key, () => {
       // A switch while waiting changes the lane as well as the mapping. Join the new lane so two
       // messages in the same mode cannot create separate sessions for the same conversation.
