@@ -1,0 +1,19 @@
+src/main/bots/welink-gateway/welink-send-media.test.ts
+  s_ee3d7eea4820ee::t_3eadd526181aed 109-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "08a63741dc06a29693568d219611eca50a46758b",
+  "prompts": {},
+  "sessions": {
+    "s_ee3d7eea4820ee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca29-cec6-7690-9343-2fa33f238563",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
