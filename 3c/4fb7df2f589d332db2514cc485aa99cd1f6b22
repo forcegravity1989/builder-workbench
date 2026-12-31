@@ -1,0 +1,67 @@
+ref/orca-customizations/scenes/6585ed705ce3b3d7dd11-语音听写.json
+  s_15aac0bcca66ef::t_660af80afdb603 3-5
+  s_a3a895ce50b592::t_2769981bf5ea9b 1-2,6
+ref/orca-customizations/paths/cb57b497a48b53769e29-DictationController.tsx.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+ref/orca-customizations/paths/5238205ae9ad5c255ff9-VoicePane.tsx.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+ref/orca-customizations/paths/b722fa45107ed24127bc-speech.ts.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+docs/04-design-system/guidance.md
+  s_15aac0bcca66ef::t_660af80afdb603 102
+ref/orca-customizations/paths/651aa08b2482fec2d35a-loaded-state-parsing.ts.json
+  s_15aac0bcca66ef::t_660af80afdb603 7-8
+ref/orca-customizations/paths/67064f3359aacfd3203a-dictation-transcript-delivery.ts.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+ref/orca-customizations/paths/a4850ebc12cf69366b69-model-manager.ts.json
+  s_15aac0bcca66ef::t_660af80afdb603 3-11
+  s_a3a895ce50b592::t_0af8ebd2fe76ee 1-2
+ref/orca-customizations/paths/fd03b790068e83acc777-VoiceSpeechModelRow.tsx.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+ref/orca-customizations/paths/b545a5f19578525d7b6a-VoiceSpeechModelSection.tsx.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+ref/orca-customizations/paths/aca6a18c3c8193fbe0b5-electron-speech-services.ts.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+ref/orca-customizations/behaviors/M629418140345920420209064029604.json
+  s_15aac0bcca66ef::t_660af80afdb603 4-7,9,11-17,19-23,25-36,38-41,43-53,55-59
+  s_a3a895ce50b592::t_2769981bf5ea9b 1,3,8,18
+  s_15aac0bcca66ef::t_a442049855b14f 2,10,24,37,42,54
+ref/orca-customizations/paths/f8fb648bf22670c58be6-model-catalog.ts.json
+  s_15aac0bcca66ef::t_660af80afdb603 1-11
+tests/monica-e2e/cases/sharing/assisted.js
+  s_15aac0bcca66ef::t_a442049855b14f 31-37
+  s_15aac0bcca66ef::t_a4f016ddba01ed 3-30,38-79
+  s_9e0ddd3c85e552::t_20d8371c6ab974 80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "3c4fb7df2f589d332db2514cc485aa99cd1f6b22",
+  "prompts": {},
+  "sessions": {
+    "s_15aac0bcca66ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca69-25ba-7671-b953-01a784838885",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_9e0ddd3c85e552": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c620-f196-7771-b71b-fa29428e09b1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_a3a895ce50b592": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca41-1d02-7d30-8923-62d01f74855e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
