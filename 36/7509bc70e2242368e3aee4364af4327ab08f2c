@@ -1,0 +1,19 @@
+src/main/bots/welink-gateway/welink-topics.test.ts
+  s_75b6bff5cd65e1::t_22da2ccec5f92b 88-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "367509bc70e2242368e3aee4364af4327ab08f2c",
+  "prompts": {},
+  "sessions": {
+    "s_75b6bff5cd65e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b4-6930-7af0-ac22-00d11b2ba923",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
