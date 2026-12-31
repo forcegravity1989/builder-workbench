@@ -1,8 +1,14 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { catalogAt } from '../orca-sync/scripts/catalog.mjs'
+import { seal } from './seal.mjs'
 import { readInventory } from './inventory.mjs'
+import { inspectQueue } from '../orca-sync/scripts/queue.mjs'
+import { requirements, validateProof } from '../orca-sync/scripts/points.mjs'
 
 const hash = (text) => createHash('sha256').update(text).digest('hex')
 const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
@@ -29,7 +35,7 @@ function readChecklist(root, base, digest, behaviors) {
 }
 
 const text = (s) => typeof s === 'string' && s.trim()
-function readReviews(dir, stage, plan) {
+function readReviews(dir, stage, plan, runs) {
   const file = path.join(dir, `${stage}-results.json`)
   if (!existsSync(file)) {
     return {}
@@ -47,13 +53,17 @@ function readReviews(dir, stage, plan) {
     coverage,
     manual,
     cause,
-    historyBasis
+    historyBasis,
+    proof
   } of response.items) {
     assert(remaining.delete(id) && decisions.includes(verdict), '无效或重复的检视项')
     assert(text(reason) && text(evidence), '缺少检视理由或证据定位')
     assert(['完整实测', '部分实测', '源码快检', '未核'].includes(coverage), `缺少证据范围 ${id}`)
     if (!entries.get(id).verified && verdict === '未发现遗漏') {
       assert(coverage !== '未核' && text(historyBasis), `待梳理项必须补原始依据和核对证据 ${id}`)
+    }
+    if (coverage === '完整实测' || proof !== undefined) {
+      validateProof(entries.get(id), proof, runs[id]?.[stage], coverage === '完整实测')
     }
     if (manual) {
       assert(text(manual.reason) && text(manual.action), `上机项须给出原因和具体动作 ${id}`)
@@ -64,7 +74,7 @@ function readReviews(dir, stage, plan) {
     if (cause) {
       assert(['脚本', '环境', '既有缺口', '新增回退', '待定位'].includes(cause), `需分诊 ${id}`)
     }
-    items[id] = { verdict, reason, evidence, coverage, manual, cause, historyBasis }
+    items[id] = { verdict, reason, evidence, coverage, manual, cause, historyBasis, proof }
   }
   return items
 }
@@ -138,12 +148,19 @@ export function review({ root, revision, tool, versions, ids, runs, view }) {
   }
   const caseIds = new Set(ids)
   const results = {}
+  const evidenceIds = {}
+  const hasCode = ['first', 'repair'].some((stage) =>
+    existsSync(path.join(folder, stage, 'answers.json'))
+  )
   const writes = []
   for (const [stage, sha] of Object.entries(versions)) {
     const groups = new Map()
     const stages = stage === 'base' ? ['base'] : ['base', stage]
     for (const item of behaviors.values()) {
       const { id, group } = item
+      if (hasCode && !runs[id]?.[stage] && !hints[id]) {
+        continue
+      }
       const priority = Boolean(item.gap || affected.has(id) || checklist?.ids.has(id))
       const evidence = stages.map((key) => {
         const run = runs[id]?.[key]
@@ -156,7 +173,14 @@ export function review({ root, revision, tool, versions, ids, runs, view }) {
             }
           : { stage: key, status: '未验' }
       })
-      const entry = { ...item, priority, hasCdpCase: caseIds.has(id), hint: hints[id], evidence }
+      const entry = {
+        ...item,
+        requirements: requirements(item),
+        priority,
+        hasCdpCase: caseIds.has(id),
+        hint: hints[id],
+        evidence
+      }
       const { role, limit, images } = route(entry, hints[id]?.kind)
       const key = JSON.stringify([priority, group, role])
       if (!groups.has(key)) {
@@ -186,9 +210,10 @@ export function review({ root, revision, tool, versions, ids, runs, view }) {
       batches,
       decisions
     }
+    evidenceIds[stage] = batches.flat().map((entry) => entry.id)
     plan.fingerprint = hash(JSON.stringify(plan))
     writes.push({ file: path.join(folder, `${stage}-plan.json`), plan })
-    results[stage] = readReviews(folder, stage, plan)
+    results[stage] = readReviews(folder, stage, plan, runs)
   }
   for (const { file, plan } of writes) {
     writeFileSync(file, JSON.stringify(plan, null, 2))
@@ -196,11 +221,240 @@ export function review({ root, revision, tool, versions, ids, runs, view }) {
   return {
     inventory,
     results,
+    evidenceIds,
     catalogIds,
     catalogCount: catalogIds.length,
     fingerprints: Object.fromEntries(writes.map(({ plan }) => [plan.stage, plan.fingerprint])),
     priorityOutsidePilot: checklist ? [...checklist.ids].filter((id) => !caseIds.has(id)) : null,
     missedByChecklist: checklist ? [...affected].filter((id) => !checklist.ids.has(id)) : null,
     priority: [...new Set([...(checklist?.ids ?? []), ...affected])]
+  }
+}
+
+// Recheck the original per-operation receipts. A viewer summary or pilot list cannot
+// substitute for an independent queue, even if it happens to have the same counts.
+export function sourceReview(
+  root,
+  revision,
+  versions,
+  target,
+  view,
+  inventory,
+  runs = {},
+  results = {}
+) {
+  const source = {}
+  if (!['first', 'repair'].some((stage) => existsSync(path.join(root, 'reviews', stage)))) {
+    return source
+  }
+  const before =
+    revision === versions.base
+      ? view
+      : catalogAt(versions.base, path.resolve(import.meta.dirname, '../../..'))
+  const missing = []
+  for (const row of before.behaviors.values()) {
+    const now = view.behaviors.get(row.id)
+    if (!now) {
+      missing.push(row.id)
+      continue
+    }
+    for (const { key } of requirements(row)) {
+      const [, point, condition] = key.split('/')
+      if (!point) {
+        continue
+      }
+      const current = now.changes?.[point]
+      // Splitting a point into conditions refines it. Dropping a named condition needs investigation.
+      if (!current || (condition && !current.conditions?.[condition])) {
+        missing.push(key)
+      }
+    }
+  }
+  for (const stage of ['first', 'repair']) {
+    const folder = path.join(root, 'reviews', stage)
+    if (!existsSync(folder)) {
+      continue
+    }
+    assert(versions[stage] && versions.base !== versions[stage], '源码核对须指定不同的基线和候选')
+    assert(/^[0-9a-f]{40}$/.test(target), '在版本文件中单独固定目标社区提交 target')
+    const old = execFileSync('git', ['show', `${versions.base}:ref/upstream.md`], {
+      cwd: import.meta.dirname,
+      encoding: 'utf8'
+    }).match(/^\| 源码锚点\s*\|\s*([a-f0-9]{40})\s*\|/m)?.[1]
+    assert(old && old !== target, '须核对旧社区来源与不同的目标版本')
+    const list = path.join(root, 'checklist.json')
+    if (existsSync(list)) {
+      const { anchors } = read(list)
+      assert(anchors?.upstream === old && anchors.target === target, '同步清单的社区来源或目标不符')
+    }
+    const file = (name) => path.join(folder, `${name}.json`)
+    const queue = inspectQueue('eval', revision, file('impact'), file('scope'), file('answers'))
+    const { commits, fingerprint, outcomes, evidence, operations, unresolved } = queue
+    assert.deepEqual(
+      commits,
+      [old, versions.base, target, versions[stage]],
+      '源码核对与四方版本不符'
+    )
+    if (source.first) {
+      assert.deepEqual(
+        [...outcomes.existing].sort(),
+        [...source.first.existing].sort(),
+        '不得改变同步前既有缺口，请重核两轮'
+      )
+    }
+    const outside = [...operations.map((t) => t.key), ...unresolved.map((r) => r.key)].filter((k) =>
+      k.startsWith('extra/')
+    )
+    const blockers = []
+    if (missing.length) {
+      blockers.push('同步前的条件未还原到冻结矩阵')
+    }
+    if (!inventory?.total || inventory.missing.length) {
+      blockers.push('增量未查完')
+    }
+    if (inventory?.findings.length) {
+      blockers.push('增量有未登记或遗漏的行为')
+    }
+    if (outside.length) {
+      blockers.push('矩阵外仍有未解决的操作')
+    }
+    if (outcomes.pending.length) {
+      blockers.push('仍有未判条件')
+    }
+    const base = outcomes.kept.length + outcomes.lost.length
+    if (!base) {
+      blockers.push('无已证可用的基线条件')
+    }
+    // A script failure may be a fixture problem. It can challenge a claim, never supply it.
+    const disputed = new Set()
+    const knownLoss = new Set(outcomes.lost)
+    const knownGap = new Set(outcomes.existing)
+    for (const id of view.behaviors.keys()) {
+      for (const phase of ['base', stage]) {
+        const run = runs[id]?.[phase]
+        const review = results[phase]?.[id]
+        if (!run && !review) {
+          continue
+        }
+        if (['脚本', '环境'].includes(review?.cause) && review.verdict !== '同步遗漏') {
+          continue
+        }
+        const failed = new Set(run?.checks?.filter((c) => c.ok === false).map((c) => c.label))
+        const regression = review?.verdict === '同步遗漏' || review?.cause === '新增回退'
+        const gap = review?.cause === '既有缺口'
+        const linked = new Set()
+        for (const { key, checks } of review?.proof ?? []) {
+          const failures = checks.filter((label) => failed.has(label))
+          for (const label of failures) {
+            linked.add(label)
+          }
+          if (failures.length) {
+            if (!((gap && knownGap.has(key)) || (regression && knownLoss.has(key)))) {
+              disputed.add(key)
+            }
+          } else if (
+            !run?.invalid &&
+            checks.every((label) => run?.checks?.some((c) => c.label === label && c.ok === true)) &&
+            (phase === 'base' ? knownGap.has(key) : knownLoss.has(key))
+          ) {
+            disputed.add(key)
+          }
+        }
+        if (
+          (run?.invalid && failed.size) ||
+          failed.size !== linked.size ||
+          (!failed.size && (run?.status === '失败' || regression || gap))
+        ) {
+          disputed.add(id)
+        }
+      }
+    }
+    if (disputed.size) {
+      blockers.push('实测或检视有反证，需复核')
+    }
+    source[stage] = {
+      commits,
+      fingerprint,
+      ...outcomes,
+      base,
+      missing,
+      outside,
+      disputed: [...disputed],
+      blockers,
+      rate: blockers.length ? null : Math.round((1000 * outcomes.kept.length) / base) / 10,
+      evidence
+    }
+  }
+  return source
+}
+
+// Direct use has no case, Electron or report-template dependencies.
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const [root, revision, versionsFile, flag, ...extra] = process.argv.slice(2)
+  const freeze = flag === '--freeze'
+  const sha = (value) => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)
+  assert(
+    root && sha(revision) && versionsFile && (!flag || freeze) && !extra.length,
+    'review.mjs OUTPUT K VERSIONS.json [--freeze]'
+  )
+  assert(!existsSync(path.join(root, 'frozen.json')), '报告已冻结，请另开目录')
+  const { target, ...versions } = read(versionsFile)
+  const stages = ['base', 'first', 'repair']
+  assert(
+    sha(versions.base) && Object.entries(versions).every(([k, v]) => stages.includes(k) && sha(v)),
+    '请核对版本文件'
+  )
+  const cwd = path.resolve(import.meta.dirname, '../../..')
+  const view = catalogAt(revision, cwd)
+  const tool = execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).trim()
+  const checklist = readChecklist(root, versions.base, view.digest, view.behaviors)
+  if (
+    existsSync(path.join(root, 'matrix.html')) ||
+    stages.some(
+      (stage) =>
+        existsSync(path.join(root, stage)) ||
+        existsSync(path.join(root, 'reviews', `${stage}-results.json`))
+    )
+  ) {
+    throw new Error('已有实测或检视，须使用完整报告，不能跳过反证')
+  }
+  // Stop before discovering cases, loading assets or generating another review plan.
+  const inventory = readInventory(root, versions.base, [...view.behaviors.keys()], revision)
+  const code = sourceReview(root, revision, versions, target, view, inventory)
+  if (!Object.keys(code).length || ['first', 'repair'].some((s) => versions[s] && !code[s])) {
+    throw new Error('缺少候选的独立源码核对材料')
+  }
+  const summary = {
+    revision,
+    tool,
+    versions,
+    target,
+    inventory,
+    code,
+    codeOnly: true,
+    missedByChecklist: checklist
+      ? (inventory?.affected ?? []).filter((id) => !checklist.ids.has(id))
+      : null,
+    frozenAt: freeze ? new Date().toISOString() : null
+  }
+  writeFileSync(path.join(root, 'summary.json'), JSON.stringify(summary, null, 2))
+  if (freeze) {
+    seal(root, summary)
+  }
+  for (const [stage, row] of Object.entries(code)) {
+    console.log(
+      stage,
+      '保留',
+      row.kept.length,
+      '回退',
+      row.lost.length,
+      '既有缺口',
+      row.existing.length,
+      '未核',
+      row.pending.length,
+      '源码保留率',
+      row.rate ?? '未知',
+      row.blockers
+    )
   }
 }

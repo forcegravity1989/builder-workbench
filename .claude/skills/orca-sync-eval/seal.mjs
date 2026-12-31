@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -10,8 +10,21 @@ function digest(root, file) {
     .digest('hex')
 }
 function manifest(root, data) {
-  const files = ['summary.json', 'matrix.html', 'styles.css', 'tokens.css', 'behaviors.js']
-  for (const [id, row] of Object.entries(data.runs)) {
+  const files = data.codeOnly
+    ? ['summary.json']
+    : ['summary.json', 'matrix.html', 'styles.css', 'tokens.css', 'behaviors.js']
+  for (const stage of Object.keys(data.code ?? {})) {
+    for (const file of ['impact', 'scope', 'answers']) {
+      files.push(`reviews/${stage}/${file}.json`)
+    }
+  }
+  if (data.code && (data.inventory || data.reviews?.inventory)) {
+    files.push('reviews/inventory-plan.json')
+    if (existsSync(path.join(root, 'reviews/inventory-results.json'))) {
+      files.push('reviews/inventory-results.json')
+    }
+  }
+  for (const [id, row] of Object.entries(data.runs ?? {})) {
     for (const stage of ['base', 'first', 'repair']) {
       const run = row[stage]
       if (!run) {
@@ -51,20 +64,34 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const { sha, items } = read(input)
     const stage = data.versions.repair ? 'repair' : 'first'
     assert(sha && sha === data.versions[stage] && Array.isArray(items), '反馈须对应本轮最后候选版')
+    const code = data.code?.[stage]
+    const ids = (keys) => new Set(keys?.map((key) => key.split('/')[0]))
+    const checked = ids(code?.kept)
+    const pending = ids(code?.pending)
+    const lost = ids(code?.lost)
+    const catalog = data.codeOnly
+      ? ids([...code.kept, ...code.lost, ...code.existing, ...code.pending])
+      : new Set(data.reviews.catalogIds)
     const counted = new Set()
     const findings = items.map(({ id, reason, evidence, type }) => {
-      assert(
-        data.reviews.catalogIds.includes(id) && !counted.has(id),
-        '每个行为汇总一次，矩阵外发现另附说明'
-      )
+      assert(catalog.has(id) && !counted.has(id), '每个行为汇总一次，矩阵外发现另附说明')
       counted.add(id)
       assert(
         [reason, evidence].every((s) => typeof s === 'string' && s.trim()),
         '缺少人工复现与证据'
       )
-      const before = data.assessments[stage].byId[id]
-      const review = data.reviews.results[stage]?.[id]
-      const flagged = review?.verdict === '同步遗漏' || before === '整项失败'
+      const observed = data.assessments?.[stage].byId[id]
+      const before = lost.has(id)
+        ? '源码回退'
+        : ['待人工', '整项失败'].includes(observed)
+          ? observed
+          : pending.has(id)
+            ? '源码未核'
+            : checked.has(id)
+              ? '源码保留'
+              : (observed ?? '既有缺口')
+      const review = data.reviews?.results[stage]?.[id]
+      const flagged = lost.has(id) || review?.verdict === '同步遗漏' || before === '整项失败'
       const category =
         type === '误报复核'
           ? '误报复核'
@@ -74,7 +101,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
               ? '已报风险'
               : before === '待人工'
                 ? '待验确认'
-                : ['整项通过', '仅源码未见遗漏'].includes(before)
+                : ['源码保留', '整项通过', '仅源码未见遗漏'].includes(before)
                   ? '评测漏检'
                   : '未覆盖发现'
       return { id, before, category, reason, evidence }

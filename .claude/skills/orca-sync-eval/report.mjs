@@ -9,7 +9,7 @@ import { caseScriptAt } from '../../../tests/monica-e2e/case-index.mjs'
 import { cases } from './cases.mjs'
 import { assessment, retention } from './outcomes.mjs'
 import { seal } from './seal.mjs'
-import { review } from './review.mjs'
+import { review, sourceReview } from './review.mjs'
 
 const args = process.argv.slice(2)
 const freeze = args.at(-1) === '--freeze'
@@ -104,7 +104,7 @@ function supervisionEvidence(stage, run) {
   }
   return { file, digest, remainingGrants: cleanup.remaining, releasedPorts: cleanup.releasedPorts }
 }
-const versions = versionsFile ? read(versionsFile) : {}
+const { target, ...versions } = versionsFile ? read(versionsFile) : {}
 if (
   versionsFile &&
   (!versions?.base ||
@@ -117,6 +117,7 @@ if (
 const source = (file) => git('show', `${revision}:${file}`)
 const cwd = path.resolve(import.meta.dirname, '../../..')
 const view = catalogAt(revision, cwd)
+const tool = git('rev-parse', 'HEAD').trim()
 const template = 'ref/orca-customizations/matrix.template.html'
 const modern = !!git('ls-tree', '--full-tree', revision, '--', template).trim()
 const matrix = source(modern ? template : 'ref/orca-customizations/matrix.html')
@@ -152,7 +153,6 @@ if (
 ) {
   throw new Error('矩阵入口已变更，请复核渲染接口')
 }
-const tool = git('rev-parse', 'HEAD').trim()
 for (const id of ids) {
   if (!view.behaviors.has(id)) {
     throw new Error(`矩阵缺少 ${id}`)
@@ -352,9 +352,17 @@ function summarize(stage, scope) {
   }
 }
 const reviews = review({ root, revision, tool, versions, ids, runs, view })
-const hasScope =
-  reviews.priorityOutsidePilot !== null ||
-  (reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0)
+const hasScope = reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0
+const code = sourceReview(
+  root,
+  revision,
+  versions,
+  target,
+  view,
+  reviews.inventory,
+  runs,
+  reviews.results
+)
 const assessments = Object.fromEntries(
   Object.keys(versions).map((stage) => [stage, assessment(reviews, runs, stage)])
 )
@@ -375,6 +383,8 @@ const timing = Object.fromEntries(
 )
 const data = {
   frozenAt: freeze ? new Date().toISOString() : null,
+  code,
+  target,
   assessments,
   reviews,
   timing,
