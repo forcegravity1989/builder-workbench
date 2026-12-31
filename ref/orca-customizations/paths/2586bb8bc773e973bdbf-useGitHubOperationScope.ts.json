@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/lib/work-items/github/useGitHubOperationScope.ts",
+  "scenes": ["任务来源、详情与工作区开工"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/527602fb44d",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 b60c32478bca → Monica 4512da8cc5b6，主干提交 527602fb44d",
+  "journey": "已关联场景",
+  "reason": "任务链接打开评审详情时复用对应仓库的查询，并行读取时不能串仓或沿用其他账号结果。"
+}

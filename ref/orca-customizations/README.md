@@ -24,6 +24,15 @@ Windows 双击 [open-matrix.cmd](open-matrix.cmd)。也可在装好仓库依赖�
 
 ### 按路径查场景
 
+**日常 PR 对账**。矩阵结构检查不能发现从未登记的文件。凡改动原生入口或路径索引，在已提交的候选上，用 [采用的源码锚点](../upstream.md#01-上游版本锚点)替换下方两处 O，输出到仓外。两次填同一版本，只对账当前定制，不升级社区。
+
+```sh
+node .claude/skills/orca-sync/scripts/inventory.mjs O HEAD O > <仓外路径>/paths.json
+node .claude/skills/orca-sync/scripts/check-index.mjs <仓外路径>/paths.json
+```
+
+对照 PR 文件清单逐条看漏记和多记。首次修改社区文件要补路径、原因、来源和关联场景。改回原样或仅 Monica 存在时移出原生索引，有效行为仍保留。索引路径齐全也要反查用户结果和脚本。无源码对象时标明未核实。其他 PR 遗留另列，整版同步按同步 Skill 全量处理。
+
 从仓根执行 `node ref/orca-customizations/w.mjs path src/main/示例.ts`，传入原生文件相对仓根的准确路径，用正斜杠。执行 `node ref/orca-customizations/w.mjs scene "场景名"` 查场景。两条命令都打印对应文件路径，不存在时才创建。文件名来自完整标识的摘要和可读片段，按真实路径或场景名搜索即可。迁移路径或更名时通过命令生成新文件，移交原依据并核对所有引用后移除旧文件。
 
 - 场景写名称 `name`、旅程或入口范围 `scope`、复验入口和判据 `acceptance`、调用与稳定依据 `references`。沿用已登记名称，引用资料的相对链接以本目录为起点。

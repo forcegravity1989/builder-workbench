@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/orchestration/dock/worker-dock-current.test.ts",
+  "scenes": ["Bot 主聊天后台运行清理与 /clear 恢复"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/6138366cf4f",
+  "category": "engineering",
+  "source": "Orca v1.4.310 198c83911f83 → Monica c43df5ab8807，主干提交 6138366cf4f",
+  "journey": "已关联场景",
+  "reason": "回归检查。启停结果尚未确定的本机执行任务仍须可处理，避免主聊天提前允许清空。"
+}

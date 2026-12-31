@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/general/general-setting-anchors.ts",
+  "scenes": ["演示文稿预览与图形批注"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/7811f6d7616",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 dff4f82e172e → Monica 8b00321a7b58，主干提交 7811f6d7616",
+  "journey": "已关联场景",
+  "reason": "在编辑器中预览演示文稿并用图形定位批注，设置中可搜索预览选项并清理缓存。"
+}

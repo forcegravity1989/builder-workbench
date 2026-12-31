@@ -8,7 +8,8 @@ export async function publishReview(
   page: Page,
   file: string,
   visible: Buffer,
-  hidden: Buffer
+  hidden: Buffer,
+  view?: (sent: string) => Promise<void>
 ) {
   const { startTestServer } = createRequire(__filename)(
     '../../../../services/bw-share/test/helpers.mjs'
@@ -87,6 +88,7 @@ export async function publishReview(
       const raw = await fetch(`${link}/raw`, { redirect: 'error' })
       expect(raw.status).toBe(200)
       expect(await raw.text()).toBe(content)
+      await view?.(sent)
       return '回环服务收到一次分享。请求和保存的正文一致，含 32 × 24 的插图，根级图片保留原引用且没有图像内容。测试拦截成功回复，桌面提示分享失败。'
     } finally {
       await probe.evaluate((p) => p.restore())

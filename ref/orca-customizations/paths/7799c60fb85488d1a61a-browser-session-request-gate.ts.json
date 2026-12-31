@@ -1,0 +1,11 @@
+{
+  "path": "src/main/browser/sessions/requests/browser-session-request-gate.ts",
+  "scenes": ["HTTPS 站点证书确认"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/2d8888cd4d7",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 5998b3b26e24 → Monica 94ad604db460，主干提交 2d8888cd4d7",
+  "journey": "已关联场景",
+  "reason": "内网站点证书异常时允许核对和管理受信证书，重开后仍按匹配站点与证书决定，不放宽其他站点。"
+}

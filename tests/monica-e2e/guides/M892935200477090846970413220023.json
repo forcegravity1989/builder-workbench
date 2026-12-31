@@ -1,0 +1,29 @@
+[
+  {
+    "title": "固定 Bot 侧聊，保留 Home 首位",
+    "setup": "同一 Bot 的 Home 和两个未固定侧聊在一个标签组。",
+    "steps": [
+      {
+        "action": "右键第二个侧聊并固定，再查看 Home 菜单。",
+        "expected": "侧聊可固定，Home 没有可用的取消固定入口。",
+        "points": ["pin/menu"]
+      },
+      {
+        "action": "切到另一工作区再返回，核对标签次序。",
+        "expected": "Home 仍固定在第一位，其后依次为固定侧聊和普通侧聊。",
+        "points": ["pin/order"]
+      },
+      {
+        "action": "在 Home 上关闭右侧标签，重新打开一个普通侧聊，再从 Home 关闭其他标签。",
+        "expected": "两次都只关闭普通侧聊。",
+        "points": ["pin/close"]
+      },
+      {
+        "action": "右键固定的侧聊并取消固定。",
+        "expected": "侧聊恢复普通状态，Home 仍固定在首位。",
+        "points": ["pin/menu"]
+      }
+    ],
+    "scope": "仅在自有临时聊天上执行，核对真实标签菜单与布局。"
+  }
+]

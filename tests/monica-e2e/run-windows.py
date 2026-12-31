@@ -35,9 +35,18 @@ def select_cases(cases, selectors):
             raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
         selected.update(dict.fromkeys(matches))
     network = {case["id"] for case in cases if case["环境"] == "企业网络专机"}
-    if network.intersection(selectors) and (len(selectors) != 1 or os.environ.get("MONICA_E2E_CASE") != selectors[0]
-                                            or os.environ.get("MONICA_E2E_CURSOR_TEST") != "authorized-resigned-network"):
-        raise SystemExit("企业网络验证只能在授权专机单独运行，见专项验证 README。")
+    authorized = {
+        "M117-04": ("MONICA_E2E_CURSOR_TEST", "authorized-resigned-network"),
+        "M140-03": ("MONICA_E2E_W3_TEST", "authorized-pair"),
+        "M106-02": ("MONICA_E2E_REVIEW_TEST", "authorized-two-machines"),
+    }
+    if (network | set(authorized)).intersection(selectors):
+        case = selectors[0]
+        if len(selectors) != 1 or case not in authorized or os.environ.get("MONICA_E2E_CASE") != case:
+            raise SystemExit("联网验证只能在授权专机单独运行，见专项验证 README。")
+        key, value = authorized[case]
+        if os.environ.get(key) != value:
+            raise SystemExit(f"{case} 缺少对应的专机授权设置，见专项验证 README。")
     scripts = {case["id"] for case in cases if case["环境"] == "普通脚本"}
     if scripts.intersection(selected):
         print("普通脚本请通过 script.config.ts 独立运行：" + ", ".join(sorted(scripts.intersection(selected))), flush=True)
@@ -50,7 +59,7 @@ def select_cases(cases, selectors):
     if installed.intersection(selected):
         print("仅限断网虚拟机，已省略断网专机用例 " + ", ".join(sorted(installed.intersection(selected))), flush=True)
     selected = {key: None for key in selected if key not in installed}
-    paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")}
+    paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")} | {"M106-02"}
     long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
     dedicated = {case["id"] for case in cases if case["环境"] in ("专用剪贴板", "本机克隆", "企业网络专机")}
     special = paired | long_running | dedicated

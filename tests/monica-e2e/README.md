@@ -33,7 +33,10 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 
 离线命令行专机的 `M119-03` 使用断网 Windows 虚拟机和下文同样的非管理员专用账号、单例配置与命令，无需安装包。预备同版 `pnpm run build:packages` 产物、短的本地临时目录、支持 `thread/turns/list` 的原生 Codex CLI 0.157 或更新版本。指定 `ORCA_CODEX_CONTRACT_BINARY` 和可信的 `MONICA_E2E_CODEX_SHA256` 小写摘要，确认没有其他 Codex 进程。回环服务提供两次合成回复，只验托管配置迁移和实际命令行回合。
 
-同样的离线专机运行 `M223-03` 时不需要安装包或 Codex。提前按 [Orca 构建入口](../e2e/global-setup.ts) 准备同版 Workbench E2E 桌面构建和 .NET Framework 4 的 64 位 C# 编译器。在没有 GH_*、GITHUB_TOKEN、CODEHUB_*、NODE_OPTIONS、SSH_AUTH_SOCK、ORCA_CLI_COMMAND 和 Git 配置注入的干净终端按下文指定单条编号。用例只改临时仓库里的同号议题，离线命令替代 CodeHub，不能据此认定真实服务已验证。
+- `M106-02` 用两台独立、一次性的 Windows 测试机，使用 MonicaE2E 开头的专用账号、同版 Playwright。网络只放行指定 HTTPS 测试站和获准的专用转发，两机设置 `MONICA_E2E_REVIEW_TEST=authorized-two-machines`。接收机无工作树权限，安装 Chromium 后运行 `node tests/monica-e2e/cases/sharing/review-reader.mjs`。用专用安全通道把回环端口转发到发送机同端口，临时地址仅交给发送机的 `MONICA_E2E_REVIEW_BROWSER`，切勿入日志。发送机设置 `MONICA_E2E_REVIEW_ORIGIN` 为独立测试服务根地址（域名前缀 bw-share-test. 或 monica-e2e.），专用令牌仅放 `%LOCALAPPDATA%\MonicaE2E-share.token`。设 `MONICA_E2E_CASE=M106-02` 后单跑 `python tests/monica-e2e/run-windows.py M106-02`。核对撤销结果，用完停止接收程序、关闭转发、撤销凭据并回收两机。
+- `M140-03` 只在一次性 Windows 虚拟机的本地非管理员 MonicaE2E 测试账号运行。两个独立配置用当前工作树 Electron 打开同版 E2E 桌面，各登录不同的 W3 测试身份，均有姓名与工号。甲仅配对「协作主机乙」并打开乙的共享工作树，乙只授权甲完全访问并停留在本机。均只监听 127.0.0.1 调试端口，关闭调试日志、录像和跟踪。设 `MONICA_E2E_DISPOSABLE_USER=机器名\用户名`、`MONICA_E2E_CASE=M140-03`、`MONICA_E2E_W3_TEST=authorized-pair`，`MONICA_E2E_W3_A` 和 `MONICA_E2E_W3_B` 分别填 `进程号:调试端口`，单跑 `python tests/monica-e2e/run-windows.py M140-03`。不留账号截图，完成后回收测试身份和环境。
+
+同样的离线专机分别运行 `M223-03`、`M223-04` 时不需要安装包或 Codex。提前按 [Orca 构建入口](../e2e/global-setup.ts) 准备同版 Workbench E2E 桌面构建和 .NET Framework 4 的 64 位 C# 编译器。在没有 GH_*、GITHUB_TOKEN、CODEHUB_*、NODE_OPTIONS、SSH_AUTH_SOCK、ORCA_CLI_COMMAND 和 Git 配置注入的干净终端按下文指定单条编号。用例只改临时仓库里的同号议题，分别用离线命令替代 CodeHub 和 GitHub，不能据此认定真实服务已验证。
 
 同一离线专机运行 `M234-02` 时，准备同版 Workbench E2E 桌面构建、Git for Windows 和支持结构化聊天的原生 Claude CLI。在系统盘上提供 Git 命令行，指定本地固定磁盘上的 `MONICA_E2E_CLAUDE_EXE`（绝对路径，文件名为 `claude.exe`）和可信的 `MONICA_E2E_CLAUDE_SHA256` 小写摘要。专用账号不登录 Claude，启动前没有 Claude 进程、ANTHROPIC_*、CLAUDE_*、网络代理、NODE_OPTIONS、SSH_AUTH_SOCK、ORCA_CLI_COMMAND 或 Git 配置注入。按下文单独指定编号。用例在真实桌面聊天中通过会话接口发送两次，回环网关返回合成答复。未验输入框、执行会话续发、企业网关或真实模型。
 

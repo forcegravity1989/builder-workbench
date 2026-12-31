@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/b5d81421d56",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 ccddcdb7d978 → Monica e56ccb1fd791，主干提交 b5d81421d56",
+  "journey": "已关联场景",
+  "reason": "原生聊天页头与 Monica 左侧导航的按钮间距保持一致。"
+}

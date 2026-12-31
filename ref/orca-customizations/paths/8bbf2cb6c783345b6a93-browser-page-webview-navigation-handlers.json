@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-webview-navigation-handlers.test.ts",
+  "scenes": ["内置浏览器导航与刷新"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/d988fe584fa",
+  "category": "engineering",
+  "source": "Orca v1.4.310 44f1dfe2b75e → Monica 80e29a526416，主干提交 d988fe584fa",
+  "journey": "已关联场景",
+  "reason": "回归检查。已加载网页由站点脚本转为空白页时关闭原标签，不能误关用户主动创建或应用主动导航的空白页。"
+}

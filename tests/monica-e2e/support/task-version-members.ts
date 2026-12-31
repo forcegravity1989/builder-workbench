@@ -37,7 +37,8 @@ export const memberVersionTest = taskTest((root) => {
 export async function memberVersion(
   page: Page,
   app: ElectronApplication,
-  projects: { A: string; B: string }
+  projects: { A: string; B: string },
+  offlineDir?: string
 ) {
   const parentPath = path.join(path.dirname(projects.A), folder)
   const paths = names.map((name) => path.join(parentPath, name))
@@ -63,7 +64,7 @@ export async function memberVersion(
   // Only the external catalog and provider reads are synthetic. Admission, Git identity,
   // scope transitions and the worktree composer must use the real local project.
   const probe = await app.evaluateHandle(
-    ({ ipcMain }, { version, plan, entries, other }) => {
+    ({ ipcMain }, { version, plan, entries, other, offlineDir }) => {
       const trace: {
         byId: Record<string, string>
         queries: string[]
@@ -207,12 +208,20 @@ export async function memberVersion(
             return item
           }
           trace.details.push(e.name)
-          return { item, body: `成员正文 ${e.name} #31`, comments: [] }
+          const body = offlineDir
+            ? process
+                .getBuiltinModule('node:fs')!
+                .readFileSync(
+                  process.getBuiltinModule('node:path')!.join(offlineDir, `${e.name}.txt`),
+                  'utf8'
+                )
+            : `成员正文 ${e.name} #31`
+          return { item, body, comments: [] }
         })
       }
       return trace
     },
-    { version, plan, entries, other: repoIds.A }
+    { version, plan, entries, other: repoIds.A, offlineDir }
   )
   const imported = await page.evaluate(
     (args) =>
