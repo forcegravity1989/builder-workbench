@@ -34,21 +34,25 @@ def select_cases(cases, selectors):
         if not matches:
             raise SystemExit(f"没有匹配的用例，检查编号或业务域：{selector}")
         selected.update(dict.fromkeys(matches))
+    network = {case["id"] for case in cases if case["环境"] == "企业网络专机"}
+    if network.intersection(selectors) and (len(selectors) != 1 or os.environ.get("MONICA_E2E_CASE") != selectors[0]
+                                            or os.environ.get("MONICA_E2E_CURSOR_TEST") != "authorized-resigned-network"):
+        raise SystemExit("企业网络验证只能在授权专机单独运行，见专项验证 README。")
     scripts = {case["id"] for case in cases if case["环境"] == "普通脚本"}
     if scripts.intersection(selected):
         print("普通脚本请通过 script.config.ts 独立运行：" + ", ".join(sorted(scripts.intersection(selected))), flush=True)
         if scripts.intersection(selectors) or "scripts" in selectors:
             raise SystemExit("请分开指定普通脚本和真机用例")
         selected = {key: None for key in selected if key not in scripts}
-    installed = {case["id"] for case in cases if case["环境"] == "隔离安装版"}
+    installed = {case["id"] for case in cases if case["环境"] in ("隔离安装版", "离线命令行专机")}
     if installed.intersection(selectors) or "isolated" in selectors:
-        raise SystemExit("安装版使用独立测试机和 isolated.config.ts")
+        raise SystemExit("此用例使用独立测试机和 isolated.config.ts")
     if installed.intersection(selected):
-        print("仅限断网虚拟机，已省略安装用例 " + ", ".join(sorted(installed.intersection(selected))), flush=True)
+        print("仅限断网虚拟机，已省略断网专机用例 " + ", ".join(sorted(installed.intersection(selected))), flush=True)
     selected = {key: None for key in selected if key not in installed}
     paired = {case["id"] for case in cases if case["环境"] in ("本机双进程", "本机三进程")}
     long_running = {case["id"] for case in cases if case["环境"] == "自然到期"}
-    dedicated = {case["id"] for case in cases if case["环境"] in ("专用剪贴板", "本机克隆")}
+    dedicated = {case["id"] for case in cases if case["环境"] in ("专用剪贴板", "本机克隆", "企业网络专机")}
     special = paired | long_running | dedicated
     explicit = special.intersection(selectors)
     omitted = special.intersection(selected) - explicit

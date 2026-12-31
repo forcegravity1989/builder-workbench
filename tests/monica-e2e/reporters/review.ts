@@ -265,7 +265,14 @@ export default class Review implements Reporter {
       test.annotations.some(
         (note) =>
           note.type === '环境' &&
-          ['普通脚本', '专用剪贴板', '本机克隆', '隔离安装版'].includes(note.description ?? '')
+          [
+            '普通脚本',
+            '专用剪贴板',
+            '本机克隆',
+            '企业网络专机',
+            '隔离安装版',
+            '离线命令行专机'
+          ].includes(note.description ?? '')
       )
     ) {
       const conditions = test.annotations.filter((a) => a.type.startsWith('验收条件/'))

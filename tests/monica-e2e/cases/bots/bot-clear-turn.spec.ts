@@ -160,7 +160,11 @@ test(
               working: true,
               ids: [expect.any(String)]
             })
-            expect(readFileSync(inputLog, 'utf8').includes(marker)).toBe(true)
+            await expect
+              .poll(() => existsSync(inputLog) && readFileSync(inputLog, 'utf8').includes(marker), {
+                timeout: 15000
+              })
+              .toBe(true)
             const before = await history()
             turnId = before.turn!.turnId
             itemId = before.ids[0]

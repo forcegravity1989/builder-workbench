@@ -29,6 +29,10 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 | 首次连接前重启共享服务             | 旧检查会临时监听所有网卡。在只剩回环网卡的断网测试机设置 `MONICA_E2E_OFFLINE_LINK=1`，用普通脚本命令指定 `M084-05`。不证明另一台电脑已连入。                                                                                                       |
 | 安装、自动重启或升级后检查上报偏好 | 每条从全新断网 Windows 11 x64 虚拟机快照开始，按下方要求运行 `M001-02`、`M001-03`、`M002-02`、`M002-03`、`M006-06`、`M020-04`、`M055-02`、`M137-02` 或 `M137-03`。真实写入当前用户的安装目录和系统登记，用完或失败都丢弃快照。                     |
 
+企业网络专机只单独运行 `python tests/monica-e2e/run-windows.py M117-04`。此项会实际向 Cursor 发送一次随机识别词拼接请求。仅使用本地普通账号 `MonicaE2E…` 和已备妥的测试身份。管理员须确认出站只允许批准的测试服务，系统信任企业重签证书。不得跳过 TLS 校验、复制个人登录态或录制终端。一次性终端清除证书覆盖和代理变量，设置 `MONICA_E2E_CASE=M117-04`、`MONICA_E2E_CURSOR_TEST=authorized-resigned-network`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`，`MONICA_E2E_CURSOR_EXE` 指向获准的独立 `cursor-agent.exe`，`MONICA_E2E_CURSOR_SHA256` 使用可信的小写摘要。未满足前提记未验。
+
+离线命令行专机的 `M119-03` 使用断网 Windows 虚拟机和下文同样的非管理员专用账号、单例配置与命令，无需安装包。预备同版 `pnpm run build:packages` 产物、短的本地临时目录、支持 `thread/turns/list` 的原生 Codex CLI 0.157 或更新版本。指定 `ORCA_CODEX_CONTRACT_BINARY` 和可信的 `MONICA_E2E_CODEX_SHA256` 小写摘要，确认没有其他 Codex 进程。回环服务提供两次合成回复，只验托管配置迁移和实际命令行回合。
+
 安装版只用专用交互桌面和名以 `MonicaE2E` 开头的本地普通账号。保留默认任务栏和桌面，不用管理员、不重定向用户目录、无已有安装和配置。清除来自其他工作台的启动变量，事先准备依赖。在一次性终端设置以下变量，再运行 `pnpm exec playwright test --config tests/monica-e2e/isolated.config.ts`。
 
 - `MONICA_E2E_INSTALLED=1`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`、`MONICA_E2E_CASE` 为单条编号。

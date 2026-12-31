@@ -183,8 +183,10 @@ function visit(suite) {
         '本机三进程',
         '自然到期',
         '隔离安装版',
+        '离线命令行专机',
         '专用剪贴板',
         '本机克隆',
+        '企业网络专机',
         '本机重启'
       ].includes(entry.环境),
       `${id} 仅支持隔离的本地环境`
@@ -192,7 +194,11 @@ function visit(suite) {
     const plain = spec.file.replaceAll('\\', '/').startsWith('scripts/')
     assert.equal(plain, entry.环境 === '普通脚本', `${id} 文件位置与验证方式不符`)
     const installed = spec.file.replaceAll('\\', '/').startsWith('isolated/')
-    assert.equal(installed, entry.环境 === '隔离安装版', `${id} 隔离安装版入口不符`)
+    assert.equal(
+      installed,
+      ['隔离安装版', '离线命令行专机'].includes(entry.环境),
+      `${id} 断网专机入口不符`
+    )
     if (plain || installed) {
       assert(
         points.every((p) => Object.keys(conditions).some((c) => c === p || c.startsWith(`${p}/`))),
