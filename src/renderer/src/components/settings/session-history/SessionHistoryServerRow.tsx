@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useEffect, useState } from 'react'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -82,7 +83,7 @@ export function SessionHistoryServerRow({
         t(
           'sessionHistory.settings.serverToggleError',
           'Could not change session search on {{host}}. Try again.',
-          { host: environment.name }
+          { host: runtimeDisplayName(environment) }
         )
       )
     } finally {
@@ -103,7 +104,7 @@ export function SessionHistoryServerRow({
 
   const row = {
     kind: 'server' as const,
-    name: environment.name,
+    name: runtimeDisplayName(environment),
     version: details?.runtimeStatus?.appVersion ?? null,
     onToggle: () => void toggle()
   }

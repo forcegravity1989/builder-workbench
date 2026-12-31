@@ -23,7 +23,7 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> = 
 declare const WORKBENCH_SHELL: string | undefined
 declare const ORCA_WORKBENCH_SHELL: boolean | undefined
 
-export const WORKBENCH_RELEASE_REPO = 'forcegravity1989/builder-workbench'
+export const WORKBENCH_RELEASE_REPO = 'forcegravity1989/monica'
 
 /** Same identity sources as main/startup/workbench-product.ts, duplicated here
  *  because shared code cannot import from main and this module is evaluated in

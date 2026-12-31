@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { useMountedRef } from '@/hooks/useMountedRef'
+import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -185,6 +186,9 @@ export function useCreateRepo(
         )
         if (folderWorktree && !options.stayOnProjectWall) {
           activateAndRevealWorktree(folderWorktree.id, {
+            ...(isWorkbenchShell() && folderWorktree.isMainWorktree
+              ? { navigationIntent: 'user-open' as const }
+              : {}),
             sidebarRevealBehavior: 'auto',
             ...(ownerOptions.executionHostId
               ? { executionHostId: ownerOptions.executionHostId }

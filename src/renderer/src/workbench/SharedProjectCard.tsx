@@ -222,6 +222,7 @@ export function SharedProjectCard({
         nativeMenu={owner ? menu : null}
         managed={{
           canConfigure: !!data,
+          typeOwner: nativeFolder && anchor ? anchor : undefined,
           retry: failed || syncStatus === 'failed' ? reload : undefined,
           repositories,
           identity: open && (

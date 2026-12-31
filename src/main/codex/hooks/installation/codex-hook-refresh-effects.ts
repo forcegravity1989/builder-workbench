@@ -2,6 +2,7 @@ import type { CodexHookPassEffects } from './codex-hook-install-effects'
 import { createManagedCommandMatcher } from '../../../agent-hooks/installation/commands/managed-hook-command-matching'
 import { readHooksJson } from '../../../agent-hooks/installation/configuration/hooks-json-read'
 import { syncSystemConfigIntoManagedCodexHome } from '../../configuration/settings/codex-config-mirror'
+import { hasAnyHookEntries } from '../../configuration/toml/config-toml-inline-hooks'
 import { upsertHookTrustEntries } from '../../trust/toml/config-toml-trust'
 import {
   getCodexConfigTomlPath,
@@ -41,7 +42,9 @@ export function writeCodexRuntimeUserHookRefreshEffects(
   }
 
   const isManagedCommand = createManagedCommandMatcher(getCodexManagedScriptFileName())
-  const hookPlan = getRuntimeHooksWithSystemUserHooks(config.hooks, isManagedCommand, configPath)
+  const hookPlan = getRuntimeHooksWithSystemUserHooks(config.hooks, isManagedCommand, configPath, {
+    includeInlineTomlHooks: true
+  })
   if (!hookPlan) {
     return {
       kind: 'status',
@@ -61,10 +64,13 @@ export function writeCodexRuntimeUserHookRefreshEffects(
     const tomlPath = getCodexConfigTomlPath(runtimeHomePath)
     // The enabled state goes in the first write so an interrupted pass never leaves a disable enabled.
     const trustEntries = hookPlan.trustEntries.map(({ entry, enabled }) => ({ ...entry, enabled }))
-    const mirrored = syncSystemConfigIntoManagedCodexHome({
-      runtimeHomePath,
-      systemHomePath: getSystemCodexHomePath()
-    })
+    const mirrored = syncSystemConfigIntoManagedCodexHome(
+      {
+        runtimeHomePath,
+        systemHomePath: getSystemCodexHomePath()
+      },
+      { stripInlineTomlHooks: hasAnyHookEntries(hookPlan.hooks) }
+    )
     complete = mirrored && complete
     // Write current user hashes before stale cleanup removes managed trust with status hooks unavailable.
     upsertHookTrustEntries(tomlPath, trustEntries)

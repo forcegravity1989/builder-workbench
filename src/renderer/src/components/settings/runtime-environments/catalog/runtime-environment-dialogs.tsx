@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { Loader2, Trash2 } from 'lucide-react'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { useTranslate } from '@/i18n/use-translate'
@@ -113,7 +114,7 @@ export function RuntimeEnvironmentRemoveDialog({
         </DialogHeader>
         {pendingRemove ? (
           <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
-            <div className="truncate font-medium">{pendingRemove.name}</div>
+            <div className="truncate font-medium">{runtimeDisplayName(pendingRemove)}</div>
             <div className="mt-0.5 truncate font-mono text-muted-foreground">
               {pendingRemove.endpoints[0]?.endpoint ??
                 t('auto.components.settings.RuntimeEnvironmentsPane.6ef71985da', 'No endpoint')}

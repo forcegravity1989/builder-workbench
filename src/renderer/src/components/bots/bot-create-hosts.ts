@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../shared/execution-host/runtime-display-name'
 // The computers New bot can make a bot on, why the others can't yet, and whose Orca account each runs under.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
@@ -69,7 +70,7 @@ export function botCreateHosts(input: BotCreateHostsInput): BotCreateHost[] {
     const hostId = toRuntimeExecutionHostId(environment.id)
     const base = {
       hostId,
-      label: labels.get(hostId) ?? environment.name,
+      label: labels.get(hostId) ?? runtimeDisplayName(environment),
       environmentId: environment.id,
       ...(environment.orcadDeployment?.kind === 'wsl'
         ? { wslDistro: environment.orcadDeployment.distro }

@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { MonitorSmartphone, Server } from 'lucide-react'
@@ -36,7 +37,6 @@ import { SshTargetStatusRow } from './SshTargetStatusRow'
 import { TeamHostMenu } from '../../../workbench/TeamHostMenu'
 import { useTeamBindings } from '../../../workbench/team-hosts'
 import type { SshStatusMenuTarget } from './ssh-status-menu-rows'
-import { useTeamHostLabels } from '../../../workbench/team-host-labels'
 import { TeamHostRefreshMenuItem } from '../../../workbench/TeamHostRefreshMenuItem'
 import { syncSshConfigTargetsPassively } from '../../../runtime/hosts/ssh/ssh-config-passive-sync'
 import { connectRuntimeHostAndReloadProjects } from './runtime-environment-explicit-connect'
@@ -89,14 +89,9 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
     [repos]
   )
   const hostLabelOverrides = useMemo(() => getHostDisplayLabelOverrides(settings), [settings])
-  const teamLabels = useTeamHostLabels(runtimeEnvironments)
   const userManagedEnvironments = useMemo(
-    () =>
-      runtimeEnvironments.filter(isListedRemoteServer).map((environment) => {
-        const name = teamLabels.get(environment.id)
-        return name ? { ...environment, name } : environment
-      }),
-    [runtimeEnvironments, teamLabels]
+    () => runtimeEnvironments.filter(isListedRemoteServer),
+    [runtimeEnvironments]
   )
   // Why the registry: a managed server and its SSH host are one machine, shown on its active route.
   const visibleHosts = useMemo(
@@ -153,7 +148,7 @@ export const SshStatusSegment = React.memo(function SshStatusSegment({
           const repairRoute = runtimePairingRepairRoute(environment)
           return {
             id: environment.id,
-            label: registryHost?.label || environment.name || environment.id,
+            label: registryHost?.label || runtimeDisplayName(environment) || environment.id,
             blockedReason,
             blocked: blockedReason
               ? {

@@ -55,6 +55,11 @@ export function GitHubRow(
               <h3 className="text-[15px] font-semibold leading-tight text-foreground">
                 {t('auto.components.onboarding.IntegrationsStep.217beb0658', 'GitHub')}
               </h3>
+              {firstLaunch && (
+                <span className="text-[12px] text-muted-foreground">
+                  {t('auto.components.onboarding.IntegrationsStep.welink_optional', '(optional)')}
+                </span>
+              )}
               {state === 'connected' ? (
                 <IntegrationStatusPill tone="connected">
                   {t('auto.components.onboarding.IntegrationsStep.c91a5782f1', 'Connected')}

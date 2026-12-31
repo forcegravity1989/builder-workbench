@@ -1,3 +1,4 @@
+import { gatewayEvent } from './welink-diagnostics'
 import type { ChatTurn, WelinkBotDriverDeps } from './welink-bot-driver'
 import { accounts, outbound, resolveMentions, replyMessage, type Mentions } from './welink-business'
 import { rememberedMentions } from './welink-mention-memory'
@@ -88,7 +89,10 @@ export class WelinkDelivery {
       message,
       turn.traceId,
       this.deps.quoteReplies ? turn.business.messageId : undefined
-    )
+    ).then((result) => {
+      gatewayEvent('reply', { request: turn.request, result: result ?? 'submitted' })
+      return result
+    })
   }
 
   private async deliver(

@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from 'lucide-react'
 import { useRepoMap } from '@/store/repos/use-repository-catalog'
 import { useAppStore } from '@/store'
 import { getRepoOwnerWorktreeVisibilityDefaults } from '@/store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
@@ -8,6 +9,8 @@ import { useProjectGroupDialogs } from '@/components/sidebar/worktree-list/rows/
 import { SidebarWorktreeListDialogs } from '@/components/sidebar/worktree-list/rows/ProjectGroupDialogs'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { useExecutionAccess } from './use-execution-access'
+import { WorkbenchIconButton } from './WorkbenchIconButton'
 import { WallGroupRepositoryMenu } from './WallGroupRepositoryMenu'
 import type { WallProject } from './workbench-wall-projects'
 
@@ -15,6 +18,7 @@ export function useWallNativeProjectActions(
   guard: (action: () => void) => void,
   onGroupRepositoryAdded: (group: NonNullable<WallProject['group']>, repo: Repo) => void
 ) {
+  const { denied } = useExecutionAccess()
   const repos = useAppStore((s) => s.repos)
   const projectGroups = useAppStore((s) => s.projectGroups)
   const settings = useAppStore((s) => s.settings)
@@ -36,35 +40,42 @@ export function useWallNativeProjectActions(
     useAppStore
       .getState()
       .openModal('worktree-visibility', { repoId: repo.id, hostId: getRepoExecutionHostId(repo) })
-  const repoMenu = (repo: Repo) => (
-    <RepoHeaderProjectActionsMenu
-      repo={repo}
-      label={repo.displayName}
-      projectGroups={projectGroups.filter(
-        (group) => getRepoExecutionHostId(group) === getRepoExecutionHostId(repo)
-      )}
-      actions={{
-        getWorktreeVisibilityDefaults: (row) =>
-          getRepoOwnerWorktreeVisibilityDefaults(row, settings, defaults),
-        onOpenRepoSettings: (_id, sectionId) => settingsFor(repo, sectionId),
-        onOpenWorktreeVisibility: visibilityFor,
-        onCreateGroupFromRepo: (row) => guard(() => dialogs.handleCreateGroupFromRepo(row)),
-        onMoveProjectToGroup: (row, groupId) =>
-          guard(() => dialogs.handleMoveProjectToGroup(row, groupId)),
-        onRemoveProjectFromGroup: (row) => guard(() => dialogs.handleRemoveProjectFromGroup(row)),
-        onRemoveProject: (row) =>
-          guard(() =>
-            useAppStore.getState().openModal('confirm-remove-folder', {
-              repoId: row.id,
-              displayName: row.displayName,
-              projectRemovalRegistration: row,
-              hostId: getRepoExecutionHostId(row)
-            })
-          ),
-        onCreateForRepo: (row, options) => guard(() => openHeaderCreateComposer(row, options))
-      }}
-    />
-  )
+  const repoMenu = (repo: Repo) =>
+    denied.has(getRepoExecutionHostId(repo)) ? (
+      <WorkbenchIconButton
+        label="查看仓库设置"
+        icon={SlidersHorizontal}
+        onClick={() => settingsFor(repo)}
+      />
+    ) : (
+      <RepoHeaderProjectActionsMenu
+        repo={repo}
+        label={repo.displayName}
+        projectGroups={projectGroups.filter(
+          (group) => getRepoExecutionHostId(group) === getRepoExecutionHostId(repo)
+        )}
+        actions={{
+          getWorktreeVisibilityDefaults: (row) =>
+            getRepoOwnerWorktreeVisibilityDefaults(row, settings, defaults),
+          onOpenRepoSettings: (_id, sectionId) => settingsFor(repo, sectionId),
+          onOpenWorktreeVisibility: visibilityFor,
+          onCreateGroupFromRepo: (row) => guard(() => dialogs.handleCreateGroupFromRepo(row)),
+          onMoveProjectToGroup: (row, groupId) =>
+            guard(() => dialogs.handleMoveProjectToGroup(row, groupId)),
+          onRemoveProjectFromGroup: (row) => guard(() => dialogs.handleRemoveProjectFromGroup(row)),
+          onRemoveProject: (row) =>
+            guard(() =>
+              useAppStore.getState().openModal('confirm-remove-folder', {
+                repoId: row.id,
+                displayName: row.displayName,
+                projectRemovalRegistration: row,
+                hostId: getRepoExecutionHostId(row)
+              })
+            ),
+          onCreateForRepo: (row, options) => guard(() => openHeaderCreateComposer(row, options))
+        }}
+      />
+    )
   return {
     settingsFor,
     repoMenu,
