@@ -1,4 +1,6 @@
 import { ExternalLink } from 'lucide-react'
+import { DshTuiButton } from '@/workbench/DshTuiButton'
+import { useDshTuiControl } from '@/workbench/use-dsh-tui-control'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
@@ -11,6 +13,14 @@ export function AgentLaunchInstallPrompt({ entry }: { entry: AgentPickerEntry })
   const t = useTranslate()
   const homepageUrl = getAgentCatalog().find((agent) => agent.id === entry.agent)?.homepageUrl
   const local = (parseExecutionHostId(entry.rows[0]?.executionHostId)?.kind ?? 'local') === 'local'
+  const worktreeId = entry.worktreeId ?? entry.draftTarget?.worktreeId
+  const showDsh = useDshTuiControl(
+    local &&
+      entry.agent === 'dsh' &&
+      !entry.rows.some((row) => row.kind === 'chat-unavailable' && row.reason === 'wsl'),
+    worktreeId,
+    entry.draftTarget?.repoId
+  )
   return (
     <div className="grid gap-2 px-2.5 py-3 text-xs text-muted-foreground">
       <span>
@@ -22,6 +32,7 @@ export function AgentLaunchInstallPrompt({ entry }: { entry: AgentPickerEntry })
               agent: entry.label
             })}
       </span>
+      {showDsh && <DshTuiButton worktreeId={worktreeId} />}
       {homepageUrl ? (
         <div>
           <Button asChild variant="outline" size="xs">

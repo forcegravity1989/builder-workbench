@@ -43,6 +43,13 @@ export async function manageDsh(
   if (!['darwin', 'win32'].includes(process.platform) || settings.agentCmdOverrides?.dsh?.trim()) {
     return { message: '仅支持本机默认 DSH 命令。' }
   }
+  if (
+    Object.keys(settings.agentDefaultEnv?.dsh ?? {}).some((key) =>
+      /^(DSH_HOME|PATH|HOME|USERPROFILE)$/i.test(key)
+    )
+  ) {
+    return { message: 'DSH 使用自定义目录或路径，请在对应终端管理安装和更新。' }
+  }
   if (writing) {
     return { message: '正在安装或更新 DSH TUI，请稍后再检查。' }
   }
@@ -62,6 +69,9 @@ export async function manageDsh(
       })
     const inspect = async (): Promise<DshStatus> => {
       const [program, backend] = await Promise.all([find('dsh-tui'), find('dsh')])
+      if (!program && (await find('dst'))) {
+        return { message: '仅找到 dst 别名，无法确认安装来源。请在终端检查 dsh-tui。' }
+      }
       if (!program || !backend) {
         return { action: 'install' }
       }

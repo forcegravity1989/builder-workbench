@@ -1,6 +1,8 @@
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { AgentCliUpdateButton } from '@/components/agent-cli-update/AgentCliUpdateButton'
+import { DshTuiButton } from '@/workbench/DshTuiButton'
+import { useDshTuiControl } from '@/workbench/use-dsh-tui-control'
 
 import { AgentLaunchChoiceEditor } from '@/components/agent/launch-settings/AgentLaunchChoiceEditor'
 import {
@@ -123,6 +125,7 @@ export function AgentLaunchSettingsCatalog({
   } = useDetectedAgents(detectionTarget, 'all')
   const localWorktreeId = detectionTarget.kind === 'local' ? detectionTarget.worktreeId : undefined
   const isLocalTarget = detectionTarget.kind === 'local'
+  const showDsh = useDshTuiControl(Boolean(local) && isLocalTarget, localWorktreeId)
   useEffect(() => {
     if (isLocalTarget) {
       void useAppStore.getState().refreshDetectedAgentsIfStale(localWorktreeId, true)
@@ -232,9 +235,17 @@ export function AgentLaunchSettingsCatalog({
     agent: (typeof catalog)[number],
     isDetected: boolean
   ): AgentCatalogRowProps => ({
-    cliUpdate: isDetected ? (
-      <AgentCliUpdateButton detectionTarget={detectionTarget} agent={agent.id} />
-    ) : undefined,
+    cliUpdate:
+      showDsh && agent.id === 'dsh' && !settings.agentCmdOverrides.dsh?.trim() ? (
+        <>
+          <DshTuiButton worktreeId={localWorktreeId} />
+          {isDetected && (
+            <AgentCliUpdateButton detectionTarget={detectionTarget} agent={agent.id} />
+          )}
+        </>
+      ) : isDetected ? (
+        <AgentCliUpdateButton detectionTarget={detectionTarget} agent={agent.id} />
+      ) : undefined,
     agentId: agent.id,
     label: agent.label,
     homepageUrl: agent.homepageUrl,
