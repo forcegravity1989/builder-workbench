@@ -9,7 +9,6 @@ import {
   encodePairingOffer,
   parsePairingCode
 } from '../../../shared/remote-runtime/pairing/pairing'
-import { sameHostKeyB64 } from '../../../shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 import {
   addEnvironmentFromPairingCode,
   listEnvironments,
@@ -22,6 +21,7 @@ import {
   teamHostName,
   teamHostLabelTarget,
   planTeamHostRefresh,
+  groupTeamHostOffers,
   selectTeamHostOffer,
   type TeamSavedHost
 } from '../../../shared/team-host-refresh'
@@ -188,19 +188,9 @@ async function syncTeamHostsOnce(
     }
     return [{ host, pairingCode, offer }]
   })
-  const groups: (typeof offers)[] = []
-  for (const candidate of offers) {
-    const group = groups.find(
-      ([first]) =>
-        first &&
-        first.host.member_id.toLowerCase() === candidate.host.member_id.toLowerCase() &&
-        sameHostKeyB64(first.offer.publicKeyB64, candidate.offer.publicKeyB64)
-    )
-    if (group) {
-      group.push(candidate)
-    } else {
-      groups.push([candidate])
-    }
+  const { groups, conflicts } = groupTeamHostOffers(offers)
+  for (const host of conflicts) {
+    fail(host.name ?? host.member_id, 'conflict')
   }
   for (const group of groups) {
     if (deps.isCurrentBinding?.() === false) {
@@ -226,12 +216,14 @@ async function syncTeamHostsOnce(
         continue
       }
       const { host, offer, pairingCode } = selected
-      const uniqueOwner = !offers.some(
-        (other) =>
-          other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
-          sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
+      // A different key for this member must not replace a disputed pairing.
+      const plan = planTeamHostRefresh(
+        host,
+        offer,
+        saved,
+        true,
+        deps.preserveOtherHosts || conflicts.length > 0
       )
-      const plan = planTeamHostRefresh(host, offer, saved, uniqueOwner, deps.preserveOtherHosts)
       if (plan.action === 'conflict') {
         fail(name, 'conflict')
         continue
@@ -275,14 +267,7 @@ async function syncTeamHostsOnce(
           console.warn('[workbench-team-hosts] Failed to reactivate updated host transport:', error)
         }
       }
-      const target = teamHostLabelTarget(
-        host,
-        offer,
-        saved,
-        uniqueOwner,
-        environmentId,
-        plan.action
-      )
+      const target = teamHostLabelTarget(host, offer, saved, true, environmentId, plan.action)
       if (target) {
         result.hostMembers ??= []
         result.hostMembers.push({

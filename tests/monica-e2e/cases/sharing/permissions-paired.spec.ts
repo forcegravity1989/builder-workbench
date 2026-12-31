@@ -454,20 +454,23 @@ test(
         '甲获完全访问后被撤销，旧设备消失，重连时新设备只读。原链接保留，乙未断开且能读到新内容。',
         list,
         async () => {
-          const watch = await other.guest.page.evaluateHandle((id) => {
-            const probe = {
-              interruptions: 0,
-              stop: window.api.runtimeEnvironments.onStatusChanged((s) => {
-                if (s.environmentId === id && (s.retired || s.transport !== 'ready')) {
-                  probe.interruptions++
-                }
-              })
-            }
-            return probe
-          }, b.target.environmentId)
+          const watchConnection = (page: Page, member: Member) =>
+            page.evaluateHandle((id) => {
+              const probe = {
+                interruptions: 0,
+                stop: window.api.runtimeEnvironments.onStatusChanged((s) => {
+                  if (s.environmentId === id && (s.retired || s.transport !== 'ready')) {
+                    probe.interruptions++
+                  }
+                })
+              }
+              return probe
+            }, member.target.environmentId)
+          const watch = await watchConnection(other.guest.page, b)
           try {
             await first.getByText(full).click()
             await checkMode(pair, a, 'full')
+            const old = await watchConnection(pair.guest.page, a)
             await list
               .getByRole('button', { name: new RegExp(`^(撤销 |Revoke )${a.name}$`) })
               .click()
@@ -475,6 +478,8 @@ test(
               .poll(async () => (await grants(host)).some((r) => r.deviceId === a.target.deviceId))
               .toBe(false)
             await expect(second.getByText(read)).toHaveAttribute('data-state', 'on')
+            await expect.poll(() => old.evaluate((w) => w.interruptions)).toBeGreaterThan(0)
+            await old.evaluate((w) => w.stop())
             await connection(pair.guest.page, a, true)
             const renewed = (await grants(host)).find((r) => r.teamBinding?.memberId === a.memberId)
             expect(renewed?.deviceId).toBeTruthy()
@@ -498,7 +503,7 @@ test(
               teamBinding: { memberId: b.memberId }
             })
             expect(await watch.evaluate((w) => w.interruptions)).toBe(0)
-            return '甲原设备已删除，使用原链接重连后新设备只读，乙未掉线并读到「甲已撤销」。'
+            return '甲原设备已删除，旧会话先断开，显式重连后新设备只读，乙未掉线并读到「甲已撤销」。'
           } finally {
             await watch.evaluate((w) => w.stop())
             await watch.dispose()

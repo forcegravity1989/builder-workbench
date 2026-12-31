@@ -5,6 +5,7 @@ import {
   teamHostLabels,
   teamHostLabelTarget,
   planTeamHostRefresh,
+  groupTeamHostOffers,
   selectTeamHostOffer,
   type TeamSavedHost
 } from './team-host-refresh'
@@ -179,6 +180,20 @@ describe('team host refresh', () => {
     const ordinary = { offer: { ...published, accessMode: undefined, deviceToken: 'ordinary' } }
     const team = { offer: published }
     const another = { offer: { ...published, deviceToken: 'other-team' } }
+    const owner = { host: member, ...team }
+    const competing = { host: { ...member, member_id: 'B002' }, ...another }
+    const other = { host: member, offer: { ...published, publicKeyB64: 'key-c' } }
+    for (const entries of [
+      [owner, competing],
+      [competing, owner]
+    ]) {
+      const grouped = groupTeamHostOffers([...entries, other])
+      expect(grouped.groups).toEqual([[other]])
+      expect(grouped.conflicts).toHaveLength(1)
+    }
+    expect(
+      groupTeamHostOffers([owner, { ...owner, host: { ...member, member_id: 'a001' } }]).groups
+    ).toHaveLength(1)
     const legacy = saved({
       id: 'same-host',
       memberId: member.member_id,

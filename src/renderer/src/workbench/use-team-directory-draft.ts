@@ -26,6 +26,9 @@ export function useTeamDirectoryDraft(
   const [generatingHostId, setGeneratingHostId] = useState<string | null>(null)
   const [fileId, setFileId] = useState<string | null>(cached?.fileId ?? null)
   const directoryRef = useRef<TeamDirectory | null>(directory)
+  const request = useRef(0)
+  const selection = useRef<{ memberId: string; deviceId: string; pairingUrl: string } | null>(null)
+  const linkKey = (id: string) => `monica.teamLink.${id.toLowerCase()}`
   directoryRef.current = directory
   const editedLocally = Boolean(
     directory && JSON.stringify(directory) !== JSON.stringify(directoryBase)
@@ -59,11 +62,29 @@ export function useTeamDirectoryDraft(
     next: TeamDirectory,
     fileId: string | null,
     memberId: string | null,
-    fromRead = false
+    source: 'read' | 'host' | 'register' = 'register'
   ) {
-    setTeamLinks(undefined)
+    const chosen = selection.current
+    if (
+      source === 'host' &&
+      chosen &&
+      chosen.memberId === memberId &&
+      next.team_group_id === directoryRef.current?.team_group_id &&
+      next.team_space_id === directoryRef.current.team_space_id &&
+      next.hosts.some(
+        (host) =>
+          host.member_id === memberId &&
+          host.host_id === chosen.deviceId &&
+          host.orca_endpoint === chosen.pairingUrl
+      )
+    ) {
+      storage?.setItem(linkKey(memberId), chosen.deviceId)
+    }
+    selection.current = null
+    directoryRef.current = next
+    cancelGeneration()
     setFileId(fileId)
-    if (!fromRead) {
+    if (source !== 'read') {
       writeDirectoryCache(next, fileId, memberId)
     }
     setDirectory(next)
@@ -74,6 +95,12 @@ export function useTeamDirectoryDraft(
     }
     notices.current = []
     onAdopt()
+  }
+
+  function cancelGeneration() {
+    request.current++
+    setGeneratingHostId(null)
+    setTeamLinks(undefined)
   }
 
   const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void =>
@@ -87,25 +114,53 @@ export function useTeamDirectoryDraft(
       return
     }
     onEdit()
+    const id = ++request.current
     setGeneratingHostId(memberId)
     try {
-      const result = await mintTeamHostPairingLink(directory, host, memberId, teamLinkDeviceId)
-      if (directoryRef.current !== directory) {
+      const key = linkKey(memberId)
+      const remembered = storage?.getItem(key)
+      const result = await mintTeamHostPairingLink(
+        directory,
+        host,
+        memberId,
+        teamLinkDeviceId ?? selection.current?.deviceId ?? remembered ?? undefined
+      )
+      if (id !== request.current || directoryRef.current !== directory) {
         return
       }
       setTeamLinks(result.available ? undefined : result.teamLinks)
       if (!result.available) {
+        selection.current = null
+        if (
+          remembered &&
+          storage?.getItem(key) === remembered &&
+          !result.teamLinks?.some((link) => link.deviceId === remembered)
+        ) {
+          storage.removeItem(key)
+        }
+        if (!result.teamLinks?.length) {
+          setTeamLinks(undefined)
+          throw new Error('原团队链接已失效，请重新填入。')
+        }
         return
+      }
+      if (teamLinkDeviceId || selection.current) {
+        selection.current = { memberId, deviceId: result.deviceId, pairingUrl: result.pairingUrl }
       }
       patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
     } catch (cause) {
+      if (id !== request.current) {
+        return
+      }
       notifyWorkbenchError(
         'Orca 共享地址生成失败',
         cause,
         '检查网络和共享主机配置后重试。仍无法生成时，可以问 Monica。'
       )
     } finally {
-      setGeneratingHostId(null)
+      if (id === request.current) {
+        setGeneratingHostId(null)
+      }
     }
   }
 
@@ -143,12 +198,14 @@ export function useTeamDirectoryDraft(
         ? {
             links: teamLinks,
             busy: !!generatingHostId,
-            onClose: () => setTeamLinks(undefined),
+            onClose: cancelGeneration,
             onChoose: (id: string) => void generateHostAddress(currentMemberId, id)
           }
         : null,
     changeEndpoint: (memberId: string, endpoint: string) => {
       onEdit()
+      selection.current = null
+      cancelGeneration()
       patchHost(memberId, { orca_endpoint: endpoint || undefined })
     }
   }

@@ -100,9 +100,8 @@ export async function mintTeamHostPairingLink(
   memberId: string,
   teamLinkDeviceId?: string
 ): ReturnType<typeof window.api.mobile.getRuntimePairingUrl> {
-  const key = `monica.teamLink.${memberId.toLowerCase()}`
   const result = await window.api.mobile.getRuntimePairingUrl({
-    teamLinkDeviceId: teamLinkDeviceId ?? localStorage.getItem(key) ?? undefined,
+    teamLinkDeviceId,
     rotate: false,
     reach: 'network',
     accessMode: 'team-read',
@@ -113,16 +112,8 @@ export async function mintTeamHostPairingLink(
     name: `${host.name ?? memberId}的团队共享链接`,
     ...(host.avatar ? { avatar: host.avatar } : {})
   })
-  if (!result.available) {
-    if (!result.teamLinks) {
-      throw new Error(result.guidance ?? '当前主机无法生成共享地址。')
-    }
-    localStorage.removeItem(key)
-    if (!result.teamLinks.length) {
-      throw new Error('原团队链接已失效，请重新填入。')
-    }
-  } else if (teamLinkDeviceId) {
-    localStorage.setItem(key, result.deviceId)
+  if (!result.available && !result.teamLinks) {
+    throw new Error(result.guidance ?? '当前主机无法生成共享地址。')
   }
   return result
 }
@@ -159,8 +150,8 @@ export function TeamLinkDialog({
               disabled={busy}
               onClick={() => onChoose(link.deviceId)}
             >
-              {new Date(link.createdAt).toLocaleString(getIntlLocale())} · 群 {link.groupId} ·{' '}
-              {link.deviceId.slice(-6)}
+              {new Date(link.createdAt).toLocaleString(getIntlLocale())} · 群 {link.groupId} · #
+              {link.deviceId.slice(-12)}
             </Button>
           ))}
         </div>

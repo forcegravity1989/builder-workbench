@@ -49,6 +49,33 @@ function keyMatches(host: TeamSavedHost, offer: TeamPublishedLink): boolean {
   return host.publicKeys.some((key) => sameHostKeyB64(key, offer.publicKeyB64))
 }
 
+// Resolve ownership across all directories before matching saved credentials.
+export function groupTeamHostOffers<
+  T extends { host: TeamDirectoryMember; offer: TeamPublishedLink }
+>(offers: readonly T[]) {
+  const groups: T[][] = []
+  for (const candidate of offers) {
+    const group = groups.find(
+      ([first]) => first && sameHostKeyB64(first.offer.publicKeyB64, candidate.offer.publicKeyB64)
+    )
+    if (group) {
+      group.push(candidate)
+    } else {
+      groups.push([candidate])
+    }
+  }
+  const conflicts: TeamDirectoryMember[] = []
+  const unambiguous = groups.filter((group) => {
+    const first = group[0]
+    if (first && group.some(({ host }) => !sameMember(host.member_id, first.host))) {
+      conflicts.push(first.host)
+      return false
+    }
+    return true
+  })
+  return { groups: unambiguous, conflicts }
+}
+
 // Directory order changes when the primary group changes. A credential already
 // in use breaks ties only within its own host, never by its permission level.
 export function selectTeamHostOffer<T extends { offer: TeamPublishedLink }>(
