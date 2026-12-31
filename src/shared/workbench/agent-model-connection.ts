@@ -480,7 +480,19 @@ export type PreparedProviderKey = {
   keyHint: ProviderKeyHint | null
 }
 
+export type DshAction = 'inspect' | 'check' | 'install' | 'update'
+export type DshStatus = {
+  launcher?: string
+  profile?: string
+  latest?: string
+  action?: 'install' | 'update'
+  message?: string
+}
+export const dshTuiPackage = '@deepseek-harness-tui/dsh-tui'
+export const dshInstallArgs = ['install', '-g', '@deepseek-ai/dsh', dshTuiPackage] as const
+
 export type ModelConnectionApi = {
+  dshTui?(action: DshAction): Promise<ModelConnectionResult<DshStatus>>
   axodendronOpenWeb(): Promise<ModelConnectionResult<AxodendronOpenWebResult>>
   axodendronStatus(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
   axodendronRefresh(): Promise<ModelConnectionResult<AxodendronAccountStatus>>
