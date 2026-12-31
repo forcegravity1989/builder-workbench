@@ -3,8 +3,10 @@ import { expect } from '../../e2e/app-fixtures/workbench-app'
 import { verifyRuntimeListener } from './loopback'
 import type { Pair } from './read-only-pair'
 
-export async function fullDesktopPair({ host, guest }: Pair, name: string) {
-  const link = await host.page.evaluate(async () => {
+export const fullDesktopPair = (pair: Pair, name: string) => desktopPair(pair, name, 'full')
+
+export async function desktopPair({ host, guest }: Pair, name: string, mode: 'full' | 'team-read') {
+  const link = await host.page.evaluate(async (accessMode) => {
     const api = window.api.mobile
     if ((await api.listRuntimeAccessGrants()).grants.length) {
       throw new Error('需要空白授权列表')
@@ -12,7 +14,7 @@ export async function fullDesktopPair({ host, guest }: Pair, name: string) {
     const offer = await api.getRuntimePairingUrl({
       address: '127.0.0.1',
       reach: 'this-computer',
-      accessMode: 'full',
+      accessMode,
       name: '本机测试访客',
       rotate: true
     })
@@ -24,7 +26,7 @@ export async function fullDesktopPair({ host, guest }: Pair, name: string) {
       device: offer.deviceId,
       port: Number(new URL(offer.endpoint).port)
     }
-  })
+  }, mode)
   const connect = async (reusedProfile: boolean) => {
     await verifyRuntimeListener(host.userDataDir, host.pid, link.port)
     await verifyRuntimeListener(guest.userDataDir, guest.pid)
@@ -39,7 +41,7 @@ export async function fullDesktopPair({ host, guest }: Pair, name: string) {
       .poll(
         () =>
           guest.page.evaluate(
-            async ({ environment, device }) => {
+            async ({ environment, device, mode }) => {
               const status = (await window.api.runtimeEnvironments.getStatusSnapshots()).find(
                 (s) => s.environmentId === environment
               )
@@ -47,10 +49,10 @@ export async function fullDesktopPair({ host, guest }: Pair, name: string) {
                 status?.transport === 'ready' &&
                 status.verification === 'verified' &&
                 status.status?.pairedDeviceId === device &&
-                status.status.accessMode === 'full'
+                status.status.accessMode === mode
               )
             },
-            { environment, device: link.device }
+            { environment, device: link.device, mode }
           ),
         { timeout: 30000 }
       )
