@@ -23,12 +23,15 @@ export function requireOfflineVm(id: 'M111-05' | 'M119-03' | 'M223-03' | 'M234-0
         ![Environment]::Is64BitProcess -or ![Environment]::UserInteractive) {throw 'Expected a disposable non-admin user'}
     if((Get-CimInstance Win32_ComputerSystem).Model -notmatch '^(Virtual Machine|VirtualBox|VMware Virtual Platform|KVM|Standard PC.*)$'){throw 'VM required'}
     if(Get-NetAdapter | Where-Object Status -eq 'Up'){throw 'VM must be offline'}
+    if(Get-NetIPInterface | Where-Object { $_.InterfaceIndex -ne 1 -and $_.ConnectionState -eq 'Connected' }){throw 'Unexpected connected IP interface'}
     $paths=@([IO.Path]::GetTempPath())
+    if($env:MONICA_E2E_CASE -eq 'M234-02'){ $paths+=$env:MONICA_E2E_CLAUDE_EXE }
     if($env:MONICA_E2E_CASE -eq 'M119-03'){
       if(Get-Process -Name codex -ErrorAction SilentlyContinue){throw 'Another Codex is running'}
       $paths+=$env:ORCA_CODEX_CONTRACT_BINARY
     }
     foreach($path in $paths){
+      if($path -notmatch '^[A-Za-z]:\\' -or [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path)).DriveType -ne 'Fixed'){throw 'Local fixed drive required'}
       $item=Get-Item -LiteralPath $path
       if($item.PSDrive.DisplayRoot -or $item.FullName -notmatch '^[A-Za-z]:\\'){throw 'Local disk required'}
       while($item){

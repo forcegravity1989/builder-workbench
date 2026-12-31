@@ -181,6 +181,7 @@ test(
             const install = button(/^(安装|Install)$/i)
             await expect(install).toBeVisible({ timeout: 30000 })
             expect(mirror.requests).toEqual([])
+            requireOfflineVm('M111-05')
             await install.click()
             await expect(progress).toBeVisible({ timeout: 30000 })
             await expect
@@ -205,6 +206,7 @@ test(
             expect(before).toBeGreaterThan(1)
             expect(mirror.requests.slice(1)).toEqual(Array(before - 1).fill(range))
             expect(partial().equals(asset.subarray(0, half))).toBe(true)
+            requireOfflineVm('M111-05')
             mirror.recover()
             await again.click()
             await expect(progress).toBeVisible({ timeout: 30000 })

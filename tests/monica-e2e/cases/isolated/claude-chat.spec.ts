@@ -93,11 +93,13 @@ const test = projectTest.extend<{ gateway: Awaited<ReturnType<typeof openGateway
   launchEnv: async ({ gateway }, provide) => {
     const exe = approvedCli()
     const key = Object.keys(process.env).find((k) => k.toLowerCase() === 'path') ?? 'PATH'
+    // Probe only the local system drive, never UNC paths or mapped network drives.
+    const drive = path.parse(process.env.SystemRoot!).root.toLowerCase()
     const clean = (process.env[key] ?? '')
       .split(';')
       .filter(
         (d) =>
-          path.isAbsolute(d) &&
+          path.parse(d).root.toLowerCase() === drive &&
           !d.includes('%') &&
           !['', '.cmd', '.exe', '.bat', '.ps1', '.com'].some((s) =>
             existsSync(path.join(d, `claude${s}`))
