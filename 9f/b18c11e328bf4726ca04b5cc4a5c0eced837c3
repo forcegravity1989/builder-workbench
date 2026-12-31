@@ -1,0 +1,33 @@
+src/renderer/src/components/bots/BotSearchResultRow.tsx
+  s_716fde05cf7cf2::t_54418335326066 38-39,42,64-65,126-133,138-145,188-190,232-234
+src/renderer/src/components/bots/BotSidebarSearch.tsx
+  s_716fde05cf7cf2::t_e10f56ac953b29 197,203
+src/renderer/src/components/bots/BotSidebarSectionHeader.tsx
+  s_716fde05cf7cf2::t_3dce451f845309 4,47
+src/renderer/src/components/bots/SidebarBotsSection.tsx
+  s_716fde05cf7cf2::t_2e8429ee376dce 38-39,44,139-142,152,156,226-227,234-238,267,269-270,297,300,362-363,380,395-396,407,413,419,421,426-433
+src/renderer/src/components/bots/bot-sidebar-entry-keys.ts
+  s_716fde05cf7cf2::t_0c0fb3c114dc49 3-6,40-69
+src/renderer/src/components/bots/use-bot-sidebar-arrangement.ts
+  s_716fde05cf7cf2::t_40021814bbdea3 52,212-214
+src/renderer/src/components/bots/use-bot-sidebar-search.ts
+  s_716fde05cf7cf2::t_d6954ecc374a7b 132-135
+src/renderer/src/workbench/bots/TeamBotCardRow.tsx
+  s_716fde05cf7cf2::t_3fb050a187c3f3 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "9fb18c11e328bf4726ca04b5cc4a5c0eced837c3",
+  "prompts": {},
+  "sessions": {
+    "s_716fde05cf7cf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ad-6320-7061-8a8f-a04aa91632d0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
