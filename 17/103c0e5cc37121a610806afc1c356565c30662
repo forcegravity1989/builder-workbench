@@ -1,0 +1,19 @@
+src/renderer/src/workbench/DshTuiButton.tsx
+  s_246fa8b84d1977::t_17ce506ba2189a 1,22,33,41,71-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "17103c0e5cc37121a610806afc1c356565c30662",
+  "prompts": {},
+  "sessions": {
+    "s_246fa8b84d1977": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb77-f588-76f0-b2a9-e14fbb166eb4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
