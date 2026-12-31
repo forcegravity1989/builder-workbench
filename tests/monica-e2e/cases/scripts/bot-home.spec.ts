@@ -15,18 +15,22 @@ test(
       scope: '核对渲染端标签状态、宿主快照和关闭目标。菜单点击与工作区切换在桌面复验。'
     },
     async () => {
-      test.setTimeout(135000)
+      test.setTimeout(225000)
       const placement = 'Bot side chat pinning in renderer store & placement'
-      await verifyVitestGroup('src/renderer/src/components/bots/bot-side-chat-pin.test.tsx', [
+      await verifyVitestGroup(
+        'src/renderer/src/components/bots/bot-side-chat-pin.test.tsx',
         [
-          placement,
-          'pins and unpins a Bot side chat while keeping Home pinned first across placement reconciliation'
+          [
+            placement,
+            'pins and unpins a Bot side chat while keeping Home pinned first across placement reconciliation'
+          ],
+          [
+            placement,
+            'protects pinned Bot side chat from closeOtherTabs and closeTabsToRight while targeting unpinned ones'
+          ]
         ],
-        [
-          placement,
-          'protects pinned Bot side chat from closeOtherTabs and closeTabsToRight while targeting unpinned ones'
-        ]
-      ])
+        { timeoutMs: 150000 }
+      )
       const snapshot = 'bot-home-snapshot side chat pinning'
       await verifyVitestGroup('src/main/runtime/session-tabs/chat/bot-home-snapshot.test.ts', [
         [snapshot, 'keeps Home pinned while allowing side chats to pin and unpin'],

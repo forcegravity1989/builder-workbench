@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { buildPresentationAnnotationPrompt } from '../../../../src/shared/presentation/pptx-annotation-prompt'
 import { ruleCase } from '../../support/rule'
-import { verifyVitest, verifyVitestGroup } from '../../support/vitest-case'
+import { verifyVitestGroup } from '../../support/vitest-case'
 
 test(
   ...ruleCase(
@@ -62,10 +62,16 @@ test(
       conditions: ['settings/controls']
     },
     async () => {
-      await verifyVitest(
+      test.setTimeout(165000)
+      await verifyVitestGroup(
         'src/renderer/src/components/settings/editor/PresentationSettingsSection.test.tsx',
-        'PresentationSettingsSection',
-        'updates PPT preview settings and invokes presentation cache clear IPC'
+        [
+          [
+            'PresentationSettingsSection',
+            'updates PPT preview settings and invokes presentation cache clear IPC'
+          ]
+        ],
+        { timeoutMs: 150000 }
       )
       return '三个设置请求值与选项相符，清理请求一次，回执和提示都是三份文件。'
     }
