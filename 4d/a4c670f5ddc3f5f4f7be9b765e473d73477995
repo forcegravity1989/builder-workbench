@@ -1,0 +1,30 @@
+src/cli/skills/guides/orchestration.md
+  s_992ca0faf9a325::t_662bc9fe8d4a23 37,47-53
+src/cli/skills/bundled-skill-guides.ts
+  h_d0d195a8c70989 5110,5120-5126,5335-5341,5358-5359,5371
+src/cli/skills/guides/orchestration/references/parallel-start.md
+  h_d0d195a8c70989 3-9,26-27,39
+src/main/runtime/rpc/methods/orchestration/messaging/worker-bot-question.test.ts
+  h_d0d195a8c70989 6,51-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "4da4c670f5ddc3f5f4f7be9b765e473d73477995",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_992ca0faf9a325": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b9-0972-7280-af72-198c29385e80",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
