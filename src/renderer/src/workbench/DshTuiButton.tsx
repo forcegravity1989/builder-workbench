@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/store/index'
@@ -19,6 +19,7 @@ export function DshTuiButton({
   const [status, setStatus] = useState<DshStatus>({})
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
+  const refreshOnClose = useRef(false)
   const run = useCallback(
     async (action: DshAction) => {
       if (!invoke) {
@@ -29,7 +30,7 @@ export function DshTuiButton({
         const result = await invoke(action)
         setStatus(result.ok ? result.value : { message: '无法管理本机 DSH TUI。' })
         if (result.ok && result.value.launcher && (action === 'install' || action === 'update')) {
-          void useAppStore.getState().refreshDetectedAgentsIfStale(worktreeId, true)
+          refreshOnClose.current = true
         }
       } catch {
         setStatus({ message: '操作失败，请重新检查。' })
@@ -37,7 +38,7 @@ export function DshTuiButton({
         setBusy(false)
       }
     },
-    [invoke, worktreeId]
+    [invoke]
   )
   useEffect(() => {
     void run('inspect')
@@ -67,7 +68,19 @@ export function DshTuiButton({
           {label}
         </Button>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (busy && !next) {
+            return
+          }
+          setOpen(next)
+          if (!next && refreshOnClose.current) {
+            refreshOnClose.current = false
+            void useAppStore.getState().refreshDetectedAgentsIfStale(worktreeId, true)
+          }
+        }}
+      >
         <DialogContent>
           <DialogTitle>本机 DSH TUI</DialogTitle>
           <DialogDescription>
