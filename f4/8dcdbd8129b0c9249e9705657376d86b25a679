@@ -1,0 +1,19 @@
+ref/orca-customizations/behaviors/M173.json
+  s_ea4c08b09a80b7::t_c089d62c734ea3 2,5-6,9,11-13,16,18-20,22,25-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "f48dcdbd8129b0c9249e9705657376d86b25a679",
+  "prompts": {},
+  "sessions": {
+    "s_ea4c08b09a80b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c3-a600-7271-8943-e77519c79a36",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
