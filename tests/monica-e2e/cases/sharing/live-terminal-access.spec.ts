@@ -89,7 +89,7 @@ async function watch(page: Page, member: Member, tab: string, token: string) {
 
 test.use({ trace: 'off' })
 test(
-  'M091-06 · 只给甲临时开放原终端输入，收回后甲乙仍收到输出但都不能输入',
+  'M091-06 · 原终端临时只接受甲的输入，收回权限后仍有输出且甲乙均无法提交完整标记',
   {
     annotation: [
       ...pointNotes('M091', { 'live/grant': actions[1], 'live/restore': actions[2] }),

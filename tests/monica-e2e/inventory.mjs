@@ -244,7 +244,7 @@ for (const id of focus) {
 }
 if (args[0] !== '-') {
   console.log(
-    `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 自动脚本 ${counts.auto} · 仅分步复验 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
+    `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 有脚本 ${counts.auto} · 仅有步骤 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
   )
 }
 if (mode === '--snapshot') {
@@ -273,7 +273,7 @@ if (mode === '--snapshot') {
   )
   for (const [type, { auto, guided, missing }] of byType) {
     console.log(
-      `${type} · 有脚本 ${auto}/${auto + guided + missing} · 仅分步 ${guided} · 待补 ${missing}`
+      `${type} · 有脚本 ${auto}/${auto + guided + missing} · 仅有步骤 ${guided} · 待补 ${missing}`
     )
   }
   const { cases: sync } = await import('../../.claude/skills/orca-sync-eval/cases.mjs')

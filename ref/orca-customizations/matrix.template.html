@@ -107,7 +107,7 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <input id="q" class="input" type="search" autocomplete="off" aria-label="搜索行为或用例" placeholder="搜标题、M039、M039-04、M039/pin/hover 或 #656">
 <select class="input" id="type" aria-label="改动类型"><option value="">全部改动类型</option><option value="orca">Orca 相关改动（全部）</option></select>
 <select class="input" id="cases" aria-label="关联用例">
-<option value="">全部复验方式</option><option value="auto">有自动脚本</option><option value="script">普通脚本</option><option value="desktop">真机脚本</option><option value="guided">有仅分步复验的要求</option><option value="missing">有待补的要求</option><option value="no">整项行为无自动脚本</option><option value="unknown">关联未知</option>
+<option value="">全部复验方式</option><option value="auto">有自动脚本</option><option value="script">普通脚本</option><option value="desktop">真机脚本</option><option value="guided">有步骤但缺脚本</option><option value="missing">有待补的要求</option><option value="no">整项行为无自动脚本</option><option value="unknown">关联未知</option>
 </select>
 <select class="input" id="status" aria-label="核实状态">
 <option value="">全部核实状态</option><option>已核实</option><option>待梳理</option>
@@ -317,12 +317,12 @@ function render(){
    const some=visibleChanges.filter(c=>c.checks.some(v=>v.route==='auto')).length
    const steps=visibleChanges.filter(c=>c.checks.every(v=>v.route==='guided')).length
    const missing=visibleChanges.length-some-steps
-   $('result').textContent=total+' 个行为，'+visibleChanges.length+' 个修改点 · 全部条件有脚本 '+full+' · 部分有脚本 '+(some-full)+' · 仅分步 '+steps+(missing?' · 无脚本且待补 '+missing:'')
+   $('result').textContent=total+' 个行为，'+visibleChanges.length+' 个修改点 · 全部条件有脚本 '+full+' · 部分有脚本 '+(some-full)+' · 仅有步骤 '+steps+(missing?' · 无脚本且待补 '+missing:'')
  }
  const count=route=>requirements.filter(v=>v.route===route).length
  $('routes').textContent=!completeIndex||count('unknown')
   ? '复验资料未完整加载，关联未知'
-  : !requirements.length?'当前筛选无已核实要求':'验收要求 '+requirements.length+'　自动脚本 '+count('auto')+'　仅分步复验 '+count('guided')+'　待补 '+count('missing')
+  : !requirements.length?'当前筛选无已核实要求':'验收要求 '+requirements.length+'　有脚本 '+count('auto')+'　仅有步骤 '+count('guided')+'　待补 '+count('missing')
  $('content').innerHTML=[...byGroup].filter(([g,rows])=>rows.length&&(!selected||selected===g)).map(([name,rows])=>'<section><h2>'+escapeHtml(name)+' <small>'+rows.length+' 项</small></h2><article><div class="row labels"><div>编号与行为</div><div>功能与意图</div><div>关联用例与改动点</div><div>依据</div></div>'+rows.map(row).join('')+'</article></section>').join('')||'<div class="blank">没有匹配的行为，请更换关键词或清空筛选。</div>'
 }
 function refresh(){render();window.scrollTo(0,0)}
