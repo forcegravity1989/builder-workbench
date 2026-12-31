@@ -24,6 +24,7 @@ const historyActions = stages.map((stage) =>
   ['甲', '乙'].map((name) => `${stage}由${name}查看会话历史来源主机`)
 )
 
+const taskActions = stages.map((stage) => `${stage}由甲在第 42 号任务的创建窗口选择执行主机`)
 const createActions = stages.map((stage) =>
   ['甲', '乙'].map((name) => `${stage}由${name}打开创建工作区并核对执行主机`)
 )
@@ -31,6 +32,93 @@ const reconnect = '甲以完全访问断开，主人在离线时降为只读，�
 const againCreate = '甲重连后检查创建工作区的执行主机'
 const againHistory = '甲重连后检查会话历史来源主机'
 const reconnectId = 'M091/picker/reconnect'
+
+async function checkTask(
+  page: Page,
+  proof: Awaited<ReturnType<typeof evidence>>,
+  phase: number,
+  allowed: boolean
+) {
+  const dialog = page.getByRole('dialog', { name: /创建工作树|Create worktree/i })
+  const picker = dialog.locator('input[data-run-target-combobox-root]')
+  const title = '核对项目清单'
+  await proof.check(
+    taskActions[phase],
+    allowed
+      ? '第 42 号任务可选共享主机，切换后仍是该任务。'
+      : '本机项目和任务已选好，窗口不提供只读主机。',
+    dialog,
+    async () => {
+      // Seed the task result where the worktree jump palette opens its composer.
+      // No service lookup or workspace creation is part of this picker check.
+      const initial = await page.evaluate((title) => {
+        const state = window.__store!.getState()
+        const repo = state.repos.find(
+          (r) => r.displayName === 'project-A' && (r.executionHostId ?? 'local') === 'local'
+        )
+        const setup = state.projectHostSetups.find(
+          (h) => h.hostId === 'local' && h.repoId === repo?.id
+        )
+        if (!repo || !setup) {
+          throw new Error('找不到本机项目及其主机设置')
+        }
+        const issue = {
+          id: 'issue-42',
+          repoId: repo.id,
+          type: 'issue' as const,
+          number: 42,
+          title,
+          url: 'http://127.0.0.1:1/team/project-A/issues/42',
+          state: 'open' as const,
+          author: null,
+          updatedAt: new Date().toISOString(),
+          labels: []
+        }
+        state.openModal('new-workspace-composer', {
+          initialRepoId: repo.id,
+          initialGitHubWorkItem: issue,
+          linkedWorkItem: {
+            provider: 'github',
+            type: issue.type,
+            repoId: repo.id,
+            number: issue.number,
+            title,
+            url: issue.url
+          },
+          prefilledName: `#42 ${title}`,
+          taskSourceContext: {
+            kind: 'task-source',
+            provider: 'github',
+            hostId: setup.hostId,
+            repoId: repo.id,
+            projectHostSetupId: setup.id,
+            projectId: setup.projectId
+          }
+        })
+        return { repoId: repo.id, url: issue.url }
+      }, title)
+      await expect(dialog).toContainText('project-A')
+      const pill = dialog.locator('[data-workspace-source-pill]')
+      await expect(pill).toContainText(title)
+      if (allowed) {
+        await picker.click()
+        await page.getByRole('option').filter({ hasText: hostName }).click()
+        await expect(picker).toHaveAccessibleDescription(new RegExp(hostName))
+      } else {
+        await expect(picker).toHaveCount(0)
+        await expect(dialog).not.toContainText(hostName)
+      }
+      await expect(pill).toContainText(title)
+      expect(await page.evaluate(() => window.__store!.getState().modalData)).toMatchObject({
+        linkedWorkItem: { ...initial, number: 42, provider: 'github' }
+      })
+      return `第 42 号任务「${title}」仍在，${allowed ? `已选中${hostName}` : '只读主机未出现在可用目标中'}。`
+    },
+    ['M091/picker/task']
+  )
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+}
 
 async function checkCreate(
   page: Page,
@@ -220,6 +308,7 @@ test(
         'live/restore': actions[2],
         'picker/history': historyActions.flat(),
         'picker/create': createActions.flat(),
+        'picker/task': taskActions,
         'picker/reconnect': [reconnect, againCreate, againHistory]
       }),
       { type: '环境', description: '本机三进程' },
@@ -236,7 +325,7 @@ test(
       {
         type: '范围',
         description:
-          '仅有一个远端，以本机为对照，未测第二台远端、全部主机检索和历史内容。终端只查完整测试行，不判断零散字节、真实群身份、物理双机和改权审计。'
+          '从离线议题数据打开任务创建窗口，不验任务搜索和提交。仅有一个远端，以本机为对照，未测第二台远端、全部主机检索和历史内容。终端只查完整测试行，不判断零散字节、真实群身份、物理双机和改权审计。'
       }
     ]
   },
@@ -370,6 +459,9 @@ test(
                   )
                   await checkHistory(client.page, proof, historyActions[phase][i], allowed)
                   await checkCreate(client.page, proof, createActions[phase][i], allowed)
+                  if (i === 0) {
+                    await checkTask(client.page, proof, phase, allowed)
+                  }
                 } finally {
                   await proof.close()
                 }

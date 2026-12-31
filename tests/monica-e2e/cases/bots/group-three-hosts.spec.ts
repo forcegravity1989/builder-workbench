@@ -1,3 +1,11 @@
+import { dirname } from 'node:path'
+import {
+  configureGroupProvider,
+  verifyNewMember,
+  send,
+  reopen,
+  withGroupProvider
+} from './group-new-member'
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { z } from 'zod'
@@ -86,16 +94,30 @@ function picker(page: Page) {
   return { list, dialog, item, row, add }
 }
 
-test.use({ trace: 'off' })
+test.use({
+  trace: 'off',
+  desktopBins: async ({ projects }, provide) => {
+    test.skip(
+      process.platform !== 'win32' || process.env.MONICA_E2E_PAIRED !== '1',
+      '单独指定本机三进程用例'
+    )
+    await withGroupProvider(dirname(projects.A), () => provide(undefined))
+  }
+})
 test(
-  'M206-03 · 两台配对主机的助手可同群，管理他人的群仍按建群主机的配对范围',
+  'M206-03 · 两台配对主机的助手可同群，按建群主机范围增员后新成员可回复',
   {
     annotation: [
       ...pointNotes(
         'M206',
         { 'create/many': create },
         {
-          M169: { 'manage/initial': initial, 'manage/scope': scope, 'manage/save': [initial, save] }
+          M169: {
+            'manage/initial': initial,
+            'manage/scope': scope,
+            'manage/save': [initial, save],
+            'manage/send': [send, reopen]
+          }
         }
       ),
       { type: '环境', description: '本机三进程' },
@@ -105,19 +127,22 @@ test(
       },
       {
         type: '前提',
-        description: 'Windows 三份隔离配置，Monica 关闭云连接，回环完全访问。助手只打开空聊天。'
+        description:
+          'Windows 三份隔离配置，Monica 关闭云连接，回环完全访问。无 Claude 授权或外部服务配置，使用 Orca 离线助手程序。'
       },
       {
         type: '范围',
         description:
-          '三端建群核对两台主机身份，不推断只读许可。历史通过群接口写入，不提及助手。未运行模型、验证回复和投递、重启或使用物理多机。'
+          '三端建群核对两台主机身份，不推断只读许可。原历史由群接口写入，乙通过群窗口提及新增成员。迟到回执另复用既有规则检查。未验真实模型、重启或物理多机。'
       }
     ]
   },
-  async ({ pair }, info) => {
+  async ({ pair, projects }, info) => {
     const { host: a, guest: b } = pair
     await withLocalDesktop(info, async (c) => {
-      info.setTimeout(390000)
+      info.setTimeout(480000)
+      const root = dirname(projects.A)
+      await configureGroupProvider(a.page, root)
       expect(new Set([a.pid, b.pid, c.pid]).size).toBe(3)
       expect(new Set([a.userDataDir, b.userDataDir, c.userDataDir]).size).toBe(3)
       const links: Awaited<ReturnType<typeof fullDesktopPair>>[] = []
@@ -293,6 +318,17 @@ test(
                 } finally {
                   await after.close()
                 }
+                await verifyNewMember(
+                  a.page,
+                  b.page,
+                  info,
+                  root,
+                  a2,
+                  id,
+                  ba,
+                  groupRow,
+                  viewer.row('local', ownId)
+                )
               } finally {
                 await proof.close()
                 for (const [page, groupId] of [

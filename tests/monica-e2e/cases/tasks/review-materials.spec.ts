@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { runDirectionJourney } from '../../../e2e/app-fixtures/workbench-direction'
+import { evidence } from '../../support/evidence'
 import { observedStep } from '../../support/observed-step'
 import { prepareRailPages } from '../../support/rail-visibility'
 import { taskTest } from '../../support/task-sources'
@@ -46,16 +47,18 @@ const test = taskTest().extend({
       const open = fs.existsSync(log)
       const api = args.find(a => /^repos\\/monica-team\\/project-A\\/pulls$/i.test(a))
       const pr = { number:7, html_url:'https://github.com/monica-team/project-A/pull/7', state:'open' }
-      function oid() {
+      function oid(head = 'monica-fixture:bw/project') {
         return require('node:child_process').execFileSync(${JSON.stringify(exe)},
-          ['-C',${JSON.stringify(join(root, 'personal.git'))},'rev-parse','refs/heads/bw/project'],
+          ['-C',${JSON.stringify(join(root, 'personal.git'))},'rev-parse',head === 'monica-fixture:main' ? 'refs/heads/main' : 'refs/heads/bw/project'],
           {encoding:'utf8',windowsHide:true}).trim()
       }
       if (args.includes('--version')) console.log('gh version 2.50.0')
+      else if (args[0]==='auth' && args[1]==='status') console.log('github.com')
+      else if (args[0]==='api' && api && args.includes('GET') && args.includes('head=monica-fixture:main') && args.includes('base=main')) console.log('[[]]')
       else if (args[0]==='api' && args.includes('user')) console.log('{"login":"monica-fixture"}')
       else if (args[0]==='api' && api && args.includes('POST')) {
         const body = JSON.parse(fs.readFileSync(0,'utf8'))
-        fs.appendFileSync(log,JSON.stringify({api,body,oid:oid()})+'\\n')
+        fs.appendFileSync(log,JSON.stringify({api,body,oid:oid(body.head)})+'\\n')
         if (open) { console.error('A pull request already exists'); process.exit(1) }
         console.log(JSON.stringify(pr))
       } else if (args[0]==='api' && api && args.includes('GET') &&
@@ -196,5 +199,112 @@ test(
         }
       }
     })
+  }
+)
+
+// Exercise the desktop's own push and review handlers, with a same-name head/base.
+// The settings panel is the observable source of both repository roles.
+const forkAction = '在仓库设置确认两端，用个人仓 main 向团队仓 main 提交评审'
+test(
+  'M079-05 · 两个仓都用 main，评审只带上个人仓的改动',
+  notes(
+    'M079',
+    { 'route/fork': forkAction },
+    '团队主仓和个人派生仓的主分支同名。只在个人仓发布一条修改。',
+    'Windows 隔离桌面。两个本地 Git 仓从同一提交开始，命令行仅记录本次评审请求。',
+    '核对设置中的两端、桌面推送和创建评审、两仓提交及请求内容。未操作普通评审确认弹窗，未访问线上 GitHub。'
+  ),
+  async ({ workbenchPage: page, seededRepoPath: repo }, info) => {
+    info.setTimeout(240000)
+    const root = dirname(repo)
+    const fork = join(root, 'personal.git')
+    const upstream = join(root, 'team.git')
+    const start = git(repo, 'rev-parse', 'HEAD')
+    expect(git(repo, 'branch', '--show-current')).toBe('main')
+    for (const dir of [fork, upstream]) {
+      expect(git(dir, 'rev-parse', 'main')).toBe(start)
+    }
+    await prepareRailPages(page)
+    const repoId = await page.evaluate(() => {
+      const s = window.__store!.getState()
+      if (!s.activeRepoId) {
+        throw new Error('没有活动测试项目')
+      }
+      s.openSettingsTarget({ pane: 'repo', repoId: s.activeRepoId })
+      s.openSettingsPage()
+      return s.activeRepoId
+    })
+    const panel = page.locator('[data-settings-section="project-review-remotes"]')
+    const proof = await evidence(page, info)
+    try {
+      await proof.check(
+        forkAction,
+        '个人仓 main 多一条提交，团队仓 main 不变。发往团队仓的评审以个人仓 main 为来源，差异只有本次新增文件。',
+        panel,
+        async () => {
+          const selects = panel.locator('select')
+          await expect(selects).toHaveCount(2)
+          await selects.first().selectOption('')
+          await selects.first().selectOption('upstream')
+          await selects.last().selectOption('origin')
+          await panel.getByRole('button', { name: '保存设置', exact: true }).click()
+          await expect(panel.getByRole('status')).toHaveText('设置已保存到本机')
+          await expect(selects.first().locator('option:checked')).toHaveText(
+            /monica-team\/project-A · upstream$/i
+          )
+          await expect(selects.last().locator('option:checked')).toHaveText(
+            /monica-fixture\/project-A · origin$/i
+          )
+          const name = 'ordinary-change.txt'
+          writeFileSync(join(repo, name), 'for the team\n', { flag: 'wx' })
+          git(repo, 'add', '--', name)
+          git(repo, 'commit', '-m', 'Ordinary worktree change')
+          const oid = git(repo, 'rev-parse', 'HEAD')
+          expect(git(repo, 'rev-parse', 'HEAD^')).toBe(start)
+          await page.evaluate(
+            async (worktreePath) => window.api.git.push({ worktreePath, connectionId: null }),
+            repo
+          )
+          expect(git(fork, 'rev-parse', 'main')).toBe(oid)
+          const result = await page.evaluate(
+            ({ repo, repoId }) =>
+              window.__store!.getState().createHostedReview(repo, {
+                repoId,
+                worktreePath: repo,
+                provider: 'github',
+                base: 'main',
+                head: 'main',
+                title: 'Review ordinary change',
+                body: 'One file'
+              }),
+            { repo, repoId }
+          )
+          expect(result).toMatchObject({
+            ok: true,
+            number: 7,
+            url: 'https://github.com/monica-team/project-A/pull/7'
+          })
+          expect(git(upstream, 'rev-parse', 'main')).toBe(start)
+          expect(git(fork, 'diff', '--name-only', start, oid)).toBe(name)
+          expect(git(fork, 'show', `${oid}:${name}`)).toBe('for the team')
+          const log = readFileSync(join(root, 'requests.jsonl'), 'utf8').trim().split('\n')
+          expect(log).toHaveLength(1)
+          expect(JSON.parse(log[0])).toMatchObject({
+            api: expect.stringMatching(/^repos\/monica-team\/project-A\/pulls$/i),
+            body: {
+              head: 'monica-fixture:main',
+              head_repo: expect.stringMatching(/^project-A$/i),
+              base: 'main',
+              title: 'Review ordinary change'
+            },
+            oid
+          })
+          return `已核对评审 #7。个人仓 main 为 ${oid.slice(0, 12)}，团队仓仍在 ${start.slice(0, 12)}，仅相差 ${name}。`
+        },
+        ['M079/route/fork']
+      )
+    } finally {
+      await proof.close()
+    }
   }
 )

@@ -14,6 +14,7 @@ import { handleStatusNotice } from '../../support/status-notice'
 const avatar = '主机更新校对头像，访客按标识分别读取校对和私人笔记头像及版本'
 const view = '在本机侧栏切到只读主机，核对公开和个人助手'
 const create = '切回全部主机，在新建群组中选择本机和两名团队助手'
+const revoke = '主机收回起草助手，访客不重开窗口检查原侧栏'
 const edit = '主机收回起草助手后，重新连接并打开原群的管理成员'
 const group = '只读协作组'
 const visibility = 'M527852586876898678815984845751'
@@ -77,10 +78,11 @@ test(
         },
         {
           [visibility]: {
-            'discovery/sidebar': view,
+            'discovery/sidebar': [view, revoke, edit],
             'visibility/create': view,
             'visibility/save': [expose, persisted],
-            'card/avatar': avatar
+            'card/avatar': avatar,
+            'card/groups': create
           }
         }
       ),
@@ -90,7 +92,7 @@ test(
       {
         type: '范围',
         description:
-          '核对默认范围、保存和重启、侧栏、头像接口、建群和重连后管理成员。未发送消息，未验旧提及、历史或物理双机。'
+          '核对默认范围、保存和重启、侧栏、头像接口、建群和重连后管理成员。未发送消息，未验迟到名单、旧提及、历史或物理双机。'
       }
     ]
   },
@@ -113,6 +115,7 @@ test(
             await setTeam(host.page, review.id, true)
             const page = guest.page
             const target = await prepare(pair, projects.A)
+            let ownerGroupId = ''
             let groupId = ''
             try {
               const list = await listOn(page)
@@ -149,9 +152,51 @@ test(
                 )
                 await proof.check(
                   create,
-                  '可选择本机复核、远端起草和校对，没有私人笔记。原群保存正确的主机和成员。',
+                  '可选择本机复核、远端起草和校对，没有私人笔记。本机群成员正确，无法列出或按编号读主机内部群。',
                   row(group),
                   async () => {
+                    const ownerGroup = await host.page.evaluate(
+                      async (botIds) => {
+                        const result = await window.api.runtime.call({
+                          method: 'bots.groups.create',
+                          params: { name: '主机内部讨论', botIds }
+                        })
+                        if (!result.ok) {
+                          throw new Error(result.error.code)
+                        }
+                        return result.result
+                      },
+                      [review.id, personal.id]
+                    )
+                    ownerGroupId = z.object({ group: BotGroupSchema }).parse(ownerGroup).group.id
+                    const ownerGroups = await host.page.evaluate(async () =>
+                      window.api.runtime.call({ method: 'bots.groups.list' })
+                    )
+                    expect(ownerGroups).toMatchObject({
+                      ok: true,
+                      result: { groups: [{ id: ownerGroupId, name: '主机内部讨论' }] }
+                    })
+                    const remote = await page.evaluate(
+                      async ({ selector, groupId }) => {
+                        const list = await window.api.runtimeEnvironments.call({
+                          selector,
+                          method: 'bots.groups.list',
+                          params: {}
+                        })
+                        const read = await window.api.runtimeEnvironments.call({
+                          selector,
+                          method: 'bots.groups.read',
+                          params: { groupId }
+                        })
+                        return { list, read }
+                      },
+                      { selector: target.environmentId, groupId: ownerGroupId }
+                    )
+                    expect(remote.list).toMatchObject({ ok: true, result: { groups: [] } })
+                    expect(remote.read).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+                    expect(remote.read).not.toHaveProperty('result')
+                    expect(JSON.stringify(remote)).not.toContain('主机内部讨论')
+                    await expect(row('主机内部讨论')).toHaveCount(0)
                     await chooseBotHost(page, null)
                     await page
                       .getByRole('button', { name: /新建 bot 或群组|New bot or group/i })
@@ -192,14 +237,27 @@ test(
                         })
                       )
                     }
-                    return '本机群中有本机复核和同一只读主机的两名指定助手，私人笔记没有加入。'
+                    return '本机群中有本机复核和同一只读主机的两名指定助手，私人笔记没有加入。主机有一个内部群，访客列表为空且读群被拒。'
                   },
-                  ['M206/membership/create', 'M206/membership/edit']
+                  ['M206/membership/create', 'M206/membership/edit', `${visibility}/card/groups`]
+                )
+                await proof.check(
+                  revoke,
+                  '原窗口移除起草，仍有校对和本机群。',
+                  list,
+                  async () => {
+                    await expect(row(draft.name)).toBeVisible()
+                    await setTeam(host.page, draft.id, false)
+                    await expect(row(draft.name)).toHaveCount(0, { timeout: 30000 })
+                    await expect(row(review.name)).toBeVisible()
+                    await expect(row(group)).toBeVisible()
+                    return '原窗口已移除起草，校对和原群仍在。'
+                  },
+                  [`${visibility}/discovery/sidebar`]
                 )
               } finally {
                 await proof.close()
               }
-              await setTeam(host.page, draft.id, false)
               const next = await guest.restart()
               await handleStatusNotice(next)
               expect(
@@ -236,13 +294,24 @@ test(
                     }
                     return '重连原主机后打开同一群，校对仍被选中，已收回和从未公开的助手均无选项。'
                   },
-                  ['M206/membership/edit']
+                  ['M206/membership/edit', `${visibility}/discovery/sidebar`]
                 )
               } finally {
                 await after.close()
               }
             } finally {
               try {
+                if (ownerGroupId) {
+                  expect(
+                    await host.page.evaluate(async (groupId) => {
+                      const result = await window.api.runtime.call({
+                        method: 'bots.groups.delete',
+                        params: { groupId }
+                      })
+                      return result.ok
+                    }, ownerGroupId)
+                  ).toBe(true)
+                }
                 if (groupId) {
                   expect(
                     await guest.page.evaluate(async (id) => {

@@ -12,7 +12,7 @@ import { test } from '../../support/read-only-pair'
 
 const feature = 'M527852586876898678815984845751'
 const visible = '甲订阅主机通知，主人公开研发助手，甲核对名片和主人的记忆与活动读取边界'
-const waiting = '乙提交两个待批准的问题，甲查看汇总并搜索主人的记忆和乙的任务词'
+const waiting = '乙查看名片，提交两个问题并核对待批回执，甲查看汇总并搜索主人的记忆和乙的任务词'
 const withdrawn = '主人收回最后一张名片，在原连接核对到达的通知、空名单和待办'
 const points = [`${feature}/card/private`, `${feature}/discovery/events`]
 
@@ -102,6 +102,7 @@ test(
     annotation: [
       ...pointNotes(feature, {
         'card/private': [visible, waiting],
+        'card/own': waiting,
         'discovery/events': [visible, waiting, withdrawn]
       }),
       { type: '环境', description: '本机三进程' },
@@ -249,10 +250,15 @@ test(
                   const panel = page.locator('[data-bot-sidebar-search]:visible')
                   await proof.check(
                     waiting,
-                    '主人读到乙的两个待办编号，甲的通知和名单不含数量或明细，搜索命中公开名称但查不到私有内容。',
+                    '乙看到公开名片和两份对应回执，主人读到乙的两个待办编号，甲的通知和名单不含数量或明细，搜索命中公开名称但查不到私有内容。',
                     panel,
                     async () => {
                       const before = await probe.count()
+                      const directory = await sender.read('bots.list')
+                      expect(directory).toMatchObject({
+                        bots: [{ id: botId, name: team.name, chatSessionId: null }]
+                      })
+                      clean(directory)
                       for (const messageId of messages) {
                         const to = `bot:${botId}`
                         const response = await sender.read('orchestration.peerMailDeliver', {
@@ -301,9 +307,9 @@ test(
                       }
                       await held()
                       await probe.count()
-                      return '主人连续两次读到相同的两个待批编号。甲没有待办、汇总或活动明细，公开名称可搜，三项私有测试词无结果。'
+                      return '乙读到公开名片，两份待批回执的编号和收件人均与其请求一致。主人连续两次读到相同的两个待批编号。甲没有待办、汇总或活动明细，公开名称可搜，三项私有测试词无结果。'
                     },
-                    points
+                    [...points, `${feature}/card/own`]
                   )
                   await panel.locator('input[type=search]').press('Escape')
                   await expect(panel).toHaveCount(0)
