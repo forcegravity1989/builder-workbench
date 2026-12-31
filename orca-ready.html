@@ -5,15 +5,15 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f4ef;color:#152c34;font:17px/1.62 "Microsoft YaHei",sans-serif}main{width:min(1100px,90%);margin:auto;padding:45px 0 36px}header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;color:#285368;font-size:14px;font-weight:700;letter-spacing:.045em}section{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}article{background:white;border:1px solid #b5c3c6;border-top:4px solid #115947;border-radius:6px;padding:22px}article:last-child{border-top-color:#9b4a12}b{color:#115947}h1{font-size:clamp(29px,4vw,48px);line-height:1.25;letter-spacing:-.03em;margin:27px 0 12px}h2{font-size:21px;margin:5px 0 10px;line-height:1.4}p{margin:0}strong{font-weight:700}aside{margin:22px 0 14px;color:white;background:#183842;padding:21px 24px;border-radius:6px}aside strong{color:#aff5d3}aside p+p{margin-top:8px}.lede{font-size:19px;margin-bottom:24px}footer{font-size:14px;color:#384d55;padding-top:14px;border-top:1px solid #a1b3b4;margin-top:24px}footer p+p{margin-top:6px}span{display:inline-block;font-weight:700;color:#78410e}article p{color:#263d46}article b{font-size:14px}.note{padding:4px 2px}@media(max-width:850px){section{grid-template-columns:1fr;gap:12px}main{padding:23px 0}body{font-size:16px}.lede{font-size:17px}article,aside{padding:16px}h1{margin-top:20px;font-size:26px}h2{margin:3px 0 7px}header{font-size:12px}}
 </style></head><body><main>
-<header><div>MONICA　/　社区同步准备</div><div>方法审查　#1344　·　1572326</div></header>
+<header><div>MONICA　/　社区同步准备</div><div>方法审查　#1344　·　1e85b0b</div></header>
 <h1>升级后，原有操作还在吗？</h1>
 <p class="lede">先从代码给出答案。没有用例，也要查清每个条件。真机发现不一致，再追到具体分支。</p>
 <section>
 <article><b>01　同步</b><h2>原有操作和社区改进都要查</h2><p>对照新旧 Orca、同步前 Monica 和候选版。按用户操作查到实际结果，尤其检查自动合并、移走的调用和改变的默认值。</p></article>
 <article><b>02　独立评测</b><h2>先独立找，再用 W 补漏</h2><p>先从代码反查用户能看见的结果，记录发现后再对照完整 W。自己已查过的证据直接复用，只补缺口和分歧。</p></article>
-<article><b>03　真机验证</b><h2>用失败证据挑战代码判断</h2><p>已有同版证据可以复用。例如从文件树打开失败，不能用编辑器的旧故障解释。按入口核对，未查清前保留分歧。</p></article>
+<article><b>03　用例验证</b><h2>用失败证据挑战代码判断</h2><p>普通脚本查规则，真机查实际操作。例如从文件树打开失败，不能用编辑器的旧故障解释。按入口核对，未查清前保留分歧。</p></article>
 </section>
-<aside><p><strong>源码保留率</strong>　保留的条件数 ÷ 同步前可用的条件数。首次与修复使用同一基线，既有缺口单列。</p><p>缺答案、增量未查完、矩阵外有遗漏或证据矛盾，比例显示未知。真机通过率另算，任何已知回退都要处理。</p></aside>
-<p class="note"><span>正式开始前</span>　主干快照有 245 项行为、1,639 个条件。原生路径比对另有 154 条未登记、6 条可能过时，开工时按最新主干核对。路径数不能换算成功能缺陷数。</p>
-<footer><p>核对依据　同步反馈 #1093、评测反馈 #1090、历史实战 #1117、矩阵 #1341、首批用例 #1390。主干 17bc897，首批用例 d95b33e。</p><p>证据边界　历史盲查命中 16 / 22 个已知问题。此次检查流程和工具，使用合成答案验证漏答与反证处理，未执行社区升级、整轮盲测或真机验收。</p></footer>
+<aside><p><strong>源码保留率</strong>　保留的条件数 ÷ 同步前可用的条件数。首次与修复使用同一基线，既有缺口单列。</p><p>缺答案、增量未查完、矩阵外有遗漏或证据矛盾，比例显示未知。用例结果单列，任何已知回退都要处理。</p></aside>
+<p class="note"><span>正式开始前</span>　已核对主干 252 项行为、1,738 个条件，1,666 条原生路径全部对上。优先保护的 798 个条件中，750 个关联脚本，48 个仅有步骤。登记数量不代表通过数量。</p>
+<footer><p>核对依据　同步反馈 #1093、评测反馈 #1090、历史实战 #1117、矩阵 #1341、首批用例 #1390。用例合入后的主干 b4d99cb。</p><p>证据边界　历史盲查命中 16 / 22 个已知问题。此次检查流程和工具，使用合成答案验证漏答与反证处理，未执行社区升级、整轮盲测或真机验收。</p></footer>
 </main></body></html>
