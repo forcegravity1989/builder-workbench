@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/store/slices/browser/profiles/browser-new-tab-profile.ts",
+  "scenes": ["W3 登录与浏览器配置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L179 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Merge Workbench main and preserve W3 account on Orca v272 | https://github.com/forcegravity1989/builder-workbench/commit/44c765e56cc0e9710c41787f3969547c8d577f3a | -  hostId: ExecutionHostId | +import { getW3LocalBrowserDefault } from '@/lib/w3-local-browser-default' | +  LOCAL_EXECUTION_HOST_ID, | +  hostId: ExecutionHostId,",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 BrowserDefault } from '@/lib/w3。"
+}

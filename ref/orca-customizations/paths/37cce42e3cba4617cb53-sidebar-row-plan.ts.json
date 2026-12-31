@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/sidebar-list/sidebar-row-plan.ts",
+  "scenes": ["版本侧栏、固定工作区与绑定"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "侧栏布局、列表和版本工作区定位 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -          ? folders.boundRowsByGroupId(natural, displayRootByIdentity, lineageChildren) | -      const naturalWorktrees = folders.projectRows(natural, groupBy === 'repo') | +  pinnedOnlyIdentities?: ReadonlySet<string> | +      const projectWorktrees = inputs.pinnedOnlyIdentities?.size | +        ? natural.filter((tree) => !inputs.pinnedOnlyIdentities?.has(getWorktreeHostIdentity(tree))) | v1.4.287 90feaa0fde9e6029a3a92806d2046b1accd9b979 → 17224797bf6 aa41603a80e72be68f98e84cf9298875912d6459",
+  "journey": "已定位",
+  "reason": "补丁明确说明 侧栏布局、列表和版本工作区定位。按同名场景检查仍生效的调用。"
+}

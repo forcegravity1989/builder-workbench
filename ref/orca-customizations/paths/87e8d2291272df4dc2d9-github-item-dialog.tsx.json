@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/github-item-dialog/open-dialog/github-item-dialog.tsx",
+  "scenes": ["W3 使用统计"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已关联主干具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/958",
+  "category": "confirmed_product_change",
+  "source": "用户在隐私设置停用上报后停止发送；启用时按安装与可用 W3 身份汇总。 https://github.com/forcegravity1989/builder-workbench/commit/584903639868a91ac1f832a3cc20eca963a98d63",
+  "journey": "主干变更关联",
+  "reason": "https://github.com/forcegravity1989/builder-workbench/pull/958；按对应主干用户旅程复验。"
+}

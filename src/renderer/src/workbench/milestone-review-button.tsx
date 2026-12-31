@@ -84,7 +84,7 @@ export function MilestoneReviewButton({
               }
             }}
           >
-            {writing ? '提交中…' : '提交到通用区'}
+            {writing ? '提交中…' : '提交'}
           </Button>
         </TooltipTrigger>
         <TooltipContent>{shareTip('milestones')}</TooltipContent>

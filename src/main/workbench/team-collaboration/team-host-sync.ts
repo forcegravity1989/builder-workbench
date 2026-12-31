@@ -9,7 +9,6 @@ import {
   encodePairingOffer,
   parsePairingCode
 } from '../../../shared/remote-runtime/pairing/pairing'
-import { sameHostKeyB64 } from '../../../shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 import {
   addEnvironmentFromPairingCode,
   listEnvironments,
@@ -22,6 +21,8 @@ import {
   teamHostName,
   teamHostLabelTarget,
   planTeamHostRefresh,
+  groupTeamHostOffers,
+  selectTeamHostOffer,
   type TeamSavedHost
 } from '../../../shared/team-host-refresh'
 import { writePluginFileAtomically } from '../../plugins/installation/plugin-atomic-file-write'
@@ -29,6 +30,7 @@ import { writePluginFileAtomically } from '../../plugins/installation/plugin-ato
 export type TeamHostSyncDeps = {
   userDataPath: string
   preserveOtherHosts?: boolean
+  incomplete?: boolean
   refreshAddresses?: boolean
   isCurrentBinding?: () => boolean
   /** Keeps a freshly saved host disconnected until the user connects it. */
@@ -173,52 +175,54 @@ async function syncTeamHostsOnce(
   const offers = hosts.flatMap((host) => {
     const pairingCode = host.orca_endpoint
     const offer = pairingCode ? parsePairingCode(pairingCode) : null
-    return pairingCode && offer ? [{ host, pairingCode, offer }] : []
+    if (
+      !pairingCode ||
+      !offer ||
+      offer.relay ||
+      offer.scope === 'mobile' ||
+      (offer.teamBinding &&
+        (offer.teamBinding.memberId.toLowerCase() !== host.member_id.toLowerCase() ||
+          !offer.teamBinding.teamGroupId.trim()))
+    ) {
+      return []
+    }
+    return [{ host, pairingCode, offer }]
   })
-  // Binding order is stable. Use the first offer for each device and member, even if
-  // another group still has an older token. Keep different members for conflict checks.
-  const published = deps.preserveOtherHosts
-    ? offers.filter(
-        ({ host, offer }, index) =>
-          !offers
-            .slice(0, index)
-            .some(
-              (previous) =>
-                previous.host.member_id.toLowerCase() === host.member_id.toLowerCase() &&
-                sameHostKeyB64(previous.offer.publicKeyB64, offer.publicKeyB64)
-            )
-      )
-    : offers
-  for (const { host, pairingCode, offer } of published) {
+  const { groups, conflicts } = groupTeamHostOffers(offers)
+  for (const host of conflicts) {
+    fail(host.name ?? host.member_id, 'conflict')
+  }
+  for (const group of groups) {
     if (deps.isCurrentBinding?.() === false) {
       break
     }
-    if (host.member_id.toLowerCase() === currentMemberId?.toLowerCase()) {
+    const first = group[0]
+    if (!first || first.host.member_id.toLowerCase() === currentMemberId?.toLowerCase()) {
       continue
     }
-    const name = host.name ?? host.member_id
+    const name = first.host.name ?? first.host.member_id
     try {
       const listed = await listEnvironments(deps.userDataPath)
       if (deps.isCurrentBinding?.() === false) {
         break
       }
-      const uniqueOwner = !published.some(
-        (other) =>
-          other.host.member_id.toLowerCase() !== host.member_id.toLowerCase() &&
-          sameHostKeyB64(other.offer.publicKeyB64, offer.publicKeyB64)
-      )
       const saved = savedHosts(listed, managed, deps.refreshAddresses === true)
+      const selected = selectTeamHostOffer(group, saved, !!deps.incomplete)
+      if (selected === 'skip') {
+        continue
+      }
+      if (selected === 'conflict') {
+        fail(name, 'conflict')
+        continue
+      }
+      const { host, offer, pairingCode } = selected
+      // A different key for this member must not replace a disputed pairing.
       const plan = planTeamHostRefresh(
         host,
-        {
-          endpoint: offer.endpoint,
-          deviceToken: offer.deviceToken,
-          publicKeyB64: offer.publicKeyB64,
-          accessMode: offer.accessMode
-        },
+        offer,
         saved,
-        uniqueOwner,
-        deps.preserveOtherHosts
+        true,
+        deps.preserveOtherHosts || conflicts.length > 0
       )
       if (plan.action === 'conflict') {
         fail(name, 'conflict')
@@ -263,14 +267,7 @@ async function syncTeamHostsOnce(
           console.warn('[workbench-team-hosts] Failed to reactivate updated host transport:', error)
         }
       }
-      const target = teamHostLabelTarget(
-        host,
-        offer,
-        saved,
-        uniqueOwner,
-        environmentId,
-        plan.action
-      )
+      const target = teamHostLabelTarget(host, offer, saved, true, environmentId, plan.action)
       if (target) {
         result.hostMembers ??= []
         result.hostMembers.push({

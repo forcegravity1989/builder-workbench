@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/feedback/feedback-image-attachments.ts",
+  "scenes": ["左侧导航的帮助与反馈挂载"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "反馈图片附件复用 | https://github.com/forcegravity1989/builder-workbench/commit/af1ac242150d9be8357909dfdfdd6b7c80aff56e | -const FEEDBACK_IMAGE_EXTENSIONS: Record<string, string> = { | +export const FEEDBACK_IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {",
+  "journey": "已定位",
+  "reason": "补丁明确说明 反馈图片附件。按同名场景检查仍生效的调用。"
+}

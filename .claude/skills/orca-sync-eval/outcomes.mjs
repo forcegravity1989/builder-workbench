@@ -1,6 +1,6 @@
 // A positive script result is evidence for its assertions only. Compare full behaviours
 // only after an independent review of the same evidence and the frozen expectation.
-export function assessment({ catalogIds, results }, runs, stage) {
+export function assessment({ catalogIds, results, evidenceIds }, runs, stage) {
   const byId = {}
   const counts = {}
   const manual = []
@@ -18,7 +18,7 @@ export function assessment({ catalogIds, results }, runs, stage) {
       item?.coverage === '完整实测' &&
       !item.manual &&
       !(id === 'M091' && run.topology !== 'physical')
-    let status = '待检视'
+    let status = evidenceIds?.[stage] && !evidenceIds[stage].includes(id) ? '无实测原件' : '待检视'
     if (item?.manual) {
       manual.push(id)
       status = '待人工'

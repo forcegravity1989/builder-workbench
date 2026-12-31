@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/native-chat/NativeChatSurface.tsx",
+  "scenes": ["Monica 使用助手与探索入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/819 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) 669190e2fe8 [AI] 【产品基础】从 Monica 答疑直达页面、演示与跟做 (#819) | v1.4.287 9f2d07b6bbfd8af2678a1b6a1c1d2704e721840b → 17224797bf6 652d6dcf2d58d88272bbe6574389c88cdee644fa",
+  "journey": "变更关联",
+  "reason": "原差异所列 #819 的用户结果与场景一致，逐路径调用见原证据。"
+}

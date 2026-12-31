@@ -19,7 +19,7 @@ describe('Windows bridge updater feed and readiness', () => {
     netRequestMock.mockReset()
   })
 
-  it('selects stable and stable-arm64 generic channels on Windows main-repo feeds and leaves dev, macOS, and Linux unchanged', () => {
+  it('selects matching Windows feeds by product and CPU and leaves dev, macOS, and Linux unchanged', async () => {
     expect(getGenericUpdateFeedOptions(FEED_URL, { platform: 'win32', arch: 'x64' })).toEqual({
       provider: 'generic',
       url: FEED_URL,
@@ -101,6 +101,30 @@ describe('Windows bridge updater feed and readiness', () => {
       url: FEED_URL,
       useMultipleRangeRequest: false
     })
+
+    vi.stubEnv('WORKBENCH_SHELL', '1')
+    vi.resetModules()
+    try {
+      const monica = await import('./updater-generic-feed-options')
+      const { getReleaseDownloadUrl, getPlatformManifestName } =
+        await import('./releases/updater-release-readiness')
+      const url = getReleaseDownloadUrl('v1.4.306')
+      expect(url).toBe('https://github.com/forcegravity1989/monica/releases/download/v1.4.306')
+      vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+      const arch = vi.spyOn(process, 'arch', 'get')
+      for (const [cpu, channel] of [
+        ['x64', 'latest'],
+        ['arm64', 'latest-arm64']
+      ] as const) {
+        arch.mockReturnValue(cpu)
+        expect(getPlatformManifestName()).toBe(`${channel}.yml`)
+        expect(monica.getGenericUpdateFeedOptions(url)).toMatchObject({ url, channel })
+      }
+    } finally {
+      vi.restoreAllMocks()
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    }
   })
 
   it('classifies missing stable*.yml errors identically to latest*.yml errors', () => {

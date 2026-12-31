@@ -1,0 +1,11 @@
+{
+  "path": "tests/tools/win-update-e2e/preflight.mjs",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已核对固定两树补丁",
+  "evidence": "待补",
+  "category": "sync_delta",
+  "source": "v1.4.287 bcb134ffbdec7594b9a39655c376917402eac3e6 → 17224797bf6 6fe4c2a32f030aebffe7971bf0052518a231b25c | -// Find app processes by excluding daemon-entry.js from Orca.exe command lines; exe path scopes isolated-target refusals. | + * Find running Orca APP processes (main window process), excluding daemons. | + * The daemon runs as Orca.exe too but always carries the daemon-entry.js marker",
+  "journey": "变更关联",
+  "reason": "旧版包到新版包的验证工具差异；沿 Windows 更新测试运行入口核对命令、安装驱动、进程与读回探针，实测另见 PR。"
+}

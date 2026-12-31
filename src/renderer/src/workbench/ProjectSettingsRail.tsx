@@ -161,9 +161,10 @@ export function ProjectSettingsRail({
                 </button>
               </TooltipTrigger>
               <TooltipContent>
+                改为团队项目后，已连接此主机的成员可按权限查看。切换类型不会登记到群，改回个人也不会取消群登记。
                 {charter
-                  ? '团队项目会显示在已连接此主机的成员的项目墙。首次设置只提交项目名和仓库清单，不上传代码或本机归档。改回个人不取消群登记。'
-                  : '个人项目不显示在其他客户端的共享项目墙。此设置保存在项目所属主机，不提交评审。'}
+                  ? '首次设置只提交项目名和仓库清单，不上传代码或本机归档。'
+                  : '此设置保存在项目所属主机，不提交评审。'}
               </TooltipContent>
             </Tooltip>
             <Select
@@ -234,36 +235,19 @@ export function ProjectSettingsRail({
             </button>
           )}
           {charter ? (
-            <>
-              {dirty && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="wb-btn wb-btn-ghost"
-                      disabled={model.busy || !model.form?.value.name.trim()}
-                      onClick={() => void charter(false)}
-                    >
-                      本地保存
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>仅在本机更新项目名片，团队看不到本次修改。</TooltipContent>
-                </Tooltip>
-              )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="wb-btn wb-btn-primary"
-                    disabled={model.busy || !model.form?.value.name.trim()}
-                    onClick={() => void charter(true)}
-                  >
-                    提交到通用区
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{shareTip('charter')}</TooltipContent>
-              </Tooltip>
-            </>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="wb-btn wb-btn-primary"
+                  disabled={model.busy || !model.form?.value.name.trim()}
+                  onClick={() => void charter()}
+                >
+                  {model.busy ? '提交中…' : '提交'}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{shareTip('charter')}</TooltipContent>
+            </Tooltip>
           ) : model.merged ? (
             <button
               type="button"

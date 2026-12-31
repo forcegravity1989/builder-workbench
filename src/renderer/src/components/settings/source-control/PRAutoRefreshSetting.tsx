@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -99,8 +100,9 @@ export function PRAutoRefreshSetting({
   const environmentId = runtimeTargetEnvironmentId(hostScope.target)
   const remoteHostName = useAppStateValue((state) =>
     environmentId
-      ? (state.runtimeEnvironments.find((entry) => entry.id === environmentId)?.name ??
-        t('auto.components.settings.GitPane.prAutoRefreshUnknownHost', 'the selected server'))
+      ? (runtimeDisplayName(
+          state.runtimeEnvironments.find((entry) => entry.id === environmentId)
+        ) ?? t('auto.components.settings.GitPane.prAutoRefreshUnknownHost', 'the selected server'))
       : null
   )
   const { cadence, unsupported, update } = usePRAutoRefreshHostCadence(

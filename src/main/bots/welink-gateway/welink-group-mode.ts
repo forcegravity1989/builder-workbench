@@ -11,7 +11,7 @@ const FILE_VERSION = 1
 
 /** The mode and how many times it has been switched to. The count is what makes two flips with no
  *  message in between still start everyone over: the mode is back where it began, the count is not. */
-export type WelinkGroupMode = { parallel: boolean; epoch: number }
+export type WelinkGroupMode = { smart?: true; parallel: boolean; epoch: number }
 
 type StoredMode = WelinkGroupMode & { version: number }
 
@@ -33,6 +33,7 @@ export function readWelinkGroupMode(
       return SERIAL
     }
     return {
+      ...(stored.smart === true && stored.parallel === true ? { smart: true as const } : {}),
       parallel: stored.parallel === true,
       epoch: typeof stored.epoch === 'number' ? stored.epoch : 0
     }
@@ -45,27 +46,29 @@ export function readWelinkGroupMode(
 export function readWelinkGroupParallel(
   botId: string,
   folder: string = welinkGatewayFolder()
-): boolean {
-  return readWelinkGroupMode(botId, folder).parallel
+): boolean | 'smart' {
+  const mode = readWelinkGroupMode(botId, folder)
+  return mode.smart ? 'smart' : mode.parallel
 }
 
 /** Throws when it cannot be written: a switch the owner made must not read back as the old mode. */
 export function writeWelinkGroupParallel(
   botId: string,
-  parallel: boolean,
+  parallel: boolean | 'smart',
   folder: string = welinkGatewayFolder()
 ): void {
   const current = readWelinkGroupMode(botId, folder)
   // Writing the mode it already holds is not a switch. A second settings panel still showing the old
   // value must not start everyone over again when its owner flips what is already set.
-  if (current.parallel === parallel) {
+  if ((current.smart ? 'smart' : current.parallel) === parallel) {
     return
   }
   const file = modeFile(botId, folder)
   mkdirSync(join(file, '..'), { recursive: true })
   const body: StoredMode = {
     version: FILE_VERSION,
-    parallel,
+    parallel: !!parallel,
+    ...(parallel === 'smart' ? { smart: true as const } : {}),
     epoch: current.epoch + 1
   }
   writeFileDurableSync(`${file}.tmp`, file, JSON.stringify(body, null, 2))

@@ -26,8 +26,8 @@ export function requirements(row) {
   })
 }
 
-export function validateProof(row, proof, run) {
-  assert(row.verified && Array.isArray(proof), '整项实测须先核实 W 并逐条件举证')
+export function validateProof(row, proof, run, complete = true) {
+  assert(row.verified && Array.isArray(proof) && proof.length, '整项实测须先核实 W 并逐条件举证')
   const keys = new Set(requirements(row).map((r) => r.key))
   const used = new Map()
   for (const { key, checks, observation, visual, sharedBasis } of proof) {
@@ -62,5 +62,7 @@ export function validateProof(row, proof, run) {
       `缺独立读回或画面核对 ${key}`
     )
   }
-  assert(!keys.size, `缺少必要条件 ${[...keys].join(',')}`)
+  if (complete) {
+    assert(!keys.size, `缺少必要条件 ${[...keys].join(',')}`)
+  }
 }

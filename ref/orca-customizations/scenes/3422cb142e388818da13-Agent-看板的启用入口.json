@@ -1,0 +1,6 @@
+{
+  "name": "Agent 看板的启用入口",
+  "scope": "智能体看护的横向入口",
+  "acceptance": "用干净的 Monica 配置进入设置的实验功能，搜索并打开 Agent Dashboard 开关。主动开启后从工作区侧栏打开看板。关闭时检查主导航沿原可见规则。",
+  "references": "[入口与接线](../../src/renderer/src/components/settings/advanced/ExperimentalPane.tsx) · [实现或消费者](../../src/renderer/src/components/dashboard/settings/AgentDashboardExperimentalSetting.tsx) · [稳定依据](../../ref/upstream.md#07-bw-桌面入口核对)"
+}

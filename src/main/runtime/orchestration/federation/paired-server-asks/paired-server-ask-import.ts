@@ -1,7 +1,10 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
+import { filePrompt, settleFiles } from './outgoing-files'
 // What this computer does with an item a paired server queued for it, decided once at import, in
 // one write, so a slow admission never holds the pull: an ask from an always-allowed server is
 // admitted after the acknowledgment; one from any other server (unset or switch off) waits behind
 // that server's prompt; one for no active agent is declined.
+import { remindOwner } from './remind-owner'
 import { z } from 'zod'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { isGeneratedId } from '../../db/generated-id'
@@ -107,6 +110,10 @@ export function declineHeldPairedServerAsk(
   reason?: PairedServerDeclineReason
 ): void {
   const db = runtime.getOrchestrationDb()
+  if (filePrompt(row)) {
+    settleFiles(runtime, row, false)
+    return
+  }
   const ask = ClientAskPayload.safeParse(safeJson(row.payload))
   if (dropPairedServerAsk(db, row.message_id)) {
     declinePairedServerAsk(
@@ -157,9 +164,27 @@ function knownConversation(db: OrchestrationDb, asks: PairedServerAsks, conversa
     : undefined
 }
 
+/** Only a reply to a message this recipient actually sent on this pairing. */
+export function answersParticipant(
+  db: OrchestrationDb,
+  conversationId: string,
+  to: string,
+  replyTo?: string | null
+): boolean {
+  return (
+    !!replyTo &&
+    tookPart(db, conversationId, to) &&
+    !!db.db
+      .prepare(
+        "SELECT 1 FROM federation_relay_items WHERE dispatch_id=? AND direction='to_home' AND message_id=? AND json_extract(payload,'$.fromAddress')=?"
+      )
+      .get(conversationId, replyTo, to)
+  )
+}
+
 /** Whether the agent `to` names took part in the conversation: mail a person or an allowance admitted
  *  to it there. A decline, a withdraw or a held card names an agent without admitting anything. */
-function tookPart(db: OrchestrationDb, conversationId: string, to: string): boolean {
+export function tookPart(db: OrchestrationDb, conversationId: string, to: string): boolean {
   return (
     db.db
       .prepare(
@@ -202,7 +227,7 @@ function decideAsk(
     server_key: asks.serverKey,
     environment_id: asks.environmentId,
     root_session: ask.rootSession,
-    payload: JSON.stringify(ask)
+    payload: JSON.stringify({ ...ask, localShare: asks.sharedHost === true })
   }
   const decline = (reason: PairedServerDeclineReason) =>
     declinePairedServerAsk(
@@ -217,13 +242,14 @@ function decideAsk(
       reason
     )
   const access = getPairedServerAccess(db, asks.serverKey)?.state
-  if (!bot || bot.paused || !runtime.bots.enabled()) {
+  if (!bot || (!asks.sharedHost && !isTeamBot(bot)) || bot.paused || !runtime.bots.enabled()) {
     decline({ kind: 'no_active_bot' })
   } else if (access === 'allowed') {
     holdPairedServerAsk(db, { ...row, bot_id: bot.id, state: 'admit' })
   } else {
     // Unset or switch off ('dismissed'): ask each time, never decline silently.
     holdPairedServerAsk(db, { ...row, bot_id: bot.id, state: 'card' })
+    remindOwner(runtime, bot.id, item.messageId, 'task')
     // Only the server's first waiting ask shows a prompt; a later one joins its waiting list, which
     // the server chat's ask rows read on a chats notice.
     if (listPairedServerAsks(db, { state: 'card', serverKey: asks.serverKey }).length === 1) {
@@ -290,7 +316,7 @@ export async function importPairedServerItem(
             verifiedHostId: asks.sharedHost ? undefined : asks.serverInstallationId,
             teammate: asks.sharedHost === true
           }),
-          admits: (to) => tookPart(db, item.conversationId, to),
+          admits: (to) => answersParticipant(db, item.conversationId, to, data.replyTo),
           keepLegacyAttachedRouting: true
         },
         () => (db.getPeerMailMessage(item.messageId) ? true : null)

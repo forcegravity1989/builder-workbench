@@ -1,0 +1,6 @@
+{
+  "name": "自管产物分享与链接批注",
+  "scope": "W03 分享评审材料、W04 分享验收证据",
+  "acceptance": "从浏览器、编辑器或 CLI 发布本地 HTML，通过团队链接打开，核对本地资源与分享页元素批注。另从远程 HTML 预览分享，在另一台机器核对页面与 raw 中已授权的相对资源。用弹层首次分享和更新后粘贴核对链接。重启后读回已发布记录，撤回后再用链接验证。",
+  "references": "[入口与接线](../../src/cli/artifacts/artifacts.ts) · [发布流程](../../src/renderer/src/components/artifacts/artifact-publish-flow.ts) · [分享弹层](../../src/renderer/src/components/artifacts/ArtifactPublishButton.tsx) · [稳定依据](../../docs/05-features/artifact-sharing/STATUS.md)"
+}

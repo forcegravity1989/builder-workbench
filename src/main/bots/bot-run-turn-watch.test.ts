@@ -439,6 +439,15 @@ it('a bot-run wake reads the operation window without tool output', async () => 
   })
   journal.accept('run', { providerIdentity: codexEcho(0) })
   journal.writeTurn('running', undefined, agentJournalSubmissionKey('run'))
+  // Only the exact admitted group correction may share this answer.
+  const correction = journal.admit('correction')
+  journal.dispatch({
+    clientMessageId: 'correction',
+    state: 'pending',
+    turnScope: { kind: 'turn', turnItemId: journal.turnItemId },
+    fence: 1
+  })
+  journal.accept('correction', { providerIdentity: codexEcho(3) })
   const toolOutput = 'line of tool output\n'.repeat(2_000)
   journal.writeTurnItem(codexEcho(1), {
     kind: 'tool-call',
@@ -483,7 +492,8 @@ it('a bot-run wake reads the operation window without tool output', async () => 
   const ended = watchBotTurnEnds(host as never).next({
     sessionId: 'chat',
     clientMessageId: 'run',
-    fingerprint
+    fingerprint,
+    supplements: new Map([['correction', correction]])
   })
   await vi.waitFor(() => expect(calls.length).toBe(1))
 

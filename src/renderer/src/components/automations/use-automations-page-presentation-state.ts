@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../shared/execution-host/runtime-display-name'
 import { capturedAutomationOwner } from './hosts/automation-captured-owner'
 import { useCallback, useEffect, useMemo } from 'react'
 import {
@@ -98,7 +99,7 @@ export function useAutomationsPagePresentationState({
       labels.set(`ssh:${encodeURIComponent(targetId)}`, label)
     }
     for (const environment of runtimeEnvironments) {
-      labels.set(`runtime:${encodeURIComponent(environment.id)}`, environment.name)
+      labels.set(`runtime:${encodeURIComponent(environment.id)}`, runtimeDisplayName(environment))
     }
     for (const [hostId, label] of hostLabelOverrides) {
       labels.set(hostId, label)

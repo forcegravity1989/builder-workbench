@@ -18,6 +18,8 @@ type GatewayInstance = {
 }
 
 export type WelinkGatewayService = {
+  currentOwner?: () => Promise<string | null>
+  notifyOwner?(botId: string, owner: string, text: string): Promise<void>
   start(): Promise<void>
   stop(): void
   /** After credentials were saved (or cleared) for one bot: reconnect it on the new pair. */
@@ -29,21 +31,42 @@ export type WelinkGatewayService = {
 
 export function createWelinkGatewayService(
   runtime: OrcaRuntimeService,
-  toolVersion: string
+  toolVersion: string,
+  currentOwner?: () => Promise<string | null>
 ): WelinkGatewayService {
   const instances = new Map<string, GatewayInstance>()
 
-  const server = createWelinkPushServer((assistant, groupId, text, atList) => {
-    const matches = runtime.bots.list().filter((bot) => bot.name === assistant)
-    if (matches.length > 1) {
-      return 'ASSISTANT_AMBIGUOUS'
+  const server = createWelinkPushServer(
+    (assistant, groupId, text, atList) => {
+      const matches = runtime.bots.list().filter((bot) => bot.name === assistant)
+      if (matches.length > 1) {
+        return 'ASSISTANT_AMBIGUOUS'
+      }
+      if (!matches.length) {
+        return 'ASSISTANT_NOT_FOUND'
+      }
+      const instance = instances.get(matches[0].id)
+      return instance ? instance.driver.push(groupId, text, atList) : 'ASSISTANT_NOT_CONNECTED'
+    },
+    async (assistant, groupId, groupName) => {
+      const matches = runtime.bots.list().filter((bot) => bot.name === assistant)
+      const bot = matches[0]
+      const denied = { ok: false, reason: 'GROUP_NOT_BOUND' } as const
+      if (!runtime.bots.enabled() || matches.length !== 1 || !instances.has(bot.id)) {
+        return denied
+      }
+      const bound = () => {
+        const target = new WelinkConversationStore(bot.id).resolvePushTarget(groupId)
+        return typeof target !== 'string' && target.chatReceived === true
+      }
+      if (!bound()) {
+        return denied
+      }
+      const { lookupGroupSpace } = await import('../../ipc/team-collaboration')
+      const result = await lookupGroupSpace(groupId, groupName)
+      return instances.has(bot.id) && bound() ? result : denied
     }
-    if (!matches.length) {
-      return 'ASSISTANT_NOT_FOUND'
-    }
-    const instance = instances.get(matches[0].id)
-    return instance ? instance.driver.push(groupId, text, atList) : 'ASSISTANT_NOT_CONNECTED'
-  })
+  )
   server.on('error', (error) => console.warn('[welink-gateway] local push unavailable', error))
 
   const stopBot = (botId: string): void => {
@@ -130,6 +153,10 @@ export function createWelinkGatewayService(
       await connectBot(bot)
     },
     stopBot,
+    currentOwner,
+    async notifyOwner(botId, owner, text) {
+      await instances.get(botId)?.driver.push(null, text, undefined, owner)
+    },
     statusFor(botId) {
       return instances.get(botId)?.connection.currentStatus ?? { state: 'unconfigured' }
     },

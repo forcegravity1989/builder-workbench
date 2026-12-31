@@ -1,5 +1,6 @@
 // The top of a bot's Activity tab: its picture (edited in place), name, what it is doing now or does next,
 // and its settings.
+import { BotWelinkGuide } from '@/workbench/bots/BotWelinkGuide'
 import { isWorkbenchShell } from '@/workbench/is-workbench-shell'
 import { useMemo } from 'react'
 import { Copy, MoreHorizontal, Pause, Play, Settings, Share2, UserPlus } from 'lucide-react'
@@ -259,17 +260,19 @@ function BotPanelHeaderActions({
   return (
     <>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost-muted"
-            size="icon-xs"
-            aria-label={settingsLabel}
-            data-bot-panel-gear=""
-            onClick={openSettings}
-          >
-            <Settings className="size-3.5" />
-          </Button>
-        </TooltipTrigger>
+        <BotWelinkGuide botId={bot.id} step="settings" advance={openSettings}>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost-muted"
+              size="icon-xs"
+              aria-label={settingsLabel}
+              data-bot-panel-gear=""
+              onClick={openSettings}
+            >
+              <Settings className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+        </BotWelinkGuide>
         <TooltipContent side="bottom" sideOffset={4}>
           {settingsLabel}
         </TooltipContent>
@@ -305,14 +308,13 @@ function BotPanelHeaderActions({
               {bot.paused ? <Play /> : <Pause />}
               {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
             </DropdownMenuItem>
-            {!isWorkbenchShell() ? (
-              <DropdownMenuItem onSelect={() => setSharing('copy')}>
-                <Share2 />
-                {sharingOffered
-                  ? t('bots.share.shareCopy', 'Send a copy…')
-                  : t('bots.share.shareBot', 'Share bot…')}
-              </DropdownMenuItem>
-            ) : null}
+            <DropdownMenuItem onSelect={() => setSharing('copy')}>
+              <Share2 />
+              {sharingOffered
+                ? t('bots.share.shareCopy', 'Send a copy…')
+                : t('bots.share.shareBot', 'Share bot…')}
+            </DropdownMenuItem>
+
             {folderPath ? (
               <>
                 <DropdownMenuSeparator />

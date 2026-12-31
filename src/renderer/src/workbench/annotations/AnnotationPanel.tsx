@@ -1,3 +1,4 @@
+import { useAnnotationDraft } from './use-annotation-draft'
 import { ArrowUp, Check, Copy, MessageSquarePlus, Pencil, Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
@@ -10,16 +11,18 @@ import './annotations.css'
 
 /** Panel card: number + object + text, with card-level inline edit and delete. */
 function AnnotationCard({
+  boardId,
   item,
   onUpdate,
   onRemove
 }: {
+  boardId?: string
   item: BoardAnnotation & { number: number }
   onUpdate(id: string, text: string): void
   onRemove(id: string): void
 }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(item.text)
+  const { draft, setDraft, reset } = useAnnotationDraft(boardId, item.id, item.text)
   return (
     <div className="g3-annot-card">
       <span className="g3-annot-num">{item.number}</span>
@@ -38,7 +41,7 @@ function AnnotationCard({
               <button
                 type="button"
                 onClick={() => {
-                  setDraft(item.text)
+                  reset()
                   setEditing(false)
                 }}
               >
@@ -50,6 +53,7 @@ function AnnotationCard({
                 disabled={!draft.trim()}
                 onClick={() => {
                   onUpdate(item.id, draft.trim())
+                  reset(draft.trim())
                   setEditing(false)
                 }}
               >
@@ -64,7 +68,6 @@ function AnnotationCard({
       <BoardIconButton
         label={`编辑批注 ${item.number}（${item.ref.label}）`}
         onClick={() => {
-          setDraft(item.text)
           setEditing(true)
         }}
       >
@@ -88,6 +91,7 @@ function AnnotationCard({
  * panel never grows without bound or covers the board.
  */
 export function AnnotationPanel({
+  boardId,
   annotations,
   annotating,
   worktreeId,
@@ -102,6 +106,7 @@ export function AnnotationPanel({
   onSent,
   onSendDirect
 }: {
+  boardId?: string
   annotations: (BoardAnnotation & { number: number })[]
   annotating: boolean
   worktreeId: string | null
@@ -143,7 +148,13 @@ export function AnnotationPanel({
       <div className="g3-annot-list">
         {annotations.length ? (
           annotations.map((item) => (
-            <AnnotationCard key={item.id} item={item} onUpdate={onUpdate} onRemove={onRemove} />
+            <AnnotationCard
+              boardId={boardId}
+              key={item.id}
+              item={item}
+              onUpdate={onUpdate}
+              onRemove={onRemove}
+            />
           ))
         ) : (
           <p className="g3-muted g3-annot-empty">暂无批注</p>

@@ -21,71 +21,39 @@ const fingerprint = (raw: string) => `sha256:${createHash('sha256').update(raw).
 const mismatch = () => new Error('资料与引用的归档不一致，请核对原计划和验收记录。')
 const jsonPath = /^\.bw\/planning\/([^/]+)\/(data|acceptance)\.json$/
 
-// Only the selected file can be written. Its archived references must already
-// exist on the service, where Git commit IDs differ from the local repository.
+// A previous review is a local reading hint. Omit only that hint from the
+// wire copy so older services do not require the entire prior publication chain.
+function publicationPlan(raw: string) {
+  const plan = JSON.parse(raw)
+  delete plan.summary.progressSource
+  return plan
+}
+
 export async function publishProjectDocument(
   snapshot: ProjectMaterialSnapshot,
   project: PublishedProject,
   path: string,
   readLocal: (commit: string) => Promise<Source>,
-  readRemote: (commit: string) => Promise<PublishedProject>,
   commit: (base: PublishedProject, files: Record<string, string>) => Promise<PublishedProject>
 ) {
-  async function pin(ref: Ref, kind: 'data' | 'acceptance'): Promise<Ref> {
-    const file = `.bw/planning/${ref.version}/${kind}.json`
+  async function pin(ref: Ref): Promise<Ref> {
+    const file = `.bw/planning/${ref.version}/data.json`
     const raw = project.files?.[file]
     const sourceCommit = project.fileRevisions?.[file]?.revision ?? project.revision
-    const missing = () =>
-      new Error(
-        kind === 'data'
-          ? '请先提交与此次验收对应的版本计划，再提交验收。'
-          : '请先提交计划引用的验收记录，再提交计划。'
-      )
-    if (!raw || !sourceCommit) {
-      throw missing()
+    const archive = await readLocal(ref.sourceCommit)
+    const data = archive.files[file]
+    if (
+      archive.head !== ref.sourceCommit ||
+      !data ||
+      fingerprint(data) !== ref.revision ||
+      JSON.parse(data).cycleId !== ref.cycleId
+    ) {
+      throw mismatch()
     }
-    // A plan can itself cite a preceding acceptance. Compare the pinned chain,
-    // not the latest copies of those earlier files, which may have changed.
-    let local = ref
-    let remote = raw
-    let type = kind
-    for (let depth = 0; depth < 100; depth++) {
-      const key = `.bw/planning/${local.version}/${type}.json`
-      const archive = await readLocal(local.sourceCommit)
-      const data = archive.files[key]
-      if (
-        archive.head !== local.sourceCommit ||
-        !data ||
-        fingerprint(data) !== local.revision ||
-        JSON.parse(data).cycleId !== local.cycleId
-      ) {
-        throw mismatch()
-      }
-      if (data === remote) {
-        return { ...ref, sourceCommit, revision: fingerprint(raw) }
-      }
-      const before = JSON.parse(data)
-      const after = JSON.parse(remote)
-      const from = type === 'data' ? before.summary.progressSource : before.planRef
-      const to = type === 'data' ? after.summary.progressSource : after.planRef
-      if (!from || !to) {
-        throw missing()
-      }
-      local = { ...from }
-      from.sourceCommit = to.sourceCommit
-      from.revision = to.revision
-      if (!isDeepStrictEqual(before, after)) {
-        throw missing()
-      }
-      type = type === 'data' ? 'acceptance' : 'data'
-      const pinned = await readRemote(to.sourceCommit)
-      const prior = pinned.files?.[`.bw/planning/${to.version}/${type}.json`]
-      if (!prior || pinned.revision !== to.sourceCommit || fingerprint(prior) !== to.revision) {
-        throw mismatch()
-      }
-      remote = prior
+    if (!raw || !sourceCommit || !isDeepStrictEqual(publicationPlan(data), publicationPlan(raw))) {
+      throw new Error('请先提交与此次验收对应的版本计划，再提交验收。')
     }
-    throw mismatch()
+    return { ...ref, sourceCommit, revision: fingerprint(raw) }
   }
   async function rewriteReferences(file: string, raw: string): Promise<string> {
     if (file === '.bw/project.toml' || file === PROJECT_METRICS_PATH) {
@@ -104,16 +72,11 @@ export async function publishProjectDocument(
       throw mismatch()
     }
     if (match[2] === 'data') {
-      const plan = PlanningMaterialSchema.parse(parsed)
-      const ref = plan.summary.progressSource
-      if (!ref) {
+      PlanningMaterialSchema.parse(parsed)
+      if (!parsed.summary.progressSource) {
         return raw
       }
-      const next = await pin(ref, 'acceptance')
-      if (ref.sourceCommit === next.sourceCommit) {
-        return raw
-      }
-      parsed.summary.progressSource = next
+      delete parsed.summary.progressSource
     } else {
       if (
         !Array.isArray(parsed.taskSnapshot) ||
@@ -122,11 +85,11 @@ export async function publishProjectDocument(
         throw new Error('任务读数不完整，请核对所有业务仓后重新归档验收。')
       }
       const { planRef } = AcceptanceMaterialSchema.parse(parsed)
-      if (planRef.kind !== 'committed') {
+      if (planRef.kind !== 'committed' || planRef.version !== parsed.version) {
         throw mismatch()
       }
-      const next = await pin(planRef, 'data')
-      if (planRef.sourceCommit === next.sourceCommit) {
+      const next = await pin(planRef)
+      if (planRef.sourceCommit === next.sourceCommit && planRef.revision === next.revision) {
         return raw
       }
       parsed.planRef = { ...next, kind: 'committed' }

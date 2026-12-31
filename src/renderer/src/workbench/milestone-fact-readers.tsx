@@ -199,7 +199,7 @@ function ManagedVersionReader({
         if (!active) {
           return
         }
-        if (pinned?.kind !== 'acceptance' || pinned.plan.cycleId !== plan.cycleId) {
+        if (pinned?.kind !== 'acceptance' || pinned.plan?.cycleId !== plan.cycleId) {
           receive(key, { ...base, failed: true })
           continue
         }

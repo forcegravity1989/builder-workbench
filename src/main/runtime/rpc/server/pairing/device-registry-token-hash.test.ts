@@ -45,6 +45,79 @@ function installWorkbenchSecretStore(): void {
 }
 
 describe('hashed bearer tokens in orca-devices.json', () => {
+  it('reuses a durable team link after first use and restart across groups, never after removal', () => {
+    installWorkbenchSecretStore()
+    const registry = new DeviceRegistry(dir)
+    const options = {
+      accessMode: 'team-read' as const,
+      teamBinding: { teamGroupId: 'a', memberId: 'owner' }
+    }
+    const other = { ...options, teamBinding: { teamGroupId: 'b', memberId: 'OWNER' } }
+    const first = registry.getOrCreatePendingDevice('Team', 'runtime', 'network', [], options)
+    registry.setPairingEndpoint(first.deviceId, 'ws://10.0.0.1:6768')
+    registry.rotatePendingDevice('Personal', 'runtime')
+    expect(registry.getOrCreatePendingDevice('Team', 'runtime', 'network', [], other).token).toBe(
+      first.token
+    )
+    registry.updateLastSeen(first.deviceId)
+    const restarted = new DeviceRegistry(dir)
+    const reuse = () => restarted.getOrCreatePendingDevice('Team', 'runtime', 'network', [], other)
+    expect(reuse()).toMatchObject({
+      deviceId: first.deviceId,
+      token: first.token,
+      teamBinding: options.teamBinding,
+      lastSeenAt: expect.any(Number)
+    })
+    restarted.setPairingEndpoint(first.deviceId, 'ws://10.0.0.2:6768')
+    expect(reuse().pairingEndpoint).toBe('ws://10.0.0.2:6768')
+    expect(reuse().lastSeenAt).toBeGreaterThan(0)
+    const second = restarted.addDevice('Old', 'runtime', 'network', [], other)
+    expect(reuse).toThrow()
+    expect(
+      restarted.getOrCreatePendingDevice('Team', 'runtime', 'network', [], {
+        ...other,
+        teamLinkDeviceId: first.deviceId
+      }).token
+    ).toBe(first.token)
+    restarted.removeDevice(first.deviceId)
+    expect(() =>
+      restarted.getOrCreatePendingDevice('Team', 'runtime', 'network', [], {
+        ...other,
+        teamLinkDeviceId: first.deviceId
+      })
+    ).toThrow()
+    expect(reuse().token).toBe(second.token)
+  })
+
+  it('keeps grants on their own link and forgets a removed member', () => {
+    installWorkbenchSecretStore()
+    const registry = new DeviceRegistry(dir)
+    const link = (memberId: string) =>
+      registry.addDevice('Team', 'runtime', 'network', [], {
+        accessMode: 'team-read',
+        teamBinding: { teamGroupId: 'a', memberId }
+      })
+    const first = link('owner')
+    const visitor = { memberId: 'guest', name: 'Guest' }
+    const child = registry.resolveMemberDevice(first, visitor)
+    expect(registry.setAccessMode(child.deviceId, 'full')).toBe(true)
+    for (const other of [link('owner'), link('another')]) {
+      expect(registry.resolveMemberDevice(other, visitor)).toMatchObject({
+        parentDeviceId: other.deviceId,
+        accessMode: 'team-read'
+      })
+    }
+    expect(registry.resolveMemberDevice(first, { ...visitor, memberId: 'GUEST' })).toMatchObject({
+      deviceId: child.deviceId,
+      accessMode: 'full'
+    })
+    expect(registry.resolveMemberDevice(first, { ...visitor, memberId: ' ' }).deviceId).toBe(
+      first.deviceId
+    )
+    registry.removeDevice(child.deviceId)
+    expect(registry.resolveMemberDevice(first, visitor).accessMode).toBe('team-read')
+  })
+
   it('stores only SHA-256 hashes on disk while authenticating across restarts', () => {
     const registry = new DeviceRegistry(dir)
     const paired = registry.addDevice('Phone', 'mobile')

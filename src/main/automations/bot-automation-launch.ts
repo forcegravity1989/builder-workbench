@@ -1,3 +1,4 @@
+import type { StructuredAgentSessionForkSource } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import type {
   Automation,
   AutomationBotResultsTo
@@ -37,6 +38,7 @@ export type BotAutomationSessions = {
       text: string
       title: string
       sessionId?: string
+      forkFrom?: StructuredAgentSessionForkSource
       run?: BotRunFields
       /** Admission after session preparation, right before its opening message; throws to refuse. */
       beforeFirstMessage?: () => void | Promise<void>

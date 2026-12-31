@@ -1,3 +1,5 @@
+import { supportsWelinkSmart } from '../../shared/workbench/welink-project-bot'
+import { registerWelinkQr } from './welink-qr'
 import { ipcMain } from 'electron'
 import { join } from 'node:path'
 import { PROJECT_BOT_TEMPLATE_ID } from '../../shared/bots/bot-templates'
@@ -132,6 +134,7 @@ async function readBinding(folder: string): Promise<WelinkProjectBinding | null>
 }
 
 export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): void {
+  registerWelinkQr()
   ipcMain.handle(
     'welinkProjectBot:setCredentials',
     async (_event, args: { botId: string; ak: string; sk?: string }) => {
@@ -198,10 +201,13 @@ export function registerWelinkProjectBotHandlers(runtime: OrcaRuntimeService): v
 
   ipcMain.handle(
     'welinkProjectBot:setGroupParallel',
-    async (_event, args: { botId: string; parallel: boolean }) => {
+    async (_event, args: { botId: string; parallel: boolean | 'smart' }) => {
       const bot = requireBot(runtime, args?.botId)
-      if (typeof args?.parallel !== 'boolean') {
+      if (typeof args?.parallel !== 'boolean' && args?.parallel !== 'smart') {
         throw new Error('parallel is required')
+      }
+      if (args.parallel === 'smart' && !supportsWelinkSmart(bot.agent)) {
+        throw new Error('Unsupported routing agent')
       }
       writeWelinkGroupParallel(bot.id, args.parallel)
       // The driver reads the mode on each message, so the switch takes effect on the next one

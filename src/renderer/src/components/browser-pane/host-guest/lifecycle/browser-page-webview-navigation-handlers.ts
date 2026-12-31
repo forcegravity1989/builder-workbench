@@ -67,6 +67,7 @@ export type BrowserPageWebviewNavigationHandlers = {
   handleDidRedirectNavigation: (event: Electron.DidRedirectNavigationEvent) => void
   handleFullDidNavigate: (event: BrowserPageNavigateEvent) => boolean
   handleDidNavigateInPage: (event: BrowserPageNavigateEvent) => void
+  handleDomReadyNavigationSettlement: () => void
   handleTitleUpdate: (event: { title?: string }) => void
   handleFaviconUpdate: (event: { favicons?: string[] }) => void
   handleAnnotationViewportMessage: (event: { message?: string }) => void
@@ -273,6 +274,27 @@ export function createBrowserPageWebviewNavigationHandlers({
     }
   }
 
+  const handleDomReadyNavigationSettlement = (): void => {
+    if (!settledHttpDocumentRef) {
+      return
+    }
+    if (
+      activeLoadFailureRef.current ||
+      guestRecoveryPendingRef?.current ||
+      recoveryNavigationValidationRef.current
+    ) {
+      return
+    }
+    const metadata = cachedBrowserGuestMetadata(webview)
+    if (metadata?.loadError || metadata?.hasCertificateFailure || metadata?.errorPage) {
+      return
+    }
+    const committedUrl = metadata?.url || lastKnownWebviewUrlRef.current
+    if (committedUrl && isHttpOrHttpsUrl(redactKagiSessionToken(committedUrl))) {
+      settledHttpDocumentRef.current = true
+    }
+  }
+
   const handleTitleUpdate = (event: { title?: string }): void => {
     const currentUrl = cachedBrowserGuestMetadata(webview)?.url || browserTabUrl
     const browserModelUrl = redactKagiSessionToken(currentUrl)
@@ -306,6 +328,7 @@ export function createBrowserPageWebviewNavigationHandlers({
     handleDidRedirectNavigation,
     handleFullDidNavigate,
     handleDidNavigateInPage,
+    handleDomReadyNavigationSettlement,
     handleTitleUpdate,
     handleFaviconUpdate,
     handleAnnotationViewportMessage

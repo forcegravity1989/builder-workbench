@@ -30,6 +30,7 @@ import { registerTeamProjectHandler } from '../../workbench/team-collaboration/p
 import { registerTeamCollaborationHandlers } from '../team-collaboration'
 import { registerWelinkProjectBotHandlers } from '../welink-project-bot'
 import { registerLocalSkillHandlers } from '../../workbench/local-skill-ipc'
+import { registerQuickLinksIpcHandlers } from '../../workbench/quick-links-ipc'
 import { registerMilestoneRecoveryHandlers } from '../../workbench/milestone-recovery-ipc'
 import { hydrateRuntimeEnvironmentManualDisconnects } from '../runtime-environments/connectivity/runtime-environment-manual-disconnect'
 import { registerAntigravityRequestOptimizerHandlers } from '../antigravity-request-optimizer-ipc'
@@ -193,6 +194,7 @@ export async function registerCoreHandlers(
       onRelaunchCommitted: lifecycleOptions.onRelaunchCommitted
     })
     if (isWorkbenchProduct()) {
+      registerQuickLinksIpcHandlers()
       const { registerAgentModelConnectionHandlers } =
         await import('../../workbench/agent-model-connection/agent-model-connection-ipc')
       const signOutTogether = registerAgentModelConnectionHandlers(store, rateLimits)

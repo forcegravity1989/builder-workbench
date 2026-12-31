@@ -1,0 +1,16 @@
+{
+  "path": "src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx",
+  "scenes": [
+    "原生 Bots 与内外部连接",
+    "本机 Bot 接入 WeLink",
+    "本机技能复用",
+    "团队配对、重连与访问等级"
+  ],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/944 https://github.com/forcegravity1989/builder-workbench/pull/811 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/971 https://github.com/forcegravity1989/monica/pull/967",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) | 78b0bd70176 [AI] fix(workbench): 收敛 Orca 产品入口与服务出口 (#811) · 本机 Bot 接入 WeLink https://github.com/forcegravity1989/builder-workbench/commit/d96ed283e97fb10a83cbea7f89fc1f86517bf32b | v1.4.287 c4d0d14d862c7fcceeff5bd024d0b92ef5898500 → 17224797bf6 aa667e992661953b998ff3d9652b23b0a6ff858f 配对电脑断连时从本机移除单条 Bot 记录（#908）",
+  "journey": "已定位",
+  "reason": "现行调用命中 bots.tools。结合原差异和同名场景核对。 · https://github.com/forcegravity1989/builder-workbench/pull/971 · 按对应用户场景复验。 核对断连清理、离线重启及重连恢复。"
+}

@@ -19,7 +19,9 @@ import { navigation } from './navigation.mjs'
 import { annotate } from './annotate.mjs'
 import { favicon } from './favicon.mjs'
 import { antigravityCases } from './antigravity-cases.mjs'
+import { checkDraftCancellation } from './team-live.mjs'
 export const cases = {
+  M086: checkDraftCancellation,
   ...experimentCases,
   ...helpCases,
   ...wallCases,

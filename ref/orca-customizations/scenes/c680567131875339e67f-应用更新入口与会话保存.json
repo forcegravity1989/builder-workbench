@@ -1,0 +1,6 @@
+{
+  "name": "应用更新入口与会话保存",
+  "scope": "应用维护",
+  "acceptance": "Windows 下载完成应展开卡片，输入不中断。直接点「升级并重启」或最小化后展开再点，均在前台显示安装进度，安装成功后跳过完成页自动重启。手动覆盖与应用内更新均由[安装器](../../config/nsis/orca-process-check.nsh)首次扫描即清理目标进程，不弹关闭提示，保留其他目录同名进程。保存失败时留在应用。重试保存或显式丢弃后才安装，重启独立读回版本与会话。",
+  "references": "[入口与接线](../../src/renderer/src/components/maintenance/update-card/UpdateCard.tsx) · [实现或消费者](../../src/renderer/src/app-shell/updates/updater-beforeunload.ts) · [稳定依据](../../docs/05-features/workbench-release/STATUS.md)"
+}

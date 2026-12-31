@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "pr-delivery",
-  "generatedAt": "2026-12-26T10:04:16+08:00",
+  "generatedAt": "2026-12-31T10:15:16+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:cc7f3e8ba0e8c64b95100207e6f8edb9d859464b5bbcffbaf18a8b1d1a85f3b7",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/builder-workbench/actions/runs/51881330383"
+    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/52884736514"
   },
   "dataTarget": {
-    "repository": "forcegravity1989/builder-workbench",
-    "dataCommit": "4b3e7f3b2ec7ec8e005f843e8366f667f03aabea",
-    "configurationCommit": "4b3e7f3b2ec7ec8e005f843e8366f667f03aabea"
+    "repository": "forcegravity1989/monica",
+    "dataCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274",
+    "configurationCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -26,91 +26,79 @@
       "series": {
         "week": [
           {
-            "week": "2026-W39",
-            "value": 12.6,
-            "sub": "周合入计划/验收 1 个",
-            "detail": "计划/验收 PR P50 12.6h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
-          },
-          {
-            "week": "2026-W40",
-            "value": 0.4,
-            "sub": "周合入计划/验收 1 个",
-            "detail": "计划/验收 PR P50 0.4h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
-          },
-          {
-            "week": "2026-W41",
-            "value": 0.0,
-            "sub": "周合入计划/验收 1 个",
-            "detail": "计划/验收 PR P50 0.0h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
-          },
-          {
             "week": "2026-W42",
-            "value": 11.3,
-            "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 11.3h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "value": 0.6,
+            "sub": "周合入计划/验收 1 个",
+            "detail": "计划/验收 PR P50 0.6h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W43",
             "value": 15.7,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 15.7h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 15.7h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W44",
             "value": 19.3,
             "sub": "周合入计划/验收 1 个",
-            "detail": "计划/验收 PR P50 19.3h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 19.3h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W45",
             "value": 59.7,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 59.7h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 59.7h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W46",
             "value": 19.1,
             "sub": "周合入计划/验收 3 个",
-            "detail": "计划/验收 PR P50 19.1h · 周合入计划/验收 3 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 19.1h · 周合入计划/验收 3 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W47",
             "value": 41.6,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 41.6h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 41.6h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W48",
             "value": 32.2,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 32.2h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 32.2h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W49",
             "value": 13.6,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 13.6h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 13.6h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W50",
             "value": 29.9,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 29.9h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 29.9h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W51",
             "value": 11.9,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 11.9h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)"
+            "detail": "计划/验收 PR P50 11.9h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W52",
             "value": 38.8,
             "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 38.8h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/builder-workbench)",
+            "detail": "计划/验收 PR P50 38.8h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
+          },
+          {
+            "week": "2026-W53",
+            "value": 2.1,
+            "sub": "周合入计划/验收 1 个",
+            "detail": "计划/验收 PR P50 2.1h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)",
             "coverage": {
-              "start": "2026-12-21T00:00:00+08:00",
-              "end": "2026-12-26T10:04:16+08:00"
+              "start": "2026-12-28T00:00:00+08:00",
+              "end": "2026-12-31T10:15:16+08:00"
             }
           }
         ]
@@ -125,67 +113,67 @@
       "series": {
         "week": [
           {
-            "week": "2026-W43",
-            "value": 0.2,
-            "sub": "一次过检 80.0%（24/30）",
-            "detail": "首检/首评 P50 0.2h（样本 27） · 一次过检 80.0%（24/30） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
-          },
-          {
             "week": "2026-W44",
-            "value": 0.1,
-            "sub": "一次过检 92.0%（46/50）",
-            "detail": "首检/首评 P50 0.1h（样本 50） · 一次过检 92.0%（46/50） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "value": 1.5,
+            "sub": "一次过检 96.8%（30/31）",
+            "detail": "首检/首评 P50 1.5h（样本 31） · 一次过检 96.8%（30/31） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W45",
             "value": 0.8,
             "sub": "一次过检 95.2%（20/21）",
-            "detail": "首检/首评 P50 0.8h（样本 21） · 一次过检 95.2%（20/21） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 0.8h（样本 21） · 一次过检 95.2%（20/21） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W46",
             "value": 1.2,
             "sub": "一次过检 89.6%（43/48）",
-            "detail": "首检/首评 P50 1.2h（样本 48） · 一次过检 89.6%（43/48） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 1.2h（样本 48） · 一次过检 89.6%（43/48） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W47",
             "value": 1.5,
             "sub": "一次过检 88.5%（46/52）",
-            "detail": "首检/首评 P50 1.5h（样本 52） · 一次过检 88.5%（46/52） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 1.5h（样本 52） · 一次过检 88.5%（46/52） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W48",
             "value": 0.9,
             "sub": "一次过检 87.2%（41/47）",
-            "detail": "首检/首评 P50 0.9h（样本 47） · 一次过检 87.2%（41/47） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 0.9h（样本 47） · 一次过检 87.2%（41/47） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W49",
             "value": 0.0,
             "sub": "一次过检 93.8%（61/65）",
-            "detail": "首检/首评 P50 0.0h（样本 65） · 一次过检 93.8%（61/65） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 0.0h（样本 65） · 一次过检 93.8%（61/65） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W50",
             "value": 0.5,
             "sub": "一次过检 97.7%（42/43）",
-            "detail": "首检/首评 P50 0.5h（样本 43） · 一次过检 97.7%（42/43） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 0.5h（样本 43） · 一次过检 97.7%（42/43） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W51",
-            "value": 0.9,
+            "value": 1.0,
             "sub": "一次过检 96.9%（62/64）",
-            "detail": "首检/首评 P50 0.9h（样本 64） · 一次过检 96.9%（62/64） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)"
+            "detail": "首检/首评 P50 1.0h（样本 64） · 一次过检 96.9%（62/64） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W52",
-            "value": 0.1,
-            "sub": "一次过检 94.7%（71/75）",
-            "detail": "首检/首评 P50 0.1h（样本 75） · 一次过检 94.7%（71/75） · 来源：GitHub PR Checks & Reviews (forcegravity1989/builder-workbench)",
+            "value": 0.2,
+            "sub": "一次过检 96.5%（83/86）",
+            "detail": "首检/首评 P50 0.2h（样本 86） · 一次过检 96.5%（83/86） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
+          },
+          {
+            "week": "2026-W53",
+            "value": 0.7,
+            "sub": "一次过检 97.6%（40/41）",
+            "detail": "首检/首评 P50 0.7h（样本 41） · 一次过检 97.6%（40/41） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)",
             "coverage": {
-              "start": "2026-12-21T00:00:00+08:00",
-              "end": "2026-12-26T10:05:12+08:00"
+              "start": "2026-12-28T00:00:00+08:00",
+              "end": "2026-12-31T10:16:15+08:00"
             }
           }
         ]

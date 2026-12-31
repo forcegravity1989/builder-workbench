@@ -1,0 +1,6 @@
+{
+  "name": "知识库文档编辑",
+  "scope": "知识库",
+  "acceptance": "从终端进入文档，确认输入焦点和保存位置。",
+  "references": "[当前依据](../../src/renderer/src/workbench/KnowledgePage.tsx) · [主干改动 #244](https://github.com/forcegravity1989/builder-workbench/pull/244)"
+}

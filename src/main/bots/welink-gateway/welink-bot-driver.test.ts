@@ -6,7 +6,6 @@ import { mkdirSync, readFileSync, existsSync, mkdtempSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Bot } from '../../../shared/bot-types'
 import { removeTreeSync } from '../../../shared/file-write/windows-transient-lock-removal'
 import type { WelinkBotDriverDeps } from './welink-bot-driver'
 import { writeWelinkGroupParallel } from './welink-group-mode'
@@ -14,27 +13,16 @@ import { attachmentId } from './welink-attachment-quote'
 import { context, mediaType, readAttachments, releaseAttachments } from './welink-business'
 import { WelinkBotDriver } from './welink-bot-driver'
 import { WelinkConversationStore } from './welink-conversation-map'
-import type { WelinkInvoke } from './welink-gateway-connection'
 import { buildReplyFrames } from './welink-protocol'
 import { createWelinkPushServer } from './welink-push-server'
 
+import type { BotTurnEnd } from '../bot-run-turn-watch'
+import { botMessageBody } from '../bot-run-message-body'
+import { chatInvoke, createDriverDeps, SEND } from './welink-bot-driver.test-support'
+import { installJournal } from './welink-progress.test-support'
+
 const IMAGE_TEXT =
   '/:um_begin{https://clouddrive.example/file123|Img|20480|screenshot.png|tail;EC0DE}/:um_end'
-
-function chatInvoke(text: string, imGroupId?: string): WelinkInvoke {
-  return {
-    action: 'chat',
-    welinkSessionId: 'wl-1',
-    payload: {
-      toolSessionId: 'tool-1',
-      text,
-      sendUserAccount: 'user-1',
-      ...(imGroupId ? { imGroupId } : {})
-    }
-  }
-}
-
-const SEND = { sessionId: 'orca-1', clientMessageId: 'm-1', fingerprint: 'f-1' }
 
 describe('WelinkBotDriver 命令路由与图片标记', () => {
   let folder: string
@@ -48,56 +36,270 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     sent = []
     sessionTexts = []
     mkdirSync(join(folder, 'memory'))
-    deps = {
-      mentionHome: folder,
-      resolveNames: async (ids: string[]) =>
-        new Map(ids.map((id) => [id, id.startsWith('dig_') ? '助手' : '小张'])),
-      getBot: (): Bot => ({
-        id: 'bot-1',
-        name: '测试助手',
-        hostId: 'local',
-        folder,
-        folderWorkspaceId: 'fw-1',
-        agent: 'claude',
-        avatar: null,
-        paused: false,
-        permissionMode: 'ask',
-        notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
-        members: [],
-        slack: null,
-        chatSessionId: null,
-        linear: null,
-        github: null,
-        createdAt: 1,
-        updatedAt: 1
-      }),
-      connection: {
-        send: (frame) => {
-          sent.push(frame)
-          return true
-        },
-        currentStatus: { state: 'open' }
-      },
-      conversations: new WelinkConversationStore('bot-1', folder),
-      sessions: {
-        startConversation: async (_bot: unknown, options: { text: string }) => {
-          sessionTexts.push(options.text)
-          return SEND
-        },
-        sendToSession: async (_bot: unknown, _id: string, text: string) => {
-          sessionTexts.push(text)
-          return SEND
-        }
-      },
-      watchTurns: async () => ({
-        next: () => new Promise<never>(() => {}),
-        dispose: () => {}
-      }),
-      sessionHost: () => null,
-      stopTurn: async () => false,
-      turnRunning: () => false
-    }
+    deps = createDriverDeps(folder, sent, sessionTexts)
     driver = new WelinkBotDriver(deps)
+  })
+
+  function answerMain() {
+    deps.watchTurns = async () => ({
+      next: async () => ({ outcome: 'success', message: '旧答案' }),
+      dispose: () => {}
+    })
+  }
+
+  it.each([
+    ['/side', undefined],
+    ['@测试助手 /btw', 'group']
+  ])('插问 %s 回原聊天，续聊仍发给主任务', async (command, group) => {
+    answerMain()
+    await driver.handleInvoke(chatInvoke('主问题', group))
+    const journal = installJournal(deps)
+    journal.completed()
+    if (!group) {
+      deps.turnRunning = () => true
+      journal.append('now', { kind: 'turn', turnId: 'now', state: 'running' })
+    }
+    const start = vi
+      .spyOn(deps.sessions, 'startConversation')
+      .mockResolvedValue({ ...SEND, sessionId: 'side' })
+    const resume = vi.spyOn(deps.sessions, 'sendToSession')
+    deps.watchTurns = async () => ({
+      next: async () => ({ outcome: 'success', message: '插问答复' }),
+      dispose: () => {}
+    })
+    const question = chatInvoke(`${command} 补充问题`, group)
+    if (group) {
+      await driver.handleInvoke({ ...question, welinkSessionId: 'another' })
+      await driver.handleInvoke({
+        ...question,
+        welinkSessionId: undefined,
+        payload: { ...question.payload, imGroupId: 'another' }
+      })
+      expect(start).not.toHaveBeenCalled()
+      delete question.welinkSessionId
+    }
+    await driver.handleInvoke(question)
+    expect(start.mock.calls[0][1]).toMatchObject({
+      forkFrom: { sessionId: SEND.sessionId, throughItemId: 'answer' },
+      text: expect.stringContaining('补充问题')
+    })
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('插问答复'))
+    await driver.handleInvoke(chatInvoke('继续', group))
+    expect(resume.mock.calls[0][1]).toBe(SEND.sessionId)
+  })
+
+  it('并行群插问隔离发送者，重置后拒绝交付', async () => {
+    answerMain()
+    writeWelinkGroupParallel('bot-1', true, folder)
+    await driver.handleInvoke(chatInvoke('主问题', 'group'))
+    const journal = installJournal(deps)
+    journal.completed()
+    const start = vi.spyOn(deps.sessions, 'startConversation')
+    const other = chatInvoke('/btw 插问', 'group')
+    Object.assign(other.payload!, { sendUserAccount: 'other' })
+    await driver.handleInvoke(other)
+    await driver.handleInvoke(chatInvoke('/btw', 'group'))
+    expect(start).not.toHaveBeenCalled()
+    await driver.handleInvoke(chatInvoke('/btw 插问', 'group'))
+    const check = start.mock.calls[0][1].beforeDelivery
+    expect(check?.()).toBe(true)
+    await driver.handleInvoke(chatInvoke('/new', 'group'))
+    expect(check?.()).toBe(false)
+  })
+
+  it('主任务创建和续聊发送期间 /btw 提示稍后再试，不分叉旧回答', async () => {
+    answerMain()
+    const journal = installJournal(deps)
+    const first = Promise.withResolvers<typeof SEND>()
+    const next = Promise.withResolvers<typeof SEND>()
+    const start = vi.spyOn(deps.sessions, 'startConversation').mockReturnValueOnce(first.promise)
+    const resume = vi.spyOn(deps.sessions, 'sendToSession').mockReturnValueOnce(next.promise)
+    const ask = () => driver.handleInvoke(chatInvoke('/btw 进度', 'group'))
+    const creating = driver.handleInvoke(chatInvoke('首轮', 'group'))
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+    await ask()
+    expect(JSON.stringify(sent)).toContain('暂时读不到')
+    first.resolve(SEND)
+    await creating
+    journal.completed()
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('旧答案'))
+    sent.length = 0
+    const sending = driver.handleInvoke(chatInvoke('继续', 'group'))
+    await vi.waitFor(() => expect(resume).toHaveBeenCalledOnce())
+    await ask()
+    expect(JSON.stringify(sent)).toContain('暂时读不到')
+    expect(start).toHaveBeenCalledOnce()
+    next.resolve(SEND)
+    await sending
+  })
+
+  it('私聊插问不允许更换账号、群或会话号，也不覆盖原绑定', async () => {
+    answerMain()
+    await driver.handleInvoke(chatInvoke('主问题'))
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('旧答案'))
+    const original = { ...deps.conversations.get('tool-1')! }
+    const host = vi.spyOn(deps, 'sessionHost')
+    const start = vi.spyOn(deps.sessions, 'startConversation')
+    const question = chatInvoke('/btw 进度')
+    for (const [sendUserAccount, welinkSessionId, imGroupId] of [
+      ['other', undefined],
+      ['other', 'wl-1'],
+      [' ', undefined],
+      ['user-1', 'another'],
+      ['user-1', undefined, 'group']
+    ]) {
+      await driver.handleInvoke({
+        ...question,
+        welinkSessionId,
+        payload: { ...question.payload, sendUserAccount, imGroupId }
+      })
+      expect(host).not.toHaveBeenCalled()
+      expect(start).not.toHaveBeenCalled()
+      expect(deps.conversations.get('tool-1')).toEqual(original)
+    }
+    const legacy = { ...original, chatReceived: undefined, privateAccount: undefined }
+    deps.conversations.put(legacy)
+    await driver.handleInvoke(question)
+    expect(host).not.toHaveBeenCalled()
+    expect(deps.conversations.get('tool-1')).toEqual(legacy)
+
+    deps.conversations.put(original)
+    installJournal(deps).completed()
+    const answer = Promise.withResolvers<BotTurnEnd>()
+    const disposed = vi.fn()
+    deps.watchTurns = async () => ({ next: () => answer.promise, dispose: disposed })
+    start.mockResolvedValue({ ...SEND, sessionId: 'side' })
+    await driver.handleInvoke(chatInvoke('/side 补充问题'))
+    const check = start.mock.calls[0][1].beforeDelivery
+    expect(check?.()).toBe(true)
+    deps.conversations.put({ ...original, privateAccount: 'other' })
+    expect(check?.()).toBe(false)
+    answer.resolve({ outcome: 'success', message: '旧账号的插问答复' })
+    await vi.waitFor(() => expect(disposed).toHaveBeenCalled())
+    expect(JSON.stringify(sent)).not.toContain('旧账号的插问答复')
+  })
+
+  it.each([
+    ['/btw', undefined],
+    ['@测试助手 /btw', 'group']
+  ])('首轮未答且缺少会话号时 %s 可先回答，/cancel 和续聊仍指向主任务', async (command, group) => {
+    const main = Promise.withResolvers<BotTurnEnd>()
+    const progress = `已核对发票 ${crypto.randomUUID()}`
+    let sideReply = ''
+    deps.watchTurns = async () => ({
+      next: async (send) =>
+        send.sessionId === SEND.sessionId
+          ? main.promise
+          : { outcome: 'success', message: sideReply },
+      dispose: () => {}
+    })
+    await driver.handleInvoke(chatInvoke('核对发票', group))
+    const journal = installJournal(deps)
+    const userItemId = journal.submit(SEND.clientMessageId, sessionTexts[0])
+    journal.append('now', { kind: 'turn', turnId: 'now', state: 'running', userItemId })
+    journal.message('partial', 'assistant', progress, 'now')
+    deps.turnRunning = () => true
+    const start = vi
+      .spyOn(deps.sessions, 'startConversation')
+      .mockImplementation(async (_, { text, run }) => {
+        const body = botMessageBody(text, run)
+        sideReply = JSON.parse(text.slice(...body.quoted![0])).progress.at(-1)
+        return { ...SEND, sessionId: 'side' }
+      })
+    const stop = vi.spyOn(deps, 'stopTurn').mockResolvedValue(false)
+    const resume = vi.spyOn(deps.sessions, 'sendToSession')
+    const question = chatInvoke(`${command} 现在在做什么`, group)
+    delete question.welinkSessionId
+    await driver.handleInvoke(question)
+    expect(start).toHaveBeenCalledOnce()
+    expect(start.mock.calls[0][1].text).toContain('核对发票')
+    expect(start.mock.calls[0][1].forkFrom).toBeUndefined()
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain(progress))
+    expect(stop).not.toHaveBeenCalled()
+    await driver.handleInvoke(chatInvoke('/cancel', group))
+    expect(stop).toHaveBeenCalledWith(SEND.sessionId)
+    main.resolve({ outcome: 'success', message: '主任务后回' })
+    await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('主任务后回'))
+    deps.turnRunning = () => false
+    await driver.handleInvoke(chatInvoke('继续', group))
+    expect(resume.mock.calls[0][1]).toBe(SEND.sessionId)
+  })
+
+  it('忙时 /btw 只引用本轮公开进展和工具状态，记录未就绪时不退回旧回答', async () => {
+    deps.download = async () => {
+      throw new Error('unavailable')
+    }
+    await driver.handleInvoke(chatInvoke(`整理${IMAGE_TEXT}本周计划`, 'group'))
+    const journal = installJournal(deps)
+    journal.completed()
+    const start = vi.spyOn(deps.sessions, 'startConversation')
+    const ask = () => {
+      const question = chatInvoke('@测试助手 /btw 上一条到哪了', 'group')
+      const extParameters = {
+        businessExtParam: {
+          chatHistory: [{ senderAccount: 'a', content: '旧记录', chatContentType: 0 }]
+        }
+      }
+      return driver.handleInvoke({ ...question, payload: { ...question.payload, extParameters } })
+    }
+    await ask()
+    expect(start).not.toHaveBeenCalled()
+    expect(JSON.stringify(sent)).toContain('暂时读不到')
+    deps.turnRunning = () => true
+    const userItemId = journal.submit(SEND.clientMessageId, sessionTexts[0])
+    journal.append('now', { kind: 'turn', turnId: 'now', state: 'running', userItemId })
+    journal.message('thought', 'reasoning', '内部推理', 'now')
+    journal.message('child', 'assistant', '子任务', 'now', 'worker')
+    journal.message('queued', 'user', '待执行任务')
+    journal.append(
+      'read',
+      {
+        kind: 'tool-call',
+        name: 'Read',
+        state: 'completed',
+        input: '参数',
+        output: { head: '原始输出', byteLength: 12, digest: '', truncated: false }
+      },
+      'now'
+    )
+    journal.message(
+      'partial',
+      'assistant',
+      '已核对第 37 项\n::orca-visual{file="chart.html" title="图表"}',
+      'now'
+    )
+    journal.append(
+      'search',
+      { kind: 'tool-call', name: 'Search', state: 'running', input: '查询' },
+      'now'
+    )
+    await ask()
+    const { text, run, forkFrom } = start.mock.calls[0][1]
+    expect(forkFrom).toBeUndefined()
+    expect(text).toContain('到哪了')
+    expect(text).not.toMatch(/旧答案|旧记录|内部推理|子任务|待执行任务|参数|原始输出|查询/)
+    const body = botMessageBody(text, run)
+    expect(JSON.parse(text.slice(...body.quoted![0]))).toEqual({
+      task: '整理[附件]本周计划',
+      progress: ['已核对第 37 项'],
+      calls: 2,
+      recentTools: [
+        { name: 'Read', state: 'completed' },
+        { name: 'Search', state: 'running' }
+      ]
+    })
+    // The turn can finish while the snapshot is read.
+    const running = await journal.reads.runningTurn({ root: true })
+    vi.spyOn(journal.reads, 'runningTurn')
+      .mockResolvedValueOnce(running)
+      .mockResolvedValueOnce(null)
+    await ask()
+    expect(start).toHaveBeenCalledTimes(1)
+    journal.submit('desktop', '桌面私有追加', 'now')
+    journal.message('private', 'assistant', '桌面内容', 'now')
+    await ask()
+    expect(start).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(sent)).not.toContain('桌面')
   })
 
   afterEach(() => {
@@ -110,6 +312,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     const extParameters = {
       businessExtParam: {
         businessMessageId: 'mid',
+        quoteMessageId: '9876543210987654321',
         atList: ['dig_self'],
         chatHistory: [
           { chatContentType: 'TEXT_MSG', senderAccount: 'test@example.org', content: '计划推迟' }
@@ -123,6 +326,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     expect(sessionTexts[0]).toContain('groupId=123 assistantAccount=dig_self sender=dig_peer')
     expect(sessionTexts[0]).toContain('不要转派')
     expect(sessionTexts[0]).toContain('计划推迟')
+    expect(sessionTexts[0]).toContain('本群引用原消息 ID 9876543210987654321')
     expect(context(extParameters, null, '总结')).toEqual({ prefix: '', messageId: 'mid' })
     for (const question of [
       '你好',
@@ -138,7 +342,7 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
         '123',
         '请总结刚才的讨论'
       ).prefix
-    ).not.toContain('计划推迟')
+    ).toBe('本条提及账号 ["dig_self"]\n本次消息\n')
     expect(await driver.push('123', 'hi', ['dig_self'])).toBe('INVALID_MENTIONS')
     expect(await driver.push('123#dig_peer', 'hi')).toBe('SESSION_NOT_FOUND')
     expect(await driver.push('123', '@dig_peer hi', ['dig_peer', 'dig_peer'])).toBeNull()
@@ -178,6 +382,39 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     expect(JSON.stringify(sent)).toContain('"atList":["user-1"]')
     await driver.handleInvoke({ ...msg, payload: { ...msg.payload, toolSessionId: 'tool-2' } })
     expect(await driver.push('123', 'hi')).toBe('SESSION_AMBIGUOUS')
+  })
+
+  it('群聊仅在整条回复为 NO_REPLY 时跳过投递和提及', async () => {
+    writeWelinkGroupParallel('bot-1', true, folder)
+    for (const message of [
+      'NO_REPLY',
+      '  NO_REPLY\n',
+      '普通回复',
+      '说明 NO_REPLY 的用途',
+      'NO_REPLY是什么意思？'
+    ]) {
+      const dispose = vi.fn()
+      deps.watchTurns = async () => ({
+        next: async () => ({ outcome: 'success', message }),
+        dispose
+      })
+      await driver.handleInvoke(chatInvoke('question', '123#dig_self'))
+      await vi.waitFor(() => expect(dispose).toHaveBeenCalled())
+      if (message.trim() === 'NO_REPLY') {
+        expect(sent).toHaveLength(0)
+      } else {
+        await vi.waitFor(() => expect(sent).toHaveLength(4))
+        expect(sent[1]).toMatchObject({
+          event: {
+            properties: {
+              content: `@小张 ${message}`,
+              extParameters: { businessExtParam: { atList: ['user-1'] } }
+            }
+          }
+        })
+        sent.length = 0
+      }
+    }
   })
 
   it('附件按顺序下载并清理，失败不泄露访问码', async () => {
@@ -286,13 +523,19 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
     })
     const dirs: string[] = []
     try {
-      const body = await readAttachments(`${img}中间${file}${video}`, dirs, async (args) => {
-        expect(args.at(-1)).toBe('secret')
-        if (dirs.length !== 2) {
-          writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+      const verified = img.replace('expire:0', 'expire:0;md5:900150983CD24FB0D6963F7D28E17F72')
+      const corrupt = verified.replace('90015098', '00000000')
+      const body = await readAttachments(
+        `${verified}中间${file}${video}末尾${corrupt}`,
+        dirs,
+        async (args) => {
+          expect(args.at(-1)).toBe('secret')
+          if (dirs.length !== 2) {
+            writeFileSync(join(args[args.indexOf('--output') + 1], 'sample'), 'abc')
+          }
         }
-      })
-      expect(body).toMatch(/sample.*中间.*校验失败.*sample/)
+      )
+      expect(body).toMatch(/sample.*中间.*校验失败.*sample.*末尾.*校验失败/)
       expect(body).not.toContain('secret')
     } finally {
       releaseAttachments(dirs)
@@ -398,10 +641,12 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
   })
 
   it('主动推送仅投递已建立的目标群，拒绝网页、空群号和错误目标', async () => {
-    await driver.handleInvoke(chatInvoke('hello', 'group-9'))
+    await driver.handleInvoke(chatInvoke('hello', '12345#dig_self'))
     sent.length = 0
-    const server = createWelinkPushServer((_name, group, text, list) =>
-      driver.push(group, text, list)
+    const server = createWelinkPushServer(
+      (_name, group, text, list) => driver.push(group, text, list),
+      async (_assistant, id) =>
+        id === '12345' ? { ok: true, spaceId: '88' } : { ok: false, reason: 'GROUP_NOT_BOUND' }
     )
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     try {
@@ -409,6 +654,18 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
       if (!address || typeof address === 'string') {
         throw new Error('Missing listener')
       }
+      const lookup = (groupId: unknown, extra = {}) =>
+        fetch(`http://127.0.0.1:${address.port}/group-space`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ assistant: 'bot', groupId, groupName: 'Alpha', ...extra })
+        })
+      expect(await (await lookup('12345')).json()).toEqual({ success: true, spaceId: '88' })
+      expect((await lookup('12345', { groupName: undefined })).status).toBe(200)
+      expect((await lookup('12345', { groupName: 42 })).status).toBe(400)
+      expect((await lookup('12346')).status).toBe(409)
+      expect((await lookup(12345)).status).toBe(400)
+      expect((await lookup('12345', { text: 'no' })).status).toBe(400)
       const probe = await fetch(`http://127.0.0.1:${address.port}/push`, { method: 'HEAD' })
       expect(probe.headers.get('X-Monica-Push')).toBe('1')
       const post = (groupId?: string, headers = {}, text = '通知', atAccountList?: unknown) =>
@@ -417,17 +674,23 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
           headers: { 'Content-Type': 'application/json', ...headers },
           body: JSON.stringify({ assistant: 'bot', groupId, text, atAccountList })
         })
-      expect((await post('group-9', { Origin: 'https://example.org' })).status).toBe(403)
+      expect((await post('12345', { Origin: 'https://example.org' })).status).toBe(403)
       expect((await post('')).status).toBe(400)
-      expect((await post('group-9', {}, 'x'.repeat(65536))).status).toBe(413)
+      expect((await post('12345', {}, 'x'.repeat(65536))).status).toBe(413)
       expect((await post()).status).toBe(409)
       expect((await post('other')).status).toBe(409)
       for (const bad of [[], [''], ['a b'], ['@foo'], [42], 'alice']) {
-        expect((await post('group-9', {}, 'hi', bad)).status).toBe(400)
+        expect((await post('12345', {}, 'hi', bad)).status).toBe(400)
       }
       expect((await post(undefined, {}, 'hi', ['a'])).status).toBe(400)
       expect(sent).toEqual([])
-      expect((await post('group-9', {}, 'hi', ['a', 'dig_demo', 'a'])).status).toBe(200)
+      // 群会话的普通回复仍在等待模型结束，独立的进度推送应立即到达且不点名。
+      const progress = '正在核对群空间，文件尚未发送。'
+      expect((await post('12345', {}, progress)).status).toBe(200)
+      expect(JSON.stringify(sent)).toContain(progress)
+      expect(JSON.stringify(sent)).not.toContain('atList')
+      sent.length = 0
+      expect((await post('12345', {}, 'hi', ['a', 'dig_demo', 'a'])).status).toBe(200)
       expect(sent[1]).toMatchObject({
         event: {
           type: 'text.done',
@@ -437,9 +700,60 @@ describe('WelinkBotDriver 命令路由与图片标记', () => {
           }
         }
       })
-      expect(await (await post('group-9')).json()).toEqual({ success: true })
+      expect(await (await post('12345')).json()).toEqual({ success: true })
       expect(replies()).toContain('通知')
       expect(replies()).toContain('tool-1')
+      const img =
+        '/:um_begin{https://clouddrive.huawei.com/f/demo|Img|3|a.png|0|1;1;|expire:0}/:um_end'
+      const video =
+        '/:um_begin{https://clouddrive.huawei.com/f/demo|Video|9|a.mp4|2|2;2;|expire:0|solidType:0|;;;}/:um_end'
+      const variant = img
+        .replace('clouddrive.huawei.com', 'CloudDrive.HUAWEI.com:443')
+        .replace('a.png', '预算{乙}📎.png')
+      expect(mediaType(variant)).toBe('PICTURE_MSG')
+      for (const bad of [
+        '/p/demo',
+        '/F/demo',
+        '/f/demo?x=1',
+        '/f/demo#x',
+        '/f/../demo',
+        '/f/demo/'
+      ]) {
+        expect(mediaType(img.replace('/f/demo', bad))).toBe('invalid')
+      }
+      for (const host of [
+        'clouddrive.huawei.com.evil',
+        'user@clouddrive.huawei.com',
+        'clouddrive.huawei.com:444',
+        'clouddrive.huawei.com/..'
+      ]) {
+        expect(mediaType(img.replace('clouddrive.huawei.com', host))).toBe('invalid')
+      }
+      for (const field of ['expire: 1', ' MD5:bad', 'objectId: abc']) {
+        expect(mediaType(img.replace('expire:0', field))).toBe('invalid')
+      }
+      const quoteMessageId = '9876543210987654321'
+      type ReplyBusiness = NonNullable<Parameters<typeof buildReplyFrames>[2]>
+      const frame = (content: string, businessExtParam: ReplyBusiness) => [
+        { event: { type: 'step.start' }, businessPushType: 'active_push' },
+        {
+          event: { type: 'text.done', properties: { content, extParameters: { businessExtParam } } }
+        },
+        { event: { type: 'step.done' } },
+        { type: 'tool_done' }
+      ]
+      sent.length = 0
+      expect(await (await post('12345', {}, `周五发布${img}`)).json()).toEqual({ success: true })
+      expect(sent).toMatchObject(frame(`周五发布${img}`, { messageType: 'IMAGESPAN_MSG' }))
+      expect(JSON.stringify(sent)).not.toMatch(/atList|quoteMessageId/)
+      sent.length = 0
+      deps.findAttachment = async () => quoteMessageId
+      expect(await (await post('12345', {}, video, ['a'])).json()).toEqual({ success: true })
+      expect(sent).toMatchObject([
+        ...frame(video, { messageType: 'VIDEO_MSG' }),
+        ...frame('@小张 请查看视频', { quoteMessageId, atList: ['a'] })
+      ])
+      expect(JSON.stringify(sent.slice(0, 4))).not.toMatch(/atList|quoteMessageId/)
       expect(sessionTexts).toHaveLength(1)
     } finally {
       server.close()

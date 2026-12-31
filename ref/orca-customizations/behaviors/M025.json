@@ -1,0 +1,56 @@
+{
+  "revision": "9f6b0032928b01c49d727450297d60e67ca4644b34e703dfb06a45ec94567526",
+  "id": "M025",
+  "group": "项目接入与项目墙",
+  "title": "从链接或墙卡克隆到本机",
+  "action": "对照新建项目，从 URL 与远端墙卡分别克隆到本机。覆盖 M003 新预设、D:/builders-workbench/workspaces、~/orca/workspaces、E:/team/workspaces、E:/code 和本机覆盖。分别测试清空和修改后克隆。",
+  "environment": "独立新旧安装配置、可写测试盘及配对远端仓库。",
+  "gap": "",
+  "sources": ["075d9dcac2d", "db4445f7c70", "cf271d90972", "dd939786156"],
+  "scenes": ["项目纳入与本机克隆"],
+  "orca": "Orca 提供克隆与目录选择。Monica 让链接和远端墙卡都能克隆到本机，并区分两端来源。 两个本机克隆入口复用新建项目推荐。",
+  "feature": "克隆到本机",
+  "intent": "我想从链接或同事的项目卡克隆，在本机指定目录继续工作。",
+  "changes": {
+    "parent": {
+      "label": "查看推荐目录",
+      "type": "Orca 原生改造",
+      "origin": "两个克隆入口和新建项目应遵循同一目录配置。",
+      "expected": "三个入口默认父目录一致。新预设用 MonicaSpace 下的 projects，旧预设和 E:/team/workspaces 都取同级 projects，E:/code 沿用本身。本机覆盖按本机配置计算。",
+      "source": "075d9dcac2d",
+      "owner": "Monica",
+      "exit": "原生创建和克隆统一支持这些新旧目录规则时可撤掉适配。",
+      "conditions": {
+        "url": "链接克隆",
+        "card": "远端墙卡克隆",
+        "legacy": "旧版预设",
+        "override": "自定义路径和本机覆盖"
+      },
+      "dependencies": {
+        "default-create-project-parent.ts": "末级为 workspaces 时取同级 projects，其他自定义路径沿用原值。"
+      }
+    },
+    "edit": {
+      "label": "清空或修改后克隆",
+      "type": "Orca 原生改造",
+      "origin": "推荐值只用于预填，不能覆盖手动选择。",
+      "expected": "清空后不自动回填，修改后按填写的目录落盘并进入本机工作区。",
+      "source": "075d9dcac2d",
+      "owner": "Monica",
+      "exit": "原生克隆保留人工编辑并按目标路径进入本机工作区后可移除适配。",
+      "conditions": {
+        "clear": "清空预填值",
+        "change": "填写其他目录并克隆"
+      }
+    },
+    "source": {
+      "label": "从远端卡片创建本机副本",
+      "type": "Monica 功能扩展",
+      "origin": "远端来源与本机克隆副本要能区分。",
+      "expected": "同仓可分别选中两端来源，远端不采用本机目录。",
+      "source": "db4445f7c70",
+      "owner": "Monica",
+      "exit": "不再支持跨主机克隆或由原生隔离两端来源时可重审。"
+    }
+  }
+}

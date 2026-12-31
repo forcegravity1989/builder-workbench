@@ -71,6 +71,8 @@ export function VoiceSpeechModelRow({
         percent: Math.round((state?.progress ?? 0) * 100)
       }
     )
+  } else if (manifest.id === 'lulu-r2t2') {
+    subline = state?.error ?? '中英文离线听写，自动纠正术语'
   } else if (needsUpdate) {
     subline = t(
       'components.settings.voice.models.needsUpdate',
@@ -104,6 +106,8 @@ export function VoiceSpeechModelRow({
     )
   } else if (downloading) {
     action = button(t('speechModelUpdate.cancel', 'Cancel'), () => onCancelDownload(manifest.id))
+  } else if (manifest.id === 'lulu-r2t2' && state?.status === 'error' && !needsUpdate) {
+    action = null
   } else if (needsUpdate) {
     action = button(t('speechModelUpdate.update', 'Update'), () => onDownload(manifest.id), {
       primary: true

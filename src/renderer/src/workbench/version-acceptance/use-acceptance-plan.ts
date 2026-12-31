@@ -7,12 +7,11 @@ import type {
 import type { MetricScope } from '../../../../shared/workbench/metrics'
 import type { PlanReference } from './acceptance-model'
 import { assertFixedPlan } from './acceptance-model'
-import type { nativeVersionMaterialPort } from '../version-material-port'
 import { historyErrorCode } from '../version-history-port'
 
 export function useAcceptanceSources(
   history: VersionHistoryPort,
-  material: ReturnType<typeof nativeVersionMaterialPort>,
+  version: string | undefined,
   scope: MetricScope,
   materialRefresh = 0
 ) {
@@ -23,22 +22,19 @@ export function useAcceptanceSources(
   const refresh = useCallback(async () => {
     const token = ++sequence.current
     try {
-      const [materials, catalog] = await Promise.all([
-        material.list(),
-        history.listTreePlans({ scope })
-      ])
+      const catalog = await history.listTreePlans({ scope, version })
       if (token !== sequence.current) {
         return
       }
       setSources(catalog.plans)
       setLoadedRefresh(materialRefresh)
-      setError(materials.find((item) => item.state !== 'ready')?.error ?? null)
+      setError(null)
     } catch (reason) {
       if (token === sequence.current) {
         setError(String(reason))
       }
     }
-  }, [history, material, scope, materialRefresh])
+  }, [history, version, scope, materialRefresh])
   useEffect(() => {
     const requests = sequence
     void refresh()
@@ -60,14 +56,14 @@ export function useFixedAcceptancePlan(
   reference: PlanReference | undefined
 ) {
   const [refresh, setRefresh] = useState(0)
-  const key = reference ? JSON.stringify(reference) : ''
+  const key = reference ? JSON.stringify([scope, reference]) : ''
   // Keyed on the serialized identity, not the object: a save round-trips the
   // material through the schema and hands back a fresh planRef object, which
   // would re-read the fixed plan on every autosave.
   const referenceRef = useRef(reference)
   referenceRef.current = reference
   const [result, setResult] = useState<
-    | { key: string; kind: 'verified'; plan: VersionHistoryPlan; checkedAt: string }
+    | { key: string; kind: 'verified'; plan: VersionHistoryPlan; stale?: boolean }
     | { key: string; kind: 'mismatch' | 'unavailable' | 'missing'; reason: string }
     | null
   >(null)
@@ -84,19 +80,21 @@ export function useFixedAcceptancePlan(
         sourceRead = true
         assertFixedPlan(planRef, plan)
         if (current) {
-          setResult({ key, kind: 'verified', plan, checkedAt: new Date().toISOString() })
+          setResult({ key, kind: 'verified', plan, stale: false })
         }
       })
       .catch((reason) => {
         if (current) {
-          // A missing file is an empty showcase, not an error; the user sees it
-          // after the plan is merged and the screen is refreshed.
           const missing = historyErrorCode(reason) === 'history-unavailable'
-          setResult({
-            key,
-            kind: missing ? 'missing' : sourceRead ? 'mismatch' : 'unavailable',
-            reason: String(reason)
-          })
+          setResult((previous) =>
+            previous?.key === key && previous.kind === 'verified'
+              ? { ...previous, stale: true }
+              : {
+                  key,
+                  kind: missing ? 'missing' : sourceRead ? 'mismatch' : 'unavailable',
+                  reason: String(reason)
+                }
+          )
         }
       })
     return () => {
@@ -106,6 +104,7 @@ export function useFixedAcceptancePlan(
   const current = result?.key === key ? result : null
   return {
     refresh: () => setRefresh((value) => value + 1),
+    stale: current?.kind === 'verified' && current.stale,
     plan: current?.kind === 'verified' ? current.plan : null,
     error:
       current && (current.kind === 'mismatch' || current.kind === 'unavailable')

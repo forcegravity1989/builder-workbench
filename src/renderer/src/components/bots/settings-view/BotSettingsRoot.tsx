@@ -48,6 +48,7 @@ import {
   whoCanAskValue
 } from '../bot-settings-row-states'
 import { useBotTools } from '../bot-tool-checks'
+import { canRemoveBotFromThisComputer } from '@/lib/bot-catalog-snapshot'
 import { useDeleteBot } from '../use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotShareFlow } from '../sharing/BotShareFlow'
@@ -58,6 +59,7 @@ import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotWelinkProjectGroup } from './BotWelinkProjectGroup'
+import { BotVisibilityRow } from '@/workbench/bots/BotVisibilityRow'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
 import { appStoreActions } from '@/store/actions'
 
@@ -288,7 +290,7 @@ export function BotSettingsRoot({
   const deleteBot = useDeleteBot(bot)
   const controlsOff = useContext(SettingsControlsOffContext)
   const shareLabel = t('bots.settingsView.shareAction', 'Share')
-  const sharingOffered = useTeamSharingOffered()
+  const sharingOffered = useTeamSharingOffered() && !isWorkbenchShell()
   const [sharingCopy, setSharingCopy] = useState(false)
   const picture = useBotPictureSetting(bot, update)
   return (
@@ -314,28 +316,26 @@ export function BotSettingsRoot({
             </fieldset>
             <BotSharedFromLine bot={bot} />
           </div>
-          {!isWorkbenchShell() ? (
-            <div data-slot="bot-settings-actions" className="flex shrink-0 items-center gap-0.5">
-              <Tooltip>
-                {/* The span keeps the tooltip on hover while the button is off (its host is offline). */}
-                <TooltipTrigger asChild>
-                  <span className="inline-flex">
-                    <Button
-                      variant="muted-field-icon"
-                      size="icon-sm"
-                      className="size-7"
-                      aria-label={shareLabel}
-                      disabled={controlsOff}
-                      onClick={() => (sharingOffered ? open('sharing') : setSharingCopy(true))}
-                    >
-                      <Share2 className="size-3.5" />
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{shareLabel}</TooltipContent>
-              </Tooltip>
-            </div>
-          ) : null}
+          <div data-slot="bot-settings-actions" className="flex shrink-0 items-center gap-0.5">
+            <Tooltip>
+              {/* The span keeps the tooltip on hover while the button is off (its host is offline). */}
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <Button
+                    variant="muted-field-icon"
+                    size="icon-sm"
+                    className="size-7"
+                    aria-label={shareLabel}
+                    disabled={controlsOff}
+                    onClick={() => (sharingOffered ? open('sharing') : setSharingCopy(true))}
+                  >
+                    <Share2 className="size-3.5" />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{shareLabel}</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </div>
       <SettingsInsetGroup title={t('settings.bots.agent', 'Agent')}>
@@ -353,6 +353,7 @@ export function BotSettingsRoot({
           page="permissions"
           onOpen={() => open('permissions')}
         />
+        {isWorkbenchShell() ? <BotVisibilityRow key={bot.id} bot={bot} update={update} /> : null}
         <SettingsInsetRow
           icon={bot.hostId === 'local' ? <Laptop /> : <Server />}
           title={t('bots.settingsView.computer', 'Computer')}
@@ -392,6 +393,14 @@ export function BotSettingsRoot({
           <Trash2 />
           {t('bots.settingsView.deleteBot', 'Delete bot…')}
         </Button>
+        {controlsOff && canRemoveBotFromThisComputer(bot.hostId) ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'bots.settingsView.removeLocalHint',
+              'Right-click this bot in the sidebar and choose “Remove from this computer” while its host is offline.'
+            )}
+          </p>
+        ) : null}
       </div>
     </>
   )

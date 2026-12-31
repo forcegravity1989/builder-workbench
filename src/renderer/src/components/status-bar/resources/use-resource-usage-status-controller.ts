@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '../../../store/index'
@@ -146,8 +147,9 @@ export function useResourceUsageStatusController() {
   )
   const { runtimeHostResources, runtimeHostNotices } = useMemo(() => {
     const hostLabel = (environmentId: string): string =>
-      runtimeEnvironments.find((environment) => environment.id === environmentId)?.name ||
-      environmentId
+      runtimeDisplayName(
+        runtimeEnvironments.find((environment) => environment.id === environmentId)
+      ) || environmentId
     return {
       runtimeHostResources: toRuntimeHostResourceSamples(runtimeHostResults, hostLabel),
       runtimeHostNotices: getRuntimeHostResourceNotices(runtimeHostResults, hostLabel, t)

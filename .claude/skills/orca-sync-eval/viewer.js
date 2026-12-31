@@ -25,19 +25,38 @@
   const summary = make('div', bar)
   summary.className = 'eval-grid'
   for (const stage of ['first', 'repair']) {
-    const metric = data[stage].verified
+    const code = data.code?.[stage]
+    if (!data.versions[stage]) {
+      continue
+    }
     const card = make('div', summary)
-    make('small', card, `${stages[stage]} · 实测保留率`)
-    make('strong', card, metric.rate === null ? '未知' : `${metric.rate}%`)
+    make('small', card, `${stages[stage]} · W 源码保留率`)
+    make('strong', card, code?.rate == null ? '未知' : `${code.rate}%`)
+    if (!code) {
+      make('p', card, '缺少本版独立代码核对，实测结果另列。')
+      continue
+    }
     make(
-      'span',
+      'p',
       card,
-      `保持 ${metric.kept.length} / 基线整项通过 ${metric.base.length} · 待判 ${
-        metric.pending.length
-      }`
+      `保留 ${code.kept.length} · 回退 ${code.lost.length} · 既有缺口 ${code.existing.length} · 未核 ${code.pending.length}`
     )
-    if (metric.lost.length) {
-      make('p', card, `回退 · ${metric.lost.join('、')}`)
+    if (code.blockers.length) {
+      make('p', card, code.blockers.join('、'))
+    }
+    for (const [title, keys] of [
+      ['回退', code.lost],
+      ['未还原的旧条件', code.missing],
+      ['实测分歧', code.disputed],
+      ['未核', code.pending],
+      ['矩阵外待处理', code.outside]
+    ]) {
+      if (!keys.length) {
+        continue
+      }
+      const detail = make('details', card)
+      make('summary', detail, `${title} · ${keys.length}`)
+      make('p', detail, keys.join('、'))
     }
   }
   const size = data.reviews.catalogCount
@@ -47,16 +66,20 @@
   make(
     'span',
     coverage,
-    `含源码快检已判 ${assessment.checked} · 待人工 ${assessment.manual.length}`
+    `实测证据检视已判 ${assessment.checked} · 待人工 ${assessment.manual.length}`
   )
   if (data.reviews.priorityOutsidePilot === null) {
-    make('p', bar, '未取得原始同步清单，清单漏项未知。独立盘点完成后按可比实测样本计算保留率。')
+    make('p', bar, '未取得原始同步清单，无法与同步方对账。')
   }
-  make('p', bar, '保留率只统计独立复核后的实测样本。源码快检、部分覆盖和人工反馈单列。')
+  make(
+    'p',
+    bar,
+    '源码保留率按同步前可用的 W 条件计算。未判条件和矩阵外风险单列，实测只证明实际核对的范围。'
+  )
   make(
     'div',
     bar,
-    `矩阵 ${size} 项 · 已有脚本 ${data.ids.length} 项 · ${stages[current]} · ${Object.entries(
+    `矩阵 ${size} 项 · 已登记 CDP 脚本 ${data.ids.length} 项 · ${stages[current]} · ${Object.entries(
       assessment.counts
     )
       .map(([label, n]) => `${label} ${n}`)
@@ -95,6 +118,14 @@
   const rateText = (metric) => (metric.rate === null ? '未知' : `${metric.rate}%`)
   for (const stage of ['first', 'repair']) {
     const metric = data[stage]
+    if (data.versions[stage]) {
+      const sample = metric.verified
+      make(
+        'p',
+        metrics,
+        `${stages[stage]} · 可比实测样本 ${rateText(sample)} · 保持 ${sample.kept.length} / 同步前整项通过 ${sample.base.length}，待判 ${sample.pending.length}`
+      )
+    }
     make(
       'p',
       metrics,
@@ -107,11 +138,17 @@
       } · 新增失败子项涉及 ${metric.regressed.join('、') || '无'}`
     )
   }
+  for (const id of data.dedicated) {
+    const status = Object.keys(data.versions).map(
+      (stage) => `${stages[stage]} ${data.runs[id][stage]?.status ?? '未验'}`
+    )
+    make('p', metrics, `专用环境局部用例 ${id} · ${status.join(' · ')} · 不计入脚本保持率`)
+  }
   for (const [stage, item] of Object.entries(data.timing)) {
     const reviews = Object.values(data.reviews.results[stage] || {})
     const script = item.runs ? `${(item.elapsedMs / 1000).toFixed(1)} 秒` : '未验'
     const reviewCount = data.versions[stage]
-      ? `${reviews.length}/${data.reviews.catalogCount}`
+      ? `${reviews.length}/${data.reviews.evidenceIds[stage].length}`
       : '版本未知'
     make(
       'small',
@@ -142,7 +179,7 @@
   filter('已有脚本', data.ids)
   filter(
     '待检视',
-    data.reviews.catalogIds.filter((id) => !data.reviews.results[current]?.[id])
+    (data.reviews.evidenceIds[current] ?? []).filter((id) => !data.reviews.results[current]?.[id])
   )
   const versions = stageEntries.map(
     ([key, title]) => `${title} ${data.versions[key]?.slice(0, 11) || '版本未知'}`
@@ -162,6 +199,15 @@
       const evaluation = make('div', cell)
       evaluation.className = 'evaluation'
       const currentReview = data.reviews.results[current]?.[id]
+      const decisions =
+        data.code?.[current]?.evidence.filter((item) => item.key.startsWith(`${id}/`)) ?? []
+      if (decisions.length) {
+        const detail = make('details', evaluation)
+        make('summary', detail, `源码核对 · ${decisions.length} 条`)
+        for (const item of decisions) {
+          make('p', detail, `${item.key} · ${item.status} · ${item.result}`)
+        }
+      }
       const manual = currentReview?.manual
       const latest = row?.[current]
       const mode = latest
@@ -198,9 +244,9 @@
       }
       const verdicts = stageEntries.map(([stage, title]) => {
         const verdict = data.reviews.results[stage]?.[id]?.verdict
-        return `${title} ${verdict ?? (data.versions[stage] ? '待检视' : '版本未知')}`
+        return `${title} ${verdict ?? (!data.versions[stage] ? '版本未知' : data.reviews.evidenceIds[stage].includes(id) ? '待检视' : '无实测原件')}`
       })
-      make('div', evaluation, `独立检视 · ${verdicts.join('　')}`)
+      make('div', evaluation, `实测检视 · ${verdicts.join('　')}`)
       const observed = stageEntries.map(([stage, title]) => {
         const run = row?.[stage]
         const method =

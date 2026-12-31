@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/chrome/SidebarToolbar.tsx",
+  "scenes": ["版本侧栏、固定工作区与绑定", "工作区列表的主机分组与行展示"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L95 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L223 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: {appRailVisible || isWorkbenchShell() ? null : <SidebarSettingsHelpMenu />} | v1.4.287 34214cf147007c83b24404e823002d17fa0358fd → 17224797bf6 578afd25265d3912837adcf10d0e2fafa71ec2ef",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 SidebarSettingsHelpMenu。Monica 最左导航、帮助和工作区工具条各保留职责。新原生默认不得隐藏必要入口或恢复重复入口。 启用应用栏后侧栏仍能显示当前工作区。"
+}

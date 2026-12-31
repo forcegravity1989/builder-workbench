@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/repository/project/ProjectMembersSection.tsx",
+  "scenes": ["项目纳入与本机克隆"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1248",
+  "category": "confirmed_product_change",
+  "source": "M217 重扫按主机及规范化路径识别成员。",
+  "journey": "已定位",
+  "reason": "W01 M217、M229 扫描、手动添加按主机和规范路径去重，核对删仓后的资料入口。"
+}

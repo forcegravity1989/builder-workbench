@@ -67,8 +67,8 @@ export type InitialTerminalOptions = {
   // Native-chat callers provide their own primary surface; setup/issue work still runs without seeding an extra shell.
   callerProvidesSurface?: boolean
   /** The user deliberately opened this workspace with no surface choice, so it may open their
-   *  default agent chat instead of a bare shell. */
-  seedUserDefaultSurface?: boolean
+   *  default agent chat or Monica's main workspace session / chooser. */
+  seedUserDefaultSurface?: boolean | 'first-main' | 'main-revisit'
   initialCwd?: string
   /** The host a create targeted: a same-path twin on another host cannot make the owner ambiguous. */
   executionHostId?: ExecutionHostId

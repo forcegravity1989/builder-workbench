@@ -21,7 +21,10 @@ export type DictationTranscriptDelivery = ((
 }
 
 /** One session's finals, inserted in order; text that can't land goes to the clipboard so it isn't lost. With `hold`, finals wait for AI cleanup and land together. */
-export function createDictationTranscriptDelivery(hold = false): DictationTranscriptDelivery {
+export function createDictationTranscriptDelivery(
+  hold = false,
+  copyOnMiss = true
+): DictationTranscriptDelivery {
   let lastLanded = ''
   let allLanded = ''
   let missed = ''
@@ -38,7 +41,9 @@ export function createDictationTranscriptDelivery(hold = false): DictationTransc
         return
       }
       missed = appendDictationText(missed, text)
-      await copyMissedDictation(missed, target !== null)
+      if (copyOnMiss) {
+        await copyMissedDictation(missed, target !== null)
+      }
     })
   }
   const deliver = (text: string, target: DictationInsertionTarget | null): void => {

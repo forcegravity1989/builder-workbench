@@ -1,0 +1,11 @@
+{
+  "path": "src/main/rate-limits/service/service-full-cycle-application.ts",
+  "scenes": ["Cursor 额度的执行账户归属"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/578 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | -    const cursor = settleSiblingProviderResult('cursor', cursorSettled) | -    // Discard Cursor stale usage only for a known account change; unidentified transient failures retain their last reading. | -    const cursorAccountChanged = hasKnownProvenanceChange(previousState.cursor, cursor) | +import { readCursorAuthSession } from '../providers/cursor/cursor-auth' | +import { cursorAuthProvenance, previousCursorUsageForAccount } from '../cursor-usage-account-policy' | +    let cursor = settleSiblingProviderResult('cursor', cursorSettled) | v1.4.287 8db0b2173865c77d2fc328fa0f6391cb5360a56b → 17224797bf6 5f933f92fe8562bb1308239a9096a8e03e46f2c6",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 cursorAuthProvenance。读取网络结果后复核实际账户。只在同账户按规则保留旧读数。 Cursor 刷新结束时核对当前账号及凭据，拒绝过期或其他账号的用量。"
+}

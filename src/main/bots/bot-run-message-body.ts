@@ -9,6 +9,7 @@ import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-sess
 /** What Orca writes on an automation run's message: where what the bot learns came from, who did
  *  the event, and the run itself for the chat's row. */
 export type BotRunFields = {
+  steer?: boolean
   memorySource?: string
   triggeredBy?: AutomationTriggeredBy
   automationRun?: AutomationRunMessage

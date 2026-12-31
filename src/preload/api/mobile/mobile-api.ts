@@ -15,6 +15,8 @@ import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime
 import type { RuntimePairingReach } from '../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 
+export type TeamLinkChoice = { deviceId: string; createdAt: number; groupId?: string }
+
 export type MobileApi = {
   listNetworkInterfaces: () => Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean; tunnel?: boolean }[]
@@ -67,11 +69,13 @@ export type MobileApi = {
     reach?: RuntimePairingReach
     accessMode?: RuntimeAccessMode
     teamBinding?: RuntimeTeamBinding
+    teamLinkDeviceId?: string
     name?: string
     avatar?: string
   }) => Promise<
     | {
         available: false
+        teamLinks?: TeamLinkChoice[]
         reason?: 'network_exposure_failed'
         guidance?: string
       }

@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/repos/repo-folder-picker-handlers.ts",
+  "scenes": ["桌面配置目录与首次工作区"],
+  "comparison": "增量差异见 #1150",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1150",
+  "category": "confirmed_product_change",
+  "source": "选择工作区或项目目录时避开 Windows 安装目录。",
+  "journey": "已有场景",
+  "reason": "按桌面配置目录与首次工作区场景复验。"
+}

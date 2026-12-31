@@ -1,0 +1,11 @@
+{
+  "path": "src/main/telemetry/client.ts",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L218 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L242 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S adds setWorkbenchTelemetryTransport and routes Workbench consent to WeLink. | v1.4.287 820fb03d9d90c016c95bcf96ab321336a13177fa → 17224797bf6 98be0ed4558c99599d8c4154a64c9442066ff1ac",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 setWorkbenchTelemetryTransport。"
+}

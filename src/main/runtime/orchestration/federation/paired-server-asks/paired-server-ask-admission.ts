@@ -1,8 +1,15 @@
+import { isTeamBot } from '../../../../bots/team-bot-visibility'
+import { receiveFiles } from './peer-file-transfer'
+import { filePrompt, settleFiles } from './outgoing-files'
 // An ask a paired server's agent sent an agent here is admitted as the owner's own mail, through
 // the peer-mail bot path, once allowed or approved; the waiting row goes in the admission's write.
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { OrchestrationError } from '../../orchestration-error'
-import { ClientAskPayload } from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import {
+  PeerMailDeliverParams,
+  ClientAskPayload
+} from '../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
+import { incomingDevice } from './incoming-computer'
 import { deliverPeerMailToBot } from '../../../rpc/methods/orchestration/federation/peer-mail-bot-delivery'
 import { peerMailSenderSnapshot } from '../peer-mail/peer-mail-sender-snapshot'
 import { getPublishedHostDescriptor } from '../../../hosts/platform-probe/host-descriptor'
@@ -24,6 +31,10 @@ class AskNoLongerAdmitted extends Error {}
 
 async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Promise<void> {
   const db = runtime.getOrchestrationDb()
+  if (filePrompt(row)) {
+    settleFiles(runtime, row, true)
+    return
+  }
   const parsed = ClientAskPayload.safeParse(safeJson(row.payload))
   // The pairing the ask came under, kept here: admitting needs no connection, and the answer goes
   // back when the server is reached again.
@@ -40,10 +51,35 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
     return
   }
   // Named as this computer's own catalog names it, never as the server says.
-  const server = await runtime
-    .resolveOrchestrationWorkerServer(row.environment_id)
-    .catch(() => null)
-  const serverName = server ? toSafeDisplayLine(pairedServerLabel(server).name) : ''
+  const device = incomingDevice(row.environment_id)
+  if (device && !runtime.readPairedDeviceName(device)) {
+    decline()
+    return
+  }
+  const direct = device ? PeerMailDeliverParams.safeParse(safeJson(row.payload)) : null
+  if (direct && !direct.success) {
+    decline()
+    return
+  }
+  if (direct?.success && direct.data.preparing) {
+    return
+  }
+  const server = device
+    ? null
+    : await runtime.resolveOrchestrationWorkerServer(row.environment_id).catch(() => null)
+  const canReceive = () =>
+    runtime.bots
+      .list()
+      .some((bot) => bot.id === row.bot_id && (server?.sharedHost === true || isTeamBot(bot)))
+  if (!canReceive()) {
+    decline()
+    return
+  }
+  const serverName = device
+    ? (runtime.readPairedDeviceName(device) ?? '')
+    : server
+      ? toSafeDisplayLine(pairedServerLabel(server).name)
+      : ''
   const stripBotIdentity = !server || server.sharedHost === true
   const verifiedHostId = stripBotIdentity
     ? undefined
@@ -56,11 +92,24 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
   try {
     const runtimeId =
       typeof runtime.getRuntimeId === 'function' ? runtime.getRuntimeId() : undefined
+    const attachments =
+      ask.fileOffer && !device
+        ? await receiveFiles(
+            runtime,
+            row.environment_id,
+            pairing,
+            row.message_id,
+            ask.fileOffer,
+            () => canReceive() && getPairedServerAsk(db, row.message_id)?.state === 'admit'
+          )
+        : undefined
     const routed = await deliverPeerMailToBot(
       runtime,
       // By the bot id its card showed, so a rename while it waited never sends it to another bot.
       {
         ...ask,
+        attachments,
+        ...(direct?.success ? direct.data : {}),
         to: `bot:${row.bot_id}`,
         conversationId: row.conversation_id,
         messageId: row.message_id
@@ -78,7 +127,11 @@ async function admit(runtime: OrcaRuntimeService, row: PairedServerAskRow): Prom
       {
         environmentId: row.environment_id,
         serverName,
+        teamOnly: !server?.sharedHost,
         alsoOnAdmitted: () => {
+          if (!canReceive()) {
+            throw new AskNoLongerAdmitted()
+          }
           if (dropped) {
             return
           }

@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/bots/bot-record-schemas.ts",
+  "scenes": ["本机技能复用", "原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径，双方均新增",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/11513479b2e33dfdc1e457e44f1b698a8efae2f9 https://github.com/forcegravity1989/monica/commit/14c5fdce9b5fc4b73a2004c2947d4d4e94a0d04a",
+  "category": "patch_traced",
+  "source": "按需复制本机技能或为 Bot 单独选用 · 配对主机的 Bot 可见范围。",
+  "journey": "关联支撑",
+  "reason": "技能目录、桌面调用与 Bot 会话指令。 仅显式的团队值允许公开，旧记录和异常值仍可读。"
+}

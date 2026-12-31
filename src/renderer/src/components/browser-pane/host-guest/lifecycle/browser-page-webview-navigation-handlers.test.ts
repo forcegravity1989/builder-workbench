@@ -117,6 +117,7 @@ describe('script navigation to about:blank auto-close', () => {
   }) {
     const onSetUrl = vi.fn()
     const onScriptBlankAutoClose = vi.fn(() => options?.closeResult ?? true)
+    guest.url = options?.initialUrl ?? ORCA_BROWSER_BLANK_URL
     const settledHttpDocumentRef = ref(options?.settled ?? false)
     const hostInitiatedBlankNavigationRef = ref(options?.hostInitiatedBlank ?? false)
     const guestRecoveryPendingRef = ref(options?.guestRecoveryPending ?? false)
@@ -276,5 +277,37 @@ describe('script navigation to about:blank auto-close', () => {
     expect(handlers.handleFullDidNavigate({ url: 'about:blank', isMainFrame: true })).toBe(false)
     expect(onScriptBlankAutoClose).toHaveBeenCalledOnce()
     expect(onSetUrl).toHaveBeenCalledWith('page-1', 'about:blank', { preserveLoadError: false })
+  })
+
+  it('auto-closes an http(s) page after dom-ready even before did-stop-loading finishes', () => {
+    const { handlers, onSetUrl, onScriptBlankAutoClose, settledHttpDocumentRef } =
+      createAutoCloseHarness({
+        initialUrl: 'https://example.com/slow-detail',
+        settled: false
+      })
+    expect(settledHttpDocumentRef.current).toBe(false)
+    handlers.handleDomReadyNavigationSettlement()
+    expect(settledHttpDocumentRef.current).toBe(true)
+    expect(handlers.handleFullDidNavigate({ url: 'about:blank', isMainFrame: true })).toBe(true)
+    expect(onScriptBlankAutoClose).toHaveBeenCalledWith('page-1')
+    expect(onSetUrl).not.toHaveBeenCalled()
+  })
+
+  it('does not mark blank, load-error, or recovery pages settled on dom-ready', () => {
+    for (const guard of [
+      { initialUrl: ORCA_BROWSER_BLANK_URL },
+      { initialUrl: 'https://example.com/detail', hasLoadError: true },
+      { initialUrl: 'https://example.com/detail', guestRecoveryPending: true },
+      { initialUrl: 'https://example.com/detail', recoveryValidation: true }
+    ]) {
+      const { handlers, onScriptBlankAutoClose, settledHttpDocumentRef } = createAutoCloseHarness({
+        settled: false,
+        ...guard
+      })
+      handlers.handleDomReadyNavigationSettlement()
+      expect(settledHttpDocumentRef.current).toBe(false)
+      expect(handlers.handleFullDidNavigate({ url: 'about:blank', isMainFrame: true })).toBe(false)
+      expect(onScriptBlankAutoClose).not.toHaveBeenCalled()
+    }
   })
 })

@@ -67,7 +67,7 @@ export const deliver = async (
       ...(from ? {} : { personsMessage: true }),
       operationId,
       expectedRuntimeFence: host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
-      delivery: 'queue',
+      delivery: run?.steer ? 'now' : 'queue',
       // Asked again once a mutation queued ahead of it lets the send run.
       ...(beforeRun || run?.beforeDelivery ? { beforeRun: assertWanted } : {}),
       ...botRunAdmission(run, assertWanted, sessionId, operationId, body)

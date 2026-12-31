@@ -1,6 +1,9 @@
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  parseRoutableExecutionHostId,
+  type ExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
 import {
   getBotSidebarEntries,
   type BotSidebarEntry
@@ -32,6 +35,36 @@ export function getHostKeyedBotSidebarEntries(
     ...entry,
     id: botSidebarEntryKey(entry.kind === 'bot' ? entry.bot : entry.group)
   }))
+}
+
+export type BotDirectoryEntry =
+  | BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
+  | { kind: 'bot'; id: string; bot: Bot; home: null }
+
+/** A read-only peer publishes only a team card. Keep ordinary bots waiting for their Home
+ *  out of the list, and preserve the saved Home order and worker indexes at the front. */
+export function withTeamBotCards(
+  entries: readonly BotSidebarEntry<Bot, BotGroup, FolderWorkspace>[],
+  bots: readonly Bot[]
+): readonly BotDirectoryEntry[] {
+  const cards = bots.filter(
+    (bot) =>
+      bot.teamVisibility === 'team' &&
+      bot.folderWorkspaceId === '' &&
+      parseRoutableExecutionHostId(bot.hostId)?.kind === 'runtime' &&
+      !sharedBotHostOf(bot.hostId)
+  )
+  return cards.length
+    ? [
+        ...entries,
+        ...cards.map((bot) => ({
+          kind: 'bot' as const,
+          id: botSidebarEntryKey(bot),
+          bot,
+          home: null
+        }))
+      ]
+    : entries
 }
 
 /** Keys of bot and bot group entries currently owned by another window. */

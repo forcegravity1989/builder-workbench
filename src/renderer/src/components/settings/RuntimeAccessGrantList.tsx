@@ -133,6 +133,12 @@ export function RuntimeAccessGrantList({
             const isCurrent = currentGrantId === grant.deviceId
             const isRevoking = revokingGrantId === grant.deviceId
             const isMember = grant.parentDeviceId !== undefined
+            const source = grant.parentDeviceId ?? (grant.teamBinding ? grant.deviceId : undefined)
+            const linkId = source && `#${source.slice(-12)}`
+            const label =
+              linkId && visibleGrants.some((other) => other !== grant && other.name === grant.name)
+                ? `${grant.name} ${linkId}`
+                : grant.name
             return (
               <div
                 key={grant.deviceId}
@@ -152,6 +158,7 @@ export function RuntimeAccessGrantList({
                     ) : null}
                   </div>
                   <div className="text-muted-foreground text-xs">
+                    {linkId && <span className="block font-mono">{linkId}</span>}
                     {isMember ? null : (
                       <>
                         {grant.accessMode === 'team-read'
@@ -198,7 +205,7 @@ export function RuntimeAccessGrantList({
                       }
                     }}
                     className="ml-auto shrink-0"
-                    aria-label={grant.name}
+                    aria-label={label}
                   >
                     <ToggleGroupItem value="team-read" className="px-2 text-xs">
                       {translate(
@@ -238,7 +245,7 @@ export function RuntimeAccessGrantList({
                         aria-label={translate(
                           'auto.components.settings.RuntimeAccessGrantList.copyLink',
                           'Copy link for {{value0}}',
-                          { value0: grant.name }
+                          { value0: label }
                         )}
                       >
                         <Copy className="size-3.5" />
@@ -264,7 +271,7 @@ export function RuntimeAccessGrantList({
                       aria-label={translate(
                         'auto.components.settings.RuntimeAccessGrantList.6f6d5188ed',
                         'Revoke {{value0}}',
-                        { value0: grant.name }
+                        { value0: label }
                       )}
                     >
                       {isRevoking ? (

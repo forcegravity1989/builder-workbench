@@ -364,6 +364,58 @@ export async function scroll(ctx) {
       )
       await ctx.shot('marker-after-inner-scroll', overlay)
 
+      ctx.step('将目标完全滚出内层容器，确认标记隐藏')
+      const wheel = (delta) => guest.wheel(before.section.x + 100, before.section.y + 100, delta)
+      const distance = Math.ceil(
+        scrolledView.target.y + scrolledView.target.height - scrolledView.section.y + 24
+      )
+      requireFixture(distance > 24, '继续滚动前目标已离开内层容器')
+      await wheel(distance)
+      const clipped = await until(async () => {
+        const view = await readGuest(web)
+        const bottom = view.target.y + view.target.height
+        return bottom < view.section.y && bottom > 0 && view
+      })
+      // An absent inspector target is not evidence that the original marker was hidden.
+      const hidden = await until(async () => {
+        const badge = await guest.marker()
+        return badge?.visible === false && badge
+      }).catch(() => guest.marker())
+      const clippedNotes = await notes()
+      ctx.check(
+        '目标只被内层容器裁掉，原批注仍在且编号隐藏',
+        clipped.pageScroll === before.pageScroll &&
+          hidden?.visible === false &&
+          hidden.indexText === '1' &&
+          isDeepStrictEqual(clippedNotes, first),
+        { view: clipped, badge: hidden, markers: clippedNotes.markers }
+      )
+      await ctx.shot('marker-clipped', overlay)
+
+      ctx.step('滚回目标并核对原编号位置')
+      await wheel(-distance)
+      const back = await until(async () => {
+        const view = await readGuest(web)
+        return (
+          view.target.y >= view.section.y &&
+          view.target.y + view.target.height <= view.section.y + view.section.height &&
+          view
+        )
+      })
+      const reappeared = await until(async () => {
+        const badge = await guest.marker()
+        return aligned(back, badge) && badge
+      }).catch(() => guest.marker())
+      const backNotes = await notes()
+      ctx.check(
+        '回到可见区域后原批注编号再次对齐目标',
+        back.pageScroll === before.pageScroll &&
+          aligned(back, reappeared) &&
+          isDeepStrictEqual(backNotes, first),
+        { view: back, badge: reappeared, markers: backNotes.markers }
+      )
+      await ctx.shot('marker-back-in-view', overlay)
+
       ctx.step('Enter a draft in the saved note editor')
       if (!(await tray.isVisible())) {
         await overlay.locator('[data-browser-annotate-notes-chip]').click()

@@ -20,6 +20,7 @@ export type ContextualTourId =
   | 'workbench-plan'
   | 'workbench-acceptance'
   | 'workbench-version-overview'
+  | 'workbench-workspace'
   | 'workbench-versions'
   | 'workbench-source-control'
 
@@ -32,6 +33,7 @@ export type ContextualTourStepActionKind =
   | 'complete'
   | 'split-terminal-pane'
   | 'split-chat-pane'
+  | 'create-bot'
   | 'create-worktree'
   | 'show-worktrees'
   | 'open-tasks'

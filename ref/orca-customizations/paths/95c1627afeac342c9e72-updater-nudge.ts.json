@@ -1,0 +1,11 @@
+{
+  "path": "src/main/updater/nudges/updater-nudge.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L243 https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (!app.isPackaged || isWorkbenchProduct()) { | if (isWorkbenchProduct()) { | v1.4.287 af0d5b4964b2a5b290d7cdb66709b2e98d744057 → 17224797bf6 10ec95fd3a39f049dd2f7b3c78575c19012a4bd8",
+  "journey": "已定位",
+  "reason": "现行调用命中 isWorkbenchProduct。结合原差异和同名场景核对。"
+}

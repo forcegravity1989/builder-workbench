@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/projects/repo.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先没有同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1096",
+  "category": "patch_traced",
+  "source": "团队配对、重连与访问等级 | https://github.com/forcegravity1989/builder-workbench/pull/1096",
+  "journey": "关联支撑",
+  "reason": "团队配对、重连与访问等级"
+}

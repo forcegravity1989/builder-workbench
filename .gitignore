@@ -29,9 +29,13 @@ out/
 release/
 native/**/.build/
 native/windows-cli-launcher/target/
-# node-gyp output for the vendored Windows registry addon; generated per host and ABI.
+# node-gyp output for vendored Windows addons; generated per host and ABI.
+native/windows-notifications/build/
+native/windows-notifications/bin/
 native/windows-registry/build/
 native/windows-registry/bin/
+native/windows-security/build/
+native/windows-security/bin/
 
 # pnpm
 .pnpm-store/
@@ -63,6 +67,7 @@ desktop.ini
 
 # Lint/cache
 .oxlintcache
+/.cache/vite/
 
 # Logs
 *.log

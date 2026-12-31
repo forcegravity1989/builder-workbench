@@ -1,0 +1,6 @@
+{
+  "name": "Monica 使用助手与探索入口",
+  "scope": "探索 W01–W05 的通用引导",
+  "acceptance": "从帮助打开使用助手，切换项目后继续。打开建议的页面、演示或跟做入口，确认回到对应真实控件，不以样例播放代替真实旅程。",
+  "references": "[入口与接线](../../src/renderer/src/workbench/improvement/open-monica-support.ts) · [实现或消费者](../../src/renderer/src/app-shell/AppWorkspaceShell.tsx) · [稳定依据](../../docs/05-features/explore-workbench/spec.md)"
+}

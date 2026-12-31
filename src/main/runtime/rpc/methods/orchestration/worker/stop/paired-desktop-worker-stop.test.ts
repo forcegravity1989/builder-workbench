@@ -17,10 +17,9 @@ let harness: SessionCallerHarness
 let dispatchId: string
 const serverC = vi.fn<(method: string, params: unknown, requestId?: string) => unknown>()
 
-beforeEach(() => {
-  harness = createSessionCallerHarness({ current: null })
-  const task = harness.db.createTask({ runId: 'run_legacy_local', spec: 'prod scan' })
-  dispatchId = harness.db.createStartingWorkerDispatch({
+function placedWorker(spec: string) {
+  const task = harness.db.createTask({ runId: 'run_legacy_local', spec })
+  const placed = harness.db.createStartingWorkerDispatch({
     creator: { kind: 'system' },
     maxDepth: Number.MAX_SAFE_INTEGER,
     taskId: task.id,
@@ -33,12 +32,18 @@ beforeEach(() => {
     }
   }).dispatch.id
   harness.db.reconcileFederatedWorkerStart({
-    dispatchId,
+    dispatchId: placed,
     state: 'ready',
     stage: 'remote_input_accepted',
     worktreeId: 'repo::remote',
-    terminalHandle: 'term_remote'
+    terminalHandle: `term_remote_${placed}`
   })
+  return placed
+}
+
+beforeEach(() => {
+  harness = createSessionCallerHarness({ current: null })
+  dispatchId = placedWorker('prod scan')
   vi.spyOn(harness.runtime, 'resolveOrchestrationWorkerServer').mockResolvedValue({
     environmentId: 'env_c',
     name: 'C',
@@ -106,7 +111,17 @@ async function stopFromPairedDesktop(requestId: string): Promise<unknown> {
 }
 
 it("stops, on C, a worker B placed there when the paired desktop's Stop names a request id", async () => {
+  const sibling = placedWorker('other scan')
+  const runningSibling = { state: 'ready', agent_terminal_handle: `term_remote_${sibling}` }
+  expect(harness.db.getWorkerDispatch(sibling)).toMatchObject(runningSibling)
   const reply = await stopFromPairedDesktop('desktop-stop-1')
+  expect(harness.db.getWorkerDispatch(dispatchId)?.state).toBe('stopped')
+  expect(harness.db.getWorkerDispatch(sibling)).toMatchObject(runningSibling)
+  for (const [method, params] of serverC.mock.calls) {
+    if (method === 'orchestration.federationStop') {
+      expect(params).toMatchObject({ dispatchId })
+    }
+  }
   expect(reply).toMatchObject({ ok: true, result: { dispatchId, state: 'stopped' } })
   expect(serverC).toHaveBeenCalledWith(
     'orchestration.federationStop',

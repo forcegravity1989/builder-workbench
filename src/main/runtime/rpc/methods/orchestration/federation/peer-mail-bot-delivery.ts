@@ -1,3 +1,9 @@
+import { requireTeamAddress } from '../messaging/team-bot-turn'
+import {
+  getPairedServerAsk,
+  dropPairedServerAsk
+} from '../../../../orchestration/db/federation/paired-server-asks-store'
+import { holdIncomingTask } from '../../../../orchestration/federation/paired-server-asks/incoming-computer'
 import type { z } from 'zod'
 import type { PeerMailDeliverParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-peer-mail-params'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
@@ -14,7 +20,7 @@ import { agentMessageSenderName } from '../../../../../../shared/agent-session/j
 const admitting = new Set<string>()
 
 /** Peer mail that reaches a bot is admitted as this Orca's own bot mail is, for the owner and whoever
- *  else the sending turn acts for: a paired computer has full access here. A teammate's Orca, over
+ *  else the sending turn acts for: a read-only desktop asks the owner first. A teammate's Orca, over
  *  the share of one bot, reaches only that bot, and its mail is that teammate's ask, in their Home.
  *  `{ to }` is mail for an agent that is no bot, stored as peer mail. */
 export async function deliverPeerMailToBot(
@@ -25,8 +31,15 @@ export async function deliverPeerMailToBot(
   teammate: Pick<BotShareCallerScope, 'botId' | 'accountId'> | null,
   /** Mail a server this Orca dials queued for it: its conversation names that server, and
    *  `alsoOnAdmitted` commits with the request's admission. */
-  pulled?: { environmentId: string; serverName: string; alsoOnAdmitted: () => void }
-): Promise<'delivered' | { to: string; body?: string }> {
+  pulled?: {
+    environmentId: string
+    serverName: string
+    teamOnly?: boolean
+    alsoOnAdmitted: () => void
+  },
+  incomingDeviceId?: string,
+  restricted: () => boolean = () => !!incomingDeviceId
+): Promise<'delivered' | 'waiting' | { to: string; body?: string }> {
   const db = runtime.getOrchestrationDb()
   // The label is no party here, so the request reads as the owner's own.
   const sender = {
@@ -38,6 +51,19 @@ export async function deliverPeerMailToBot(
   const named = params.chat !== undefined || params.item !== undefined
   // A reply carries no type and is stored as a local reply is, never as a new request.
   const reply = params.type === undefined && !named
+  const beganRestricted = !teammate && (pulled ? pulled.teamOnly !== false : restricted())
+  const teamOnly = () => {
+    if (!teammate && !pulled && !beganRestricted && restricted()) {
+      throw new OrchestrationError('invalid_argument', '访问权限已变更，请重新发起请求。')
+    }
+    return beganRestricted
+  }
+  if (!reply && beganRestricted) {
+    requireTeamAddress(runtime, params.to)
+    if (params.homeOnceClosed && params.chat) {
+      params = { ...params, chat: 'new' }
+    }
+  }
   const reach = (): boolean =>
     botAddressReach(runtime, db, params.to, sender, { fromPairedComputer: true }).kind !== 'none'
   if (teammate) {
@@ -47,7 +73,31 @@ export async function deliverPeerMailToBot(
     return { to: params.to }
   }
   db.assertPeerMailConversation(params.conversationId, peerFingerprint)
+  if (incomingDeviceId && !teammate && !pulled) {
+    const target = await receivingBot(
+      runtime,
+      botAddressReach(runtime, db, params.to, sender, { fromPairedComputer: true }),
+      params.to
+    )
+    if (
+      target &&
+      holdIncomingTask(
+        runtime,
+        incomingDeviceId,
+        peerFingerprint,
+        target.bot.id,
+        {
+          ...params,
+          ...(target.chat && !named ? { chat: target.chat } : {})
+        },
+        !teamOnly()
+      )
+    ) {
+      return 'waiting'
+    }
+  }
   const link = () => {
+    teamOnly()
     db.linkPeerMailMessage({
       conversationId: params.conversationId,
       peerFingerprint,
@@ -55,6 +105,11 @@ export async function deliverPeerMailToBot(
       senderLabel: params.senderLabel,
       ...(pulled ? { environmentId: pulled.environmentId } : {})
     })
+    if (params.attachments?.length && !pulled && getPairedServerAsk(db, params.messageId)) {
+      if (!dropPairedServerAsk(db, params.messageId, 'admit')) {
+        throw new OrchestrationError('invalid_argument', '文件接收授权已失效。')
+      }
+    }
     pulled?.alsoOnAdmitted()
   }
   // A retry while the first attempt is still admitted is refused, never answered for mail that may yet fail.
@@ -88,12 +143,15 @@ export async function deliverPeerMailToBot(
         },
         homeOnceClosed: params.homeOnceClosed,
         attachments: params.attachments,
+        localStoreCopy:
+          !!pulled && !incomingDeviceId && !pulled.environmentId.startsWith('incoming:'),
         from: params.senderLabel,
         to: params.to,
         sender,
         routing: { run: undefined },
         messageId: params.messageId,
         senderSnapshot,
+        teamOnly,
         carriedAskers: readPeerMailAskers(params.askers ?? []),
         ...(teammate ? { teammate: { accountId: teammate.accountId } } : {}),
         // Who it is from, either side of the pairing: a server this computer pulls from by this

@@ -129,6 +129,10 @@ export function useBotSidebarSearch({
     (entry: BotSearchEntry): void => {
       const session = endSession()
       if (entry.kind === 'bot') {
+        if (entry.home === null) {
+          complete(entry.id)
+          return
+        }
         if (
           routeWorkspaceSelectionToOwner(
             folderWorkspaceKey(entry.bot.folderWorkspaceId),

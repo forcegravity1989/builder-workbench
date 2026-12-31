@@ -1,0 +1,11 @@
+{
+  "path": "src/main/agent-hooks/installation/commands/managed-hook-command-matching.ts",
+  "scenes": ["Windows Cursor 读取 Claude 共享钩子"],
+  "comparison": "共同祖先无同路径",
+  "status": "已核对主干补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/issues/973",
+  "category": "confirmed_product_change",
+  "source": "6de36d201ea 按托管程序实际路径识别旧钩子，保留其他位置的同名用户命令。",
+  "journey": "变更关联",
+  "reason": "按托管程序实际路径识别旧钩子，保留其他位置的同名用户命令。"
+}

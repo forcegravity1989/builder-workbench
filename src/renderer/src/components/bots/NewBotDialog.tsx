@@ -1,5 +1,6 @@
 // @protected-copy scope=file
 // Its copy is fixed: a bot from someone else's link is made here, on the security surface.
+import { guideFirstBot } from '@/workbench/bots/BotWelinkGuide'
 import React, { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
@@ -146,6 +147,7 @@ export function NewBotDialog({
     () => new Set(template?.skills ?? [])
   )
   // The project bot's WeLink assistant pair and bound project, optional at create.
+  const [pendingBot, setPendingBot] = useState<Bot | null>(null)
   const [welink, setWelink] = useState(EMPTY_WELINK_DRAFT)
   const [localSkills, setLocalSkills] = useState<string[]>([])
   const { agent } = agentSetup.setup
@@ -185,6 +187,7 @@ export function NewBotDialog({
     agentSetup.reset()
     picture.reset()
     intake.dismiss()
+    setPendingBot(null)
     setWelink(EMPTY_WELINK_DRAFT)
     setLocalSkills([])
     face.reset()
@@ -203,7 +206,11 @@ export function NewBotDialog({
       if (next) {
         onOpenChange(true)
       } else {
-        close()
+        if (pendingBot) {
+          finishCreation(pendingBot)
+        } else {
+          close()
+        }
       }
     }
   }
@@ -267,35 +274,60 @@ export function NewBotDialog({
       )
       return
     }
-    if (bot && isWelinkProject) {
+    if (bot && isWelinkProject && welink.project) {
       try {
-        if (welink.project) {
-          await window.api.welinkProjectBot.bindProject({
-            botId: bot.id,
-            ...welink.project.binding
-          })
-        }
-        if (welink.ak.trim() && welink.sk.trim()) {
-          await window.api.welinkProjectBot.setCredentials({
-            botId: bot.id,
-            ak: welink.ak.trim(),
-            sk: welink.sk.trim()
-          })
-        }
+        await window.api.welinkProjectBot.bindProject({ botId: bot.id, ...welink.project.binding })
       } catch (error) {
         toast.error(botErrorMessage(error))
       }
     }
-    createInFlight.current = false
-    setCreating(false)
-    if (!bot) {
+    if (bot && isWelinkProject && welink.ak.trim() && welink.sk.trim()) {
+      setPendingBot(bot)
+      await saveCreatedCredentials(bot)
       return
     }
+    createInFlight.current = false
+    setCreating(false)
+    if (bot) {
+      finishCreation(bot)
+    }
+  }
+
+  // Keep the created identity through a failed write. Retrying must never create a second bot.
+  const saveCreatedCredentials = async (bot: Bot): Promise<void> => {
+    createInFlight.current = true
+    setCreating(true)
+    try {
+      await window.api.welinkProjectBot.setCredentials({
+        botId: bot.id,
+        ak: welink.ak.trim(),
+        sk: welink.sk.trim()
+      })
+    } catch {
+      return
+    } finally {
+      createInFlight.current = false
+      setCreating(false)
+    }
+    toast.success(
+      t('bots.settingsView.welink.credentialsSaved', 'WeLink assistant credentials saved')
+    )
+    finishCreation(bot, true)
+  }
+
+  const finishCreation = (bot: Bot, credentialsSaved = false): void => {
     // Closes once the bot exists, as a new workspace's composer does; its page opens next and shows
     // its agent starting.
     createdBot.current = true
     close(bot)
     void openCreatedBot(bot, offer.reveal(bot)).then((opened) => {
+      if (
+        opened &&
+        hostId === LOCAL_EXECUTION_HOST_ID &&
+        hostBots.every((item) => item.id === bot.id)
+      ) {
+        guideFirstBot(bot.id, !credentialsSaved)
+      }
       if (opened || takingOver) {
         onCreated?.(bot)
       }
@@ -345,117 +377,153 @@ export function NewBotDialog({
           <DialogTitle>{t('bots.new.title', 'New bot')}</DialogTitle>
           {shownOrigin ? <DialogDescription>{shownOrigin}</DialogDescription> : null}
         </DialogHeader>
-        <form
-          ref={formRef}
-          tabIndex={-1}
-          className="flex min-h-0 flex-col gap-4 outline-none"
-          onSubmit={(event) => void handleSubmit(event)}
-          onKeyDown={handleScreenFormSubmitKey}
-        >
-          <div className="-mx-5 -mt-1 min-h-0 space-y-4 overflow-x-hidden overflow-y-auto px-5 pt-1 scrollbar-sleek">
-            {onImport && hostId === LOCAL_EXECUTION_HOST_ID ? (
-              <BotImportNudge open={open} onImport={() => leaveDialog(onImport)} />
-            ) : null}
-            <div className="space-y-3 pt-1">
-              <NewBotPictureButton {...pictureButton} onLeaveForSettings={leaveDialog}>
-                <ImeInput
-                  ref={nameRef}
-                  className={cn(
-                    BARE_HEADING_CLASS,
-                    'aria-invalid:px-2 aria-invalid:ring-1 aria-invalid:ring-destructive aria-invalid:outline-destructive'
+        {pendingBot ? (
+          <div className="space-y-3 text-sm">
+            {creating ? (
+              <p role="status">
+                {t('bots.settingsView.welink.savingCredentials', 'Saving WeLink credentials…')}
+              </p>
+            ) : (
+              <>
+                <p role="alert">
+                  {t(
+                    'bots.new.welink.createdUnsaved',
+                    'Bot created. WeLink credentials could not be saved. Retry here or configure them later in settings.'
                   )}
-                  aria-label={t('bots.new.name', 'Name')}
-                  aria-invalid={nameInvalid || undefined}
-                  aria-describedby={nameInvalid ? nameErrorId : undefined}
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={name}
-                  maxLength={BOT_NAME_MAX_LENGTH}
-                  placeholder={t('bots.new.name', 'Name')}
-                  onChange={(event) => setName(event.target.value)}
-                />
-                {nameInvalid ? (
-                  <p id={nameErrorId} role="alert" className={FIELD_ERROR}>
-                    {t('bots.new.validation.addName', 'Add a name')}
-                  </p>
-                ) : null}
-              </NewBotPictureButton>
-              {fromShare ? null : (
-                <NewBotPurposeField
-                  value={shown.purpose}
-                  prefilled={shownIdentity}
-                  tooLong={submitted && purposeTooLong}
-                  sentLength={editedProposal(proposal, draft, trimmedName, t)?.purpose.length ?? 0}
-                  onChange={(purpose) => keepDraft({ ...draft, purpose })}
-                />
-              )}
-            </div>
-            <BotRunsOnPicker
-              hostChoice={hostChoice}
-              setup={agentSetup.setup}
-              model={menu.model}
-              choices={menu.choices}
-              onSetupChange={agentSetup.setSetup}
-              keptPermission={agentSetup.intent}
-              chatDefault={agentSetup.chatDefault}
-              onAddHost={createHosts || offerAcceptance ? undefined : setAddHostMode}
-              onManageHosts={createHosts ? undefined : handleManageHosts}
-              disabled={creating}
-              showSubmitFeedback={submitted}
-              agentAsked={
-                agentAskedBy && initialSetup && agentSetup.initial
-                  ? { by: agentAskedBy, agent: initialSetup.agent, on: agentSetup.initial }
-                  : undefined
-              }
-            />
-            {canPickSkills ? (
-              <NewBotLocalSkills
-                key={agent}
-                provider={agent}
-                value={localSkillIds}
+                </p>
+                <button
+                  type="button"
+                  className="rounded-md bg-primary px-3 py-2 text-primary-foreground"
+                  onClick={() => {
+                    if (!createInFlight.current) {
+                      void saveCreatedCredentials(pendingBot)
+                    }
+                  }}
+                >
+                  {t('bots.settingsView.welink.retryCredentials', 'Retry saving')}
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <form
+            ref={formRef}
+            tabIndex={-1}
+            className="flex min-h-0 flex-col gap-4 outline-none"
+            onSubmit={(event) => void handleSubmit(event)}
+            onKeyDown={handleScreenFormSubmitKey}
+          >
+            <div className="-mx-5 -mt-1 min-h-0 space-y-4 overflow-x-hidden overflow-y-auto px-5 pt-1 scrollbar-sleek">
+              {onImport && hostId === LOCAL_EXECUTION_HOST_ID ? (
+                <BotImportNudge open={open} onImport={() => leaveDialog(onImport)} />
+              ) : null}
+              <div className="space-y-3 pt-1">
+                <NewBotPictureButton {...pictureButton} onLeaveForSettings={leaveDialog}>
+                  <ImeInput
+                    ref={nameRef}
+                    className={cn(
+                      BARE_HEADING_CLASS,
+                      'aria-invalid:px-2 aria-invalid:ring-1 aria-invalid:ring-destructive aria-invalid:outline-destructive'
+                    )}
+                    aria-label={t('bots.new.name', 'Name')}
+                    aria-invalid={nameInvalid || undefined}
+                    aria-describedby={nameInvalid ? nameErrorId : undefined}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={name}
+                    maxLength={BOT_NAME_MAX_LENGTH}
+                    placeholder={t('bots.new.name', 'Name')}
+                    onChange={(event) => setName(event.target.value)}
+                  />
+                  {nameInvalid ? (
+                    <p id={nameErrorId} role="alert" className={FIELD_ERROR}>
+                      {t('bots.new.validation.addName', 'Add a name')}
+                    </p>
+                  ) : null}
+                </NewBotPictureButton>
+                {fromShare ? null : (
+                  <NewBotPurposeField
+                    value={shown.purpose}
+                    prefilled={shownIdentity}
+                    tooLong={submitted && purposeTooLong}
+                    sentLength={
+                      editedProposal(proposal, draft, trimmedName, t)?.purpose.length ?? 0
+                    }
+                    onChange={(purpose) => keepDraft({ ...draft, purpose })}
+                  />
+                )}
+              </div>
+              <BotRunsOnPicker
+                hostChoice={hostChoice}
+                setup={agentSetup.setup}
+                model={menu.model}
+                choices={menu.choices}
+                onSetupChange={agentSetup.setSetup}
+                keptPermission={agentSetup.intent}
+                chatDefault={agentSetup.chatDefault}
+                onAddHost={createHosts || offerAcceptance ? undefined : setAddHostMode}
+                onManageHosts={createHosts ? undefined : handleManageHosts}
                 disabled={creating}
-                onChange={setLocalSkills}
-              />
-            ) : null}
-            <BotProjectPicker
-              hostId={hostId}
-              field={projectField}
-              onManageProjects={handleManageProjects}
-              disabled={creating}
-            />
-            <NewBotTakesOver worktrees={offer.omitted} staysBehind />
-            {template ? <NewBotTakesOver worktrees={offer.worktrees} /> : null}
-            {template ? (
-              <NewBotTemplateParts
-                template={template}
-                packages={templatePackages}
-                hostLabel={submitted && blocked ? undefined : label}
-                kept={kept}
-                onKeptChange={(skill, on) =>
-                  setKept(new Set(on ? [...kept, skill] : [...kept].filter((s) => s !== skill)))
+                showSubmitFeedback={submitted}
+                agentAsked={
+                  agentAskedBy && initialSetup && agentSetup.initial
+                    ? { by: agentAskedBy, agent: initialSetup.agent, on: agentSetup.initial }
+                    : undefined
                 }
               />
-            ) : proposal ? (
-              <div className="border-t border-border pt-4">
-                <NewBotProposalFields
-                  draft={shown}
-                  worktrees={offer.worktrees}
-                  onChange={(fields) => keepDraft({ ...draft, ...fields })}
+              {canPickSkills ? (
+                <NewBotLocalSkills
+                  key={agent}
+                  provider={agent}
+                  value={localSkillIds}
+                  disabled={creating}
+                  onChange={setLocalSkills}
                 />
-              </div>
-            ) : null}
-            {isWelinkProject ? (
-              <NewBotWelinkProjectFields value={welink} onChange={setWelink} />
-            ) : null}
-          </div>
-          <NewBotDialogFooter
-            onTemplate={showTemplateLink ? () => leaveDialog(openBotTemplates) : undefined}
-            shareSource={fromShare}
-            onShareBack={fromShare ? () => confirmIfIdle(fromShare.onBack) : undefined}
-            creating={creating}
-            hostBusy={hostChoice.busy}
-          />
-        </form>
+              ) : null}
+              <BotProjectPicker
+                hostId={hostId}
+                field={projectField}
+                onManageProjects={handleManageProjects}
+                disabled={creating}
+              />
+              <NewBotTakesOver worktrees={offer.omitted} staysBehind />
+              {template ? <NewBotTakesOver worktrees={offer.worktrees} /> : null}
+              {template ? (
+                <NewBotTemplateParts
+                  template={template}
+                  packages={templatePackages}
+                  hostLabel={submitted && blocked ? undefined : label}
+                  kept={kept}
+                  onKeptChange={(skill, on) =>
+                    setKept(new Set(on ? [...kept, skill] : [...kept].filter((s) => s !== skill)))
+                  }
+                />
+              ) : proposal ? (
+                <div className="border-t border-border pt-4">
+                  <NewBotProposalFields
+                    draft={shown}
+                    worktrees={offer.worktrees}
+                    onChange={(fields) => keepDraft({ ...draft, ...fields })}
+                  />
+                </div>
+              ) : null}
+              {isWelinkProject && open ? (
+                <NewBotWelinkProjectFields
+                  creating={creating}
+                  value={welink}
+                  onChange={setWelink}
+                />
+              ) : null}
+            </div>
+            <NewBotDialogFooter
+              onTemplate={showTemplateLink ? () => leaveDialog(openBotTemplates) : undefined}
+              shareSource={fromShare}
+              onShareBack={fromShare ? () => confirmIfIdle(fromShare.onBack) : undefined}
+              creating={creating}
+              hostBusy={hostChoice.busy}
+            />
+          </form>
+        )}
       </DialogContent>
       {addHostMode ? (
         <AddRemoteHostDialog mode={addHostMode} onOpenChange={setAddHostMode} />

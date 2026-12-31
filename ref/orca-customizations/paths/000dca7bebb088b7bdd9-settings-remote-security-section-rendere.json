@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/page/settings-remote-security-section-renderers.tsx",
+  "scenes": ["Monica 使用上报与同意设置"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: isWorkbenchShell() | v1.4.287 cb8efaca6edcbe627eab72f69db33b59eb97615e → 17224797bf6 6bba323f04caf2c7c00efb01b9403d313b6f9d0e",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 PrivacyPane.workbenchSectionDescription。保留 Monica 隐私与诊断说明。新版远端设置重排仍指向相应主机。"
+}

@@ -2,7 +2,6 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, LogIn, MoreHorizontal } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import logo from '../../../../../resources/logo.svg'
-import workbenchLogo from '../../../../../resources/icon.png'
 import { MONICA_DISPLAY_NAME } from '../../../../shared/i18n/monica-display-name'
 import { isWorkbenchShell } from '../../workbench/is-workbench-shell'
 import { useTranslate } from '@/i18n/use-translate'
@@ -22,7 +21,7 @@ import {
 import { useShortcutLabel } from '../../lib/keyboard/useShortcutLabel'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
-import { selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
+import { APP_RAIL_WIDTH, selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
@@ -167,12 +166,23 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           <>
             {/* Clears native buttons the desktop layout puts on the left (e.g. GNOME "close:"). */}
             <div className="window-controls-leading-spacer" aria-hidden />
-            <img
-              src={workbenchShell ? workbenchLogo : logo}
-              alt=""
-              aria-hidden
-              className={workbenchShell ? 'workbench-titlebar-logo' : 'titlebar-logo'}
-            />
+            {workbenchShell ? (
+              <span
+                aria-hidden
+                className="grid shrink-0 place-items-center"
+                style={{ width: APP_RAIL_WIDTH }}
+              >
+                <span
+                  className="workbench-titlebar-logo"
+                  style={{
+                    WebkitMaskImage: `url("${logo}")`,
+                    maskImage: `url("${logo}")`
+                  }}
+                />
+              </span>
+            ) : (
+              <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

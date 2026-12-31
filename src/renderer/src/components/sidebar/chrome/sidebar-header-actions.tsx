@@ -165,6 +165,7 @@ export function SidebarHeaderActions({
           {/* The activity view lists agents, not projects. */}
           {hideAddProject || agentsViewActive ? null : (
             <div
+              data-tour-add-project=""
               className={cn(
                 'flex shrink-0 items-center',
                 SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,

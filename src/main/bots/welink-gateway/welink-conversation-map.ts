@@ -8,11 +8,37 @@ import { writeFileDurableSync } from '../../filesystem/durable-file-write'
 import { readWelinkGroupMode, type WelinkGroupMode } from './welink-group-mode'
 import { welinkGatewayFolder } from './welink-gateway-paths'
 
+export type Topic = {
+  sessionId: string
+  first: string
+  last: string
+  sender: string
+  pending?: { text: string }[]
+}
+function validTopics(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (t) =>
+        t &&
+        typeof t.sessionId === 'string' &&
+        t.sessionId &&
+        typeof t.first === 'string' &&
+        typeof t.last === 'string' &&
+        typeof t.sender === 'string' &&
+        (t.pending === undefined ||
+          (Array.isArray(t.pending) &&
+            t.pending.every((item: { text?: unknown } | null) => typeof item?.text === 'string')))
+    )
+  )
+}
+
 export type WelinkConversationEntry = {
   /** The session id this gateway named and WeLink echoes back on every chat of the conversation. */
   toolSessionId: string
   welinkSessionId: string
   /** The WeLink group; null in the assistant's direct chat. */
+  privateAccount?: string
   groupId: string | null
   chatReceived?: boolean
   /** The mode these sessions were made in. A switch clears them, so nobody continues a conversation
@@ -24,6 +50,8 @@ export type WelinkConversationEntry = {
   serialSessionId: string | null
   /** Parallel mode's session per sender, keyed by the account WeLink reports. */
   senderSessions: Record<string, string>
+  topics?: Topic[]
+  fresh?: string[]
   createdAt: number
   lastUsedAt: number
 }
@@ -56,6 +84,9 @@ function isEntry(value: unknown): value is WelinkConversationEntry {
     typeof entry.parallel === 'boolean' &&
     typeof entry.modeEpoch === 'number' &&
     (entry.serialSessionId === null || typeof entry.serialSessionId === 'string') &&
+    (entry.topics === undefined || validTopics(entry.topics)) &&
+    (entry.fresh === undefined ||
+      (Array.isArray(entry.fresh) && entry.fresh.every((s) => typeof s === 'string'))) &&
     isSenderSessions(entry.senderSessions)
   )
 }
@@ -174,6 +205,8 @@ export class WelinkConversationStore {
     }
     entries.set(toolSessionId, {
       ...entry,
+      topics: undefined,
+      fresh: undefined,
       parallel: mode.parallel,
       modeEpoch: mode.epoch,
       serialSessionId: null,
@@ -224,7 +257,11 @@ export class WelinkConversationStore {
       return
     }
     const next: WelinkConversationEntry = mode.parallel
-      ? { ...entry, senderSessions: omitSender(entry.senderSessions, sender) }
+      ? {
+          ...entry,
+          ...(mode.smart ? { fresh: [...new Set([...(entry.fresh ?? []), sender])] } : {}),
+          senderSessions: omitSender(entry.senderSessions, sender)
+        }
       : { ...entry, serialSessionId: null }
     this.put(next)
   }

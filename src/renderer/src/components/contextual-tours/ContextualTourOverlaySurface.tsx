@@ -1,3 +1,4 @@
+import { useWorkspaceGuide } from '@/workbench/use-workspace-guide'
 import { createPortal } from 'react-dom'
 import {
   useLayoutEffect,
@@ -130,6 +131,8 @@ export function ContextualTourOverlaySurface({
     'fixed w-[min(20rem,calc(100vw-1.5rem))]'
   )
 
+  const workspaceGuide = activeTourId === 'workbench-workspace'
+  const workspaceCopy = useWorkspaceGuide(workspaceGuide, renderState.targetElement)
   const stepKey = `${activeTourId}-${renderState.progress.current}`
   const defaultPrimaryAction = {
     kind: renderState.isLastStep ? 'complete' : 'next',
@@ -137,7 +140,11 @@ export function ContextualTourOverlaySurface({
       ? t('auto.components.contextual.tours.ContextualTourOverlaySurface.complete', 'Finish')
       : t('auto.components.contextual.tours.contextual.tour.overlay.measurement.38b3155418', 'Next')
   } satisfies ContextualTourStepAction
-  const primaryAction = renderState.primaryAction ?? defaultPrimaryAction
+  const primaryAction =
+    renderState.primaryAction ??
+    (workspaceGuide && renderState.isLastStep
+      ? { kind: 'complete' as const, label: workspaceCopy.completeLabel }
+      : defaultPrimaryAction)
   const showTargetRings = renderState.targetPulse === true
   const targetRingStyle = showTargetRings
     ? ({
@@ -197,16 +204,19 @@ export function ContextualTourOverlaySurface({
           size="icon-xs"
           data-contextual-tour-dismiss=""
           data-contextual-tour-skip
+          title={workspaceCopy.skipLabel}
           aria-label={
-            renderState.isLastStep
-              ? t(
-                  'auto.components.contextual.tours.ContextualTourOverlaySurface.d974f32a83',
-                  'Dismiss tour'
-                )
-              : t(
-                  'auto.components.contextual.tours.ContextualTourOverlaySurface.4f86e2a10b',
-                  'Skip tour'
-                )
+            workspaceGuide
+              ? workspaceCopy.skipLabel
+              : renderState.isLastStep
+                ? t(
+                    'auto.components.contextual.tours.ContextualTourOverlaySurface.d974f32a83',
+                    'Dismiss tour'
+                  )
+                : t(
+                    'auto.components.contextual.tours.ContextualTourOverlaySurface.4f86e2a10b',
+                    'Skip tour'
+                  )
           }
           onClick={() => onSkip(activeTourId)}
           className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"

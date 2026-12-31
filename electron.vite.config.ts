@@ -233,6 +233,7 @@ export const electronViteConfig: UserConfig = {
     },
     define: {
       WORKBENCH_SHELL: JSON.stringify(process.env.WORKBENCH_SHELL === '1' ? '1' : '0'),
+      WORKBENCH_INSTALLER_APP_ID: JSON.stringify(process.env.ORCA_APP_ID || ''),
       ORCA_UPSTREAM_VERSION: JSON.stringify(buildVersions.orcaUpstreamVersion),
       WORKBENCH_PRODUCT_VERSION: JSON.stringify(buildVersions.workbenchProductVersion),
       ORCA_BUILD_IDENTITY: ORCA_BUILD_IDENTITY_LITERAL,

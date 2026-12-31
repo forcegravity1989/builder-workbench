@@ -138,6 +138,10 @@ export class ModelManager extends SpeechModelDownloadTransport {
     return modelDir
   }
 
+  protected canReuseDownload(_modelId: string): boolean {
+    return true
+  }
+
   async downloadModel(modelId: string): Promise<void> {
     // Do not await migration: downloads cannot race it, and cancellation needs synchronous setup.
     if (this.activeDownloads.has(modelId)) {
@@ -156,7 +160,11 @@ export class ModelManager extends SpeechModelDownloadTransport {
     }
 
     const modelDir = this.getModelDir(modelId)
-    if (existsSync(modelDir) && hasSpeechModelFiles(manifest.downloadFiles, modelDir)) {
+    if (
+      existsSync(modelDir) &&
+      hasSpeechModelFiles(manifest.downloadFiles, modelDir) &&
+      this.canReuseDownload(modelId)
+    ) {
       this.updateState(modelId, 'ready')
       return
     }

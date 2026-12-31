@@ -134,7 +134,7 @@ export function ProjectMilestones({
         : '未保存'
       : dirty
         ? source
-          ? '已保存在本机'
+          ? '草稿已保存'
           : '已保存 · 未提交'
         : retry
           ? '待提交评审'
@@ -155,7 +155,7 @@ export function ProjectMilestones({
     formalDraft.material.features.length > 0 ||
     datedMilestoneVersions(formalDraft).length > 0
   const hasReviewAction = source
-    ? source.writable && (editing || dirty || hasPlanning)
+    ? source.writable && (editing || dirty || hasPlanning || !!state.submitError)
     : editing || dirty || retry || !!state.data.review.pr
   const navigate = (date: string) => {
     setLocate((previous) => ({
@@ -507,16 +507,21 @@ export function ProjectMilestones({
         <details className="wb-ml-alert" role="status">
           <summary>里程碑提交失败 · 查看详情</summary>
           <p>{state.submitError}</p>
-          <Button
-            size="xs"
-            variant="outline"
-            disabled={
-              busy || !!state.fileChanged || !!state.data.review.queryFailed || problems.length > 0
-            }
-            onClick={() => void model.submit()}
-          >
-            重试提交
-          </Button>
+          {!source && (
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={
+                busy ||
+                !!state.fileChanged ||
+                !!state.data.review.queryFailed ||
+                problems.length > 0
+              }
+              onClick={() => void model.submit()}
+            >
+              重试提交
+            </Button>
+          )}
         </details>
       )}
       {error && (

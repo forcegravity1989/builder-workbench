@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamDirectoryMember } from './team-directory'
 import {
+  formatTeamHostDirectoryFailure,
   teamHostLabels,
   teamHostLabelTarget,
   planTeamHostRefresh,
+  groupTeamHostOffers,
+  selectTeamHostOffer,
   type TeamSavedHost
 } from './team-host-refresh'
 
@@ -34,6 +37,20 @@ function saved(overrides: Partial<TeamSavedHost> & Pick<TeamSavedHost, 'id'>): T
 }
 
 describe('team host refresh', () => {
+  it('keeps the real directory failure reason without exposing gateway diagnostics', () => {
+    expect(formatTeamHostDirectoryFailure(new Error('HTTP 429 https://private.invalid/path'))).toBe(
+      'WeLink 接口触发限流（HTTP 429），请稍等几秒后重试。'
+    )
+    expect(formatTeamHostDirectoryFailure(new Error('ECONNRESET private.invalid'))).toBe(
+      '无法连接 WeLink 内网接口，请确认已接入内网/VPN 且网络代理正常后重试。'
+    )
+    expect(formatTeamHostDirectoryFailure(new Error('HTTP 403 private.invalid'))).toContain(
+      '访问权限'
+    )
+    expect(formatTeamHostDirectoryFailure(new Error('unexpected response private.invalid'))).toBe(
+      '无法读取团队目录，请稍后重试。'
+    )
+  })
   it('identifies an old team host by member ID or by its name and unambiguous host key', () => {
     const plan = planTeamHostRefresh(member, published, [
       saved({ id: 'named', name: '安迪（A001）' })
@@ -157,6 +174,57 @@ describe('team host refresh', () => {
       'conflict'
     )
     expect(plan([{ ...personal, publicKeys: ['other'] }]).action).toBe('add')
+  })
+
+  it('prefers team authentication across groups without rotating a working pairing on partial reads', () => {
+    const ordinary = { offer: { ...published, accessMode: undefined, deviceToken: 'ordinary' } }
+    const team = { offer: published }
+    const another = { offer: { ...published, deviceToken: 'other-team' } }
+    const owner = { host: member, ...team }
+    const competing = { host: { ...member, member_id: 'B002' }, ...another }
+    const other = { host: member, offer: { ...published, publicKeyB64: 'key-c' } }
+    for (const entries of [
+      [owner, competing],
+      [competing, owner]
+    ]) {
+      const grouped = groupTeamHostOffers([...entries, other])
+      expect(grouped.groups).toEqual([[other]])
+      expect(grouped.conflicts).toHaveLength(1)
+    }
+    expect(
+      groupTeamHostOffers([owner, { ...owner, host: { ...member, member_id: 'a001' } }]).groups
+    ).toHaveLength(1)
+    const legacy = saved({
+      id: 'same-host',
+      memberId: member.member_id,
+      publicKeys: ['key-b'],
+      deviceToken: 'ordinary',
+      accessMode: undefined
+    })
+    const current = {
+      ...legacy,
+      accessMode: 'team-read' as const,
+      deviceToken: published.deviceToken
+    }
+    for (const entries of [
+      [ordinary, team],
+      [team, ordinary]
+    ]) {
+      expect(selectTeamHostOffer(entries, [legacy], false)).toBe(team)
+      expect(selectTeamHostOffer(entries, [legacy], true)).toBe('skip')
+      expect(selectTeamHostOffer(entries, [saved({ id: 'other-host' })], true)).toBe(team)
+    }
+    const bound = {
+      offer: { ...another.offer, teamBinding: { teamGroupId: 'b', memberId: member.member_id } }
+    }
+    expect(selectTeamHostOffer([team, bound], [current], false)).toBe(bound)
+    expect(selectTeamHostOffer([another, team], [current], false)).toBe(team)
+    expect(selectTeamHostOffer([team, another], [legacy], false)).toBe('conflict')
+    expect(selectTeamHostOffer([ordinary], [current], false)).toBe('skip')
+    expect(selectTeamHostOffer([another], [current], true)).toBe('skip')
+    expect(planTeamHostRefresh(member, published, [{ ...legacy, accessMode: 'full' }]).action).toBe(
+      'skip'
+    )
   })
 
   it('updates the same pairing in place and drops the leftover team copy', () => {

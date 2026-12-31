@@ -1,0 +1,17 @@
+{
+  "path": "src/renderer/src/i18n/en-runtime-required.json",
+  "scenes": [
+    "首次设置与项目接入引导",
+    "工作区列表的主机分组与行展示",
+    "任务来源与集成设置",
+    "固定例会准备与纪要",
+    "应用更新入口与会话保存"
+  ],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/944 https://github.com/forcegravity1989/builder-workbench/pull/856 https://github.com/forcegravity1989/builder-workbench/pull/934 https://github.com/forcegravity1989/builder-workbench/pull/921 https://github.com/forcegravity1989/builder-workbench/pull/966 https://github.com/forcegravity1989/builder-workbench/pull/968 https://github.com/forcegravity1989/builder-workbench/pull/1151",
+  "category": "confirmed_product_change",
+  "source": "S→M text diff and Monica product PRs: cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) | 415915f760c [AI] fix(onboarding): 首次启动向导集成步补回 WeLink 引导卡 (#856) (#934) | f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) | 93b3cb908e1 feat(bots): Monica Fix 按标签派工 (#820) [skip ci] cd075c25b80 feat(bots): WeLink 项目助手模板——移植 bridge 通道，执行层换原生 bot 会话 (#944) | 415915f760c [AI] fix(onboarding): 首次启动向导集成步补回 WeLink 引导卡 (#856) (#934) | f972103e7d2 [AI] 【内部集成】Monica Bots 接入通用 WeLink 会议助手 (#822) | 93b3cb908e1 feat(bots): Monica Fix 按标签派工 (#820) [skip ci]；新增主干补丁 工作区列表的主机分组与行展示 https://github.com/forcegravity1989/builder-workbench/commit/4c465e3858f7d2e46e7f2ea9a0032b1f0d4ed6b3；任务设置 CodeHub 连接提示使用独立翻译键 https://github.com/forcegravity1989/builder-workbench/commit/3b4c0ae19c97177f4aeb8b84f6b4b5b9c3f10ef7 · 固定例会准备与纪要 https://github.com/forcegravity1989/builder-workbench/commit/af6755e6f1757298bdb83a16cb5c3d4b0445bccd | v1.4.287 f9a00fef4598d24a086d8eb28de8945516f8a9e7 → 17224797bf6 bbdf18fd37e1d75f9a2bfe72a670b66d6398cb4e",
+  "journey": "变更关联",
+  "reason": "原差异包含 WeLink 引导卡，关联同名场景。；https://github.com/forcegravity1989/builder-workbench/pull/921；支撑场景，按对应用户入口复验。；从首次引导与任务设置分别核对集成提示。 https://github.com/forcegravity1989/builder-workbench/pull/966 · https://github.com/forcegravity1989/builder-workbench/pull/968 · 语言目录支撑，按对应界面核对。 重启前检查多个窗口，避免把副窗失败误报为当前窗口。"
+}

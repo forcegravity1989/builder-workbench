@@ -1,0 +1,6 @@
+{
+  "name": "本机配置分歧时的启动恢复",
+  "scope": "应用启动恢复",
+  "acceptance": "用隔离配置制造 JSON 和 SQLite 分歧。不同时间默认选较新，时间相同或未知不推荐，选定后检查归档和独立读回。",
+  "references": "[入口与接线](../../src/main/persistence/profile-state/startup/profile-state-startup-recovery-dialog.ts) · [实现或消费者](../../src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts) · [稳定依据](../../ref/upstream.md#23-需要在同步时保留的稳定扩点)"
+}

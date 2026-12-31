@@ -1,0 +1,89 @@
+{
+  "revision": "d445edaed4d13d2a594e6f5e912e165b234a99a7d19aca5ea4c5dc04c4979334",
+  "id": "M186",
+  "group": "Bots 与自动化",
+  "title": "WeLink 群聊按人或话题并行",
+  "action": "核对新建及已有 Bot 的默认模式，切换串行让两人在同群提问，选择按人并行让四人同时在群里提问，再让第五人私聊同一 Bot，排队时发 /status 和 /cancel，空闲时分别在群聊和私聊发 /help、/model、/model 模型ID、/status、/clear、/compact 和 /new，切换智能并行让同一人提两个独立问题，另一人补充第一题，最后切回串行让两人续问。在串行群、并行群和私聊中，先让助手只回复 NO_REPLY，再请它解释这个标记，核对消息和提醒。",
+  "environment": "内网专用 Bot、授权群、至少四位群成员与第五位私聊者，可控制长回合。",
+  "gap": "",
+  "sources": ["1426", "1030", "1222", "5211ea88a1", "1294", "003fac4efe5"],
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "orca": "Orca 提供 Bot 对话与上下文命令。Monica 的 WeLink 群可共享会话，或按发送者、同群话题分开，群聊和私聊共用并发名额并支持模型与上下文命令。",
+  "feature": "WeLink 群聊按人或话题并行",
+  "intent": "我想按群成员分开处理提问，在繁忙时仍能查看和管理会话。",
+  "changes": {
+    "mode": {
+      "label": "切换群聊并行",
+      "type": "Monica 独立新增",
+      "origin": "允许按发送者或话题分开会话。",
+      "expected": "新建 Claude、Codex、DSH、Antigravity Bot 默认智能并行，其他执行器默认串行。已有 Bot 保留原配置，缺配置时按串行处理。串行全群共享且不带 @。智能并行在本群按话题续聊，按人并行每人新开会话，回复结构化 @ 发送者，助手来信不自动回提。关闭后首条消息开启全群共享的新会话。",
+      "source": "1030",
+      "owner": "Monica",
+      "exit": "群聊并行取消或由原生等效承担时经确认撤销。",
+      "conditions": {
+        "default": "新建按执行器选择默认模式，已有配置不变，旧配置缺失按串行",
+        "parallel": "按人时各发送者独立",
+        "smart": "同人双题、跨人同题、补充、等待、背景和跨群隔离",
+        "bot": "其他助手来信",
+        "off": "关闭后的第一条消息"
+      }
+    },
+    "quiet": {
+      "label": "助手选择静默",
+      "type": "Monica 独立新增",
+      "origin": "WeLink 直接回帖会发出助手的静默标记，并在并行群里提醒提问人。",
+      "expected": "成功回合的整条回复去掉首尾空白后仅为 NO_REPLY 时，不发消息也不提醒。普通回复和讨论标记的正文照常发送，只有并行群会提及对应的提问人。",
+      "source": "003fac4efe5",
+      "owner": "Monica",
+      "exit": "停用 WeLink 网关，或替代网关在相同会话模式下能静默且不误吞正文。",
+      "conditions": {
+        "parallel": "并行群中不发静默标记，也不提及提问人",
+        "serial": "串行群中不发静默标记",
+        "private": "私聊中不发静默标记",
+        "prose": "普通答复及讨论 NO_REPLY 的正文仍正常送达"
+      }
+    },
+    "queue": {
+      "label": "满员时查看和取消当前任务",
+      "type": "Monica 独立新增",
+      "origin": "群和私聊共用同一助手的并发名额。",
+      "expected": "四个名额占满后第五人收到排队回执。/status 与 /cancel 即时响应，/cancel 只停执行中回合，排队问题轮到后仍执行。",
+      "source": "1222",
+      "owner": "Monica",
+      "exit": "取消排队或已有等效并发、回执和取消规则时经确认撤销。",
+      "conditions": {
+        "queue": "群内四人占满后第五人私聊",
+        "status": "排队时立即查询",
+        "cancel": "取消执行中回合后排队问题仍执行"
+      }
+    },
+    "context": {
+      "label": "按消息顺序管理上下文",
+      "type": "Monica 独立新增",
+      "origin": "WeLink 复用原生上下文命令。",
+      "expected": "群聊和私聊可查 /help，/clear 按顺序清空上下文，/compact 按能力提交压缩，/new 让下一条消息新开会话。",
+      "source": "5211ea88a1",
+      "owner": "Monica",
+      "exit": "不再支持这些命令或原生可按序操作时经确认撤销。",
+      "conditions": {
+        "group": "群聊按序清空",
+        "private": "私聊按序清空",
+        "compact": "按会话能力压缩",
+        "new": "新会话续问"
+      }
+    },
+    "model": {
+      "label": "查看或切换当前会话模型",
+      "type": "Monica 独立新增",
+      "origin": "按当前会话展示模型和范围。",
+      "expected": "/model 列出或选择当前会话模型，/status 显示会话范围和当前模型。",
+      "source": "1294",
+      "owner": "Monica",
+      "exit": "模型管理撤除或由原生等效接管时经确认撤销。",
+      "conditions": {
+        "group": "群聊切模型和查范围",
+        "private": "私聊切模型和查范围"
+      }
+    }
+  }
+}

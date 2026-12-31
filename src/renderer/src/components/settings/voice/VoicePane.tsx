@@ -240,6 +240,7 @@ export function VoicePane({
     }
   }
 
+  const luluOnly = catalog.length === 1 && catalog[0].id === 'lulu-r2t2'
   const selectedState = modelStates.find((s) => s.id === voiceSettings.sttModel)
   const ratingLanguage =
     speechModelRatingLanguage(
@@ -340,29 +341,33 @@ export function VoicePane({
         onUpdateVoiceSettings={updateVoiceSettings}
       />
 
-      <VoiceWordsSettings
-        voiceSettings={voiceSettings}
-        onUpdateVoiceSettings={updateVoiceSettings}
-      />
+      {!luluOnly && (
+        <>
+          <VoiceWordsSettings
+            voiceSettings={voiceSettings}
+            onUpdateVoiceSettings={updateVoiceSettings}
+          />
 
-      <VoiceCleanupSettings
-        settings={settings}
-        voiceSettings={voiceSettings}
-        onUpdateVoiceSettings={updateVoiceSettings}
-        writeSourceControlAiSettings={writeSourceControlAiSettings}
-      />
+          <VoiceCleanupSettings
+            settings={settings}
+            voiceSettings={voiceSettings}
+            onUpdateVoiceSettings={updateVoiceSettings}
+            writeSourceControlAiSettings={writeSourceControlAiSettings}
+          />
 
-      <SettingsGroup title={t('components.settings.voice.advanced.title', 'Advanced')}>
-        <VoiceSpeechGpuSetting
-          voiceSettings={voiceSettings}
-          onUpdateVoiceSettings={updateVoiceSettings}
-        />
-        <VoiceModelUnloadSetting
-          voiceSettings={voiceSettings}
-          selectedModel={selectedModel}
-          onUpdateVoiceSettings={updateVoiceSettings}
-        />
-      </SettingsGroup>
+          <SettingsGroup title={t('components.settings.voice.advanced.title', 'Advanced')}>
+            <VoiceSpeechGpuSetting
+              voiceSettings={voiceSettings}
+              onUpdateVoiceSettings={updateVoiceSettings}
+            />
+            <VoiceModelUnloadSetting
+              voiceSettings={voiceSettings}
+              selectedModel={selectedModel}
+              onUpdateVoiceSettings={updateVoiceSettings}
+            />
+          </SettingsGroup>
+        </>
+      )}
 
       <OpenAiCompatibleProviderDialog
         open={compatibleDialogOpen}

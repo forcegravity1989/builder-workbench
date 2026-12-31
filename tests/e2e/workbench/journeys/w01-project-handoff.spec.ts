@@ -94,19 +94,46 @@ test.describe('BW first-run project handoff', () => {
       await expect(title).not.toHaveText(previousTitle)
     }
     await expect(title).toHaveText('添加项目')
-    await expect(onboarding.getByRole('button', { name: /^个人项目/ })).toBeVisible()
-    await expect(onboarding.getByRole('button', { name: /^团队项目/ })).toBeVisible()
+    await expect(
+      onboarding.locator('fieldset').getByRole('button', { name: '添加项目', exact: true })
+    ).toBeVisible()
+    await expect(onboarding.getByText(/包含多个项目的文件夹/)).toBeVisible()
     await next.click()
-    await expect(title).toHaveText('体验工作区')
-    await expect(onboarding.getByText('工作区预览', { exact: true })).toBeVisible()
-    await onboarding.getByRole('button', { name: /^(Start using Monica|开始使用 Monica)/ }).click()
+    await expect(title).toHaveText('团队设置')
+    await expect(onboarding.getByText(/WeLink PL 群/)).toBeVisible()
+    await onboarding.getByRole('button', { name: /^(Go to workspace|去工作区)/ }).click()
     await expect(onboarding).toBeHidden()
 
-    // Why: startup may leave the empty Workbench on its default page; the first-run handoff starts from the terminal landing surface.
-    await workbenchPage.evaluate(() => window.__store!.getState().setActiveView('terminal'))
     await expect(
       workbenchPage.getByText(/Add a project to get started|添加一个项目即可开始/i)
     ).toBeVisible()
+    const tour = workbenchPage.locator('[data-contextual-tour-panel="workbench-workspace"]')
+    await expect(tour).toContainText('添加项目')
+    await expect(
+      workbenchPage.locator('[data-tour-add-project] button:visible').first()
+    ).toBeVisible()
+    await tour.getByRole('button', { name: /下一步|Next/ }).click()
+    await expect(tour).toContainText('新建工作区')
+    await expect(tour).toContainText('独立的工作目录（worktree）')
+    await tour.getByRole('button', { name: /下一步|Next/ }).click()
+    await expect(tour).toContainText('恢复在其他AI应用的会话')
+    await expect(tour).not.toContainText(/在新(聊天|终端)中恢复/)
+    await expect(
+      workbenchPage.locator('[data-tour-right-panel] [data-tour-session-history="all"]')
+    ).toBeVisible()
+    await tour.getByRole('button', { name: /下一步|Next/ }).click()
+    await expect(tour).toContainText('创建你的专属 Bot')
+    await expect(workbenchPage.locator('[data-tour-create-bot]')).toBeVisible()
+    await tour.locator('[data-contextual-tour-skip]').click()
+    await expect(tour).toBeHidden()
+    await expect
+      .poll(() =>
+        workbenchPage.evaluate(async () =>
+          (await window.api.ui.get()).contextualToursSeenIds?.includes('workbench-workspace')
+        )
+      )
+      .toBe(true)
+
     await workbenchPage.getByRole('button', { name: '项目墙', exact: true }).click()
     const wall = workbenchPage.locator('[data-screen="wall"]')
     const dialog = workbenchPage.getByRole('dialog', { name: /^(Add a project|添加项目)$/ })
@@ -206,6 +233,13 @@ test.describe('BW first-run project handoff', () => {
     const addedRepoId = await card.getAttribute('data-workbench-project-id')
     await workbenchPage.screenshot({
       path: testInfo.outputPath('bw-first-run-project-on-wall.png')
+    })
+    // Auto can launch Claude on first entry. Its theme offer stays over the review button until answered.
+    const themeOffer = workbenchPage.locator('[data-sonner-toast]').filter({
+      hasText: /Match Claude Code to your Orca theme|让 Claude Code 匹配你的 Orca 主题/
+    })
+    await workbenchPage.addLocatorHandler(themeOffer, async (offer) => {
+      await offer.getByRole('button', { name: /^(No thanks|不用了)$/ }).click()
     })
     await project.click()
     await expect(wall).toBeHidden()

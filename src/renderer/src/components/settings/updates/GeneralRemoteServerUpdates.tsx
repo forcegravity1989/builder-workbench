@@ -4,7 +4,7 @@ import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store/index'
-import { useRemoteServerUpdates } from '@/runtime/hosts/updates/use-remote-server-updates'
+import { useRemoteServerUpdateRows } from '@/runtime/hosts/updates/use-remote-server-updates'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   getUpdateCheckClickOptions,
@@ -61,8 +61,7 @@ export function GeneralRemoteServerUpdates({
   forceVisible = false
 }: { forceVisible?: boolean } = {}): React.JSX.Element | null {
   const t = useTranslate()
-  const entryMap = useRemoteServerUpdates()
-  const entries = [...entryMap.values()]
+  const entries = useRemoteServerUpdateRows()
   const checking = useAppStore((state) => state.remoteServerUpdatesChecking)
   const running = useAppStore((state) => state.remoteServerUpdatesRunning)
   const revision = useAppStore((state) => state.remoteServerUpdatesCheckRevision)

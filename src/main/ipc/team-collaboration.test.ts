@@ -6,7 +6,7 @@ import {
   readCredsMock,
   setupTeamCollaborationTest
 } from './team-collaboration.test-fixture'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -18,14 +18,17 @@ import {
   _resetTeamCacheMemoryForTests,
   DIRECTORY_FRESH_TTL_MS,
   flushTeamCacheWritesForTests,
-  MEMBERS_CACHE_TTL_MS
+  MEMBERS_CACHE_TTL_MS,
+  TEAM_CACHE_FILE_NAME
 } from '../workbench/team-collaboration/team-directory-cache'
 import {
   _resetTeamDirectoryClientForTests,
   readTeamDirectory,
   writeTeamDirectory
 } from '../workbench/team-collaboration/team-directory-client'
+import { resolveMemberName } from '../workbench/team-collaboration/team-membership-client'
 import {
+  findGroupSpace,
   listTeamGroupSpaces,
   ONEBOX_ORIGIN,
   SSO_LOGIN_MARKER
@@ -148,6 +151,49 @@ describe('WeLink P0+P1 team sync architecture', () => {
     }
   })
 
+  it('checks current members on host refresh without fetching profiles, then fills missing names on demand', async () => {
+    const team = { route: {}, groupId: '1009', spaceId: '2009', userDataPath: fixture.userDataDir }
+    const original = makeTeamJson(team.groupId, team.spaceId)
+    const teamJson = JSON.stringify({
+      ...JSON.parse(original),
+      hosts: [
+        { member_id: 'u001', name: 'Alice', identity_source: 'welink-cli' },
+        { member_id: 'u003', name: 'Carol', identity_source: 'welink-cli' },
+        { member_id: 'w005', name: 'w005', identity_source: 'welink-cli' }
+      ]
+    })
+    const commands: string[] = []
+    const capture = (cmd: string) => commands.push(cmd)
+    mockColdReadCli({ ...team, teamJson: original, roster: ['u001', 'u002'], onCommand: capture })
+    await readTeamDirectory({ ...team, memberSessionId: 'initial' })
+
+    commands.length = 0
+    mockColdReadCli({
+      ...team,
+      teamJson,
+      roster: ['u001', 'u003', 'w005'],
+      personSearch: { w005: 'Eve' },
+      onCommand: capture
+    })
+    const hostRefresh = { ...team, refresh: true, forHostRefresh: true }
+    const [hosts, simultaneous] = await Promise.all([
+      readTeamDirectory(hostRefresh),
+      readTeamDirectory(hostRefresh)
+    ])
+    expect(simultaneous).toBe(hosts)
+    expect(commands).toEqual(['im query-group-member', 'onebox file-info', 'onebox file-download'])
+    expect(hosts.directory.hosts.map(({ name }) => name)).toEqual(['Alice', 'Carol', 'w005'])
+
+    commands.length = 0
+    expect(await resolveMemberName('w005', team)).toBe('Eve')
+    expect(commands).toEqual(['contact detail', 'search person'])
+
+    commands.length = 0
+    const settings = await readTeamDirectory(team)
+    expect(settings.directory.hosts.find(({ member_id }) => member_id === 'w005')?.name).toBe('Eve')
+    expect(commands).toEqual(['onebox file-info', 'contact detail'])
+  })
+
   it('queries once per group per session across concurrent selections and switches, and honors 429 cooldown', async () => {
     const teamJson = makeTeamJson('1003', '2003', 'sf-proj')
     const team = { groupId: '1003', spaceId: '2003' }
@@ -245,7 +291,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
     expect(invalid).toBeNull()
   })
 
-  it('reuses the verified folder and snapshot for writes but rejects switched accounts and former members', async () => {
+  it('downloads by verified ID but rejects switched accounts and former members', async () => {
     const teamJson = makeTeamJson('1004', '2004', 'before-write')
     mockColdReadCli({ groupId: '1004', spaceId: '2004', fileId: '2', folderId: '1', teamJson })
     await readTeamDirectory({
@@ -259,6 +305,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
 
     const newcomer = { member_id: 'u003', host_id: 'host3' }
     const changed = JSON.parse(teamJson)
+    changed.futureField = 'opaque-data'
     changed.hosts.push(newcomer)
     mockColdReadCli({ groupId: '1004', spaceId: '2004', teamJson: JSON.stringify(changed) })
     const refresh = {
@@ -280,6 +327,7 @@ describe('WeLink P0+P1 team sync architecture', () => {
       onCommand: (command) => writeCommands.push(command),
       onUpload: (serialized) => {
         expect(JSON.parse(serialized).hosts).toContainEqual(expect.objectContaining(newcomer))
+        expect(JSON.parse(serialized).futureField).toBe('opaque-data')
       }
     })
 
@@ -305,9 +353,17 @@ describe('WeLink P0+P1 team sync architecture', () => {
     await flushTeamCacheWritesForTests(fixture.userDataDir)
     expect(written.fileId).toBe('3')
     expect(written.directory.projects).toEqual(nextDir.projects)
-    expect(writeCommands).toContain('onebox file-download')
+    expect(await readFile(join(fixture.userDataDir, TEAM_CACHE_FILE_NAME), 'utf8')).not.toContain(
+      'opaque-data'
+    )
+    expect(writeCommands).toEqual([
+      'onebox folder-list',
+      'onebox file-download',
+      'onebox folder-list',
+      'onebox file-upload',
+      'onebox folder-list'
+    ])
     const folderLists = execLocalMock.mock.calls.filter(([, args]) => args[1] === 'folder-list')
-    expect(folderLists.length).toBeGreaterThanOrEqual(2)
     expect(folderLists[0][1]).toContain('0')
     for (const [, args] of folderLists.slice(1)) {
       expect(args[args.indexOf('--folder-id') + 1]).toBe('1')
@@ -552,6 +608,56 @@ describe('WeLink P0+P1 team sync architecture', () => {
   })
 
   it('Item ③: covers cold first open, stale-cookie delayed update, real signed-out states, and persistent 401/403 with actual HTTP requests', async () => {
+    const content = [{ id: '200001', name: 'Alpha' }]
+    const delays: number[] = []
+    const calls: string[] = []
+    let throttled = false
+    const lookup = (id: string, signedIn = true) =>
+      findGroupSpace(
+        {
+          resolvePartition: async () =>
+            signedIn ? { partition: 'persist:w3-demo' } : { failure: 'w3-not-signed-in' },
+          warmSession: async () => ({ finalUrl: ONEBOX_ORIGIN }),
+          readCsrfCookie: async () => 'csrf',
+          sleep: async (ms) => {
+            delays.push(ms)
+          },
+          fetch: async (_partition, url) => {
+            const team = new URL(url).searchParams.get('teamId')
+            if (team) {
+              calls.push(team)
+            }
+            const value = team === '200002' ? '100002' : '100001'
+            const extendedAttributes = team === '200003' ? [] : [{ name: 'customId', value }]
+            return {
+              status: team && throttled ? 429 : 200,
+              url,
+              text: async () =>
+                JSON.stringify({ data: team ? { extendedAttributes } : { content } })
+            }
+          }
+        },
+        id,
+        'Alpha'
+      )
+    expect(await lookup('100001')).toEqual({ ok: true, spaceId: '200001' })
+    expect(await lookup('100002')).toEqual({ ok: false, reason: 'SPACE_NOT_VISIBLE' })
+    expect(await lookup('100001', false)).toEqual({ ok: false, reason: 'w3-not-signed-in' })
+    content.push({ id: '200002', name: 'Alpha' })
+    content.unshift({ id: '200003', name: 'Different' })
+    calls.length = 0
+    expect(await lookup('100002')).toEqual({ ok: true, spaceId: '200002' })
+    expect(calls).toEqual(['200001', '200002'])
+    content[2].name = 'Renamed'
+    calls.length = 0
+    expect(await lookup('100002')).toEqual({ ok: true, spaceId: '200002' })
+    expect(calls).toEqual(['200001', '200003', '200002'])
+    expect(await lookup('100003')).toEqual({ ok: false, reason: 'SPACE_NOT_VISIBLE' })
+    expect(delays).toContain(350)
+    throttled = true
+    delays.length = 0
+    expect(await lookup('100002')).toEqual({ ok: false, reason: 'rate-limit' })
+    expect(delays).toEqual([1000, 2000, 4000])
     // Scenario 1: Cold first open (no prior CSRF) succeeds without reopening dropdown.
     let coldFetchCalls = 0
     let coldCsrf: string | null = null
@@ -682,11 +788,13 @@ describe('WeLink P0+P1 team sync architecture', () => {
     expect(execLocalMock).not.toHaveBeenCalled()
 
     // Write an updated directory, then read immediately without calling flushTeamCacheWritesForTests.
+    const commands: string[] = []
     mockColdReadCli({
       groupId: '1006',
       spaceId: '2006',
       teamJson,
       uploadFileId: '4',
+      onCommand: (command) => commands.push(command),
       omitListingMd5: true
     })
 
@@ -710,6 +818,8 @@ describe('WeLink P0+P1 team sync architecture', () => {
       memberId: 'u001'
     })
 
+    expect(commands).toHaveLength(7)
+    expect(commands.filter((command) => command === 'onebox file-download')).toHaveLength(3)
     execLocalMock.mockReset()
     const immediateAfterWrite = await readTeamDirectory({
       route: {},

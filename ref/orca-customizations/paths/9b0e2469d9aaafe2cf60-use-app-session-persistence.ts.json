@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/app-shell/storage/use-app-session-persistence.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "Preserve Workbench updater behavior during main sync | https://github.com/forcegravity1989/builder-workbench/commit/b84b0946f8328ebc8c0fe174ca3c8912868b0c6b | -      isPairedWebClientWindow() ? undefined : () => showShutdownCheckpointFailureToast('reload') | +  isDiscardingUnsavedSessionForUpdate, | +      isPairedWebClientWindow() ? undefined : () => showShutdownCheckpointFailureToast('reload'), | +      isDiscardingUnsavedSessionForUpdate",
+  "journey": "关联支撑",
+  "reason": "原补丁核对 isDiscardingUnsavedSessionForUpdate。由更新卡或退出保护检查安装前保存行为。核对下载文案与实际产品名称，取消退出时继续保留会话，丢弃仅走显式确认。"
+}

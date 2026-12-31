@@ -1,0 +1,11 @@
+{
+  "path": "src/preload/renderer/restart/renderer-restart-wiring.test.ts",
+  "scenes": ["应用更新入口与会话保存"],
+  "comparison": "与 Orca v1.4.310 同路径，Monica 补充验收支撑",
+  "status": "已定位测试差异",
+  "evidence": "https://github.com/forcegravity1989/monica/pull/1341",
+  "category": "confirmed_product",
+  "source": "更新重启前向渲染进程传递安装开始、放弃未保存内容和中止信号。",
+  "journey": "关联支撑",
+  "reason": "应用更新入口与会话保存"
+}

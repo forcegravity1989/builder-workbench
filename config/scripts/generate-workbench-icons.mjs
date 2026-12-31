@@ -6,10 +6,10 @@ import {
   encodePng,
   ICO_FRAME_SIZES,
   resizeImage
-} from './trim-windows-icon-source.mjs'
+} from './desktop-distribution/windows/trim-windows-icon-source.mjs'
 
 const root = new URL('../../', import.meta.url)
-const source = decodePng(readFileSync(new URL('resources/icon-source/workbench.png', root)))
+const source = decodePng(readFileSync(new URL('resources/app-icons/monica.png', root)))
 if (source.width !== source.height || source.width < 1024) {
   throw new Error('Workbench icon source must be square and at least 1024 pixels.')
 }

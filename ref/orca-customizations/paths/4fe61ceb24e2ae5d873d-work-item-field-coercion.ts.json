@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/client/map/work-item-field-coercion.ts",
+  "scenes": ["版本总览与项目级指标"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/277",
+  "category": "patch_traced",
+  "source": "fix(workbench): retain account ownership and internal reporting integration | https://github.com/forcegravity1989/builder-workbench/commit/b3e60df31d558113e01acf11368b9efa5e95afeb | -  'number,title,state,url,labels,updatedAt,author,isDraft,headRefName,baseRefName,headRefOid,headRepositoryOwner,reviewRequests' | -  'number,title,state,url,labels,updatedAt,author,isDraft,headRefName,baseRefName,headRefOid,headRepositoryOwner,additions,deletions,changedFiles,reviewDecision,reviewRequests,lat | +  'number,title,state,url,labels,updatedAt,mergedAt,author,isDraft,headRefName,baseRefName,headRefOid,headRepositoryOwner,reviewRequests' | +  'number,title,state,url,labels,updatedAt,mergedAt,author,isDraft,headRefName,baseRefName,headRefOid,headRepositoryOwner,additions,deletions,changedFiles,reviewDecision,reviewReq | v1.4.287 28310508d2b1ae971dd0051b45932d0aa7e46992 → 17224797bf6 e0dcd44c1b8f1290ddc836e1eb901b88ce6ca754",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 mergedAt。版本结果继续读合入时间。跨仓任务排序可同时使用创建时间。"
+}

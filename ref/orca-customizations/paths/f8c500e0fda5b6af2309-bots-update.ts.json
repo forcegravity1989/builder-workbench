@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/rpc/methods/bots-update.ts",
+  "scenes": ["本机技能复用", "原生 Bots 与内外部连接"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已定位同步差异",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/1117 https://github.com/forcegravity1989/monica/commit/14c5fdce9b5fc4b73a2004c2947d4d4e94a0d04a",
+  "category": "sync_delta",
+  "source": "本机技能复用 | https://github.com/forcegravity1989/builder-workbench/pull/1117 · 配对主机的 Bot 可见范围。",
+  "journey": "关联支撑",
+  "reason": "本机技能复用 保存单个助手的范围时核对修改人及其当前访问权。"
+}

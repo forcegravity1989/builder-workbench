@@ -1,0 +1,6 @@
+{
+  "name": "Windows 本机环境变量刷新",
+  "scope": "产品基础与智能体启动",
+  "acceptance": "应用保持打开，在 Windows 新增、修改、删除已保存的变量，分别启动本机终端和结构化 Agent，核对新进程环境与旧进程保活。",
+  "references": "[终端启动](../../src/main/ipc/pty/spawn/windows-spawn-environment.ts) · [结构化启动](../../src/main/runtime/agent-session/launch/structured-agent-launch-composition.ts) · [稳定依据](../upstream.md#27-同步差异与看护)"
+}

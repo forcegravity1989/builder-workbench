@@ -7,9 +7,11 @@ import {
   buildWallProjects,
   isWallRowHostCurrent,
   isWallRowVisible,
-  wallIdentityKey,
   wallProjectVisibility
 } from './workbench-wall-projects'
+import { getRepoHostIdentity } from '../../../shared/repository/repo-host-identity'
+import type { Repo } from '../../../shared/repository/repo-types'
+import { useProjectSectionIndex } from './use-project-section-index'
 import { matchTeamProjectSources, repoTeamSourceKey } from './team-project-sources'
 import type { TeamDirectorySnapshot } from './use-team-directory-snapshots'
 
@@ -20,6 +22,7 @@ export function useWallProjects(
   teams: readonly TeamDirectorySnapshot[] | undefined
 ) {
   const repos = useAppStore((state) => state.repos)
+  const index = useProjectSectionIndex()
   const groups = useAppStore((state) => state.projectGroups)
   const environments = useAppStore((state) => state.runtimeEnvironments)
   return useMemo(() => {
@@ -33,12 +36,14 @@ export function useWallProjects(
     )
     // 先确定群归属，再筛主机，避免隐藏登记主机时同仓副本退回「团队项目」。
     const teamRows = visible.filter((repo) => repo.projectVisibility === 'team')
+    const identity = (row: Repo) =>
+      index?.setupByRepoId.get(getRepoHostIdentity(row))?.projectId ?? getRepoHostIdentity(row)
     const registered = new Set<string>()
     const memberships = teams.map((team) => {
       const matched = matchTeamProjectSources(team, teamRows)
       matched.forEach((source) => registered.add(source))
       const identities = new Set(
-        teamRows.filter((repo) => matched.has(repoTeamSourceKey(repo))).map(wallIdentityKey)
+        teamRows.filter((repo) => matched.has(repoTeamSourceKey(repo))).map(identity)
       )
       return { binding: team.binding, matched, identities }
     })
@@ -54,7 +59,7 @@ export function useWallProjects(
         if (registered.has(key)) {
           return matched.has(key)
         }
-        if (repo.projectVisibility !== 'team' || !identities.has(wallIdentityKey(repo))) {
+        if (repo.projectVisibility !== 'team' || !identities.has(identity(repo))) {
           return false
         }
         assigned.add(key)
@@ -67,7 +72,9 @@ export function useWallProjects(
         projects:
           type === 'personal'
             ? []
-            : buildWallProjects(sources, groups, hosts).map((project) => ({
+            : buildWallProjects(sources, groups, hosts, index, (row) =>
+                matched.has(repoTeamSourceKey(row))
+              ).map((project) => ({
                 ...project,
                 key: `team:${id}:${project.key}`
               }))
@@ -80,7 +87,8 @@ export function useWallProjects(
           !assigned.has(repoTeamSourceKey(repo))
       ),
       groups,
-      hosts
+      hosts,
+      index
     )
     for (const category of ['team', 'personal'] as const) {
       if (type === 'all' || type === category) {
@@ -92,5 +100,5 @@ export function useWallProjects(
       }
     }
     return sections
-  }, [repos, groups, environments, location, type, teams])
+  }, [repos, groups, environments, location, type, teams, index])
 }

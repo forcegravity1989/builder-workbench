@@ -1,0 +1,30 @@
+{
+  "revision": "b8018c423ef69dfba828a8ed4d2c374f340fa3e6e9585407447fb8e80ba37e17",
+  "id": "M117",
+  "group": "Cursor 与 Claude",
+  "title": "Windows 上 Cursor 沿用企业证书",
+  "action": "在「设置 → 智能体 → Cursor」查看环境变量，用新配置启动本机 Cursor 终端发消息，删掉默认值重启，再对照升级前已用小写变量名的旧配置。",
+  "environment": "Windows 本机宿主，已登录 Cursor，办公网络实际重签 Cursor 流量，Windows 已信任企业根证书",
+  "gap": "",
+  "sources": ["959"],
+  "scenes": ["Windows Cursor 系统证书配置"],
+  "orca": "Orca 允许手动设置环境变量。Monica 首次为 Windows 本机 Cursor 启用系统证书，保留已有设置和手动删除。",
+  "feature": "Windows 上 Cursor 沿用企业证书",
+  "intent": "我想让 Cursor 沿用公司电脑信任的证书，保留自己的设置。",
+  "changes": {
+    "ca": {
+      "label": "在 Windows 首次启用系统证书",
+      "type": "Orca 原生改造",
+      "origin": "只在本机首次补默认环境变量，尊重旧值和删除。",
+      "expected": "首次默认 NODE_USE_SYSTEM_CA=1，Cursor 能回复且无证书链错误。已有同名设置即使大小写不同也不覆盖，手动删除后重启不补回。",
+      "source": "959",
+      "owner": "Monica",
+      "exit": "原生默认使用受信证书且不覆盖用户选择时可接管。",
+      "conditions": {
+        "first": "新配置启动并实际回复",
+        "legacy": "旧配置已有大小写不同的同名变量",
+        "deleted": "删除默认值后重启"
+      }
+    }
+  }
+}

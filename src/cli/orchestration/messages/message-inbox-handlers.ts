@@ -1,3 +1,4 @@
+import { mailDeliveryLabel, attachedFiles } from './message-send-handler'
 import type { CommandHandler } from '../../dispatch/dispatch'
 import { printResult } from '../../output/command-result-output'
 import {
@@ -30,6 +31,7 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
       next?: string
     }>(client, flags, 'orchestration.reply', {
       id: getRequiredStringFlag(flags, 'id'),
+      ...attachedFiles(flags, cwd),
       body: await readTextOrFileFlag(flags, cwd, 'body', true),
       run: getOptionalStringFlag(flags, 'run'),
       on: getOptionalStringFlag(flags, 'on'),
@@ -50,7 +52,7 @@ export const ORCHESTRATION_INBOX_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, (value) =>
       withReceiptNext(
         [
-          `Replied ${value.message.id}`,
+          `${mailDeliveryLabel(value.warnings ?? [], 'Replied')} ${value.message.id}`,
           ...(value.warnings ?? []).map((warning) => `Warning: ${warning.message}`)
         ].join('\n'),
         value

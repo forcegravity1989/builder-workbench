@@ -50,7 +50,8 @@ import { formatBotClaimRefusal } from '@/runtime/window-ownership/window-ownersh
 import { botErrorMessage } from './bot-presentation'
 import { openBotSettings } from './bot-settings-open'
 import { useBotGroupDelete } from './use-bot-group-delete'
-import { useDeleteBot } from './use-delete-bot'
+import { canRemoveBotFromThisComputer } from '@/lib/bot-catalog-snapshot'
+import { useDeleteBot, useRemoveBotFromThisComputer } from './use-delete-bot'
 import { appStoreActions } from '@/store/actions'
 
 export function BotRowWindowMenuItems({
@@ -249,16 +250,20 @@ export function BotRowMenuFooter({
 }): React.JSX.Element {
   const t = useTranslate()
   const handleDelete = useDeleteBot(bot)
+  const handleRemove = useRemoveBotFromThisComputer(bot)
+  const localOnly = offline && canRemoveBotFromThisComputer(bot.hostId)
   return (
     <>
       <ContextMenuSeparator />
       <ContextMenuItem
         variant="destructive"
-        disabled={offline}
-        onSelect={() => void handleDelete()}
+        disabled={offline && !localOnly}
+        onSelect={() => void (localOnly ? handleRemove() : handleDelete())}
       >
         <Trash2 className="size-3.5" />
-        {t('bots.row.delete', 'Delete bot')}
+        {localOnly
+          ? t('bots.row.removeLocal', 'Remove from this computer')
+          : t('bots.row.delete', 'Delete bot')}
       </ContextMenuItem>
     </>
   )

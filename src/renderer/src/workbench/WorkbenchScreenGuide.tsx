@@ -3,7 +3,11 @@ import { CircleHelp } from 'lucide-react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { hasContextualTourTarget } from '@/components/contextual-tours/contextual-tour-gate'
+import { getContextualTour } from '../../../shared/feature-education/contextual-tours/contextual-tours'
+import {
+  getMeasurableContextualTourTarget,
+  hasContextualTourTarget
+} from '@/components/contextual-tours/contextual-tour-gate'
 import { requestContextualTourWhenReady } from '@/components/contextual-tours/request-contextual-tour-when-ready'
 import {
   DropdownMenu,
@@ -36,6 +40,7 @@ const guideSources = {
   'workbench-plan': 'version_plan_visible',
   'workbench-acceptance': 'version_acceptance_visible',
   'workbench-version-overview': 'version_overview_visible',
+  'workbench-workspace': 'workbench_workspace_visible',
   'workbench-versions': 'version_sidebar_visible',
   browser: 'browser_visible',
   'workbench-source-control': 'workbench_source_control_visible',
@@ -162,6 +167,15 @@ export function replayWorkbenchGuide(id: WorkbenchGuideId): void {
 export function openWorkbenchGuide(id: WorkbenchGuideId): void {
   const state = useAppStore.getState()
   if (id === 'workbench-versions' && !showsWorkbenchVersionDirectory(state.settings)) {
+    replayWorkbenchGuide(id)
+    return
+  }
+  if (id === 'workbench-workspace') {
+    closeProjectPage()
+    state.setActiveView('terminal')
+    state.setSidebarOpen(true)
+    state.setSidebarBody('workspaces')
+    state.setRightSidebarOpen(true)
     replayWorkbenchGuide(id)
     return
   }
@@ -312,6 +326,22 @@ export function WorkbenchOverviewHelp({
 
 export function WorkbenchWallGuide({ enabled }: { enabled: boolean }) {
   useWorkbenchScreenGuide('workbench-wall', enabled)
+  const stepIndex = useAppStore((state) =>
+    state.activeContextualTourId === 'workbench-wall' ? state.activeContextualTourStepIndex : null
+  )
+  useEffect(() => {
+    if (!enabled || stepIndex === null) {
+      return
+    }
+    // A personal project can be several groups below the first visible card.
+    const step = getContextualTour('workbench-wall').steps[stepIndex]
+    if (step) {
+      getMeasurableContextualTourTarget(step.targetSelector)?.element.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest'
+      })
+    }
+  }, [enabled, stepIndex])
   return (
     <WorkbenchIconButton
       label="项目墙帮助"

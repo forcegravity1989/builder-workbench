@@ -3,22 +3,27 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { catalogAt, behaviorScript } from '../orca-sync/scripts/catalog.mjs'
+import { caseIndexAt, caseScript } from '../../../tests/monica-e2e/case-index.mjs'
 import { cases } from './cases.mjs'
 import { assessment, retention } from './outcomes.mjs'
 import { seal } from './seal.mjs'
-import { review } from './review.mjs'
+import { review, sourceReview } from './review.mjs'
 
 const args = process.argv.slice(2)
 const freeze = args.at(-1) === '--freeze'
 if (freeze) {
   args.pop()
 }
+const snapshot = args.at(-2) === '--case-snapshot' ? args.splice(-2)[1] : undefined
 const [root, revision, versionsFile, ...extra] = args
 if (root && existsSync(path.join(root, 'frozen.json'))) {
   throw new Error('报告已冻结，请另开目录')
 }
 const ids = [...new Set([...Object.keys(cases), 'M109', 'M110', 'M162', 'M149'])]
-const desktop = ids.filter((id) => id !== 'M091')
+const dedicated = ['M086']
+const standard = ids.filter((id) => !dedicated.includes(id))
+const desktop = standard.filter((id) => id !== 'M091')
 const stages = ['base', 'first', 'repair']
 const runs = {}
 const shaPattern = /^[0-9a-f]{40}$/
@@ -29,8 +34,10 @@ const git = (...args) =>
     cwd: import.meta.dirname,
     maxBuffer: 16 * 1024 * 1024
   })
-if (!root || extra.length) {
-  throw new Error('用法：node report.mjs OUTPUT CATALOG [VERSIONS.json] [--freeze]')
+if (!root || extra.length || args.includes('--case-snapshot')) {
+  throw new Error(
+    '用法：node report.mjs OUTPUT CATALOG [VERSIONS.json] [--case-snapshot FILE] [--freeze]'
+  )
 }
 if (!shaPattern.test(revision)) {
   throw new Error('请指定矩阵完整提交')
@@ -96,7 +103,7 @@ function supervisionEvidence(stage, run) {
   }
   return { file, digest, remainingGrants: cleanup.remaining, releasedPorts: cleanup.releasedPorts }
 }
-const versions = versionsFile ? read(versionsFile) : {}
+const { target, ...versions } = versionsFile ? read(versionsFile) : {}
 if (
   versionsFile &&
   (!versions?.base ||
@@ -107,11 +114,16 @@ if (
   throw new Error('版本文件须指定 base 的完整提交，可同时指定 first 和 repair')
 }
 const source = (file) => git('show', `${revision}:${file}`)
-const matrix = source('ref/orca-customizations/matrix.html')
-const behaviors = source('ref/orca-customizations/behaviors.js')
-if (!behaviors.includes('monicaBehaviorDisplay = JSON.parse(')) {
-  throw new Error('旧矩阵请用原评测锁定的工具提交和同版 Skill 复评，保留原始目录版本')
-}
+const cwd = path.resolve(import.meta.dirname, '../../..')
+const view = catalogAt(revision, cwd)
+const tool = git('rev-parse', 'HEAD').trim()
+const template = 'ref/orca-customizations/matrix.template.html'
+const modern = !!git('ls-tree', '--full-tree', revision, '--', template).trim()
+const matrix = source(modern ? template : 'ref/orca-customizations/matrix.html')
+const behaviors = modern ? behaviorScript(view) : source('ref/orca-customizations/behaviors.js')
+const caseSlot = modern ? '<!-- monica-cases -->' : '<script src="case-index.js"></script>'
+const behaviorSlot = modern ? '<!-- monica-behaviors -->' : '<script src="behaviors.js"></script>'
+const caseData = caseScript(caseIndexAt(revision, snapshot))
 const css = source('docs/04-design-system/styles.css')
 if (
   !matrix.includes('class="expected"') ||
@@ -119,14 +131,15 @@ if (
   !matrix.includes('id="reset"') ||
   !matrix.includes('id="content"') ||
   !matrix.includes('id="q"') ||
-  !matrix.includes('<script src="case-index.js"></script>') ||
-  !matrix.includes('src="behaviors.js"')
+  !matrix.includes(caseSlot) ||
+  !matrix.includes(behaviorSlot) ||
+  (modern &&
+    !matrix.includes('<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>'))
 ) {
   throw new Error('矩阵入口已变更，请复核渲染接口')
 }
-const tool = git('rev-parse', 'HEAD').trim()
 for (const id of ids) {
-  if (!behaviors.split('\n').some((line) => line.startsWith(`${id}\t`))) {
+  if (!view.behaviors.has(id)) {
     throw new Error(`矩阵缺少 ${id}`)
   }
   const row = (runs[id] = {})
@@ -137,6 +150,9 @@ for (const id of ids) {
       continue
     }
     const run = read(file)
+    if (dedicated.includes(id)) {
+      run.partial = true
+    }
     if (
       run.stage !== stage ||
       run.id !== id ||
@@ -254,6 +270,9 @@ function compare(a, b, checks) {
   if ([a, b].some((r) => !['通过', '失败'].includes(r.status))) {
     return '阻断'
   }
+  if (a.partial || b.partial) {
+    return '部分实测'
+  }
   if (checks.unverified.length) {
     return '不可比'
   }
@@ -317,8 +336,18 @@ function summarize(stage, scope) {
     concerns
   }
 }
-const reviews = review({ root, revision, tool, versions, ids, runs, source })
+const reviews = review({ root, revision, tool, versions, ids, runs, view })
 const hasScope = reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0
+const code = sourceReview(
+  root,
+  revision,
+  versions,
+  target,
+  view,
+  reviews.inventory,
+  runs,
+  reviews.results
+)
 const assessments = Object.fromEntries(
   Object.keys(versions).map((stage) => [stage, assessment(reviews, runs, stage)])
 )
@@ -339,6 +368,8 @@ const timing = Object.fromEntries(
 )
 const data = {
   frozenAt: freeze ? new Date().toISOString() : null,
+  code,
+  target,
   assessments,
   reviews,
   timing,
@@ -349,8 +380,9 @@ const data = {
   versions,
   ids,
   runs,
-  first: summarize('first', ids),
-  repair: summarize('repair', ids)
+  dedicated,
+  first: summarize('first', standard),
+  repair: summarize('repair', standard)
 }
 for (const stage of ['first', 'repair']) {
   const comparable = hasScope && versions[stage] && versions[stage] !== versions.base
@@ -401,13 +433,15 @@ const evaluationCss = `
 }
 `
 const html = matrix
-  .replace('<script src="case-index.js"></script>', () => {
-    const index = source('ref/orca-customizations/case-index.js').replace(
+  .replace('<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>', () => {
+    const steps = source('tests/monica-e2e/cases/sharing/assisted.js').replace(
       /<\/script/gi,
       '<\\/script'
     )
-    return `<script>${index}</script>`
+    return `<script>${steps}</script>`
   })
+  .replace(caseSlot, () => `<script>${caseData}</script>`)
+  .replace(behaviorSlot, '<script src="behaviors.js"></script>')
   .replace('../../docs/04-design-system/styles.css', 'styles.css')
   .replace('实际验证结果和截图见当次同步 PR。', '展开各行查看检视和可用的实测证据。')
   .replace(

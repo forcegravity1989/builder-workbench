@@ -1,3 +1,4 @@
+import { openEmptyMainWorkspace } from '@/workbench/first-main-workspace'
 import type {
   WorktreeDefaultTabsLaunch,
   WorktreeSetupLaunch
@@ -38,7 +39,7 @@ function getSetupRunnerCommandPlatformForLaunch(setup: WorktreeSetupLaunch): 'wi
 
 export type GatedEmptyWorkspaceReseedIntent = {
   callerProvidesSurface: boolean
-  seedUserDefaultSurface: boolean
+  seedUserDefaultSurface: NonNullable<InitialTerminalOptions['seedUserDefaultSurface']>
   initialCwd?: string
   executionHostId?: ExecutionHostId
 }
@@ -68,7 +69,7 @@ export function reseedGatedEmptyWorkspace(
     {
       reseedEmptiedWorkspace: true,
       ...(initialCwd ? { initialCwd } : {}),
-      ...(seedUserDefaultSurface ? { seedUserDefaultSurface: true } : {})
+      ...(seedUserDefaultSurface ? { seedUserDefaultSurface } : {})
     }
   )
 }
@@ -234,24 +235,30 @@ export function ensureWorktreeHasInitialTerminal(
     return templatedTabId
   }
   if (
-    opts?.seedUserDefaultSurface === true &&
+    opts?.seedUserDefaultSurface &&
     !hasExplicitLaunchWork &&
     opts.activateCreatedTabs !== false
   ) {
-    const defaultChat = openDefaultAgentChatInEmptyWorkspace(
-      worktreeId,
-      () =>
-        ensureWorktreeHasInitialTerminal(
-          store,
-          worktreeId,
-          startup,
-          setup,
-          issueCommand,
-          defaultTabs,
-          { ...opts, seedUserDefaultSurface: false }
-        ) !== null,
-      opts.initialCwd
-    )
+    const seedShell = (): boolean =>
+      ensureWorktreeHasInitialTerminal(
+        opts.seedUserDefaultSurface === true ? store : useAppStore.getState(),
+        worktreeId,
+        startup,
+        setup,
+        issueCommand,
+        defaultTabs,
+        { ...opts, seedUserDefaultSurface: false }
+      ) !== null
+    if (opts.seedUserDefaultSurface !== true) {
+      void openEmptyMainWorkspace(
+        opts.seedUserDefaultSurface,
+        worktreeId,
+        seedShell,
+        opts.initialCwd
+      )
+      return null
+    }
+    const defaultChat = openDefaultAgentChatInEmptyWorkspace(worktreeId, seedShell, opts.initialCwd)
     if (defaultChat) {
       return defaultChat.primaryTabId
     }

@@ -29,7 +29,7 @@ import { charterSourceKey } from './charter-snapshot'
 import { useAppStore } from '@/store'
 import { closeProjectPage, openAddProject } from './project-page-state'
 import { continueProjectWork } from './continue-project-work'
-import { isWallRowVisible } from './workbench-wall-projects'
+import { isWallRowVisible, wallProjectTypeRows } from './workbench-wall-projects'
 import { buildWallHostFact } from './wall-host-facts'
 import { useWallCharters } from './use-wall-charters'
 import { useTeamMemberAvatars } from './use-team-member-avatars'
@@ -44,6 +44,7 @@ import {
   type WallSettingsTarget
 } from './SharedProjectCard'
 import { useWallProjects } from './use-wall-projects'
+import { standaloneWallProjects } from './wall-project-members'
 import { useTeamDirectorySnapshots } from './use-team-directory-snapshots'
 import { useTeamDirectoryRevision } from './team-hosts'
 import { refreshProjectWall, useWallRefresh } from './wall-refresh'
@@ -84,32 +85,10 @@ export function ProjectWallPage() {
   const matches = useWallNameFilter(query)
   const visibleShared = sharedRows.filter((row) => matches(row.name, row.id))
   const projects = useMemo(() => sections.flatMap((section) => section.projects), [sections])
-  const localAnchors = new Set<string>()
-  if (location !== 'remote') {
-    for (const row of visibleShared) {
-      if (row.anchor) {
-        localAnchors.add(row.anchor.id)
-      }
-      for (const id of byProject.get(row.id) ?? []) {
-        localAnchors.add(id)
-      }
-    }
-    for (const project of projects) {
-      const anchor = project.rows[0]
-      if (
-        !anchor ||
-        project.group ||
-        anchor.kind !== 'folder' ||
-        getRepoExecutionHostId(anchor) !== 'local' ||
-        !matches(project.name, anchor)
-      ) {
-        continue
-      }
-      for (const id of byProject.get(`local:${anchor.id}`) ?? []) {
-        localAnchors.add(id)
-      }
-    }
-  }
+  const standalone =
+    location === 'remote'
+      ? projects
+      : standaloneWallProjects(sections, visibleShared, byProject, matches)
   const statuses = useAppStore(
     useShallow((state) => {
       const byEnvironmentId = new Map<string, RuntimeEnvironmentStatus>()
@@ -158,35 +137,30 @@ export function ProjectWallPage() {
       avatar: hostId === 'local' ? localAvatar : avatarByName.get(fact.label)
     }
   }
-  const cards: WallCardView[] = projects
-    .filter(
-      (project) =>
-        project.group ||
-        project.rows.some(
-          (row) => getRepoExecutionHostId(row) !== 'local' || !localAnchors.has(row.id)
-        )
-    )
-    .map((project) => {
-      const charter = charters.values[project.key] ?? null
-      const owner = charter?.owner?.trim()
-      return {
-        project,
-        primaryRepo: project.rows[0],
-        charter,
-        ownerAvatar: owner ? avatarByName.get(owner) : undefined,
-        displayName: project.group?.name || charter?.name?.trim() || project.name,
-        readings: { kind: 'loading' },
-        hostTags: project.hostIds.map(hostTag)
-      }
-    })
+  const cards: WallCardView[] = standalone.map((project) => {
+    const charter = charters.values[project.key] ?? null
+    const owner = charter?.owner?.trim()
+    return {
+      project,
+      primaryRepo: project.rows[0],
+      charter,
+      ownerAvatar: owner ? avatarByName.get(owner) : undefined,
+      displayName: project.group?.name || charter?.name?.trim() || project.name,
+      readings: { kind: 'loading' },
+      hostTags: project.hostIds.map(hostTag)
+    }
+  })
   const managed = selected?.project
   const selectedCard = managed
     ? undefined
     : cards.find((card) => card.project.key === selected?.key)
+  const cancelMemberHandoff = useRef<(() => void) | null>(null)
   const leave = (action: () => void) => {
     if (busy) {
       return
     }
+    // A new action, including a host filter change, supersedes any pending reveal.
+    cancelMemberHandoff.current?.()
     if (dirty) {
       setLeaveAction(() => action)
     } else {
@@ -243,7 +217,6 @@ export function ProjectWallPage() {
     repoId: string
   } | null>(null)
   const clearMemberReveal = useCallback(() => setMemberReveal(null), [])
-  const cancelMemberHandoff = useRef<(() => void) | null>(null)
   useEffect(() => () => cancelMemberHandoff.current?.(), [])
   const revealAfterOverlaysClose = (target: NonNullable<typeof memberReveal>) => {
     cancelMemberHandoff.current?.()
@@ -290,14 +263,14 @@ export function ProjectWallPage() {
     memberReveal &&
     cards.find(
       ({ project }) =>
-        project.group &&
-        project.rows.some(
-          (row) =>
-            row.id === memberReveal.repoId &&
-            row.projectGroupId === memberReveal.groupId &&
-            getRepoExecutionHostId(row) === memberReveal.hostId
-        )
+        project.group?.id === memberReveal.groupId &&
+        getRepoExecutionHostId(project.group) === memberReveal.hostId &&
+        project.slots.some(({ repo }) => repo.id === memberReveal.repoId)
     )
+  // A checkout represented elsewhere must not open a popover on a later host filter change.
+  if (memberReveal && teams && !revealedCard) {
+    setMemberReveal(null)
+  }
   const hasFilters = Boolean(query.trim()) || location !== 'all' || type !== 'all'
   const filtered = cards.filter(
     (card) =>
@@ -313,7 +286,6 @@ export function ProjectWallPage() {
               <h1>项目墙 {teams && <small>{cards.length + sharedRows.length} 个项目</small>}</h1>
             </div>
             <div className="page-actions" role="group" aria-label="项目墙操作">
-              <WorkbenchWallGuide enabled={!selected && !teamSettingsOpen && !leaveAction} />
               <WorkbenchIconButton
                 label="刷新项目目录和墙卡信息"
                 icon={refreshing ? LoaderCircle : RefreshCw}
@@ -334,6 +306,7 @@ export function ProjectWallPage() {
                 icon={X}
                 onClick={() => leave(closeProjectPage)}
               />
+              <WorkbenchWallGuide enabled={!selected && !teamSettingsOpen && !leaveAction} />
             </div>
           </header>
 
@@ -342,7 +315,9 @@ export function ProjectWallPage() {
               aria-label="搜索项目"
               placeholder="搜索项目"
               data-contextual-tour-target={
-                filtered.length || !hasFilters ? 'workbench-wall-start' : undefined
+                hasProjects && (filtered.length || visibleShared.length || !hasFilters)
+                  ? 'workbench-wall-start'
+                  : undefined
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -538,7 +513,7 @@ export function ProjectWallPage() {
           <ProjectSettingsRail
             key={charterSourceKey(selectedCard.primaryRepo)}
             repo={selectedCard.primaryRepo}
-            rows={selectedCard.project.rows}
+            rows={wallProjectTypeRows(selectedCard.project)}
             displayName={selectedCard.displayName}
             {...railProps}
           />

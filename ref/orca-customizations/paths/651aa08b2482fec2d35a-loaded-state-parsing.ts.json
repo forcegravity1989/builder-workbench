@@ -1,0 +1,17 @@
+{
+  "path": "src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts",
+  "scenes": [
+    "桌面配置目录与首次工作区",
+    "Windows Cursor 系统证书配置",
+    "全局能力与项目侧栏分区",
+    "Activity 收件箱",
+    "语音听写"
+  ],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L164 https://github.com/forcegravity1989/builder-workbench/blob/65862b62cbd1cb06b98c4a0bffc63779ab42a5e5/ref/upstream.md#L216 https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/959 https://github.com/forcegravity1989/builder-workbench/pull/623 https://github.com/forcegravity1989/builder-workbench/pull/1255 https://github.com/forcegravity1989/builder-workbench/issues/1276",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (process.platform === 'win32' && isWorkbenchProduct() && existsSync('D:\\\\')) {；新增主干补丁 Windows Cursor 系统证书配置 https://github.com/forcegravity1989/builder-workbench/commit/4f1bb18f38b55c27efa3de31169362ec0c3563f3 | v1.4.287 3d1074431bd123da55099e73f26e129d20a16060 → 17224797bf6 d4c8f341d8ffb5e71a83b12bf4af06c0d180ee8f",
+  "journey": "已定位",
+  "reason": "Windows 无配置、无备份首次使用 MonicaSpace，启动时另行避开实际安装根及其子目录，按 M003 复验。Cursor 系统证书默认设置按 #959 对应场景复验。 M036、M151 的旧档默认设置经同一加载入口补齐。"
+}

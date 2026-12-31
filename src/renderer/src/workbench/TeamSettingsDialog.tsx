@@ -1,26 +1,28 @@
-import { useTeamProjectRegistration } from './use-team-project-registration'
+import { useTeamSaveRecovery } from './use-team-save-recovery'
+import {
+  confirmedRegistration,
+  type RegistrationContinuation,
+  useTeamProjectRegistration
+} from './use-team-project-registration'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { PreloadedTeamDirectory } from '../../../preload/api/team-collaboration-api'
-import type { TeamDirectory } from '../../../shared/team-directory'
-import { teamDirectorySwrCache, type WelinkOperation } from '../../../shared/team-settings-loading'
+import { useTeamDirectoryDraft } from './use-team-directory-draft'
+import type { WelinkOperation } from '../../../shared/team-settings-loading'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { TeamBindingForm, TeamDirectoryReadFailure } from './TeamBindingForm'
 import { TeamSettingsDirectoryBody } from './TeamSettingsDirectoryBody'
 import {
-  mintTeamHostPairingLink,
   syncLoadedTeamHosts,
+  TeamDirectoryFilePreviewDialog,
+  TeamLinkDialog,
   TeamSettingsDialogHeader
 } from './TeamSettingsProjectsSection'
 import { TeamSettingsSkeleton, WelinkTopProgressBar } from './TeamSettingsSkeleton'
 import { useTimedNotice, useWelinkWaitPhase } from './use-welink-wait-phase'
 import { logWorkbenchError, notifyWorkbenchError } from './error-feedback'
-import {
-  computeTeamSavePlan,
-  patchTeamDirectoryHost,
-  resolveTeamLoadOperation
-} from '../../../shared/team-save-plan'
+import { computeTeamSavePlan, resolveTeamLoadOperation } from '../../../shared/team-save-plan'
 import {
   formatTeamCollaborationError,
   formatTeamDirectoryRefreshError,
@@ -46,34 +48,19 @@ export function TeamSettingsDialog({
   binding: TeamBinding | null
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
-  const storage = typeof window !== 'undefined' ? window.localStorage : null
   const [memberSessionId] = useState(() => crypto.randomUUID())
-  const initialCachedRef = useRef(
-    binding ? teamDirectorySwrCache.read(binding.groupId, binding.spaceId, { storage }) : null
-  )
   // The group the binding form is offering to switch to; both IDs come from the
   // picker rather than from two hand-typed fields.
   const [pendingSelections, setPendingSelections] = useState<TeamBindingSelection[]>([])
   const [savedBinding, setSavedBinding] = useState(binding)
   const [multiple] = useState(() => !hasTeamBinding())
   const [bindingTeams, setBindingTeams] = useState(false)
-  const cached = initialCachedRef.current
-  const [directory, setDirectory] = useState<TeamDirectory | null>(cached?.directory ?? null)
-  const [directoryBase, setDirectoryBase] = useState<TeamDirectory | null>(
-    cached?.directory ?? null
-  )
-  const [currentMemberId, setCurrentMemberId] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [loadOperation, setLoadOperation] = useState<WelinkOperation>(
-    cached ? 'revalidate' : 'initial-load'
-  )
   const [saving, setSaving] = useState(false)
   const justSavedNotice = useTimedNotice(false)
   const syncedNotice = useTimedNotice<string | null>(null)
   const [syncErrorNotice, setSyncErrorNotice] = useState<string | null>(null)
   const [saveErrorNotice, setSaveErrorNotice] = useState<string | null>(null)
   const [fadeDirectoryIn, setFadeDirectoryIn] = useState(false)
-  const [generatingHostId, setGeneratingHostId] = useState<string | null>(null)
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([])
   const [projectRegisterOpen, setProjectRegisterOpen] = useState(false)
   const [filePreviewOpen, setFilePreviewOpen] = useState(false)
@@ -87,18 +74,63 @@ export function TeamSettingsDialog({
   const openGenerationRef = useRef(0)
   const switchButton = useRef<HTMLButtonElement>(null)
   const restoreSwitchFocus = useRef(false)
-  const directoryFileIdRef = useRef<string | null>(cached?.fileId ?? null)
-  const directoryRef = useRef<TeamDirectory | null>(directory)
-  directoryRef.current = directory
-  const editedLocally = Boolean(
-    directory && JSON.stringify(directory) !== JSON.stringify(directoryBase)
-  )
-  const editedLocallyRef = useRef(editedLocally)
-  editedLocallyRef.current = editedLocally
   const primary = rememberedTeamBinding()
   const openBoundTeam = pendingSelections.length === 1
-  const mutating = saving || bindingTeams || generatingHostId !== null
-  const busy = loading || mutating
+  const [continuation, setContinuation] = useState<RegistrationContinuation | null>(null)
+  const draft = useTeamDirectoryDraft(binding, clearErrors, () => {
+    setSaveErrorNotice(null)
+    justSavedNotice.clear()
+  })
+  const {
+    directory,
+    directoryBase,
+    currentMemberId,
+    editedLocally,
+    generatingHostId,
+    adoptDirectory,
+    syncHosts
+  } = draft
+  const [loading, setLoading] = useState(false)
+  const [loadOperation, setLoadOperation] = useState<WelinkOperation>(
+    directory ? 'revalidate' : 'initial-load'
+  )
+  const recovery = useTeamSaveRecovery(directory, currentMemberId, (latest, goal) => {
+    if (!mountedRef.current) {
+      return
+    }
+    adoptDirectory(
+      latest.directory,
+      latest.fileId,
+      latest.currentMemberId,
+      goal?.type === 'host' ? 'host' : 'register'
+    )
+    if (!goal || goal.type === 'register') {
+      const remaining = goal?.remainingIds ?? []
+      setSelectedProjectIds(remaining)
+      setProjectRegisterOpen(remaining.length > 0)
+      setContinuation(
+        remaining.length && goal ? confirmedRegistration(latest, goal.projects) : null
+      )
+      if (remaining.length) {
+        syncedNotice.flash('已核对群目录，请继续完成项目登记', 3_200)
+        return
+      }
+    }
+    syncedNotice.flash(
+      !goal
+        ? '已载入群空间最新目录'
+        : goal.type === 'host' && selectedProjectIds.length
+          ? '主机配置已保存，勾选的项目仍待登记'
+          : '已核对，群目录与本次修改一致',
+      3_200
+    )
+    notifyTeamDirectoryChanged()
+    if (goal) {
+      syncHosts(latest.directory, latest.currentMemberId)
+    }
+  })
+  const busy = loading || saving || bindingTeams || generatingHostId !== null || recovery.checking
+  const locked = busy || Boolean(recovery.pending)
   const readWaitState = useWelinkWaitPhase(loading, loadOperation)
   const saveWaitState = useWelinkWaitPhase(saving, 'save')
 
@@ -171,29 +203,24 @@ export function TeamSettingsDialog({
       onOpenChange(false)
     }
   }
-  const writeDirectoryCache = (
-    nextDirectory: TeamDirectory,
-    fileId: string | null,
-    memberId: string | null,
-    groupId = nextDirectory.team_group_id,
-    spaceId = nextDirectory.team_space_id
-  ): void => {
-    teamDirectorySwrCache.write(
-      groupId,
-      spaceId,
-      { directory: nextDirectory, fileId, currentMemberId: memberId },
-      { storage }
-    )
+  function clearErrors() {
+    setSaveErrorNotice(null)
+    setSyncErrorNotice(null)
   }
+
   const refreshDirectory = (): void => {
-    if (busy || !directory || !currentMemberId) {
+    if (locked || !directory) {
       return
     }
     if (editedLocally) {
-      notifyWorkbenchError('团队目录未刷新', null, '先保存当前目录修改，再刷新。')
+      draft.notifyError('团队目录未刷新', null, '先保存当前目录修改，再刷新。')
       return
     }
-    void loadDirectory(directory.team_group_id, directory.team_space_id, 'refresh')
+    void loadDirectory(
+      directory.team_group_id,
+      directory.team_space_id,
+      currentMemberId ? 'refresh' : 'read'
+    )
   }
 
   async function loadDirectory(
@@ -213,7 +240,7 @@ export function TeamSettingsDialog({
     }
     reading.current = true
     const generationAtStart = openGenerationRef.current
-    const hadVisibleDirectory = Boolean(directoryRef.current)
+    const hadVisibleDirectory = Boolean(draft.directoryRef.current)
     setLoadOperation(resolveTeamLoadOperation(operation, hadVisibleDirectory))
     setLoading(true)
     setLoadFailed(false)
@@ -232,7 +259,7 @@ export function TeamSettingsDialog({
           name,
           savedBinding,
           openBoundTeam,
-          writeCache: writeDirectoryCache
+          writeCache: draft.writeDirectoryCache
         })
       const loadedEntry: PreloadedTeamDirectory = {
         groupId: nextGroupId,
@@ -255,17 +282,15 @@ export function TeamSettingsDialog({
       if (!mountedRef.current || openGenerationRef.current !== generationAtStart) {
         return loadedEntry
       }
-      // Preserve an active local draft if background SWR revalidation finishes while user is typing.
-      if (!(operation === 'read' && hadVisibleDirectory && editedLocallyRef.current)) {
-        if (!hadVisibleDirectory) {
-          setFadeDirectoryIn(true)
-        }
-        setCurrentMemberId(result.currentMemberId)
-        setDirectory(result.directory)
-        setDirectoryBase(result.directory)
-        directoryFileIdRef.current = result.fileId
+      if ((operation === 'read' || operation === 'refresh') && draft.editedLocallyRef.current) {
+        return loadedEntry
       }
+      if (!hadVisibleDirectory) {
+        setFadeDirectoryIn(true)
+      }
+      adoptDirectory(result.directory, result.fileId, result.currentMemberId, 'read')
       if (operation === 'switch') {
+        setContinuation(null)
         setSelectedProjectIds([])
         setProjectRegisterOpen(false)
         cancelSwitch()
@@ -288,12 +313,12 @@ export function TeamSettingsDialog({
         setSwitchFailed(true)
         return null
       }
-      if (hadVisibleDirectory && directoryRef.current) {
+      if (hadVisibleDirectory && draft.directoryRef.current) {
         logWorkbenchError('团队目录后台同步失败', cause)
         const copy = formatTeamDirectoryRefreshError(cause)
         setSyncErrorNotice(copy.banner)
         if (operation === 'refresh') {
-          notifyWorkbenchError('WeLink 刷新失败', cause, copy.toast)
+          draft.notifyError('WeLink 刷新失败', cause, copy.toast)
         }
         return null
       }
@@ -309,7 +334,7 @@ export function TeamSettingsDialog({
       if (operation === 'bind') {
         logWorkbenchError('团队绑定读取失败', cause)
       } else {
-        notifyWorkbenchError('团队目录读取失败', cause, primaryReason)
+        draft.notifyError('团队目录读取失败', cause, primaryReason)
       }
       return null
     } finally {
@@ -339,21 +364,17 @@ export function TeamSettingsDialog({
     useTeamProjectRegistration(
       loadFailed ? null : directory,
       currentMemberId,
-      busy || loadFailed || editedLocally,
+      locked || loadFailed || editedLocally,
       selectedProjectIds,
       setSaving,
       (confirmed, ids, options) => {
-        if (!options?.fromSave) {
-          setSaveErrorNotice(null)
-          justSavedNotice.clear()
+        adoptDirectory(confirmed.directory, confirmed.fileId, confirmed.currentMemberId)
+        justSavedNotice.clear()
+        if (!options?.unregistered) {
+          setContinuation(options?.continuation ?? null)
         }
-        directoryFileIdRef.current = confirmed.fileId
-        writeDirectoryCache(confirmed.directory, confirmed.fileId, confirmed.currentMemberId)
-        setDirectory(confirmed.directory)
-        setCurrentMemberId(confirmed.currentMemberId)
-        setDirectoryBase(confirmed.directory)
         setSelectedProjectIds((previous) => previous.filter((id) => !ids.includes(id)))
-        if (!options?.fromSave && !options?.suppressSuccessNotice) {
+        if (!options?.fromSave && !options?.continuation) {
           syncedNotice.flash(
             ids.length > 0 ? '已登记团队项目并同步到群空间' : '已更新团队项目目录',
             2_600
@@ -363,18 +384,23 @@ export function TeamSettingsDialog({
           notifyTeamDirectoryChanged()
         }
       },
-      () => setProjectRegisterOpen(false)
+      () => setProjectRegisterOpen(false),
+      recovery.failed,
+      continuation,
+      draft.notifyError
     )
 
   const savePlan = computeTeamSavePlan({
+    directoryExists: draft.fileId !== null,
     editedLocally,
     selectedProjectIds,
     availableProjectIds: new Set(availableProjects.map((repo) => repo.id)),
     sharedProjectIds: new Set(manifests.keys())
   })
 
+  const canSave = savePlan.writeDirectoryChanges || savePlan.registerSelectedProjects
   const saveDirectory = async (): Promise<void> => {
-    if (busy || !directoryBase || !currentMemberId) {
+    if (locked || !canSave || !directoryBase || !currentMemberId) {
       return
     }
     if (!directory?.team_group_id || !directory.team_space_id) {
@@ -382,43 +408,21 @@ export function TeamSettingsDialog({
       return
     }
     setSaving(true)
-    setSaveErrorNotice(null)
+    clearErrors()
     justSavedNotice.clear()
     syncedNotice.clear()
     try {
       const result = await executeTeamSettingsSave({
         directory,
-        baseFileId: directoryFileIdRef.current,
+        baseFileId: draft.fileId,
         baseDirectory: directoryBase,
         memberId: currentMemberId,
-        editedLocally,
-        selectedProjectIds,
-        availableProjectIds: new Set(availableProjects.map((repo) => repo.id)),
-        sharedProjectIds: new Set(manifests.keys()),
+        plan: savePlan,
         writeDirectory: (...args) => window.api.teamCollaboration.writeDirectory(...args),
         registerProjects: () => registerProjects({ fromSave: true }),
-        onHostWritten: (dir, fileId) => {
-          directoryFileIdRef.current = fileId
-          writeDirectoryCache(dir, fileId, currentMemberId)
-          if (mountedRef.current) {
-            setDirectory(dir)
-            setDirectoryBase(dir)
-          }
-        },
+        onHostWritten: (dir, fileId) => adoptDirectory(dir, fileId, currentMemberId, 'host'),
         onNotifyChanged: notifyTeamDirectoryChanged,
-        onSyncHosts: (latest, memberId = currentMemberId) =>
-          void syncLoadedTeamHosts(
-            true,
-            [
-              {
-                groupId: latest.team_group_id,
-                spaceId: latest.team_space_id,
-                directory: latest,
-                currentMemberId: memberId
-              }
-            ],
-            true
-          )
+        onSyncHosts: syncHosts
       })
       if (!mountedRef.current) {
         return
@@ -428,36 +432,21 @@ export function TeamSettingsDialog({
         syncedNotice.flash(result.syncedNotice, 2_600)
       } else if (result.outcome === 'partial' || result.outcome === 'registration-failed') {
         setSaveErrorNotice(result.errorBanner ?? null)
-      } else if (result.errorBanner) {
+      } else if (result.outcome === 'failed' && result.errorBanner) {
+        recovery.failed(result.cause, { type: 'host' })
         setSaveErrorNotice(result.errorBanner)
-        notifyWorkbenchError('WeLink 群空间写入失败', result.cause, result.errorToast)
+        draft.notifyError(
+          resolveTeamCollaborationError(result.cause).action === 'verify-save'
+            ? '保存结果待核对'
+            : 'WeLink 群空间写入失败',
+          result.cause,
+          result.errorToast
+        )
       }
     } finally {
       if (mountedRef.current) {
         setSaving(false)
       }
-    }
-  }
-
-  const patchHost = (memberId: string, patch: Partial<TeamDirectory['hosts'][number]>): void =>
-    setDirectory((cur) => patchTeamDirectoryHost(cur, memberId, patch))
-  const generateHostAddress = async (memberId: string): Promise<void> => {
-    const host = directory?.hosts.find((candidate) => candidate.member_id === memberId)
-    if (!directory?.team_group_id || currentMemberId !== memberId || !host) {
-      return
-    }
-    setGeneratingHostId(memberId)
-    try {
-      const result = await mintTeamHostPairingLink(directory, host, memberId)
-      patchHost(memberId, { host_id: result.deviceId, orca_endpoint: result.pairingUrl })
-    } catch (cause) {
-      notifyWorkbenchError(
-        'Orca 共享地址生成失败',
-        cause,
-        '检查网络和共享主机配置后重试。仍无法生成时，可以问 Monica。'
-      )
-    } finally {
-      setGeneratingHostId(null)
     }
   }
 
@@ -468,17 +457,21 @@ export function TeamSettingsDialog({
   const showDirectoryChrome =
     !switchingTeam && (Boolean(directory) || checkingBinding || savedDirectoryFailed)
   const activeBannerWaitState = saving ? saveWaitState : readWaitState
-  const activeErrorNotice = saveErrorNotice ?? syncErrorNotice
-  const handleBannerRetry = saveErrorNotice
-    ? () => void saveDirectory()
-    : syncErrorNotice && directory
-      ? () =>
-          void loadDirectory(
-            directory.team_group_id,
-            directory.team_space_id,
-            currentMemberId ? 'refresh' : 'read'
-          )
-      : undefined
+  const activeErrorNotice = saveErrorNotice ?? recovery.pending?.message ?? syncErrorNotice
+  const handleBannerRetry = busy
+    ? undefined
+    : recovery.pending
+      ? () => {
+          clearErrors()
+          void recovery.check()
+        }
+      : saveErrorNotice
+        ? canSave
+          ? saveDirectory
+          : undefined
+        : syncErrorNotice
+          ? refreshDirectory
+          : undefined
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
       <DialogContent
@@ -535,8 +528,10 @@ export function TeamSettingsDialog({
             currentMemberId={currentMemberId}
             loading={loading}
             saving={saving}
-            mutating={mutating}
-            busy={busy}
+            canSave={canSave}
+            retryLabel={recovery.pending ? recovery.label : undefined}
+            busy={locked}
+            continuing={Boolean(continuation)}
             loadFailed={loadFailed}
             editedLocally={editedLocally}
             readWaitState={readWaitState}
@@ -545,7 +540,11 @@ export function TeamSettingsDialog({
             activeErrorNotice={activeErrorNotice}
             justSaved={justSavedNotice.value}
             pendingNotice={savePlan.pendingNotice}
-            saveButtonLabel={savePlan.saveButtonLabel}
+            saveButtonLabel={
+              continuation && !editedLocally && savePlan.registerSelectedProjects
+                ? '完成项目登记'
+                : savePlan.saveButtonLabel
+            }
             generatingHostId={generatingHostId}
             registeredProjects={registeredProjects}
             availableProjects={availableProjects}
@@ -556,27 +555,53 @@ export function TeamSettingsDialog({
             onEditTeam={beginSwitch}
             onBannerRetry={handleBannerRetry}
             onRefresh={refreshDirectory}
-            onEndpointChange={(memberId, endpoint) => {
-              setSaveErrorNotice(null)
-              justSavedNotice.clear()
-              patchHost(memberId, { orca_endpoint: endpoint || undefined })
-            }}
-            onGenerateHostAddress={(memberId) => void generateHostAddress(memberId)}
+            onEndpointChange={draft.changeEndpoint}
+            onGenerateHostAddress={(memberId) => void draft.generateHostAddress(memberId)}
             onUnregisterProject={(entry) => void unregisterProject(entry)}
             onOpenRegister={() => setProjectRegisterOpen(true)}
             onCancelRegister={() => {
+              setContinuation(null)
+              clearErrors()
+              syncedNotice.clear()
               setSelectedProjectIds([])
               setProjectRegisterOpen(false)
             }}
-            onToggleProject={(repoId, checked) =>
+            onToggleProject={(repoId, checked) => {
+              setSaveErrorNotice(null)
+              justSavedNotice.clear()
               setSelectedProjectIds((current) =>
                 checked ? [...current, repoId] : current.filter((id) => id !== repoId)
               )
-            }
-            onRegisterProjects={() => void registerProjects()}
+            }}
+            onRegisterProjects={() => {
+              clearErrors()
+              syncedNotice.clear()
+              void registerProjects().then((result) => {
+                if (!result.ok && (result.confirmed || continuation)) {
+                  setSaveErrorNotice(result.reason ?? null)
+                }
+              })
+            }}
             onPreviewFile={() => setFilePreviewOpen(true)}
             onFilePreviewOpenChange={setFilePreviewOpen}
             onSave={() => void saveDirectory()}
+          />
+        )}
+        {draft.teamLinkPicker && <TeamLinkDialog {...draft.teamLinkPicker} />}
+        {recovery.review && (
+          <TeamDirectoryFilePreviewDialog
+            open
+            directory={recovery.review.directory}
+            review={{
+              exists: Boolean(recovery.review.fileId),
+              onLoad: () => recovery.finishReview(true)
+            }}
+            onOpenChange={(next) => {
+              if (!next) {
+                clearErrors()
+                recovery.finishReview(false)
+              }
+            }}
           />
         )}
         <Button

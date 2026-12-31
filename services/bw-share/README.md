@@ -28,7 +28,7 @@
 - `POST` 向同一地址提交 `{base,operationId,files,author?}`。首次以 `null` 为基线提交与准备清单一致的 `.bw/repositories.json`，后续在最新提交上提交变动文件，自动保留其余文件。单独提交清单可同时增删仓库，须保留至少两个仓库。其他项目已占用的仓库不能加入。移出的仓库可加入其他项目，原项目的计划、验收及历史清单保留。每次只提交用户选中的一份资料。指标配置 `.bw/metrics.toml` 和项目快照 `.bw/metrics/snapshots/project.json` 作为一份资料原子提交。JSON 合计 2 MiB，完整快照不超过 512 个文件和 8 MiB。过期基线或复用操作 UUID 提交不同内容返回 409。同一操作重试返回原提交 `revision` 和当前主干 `current`。准备和提交的响应都附带对应修订的已存快照，未发布清单时 `revision` 为 `null`。
 - 初次共享只发布项目名及业务仓远端标识清单，再单独提交用户选择的资料。无需登记群。准备和每次发布都计入 `BW_SHARE_RATE_LIMIT`。
 - `GET /api/projects/:id` 读取当前正式快照，也可指定主干历史上的 `revision`。返回的 `publishedAt` 属于本次快照，`fileRevisions[路径]` 的 `revision` 和 `publishedAt` 属于该文件最后一次变更。
-- 资料只接收已确认的公开字段。名片 `.bw/project.toml` 使用标准字符串字段与可选的 `[chat].group_id`，里程碑 `.bw/milestones.json` 用第 4 版结构。计划和验收为 `.bw/planning/<版本>/data.json` 与同目录的 `acceptance.json`，沿用第 3 版结构。JSON 使用 UTF-8 和 `JSON.stringify` 编码，可缩进、换行。验收的 `planRef` 和计划的 `summary.progressSource` 必须分别指向本项目同一条提交链上更早的计划和验收。服务逐一核对提交、版本、周期 ID 和原文字节摘要。共享验收时必须提供任务快照并引用当前已共享的对应计划。
+- 资料只接收已确认的公开字段。名片 `.bw/project.toml` 使用标准字符串字段与可选的 `[chat].group_id`，里程碑 `.bw/milestones.json` 用第 4 版结构。计划和验收为 `.bw/planning/<版本>/data.json` 与同目录的 `acceptance.json`，沿用第 3 版结构。JSON 使用 UTF-8 和 `JSON.stringify` 编码，可缩进、换行。计划的 `summary.progressSource` 仅作上版参考，可省略，不要求上版已共享。验收的 `planRef` 必须指向本项目同一条提交链上的同版正式计划，服务核对提交、版本、周期 ID 和原文字节摘要。共享验收时必须提供任务快照并引用当前已共享的对应计划。
 - 发布前核对可见范围，尤其是目标、会议纪要和任务快照中的人员及问题详情。服务拒绝未知字段、草稿引用、执行路径、出包材料、远端主机上下文和账号配置。文字字段仍需发布人核实，禁止将受限内容、业务代码或凭据写入正式资料。
 
 ### 写入权限的真实边界
@@ -53,6 +53,13 @@ Monica 首次通过 `POST /api/usage-client-tokens` 登记遥测令牌，随后�
 在有权读取数据的环境中运行 `node services/bw-share/usage-report.mjs <dataDir> YYYY-MM-DD YYYY-MM-DD`，按北京时间读取用户、安装及动作。报告范围以[动作目录](usage-action-catalog.json)为准。
 
 ## HTTP 接口
+
+### Bot 副本
+
+网关需将外部 /monica/api/bot-shares 及子路径转发到 /api/bot-shares，允许 GET、POST、DELETE 和 x-upload-token。单包上限 40 MiB，Base64 JSON 请求体需允许 55 MiB。由单个服务进程写入数据目录的 bot-shares 子目录。
+
+- POST 集合发布，更新时携带 link.shareId 和 link.expectedVersionId。版本冲突返回 409。GET 集合列出当前设备发布的链接，DELETE /api/bot-shares/{id} 撤回。三者使用发布设备的上传令牌，丢失令牌会失去管理权限。
+- 持有链接者可匿名 GET /api/bot-shares/{id} 获取版本，再 GET /api/bot-shares/{id}/archive?versionId={versionId} 下载。撤回后返回 404，已下载的副本仍可使用。分享地址 /monica/bots/share/{id} 用于粘贴导入，无浏览器预览页。
 
 | 方法与路径                                | 用途           | 请求头                                         | 成功响应                              |
 | ----------------------------------------- | -------------- | ---------------------------------------------- | ------------------------------------- |

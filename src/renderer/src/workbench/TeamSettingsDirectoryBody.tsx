@@ -21,8 +21,10 @@ export type TeamSettingsDirectoryBodyProps = {
   currentMemberId: string | null
   loading: boolean
   saving: boolean
-  mutating: boolean
+  canSave: boolean
+  retryLabel?: string
   busy: boolean
+  continuing: boolean
   loadFailed: boolean
   editedLocally: boolean
   readWaitState: WelinkWaitState | null
@@ -62,8 +64,10 @@ export function TeamSettingsDirectoryBody({
   currentMemberId,
   loading,
   saving,
-  mutating,
+  canSave,
+  retryLabel,
   busy,
+  continuing,
   loadFailed,
   editedLocally,
   readWaitState,
@@ -100,7 +104,7 @@ export function TeamSettingsDirectoryBody({
         binding={binding}
         directory={directory}
         editButtonRef={switchButtonRef}
-        busy={mutating}
+        busy={busy}
         onEdit={onEditTeam}
       />
       <WelinkSyncBanner
@@ -108,18 +112,21 @@ export function TeamSettingsDirectoryBody({
         syncedNotice={syncedNotice}
         errorNotice={activeErrorNotice}
         onRetry={onBannerRetry}
+        retryLabel={retryLabel}
       />
       <div className="max-h-[58vh] space-y-3 overflow-y-auto scrollbar-sleek px-0.5">
         <TeamSettingsMembers
           hosts={directory.hosts}
           currentMemberId={currentMemberId}
           loading={loading}
-          disabled={mutating}
-          refreshDisabled={busy || !currentMemberId}
+          disabled={busy || continuing}
+          refreshDisabled={busy || continuing || (!currentMemberId && !activeErrorNotice)}
           refreshTooltip={
             loading
               ? (readWaitState?.message ?? '正在从 WeLink 同步团队目录…')
-              : '从 WeLink 刷新团队目录，群成员在重新打开团队设置时更新'
+              : !currentMemberId
+                ? '重新查询 WeLink 群成员并读取团队目录'
+                : '从 WeLink 刷新团队目录，群成员在重新打开团队设置时更新'
           }
           generatingHostId={generatingHostId}
           onRefresh={onRefresh}
@@ -131,7 +138,8 @@ export function TeamSettingsDirectoryBody({
           availableProjects={availableProjects}
           manifests={manifests}
           currentMemberId={currentMemberId}
-          onUnregister={onUnregisterProject}
+          continuing={continuing}
+          onUnregister={continuing ? undefined : onUnregisterProject}
           selectedProjectIds={selectedProjectIds}
           projectRegisterOpen={projectRegisterOpen}
           busy={busy}
@@ -150,7 +158,7 @@ export function TeamSettingsDirectoryBody({
         justSaved={justSaved}
         pendingNotice={pendingNotice}
         saveLabel={saveButtonLabel}
-        disabled={busy || loadFailed || !currentMemberId}
+        disabled={busy || loadFailed || !currentMemberId || !canSave}
         onPreviewFile={onPreviewFile}
         onSave={onSave}
       />

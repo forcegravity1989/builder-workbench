@@ -69,6 +69,8 @@ export function WorkbenchVersionNav({
   cyclePreference,
   expandParent,
   createDialog,
+  refreshRevision = 0,
+  onRefreshSettled,
   repo
 }: {
   expandParent: () => void
@@ -76,6 +78,8 @@ export function WorkbenchVersionNav({
   activeProject: boolean
   cyclePreference?: ProjectVersionPreference
   nativeDisplay: VersionTreeDisplayInput
+  refreshRevision?: number
+  onRefreshSettled?: (rowKey: string, revision: number) => void
   repo: Repo
 }): React.JSX.Element {
   const repoId = repo.id
@@ -133,7 +137,8 @@ export function WorkbenchVersionNav({
     repo,
     undefined,
     preferenceBelongsToProject ? preference : undefined,
-    Boolean(navigationReveal)
+    Boolean(navigationReveal),
+    refreshRevision
   )
   const catalog = project.primary
   const materialReady = catalog?.materialReady ?? false
@@ -196,6 +201,11 @@ export function WorkbenchVersionNav({
   }, [expandedOverride, entries, browsedVersion])
 
   const rowKey = getRepoRowIdentity(repo)
+  useEffect(() => {
+    if (refreshRevision > 0 && !project.loading) {
+      onRefreshSettled?.(rowKey, refreshRevision)
+    }
+  }, [onRefreshSettled, rowKey, refreshRevision, project.loading])
   useEffect(() => {
     const versions = new Set(entries.map((entry) => entry.version))
     publishVersionSidebarProjection(
@@ -534,16 +544,6 @@ export function WorkbenchVersionNav({
           {project.sourceProblems.map(({ key, ...problem }) => (
             <VersionCatalogSourceProblem key={key} {...problem} />
           ))}
-          {!hasSourceProblems && project.loading && entries.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-worktree-sidebar-foreground/45">
-              版本目录读取中…
-            </p>
-          ) : null}
-          {!hasSourceProblems && !project.loading && entries.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-worktree-sidebar-foreground/45">
-              暂无版本 · 保存版本计划或从「＋ 新建版本」开始
-            </p>
-          ) : null}
           <VersionSidebarPreview
             repoId={repoId}
             entries={entries}
@@ -599,7 +599,7 @@ export function WorkbenchVersionNav({
           }}
         />
       )}
-      {(hasSourceProblems || project.loading || entries.length > 0) && content}
+      {(hasSourceProblems || entries.length > 0) && content}
     </VersionTreeDisplayProvider>
   )
 }

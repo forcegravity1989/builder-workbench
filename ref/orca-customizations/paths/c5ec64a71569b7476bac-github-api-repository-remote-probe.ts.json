@@ -1,0 +1,11 @@
+{
+  "path": "src/main/github/repositories/github-api-repository-remote-probe.ts",
+  "scenes": ["GitHub、CodeHub 与内部集成凭据"],
+  "comparison": "共同祖先无同路径",
+  "status": "已定位原始补丁",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",
+  "category": "patch_traced",
+  "source": "fix(workbench): preserve local GitHub account routing and integration contracts | https://github.com/forcegravity1989/builder-workbench/commit/cd9109d8dc2102a4ecd70171a624ec51f201492f | -import { classifyGitHubOwnerRepoFromRemoteUrl } from './github-ssh-host-alias-resolution' | +import { isValidGitHubApiRepository } from './github-api-repository-validation' | +import { | +  githubRepoIdentityKey,",
+  "journey": "已定位",
+  "reason": "差异与现行源码共同命中 githubRepoIdentityKey。"
+}

@@ -1,7 +1,8 @@
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { MessageSquarePlus, Plus, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { useState, type CSSProperties } from 'react'
+import { useAnnotationDraft } from './use-annotation-draft'
+import type { CSSProperties } from 'react'
 import { BoardIconButton } from '../board-ui'
 import type { AnnotationRef } from './types'
 import './annotations.css'
@@ -16,15 +17,17 @@ const POP_H = 200
  * it only adds records; the × closes the popover without touching them.
  */
 export function AnnotationPopover({
+  boardId,
   target,
   onSave,
   onCancel
 }: {
+  boardId?: string
   target: { ref: AnnotationRef; rect: { left: number; top: number; bottom: number } }
   onSave(text: string): void
   onCancel(): void
 }) {
-  const [draft, setDraft] = useState('')
+  const { draft, setDraft, reset } = useAnnotationDraft(boardId, JSON.stringify(target.ref))
   const left = Math.max(16, Math.min(target.rect.left, window.innerWidth - POP_W - 16))
   const below = target.rect.bottom + 8
   const top =
@@ -41,8 +44,14 @@ export function AnnotationPopover({
       style={{ left, top }}
       autoFocus
       onChange={setDraft}
-      onSave={onSave}
-      onCancel={onCancel}
+      onSave={(text) => {
+        onSave(text)
+        reset()
+      }}
+      onCancel={() => {
+        reset()
+        onCancel()
+      }}
     />,
     document.body
   )

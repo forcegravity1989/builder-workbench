@@ -1,0 +1,11 @@
+{
+  "path": "src/main/bots/team-share/owner-home-chat-workers.test.ts",
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "comparison": "Orca 基线有同路径，Monica 追加适配",
+  "status": "已关联具体补丁与用户旅程",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/commit/3dd782afdf3f47c21ec5cf01980b7b9af09851b1",
+  "category": "confirmed_product",
+  "source": "覆盖 Bot 自动化分叉后的首条消息投递。",
+  "journey": "已定位／已有场景",
+  "reason": "插问只写入分叉会话，主会话无该消息，桌面不弹出新标签。"
+}

@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/artifacts/artifact-publish-flow.ts",
+  "scenes": ["自管产物分享与链接批注"],
+  "comparison": "共同祖先有同路径，双方均已改变",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785 https://github.com/forcegravity1989/builder-workbench/pull/691",
+  "category": "confirmed_product_change",
+  "source": "O→S added product-specific code: if (isWorkbenchShell()) { | v1.4.287 1f76ef050bd50e591efde576ac4224bb24ad68b7 → 17224797bf6 d960c89acbbee8a21411bd22d61a7019d5d06d41",
+  "journey": "已定位",
+  "reason": "Monica 补丁命中 publishWorkbenchArtifact。Monica 从发布动作进入自管分享。上游节流提示不能改写服务去向。"
+}

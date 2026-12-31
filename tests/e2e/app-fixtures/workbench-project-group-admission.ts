@@ -58,7 +58,8 @@ export async function verifyWallProjectGroupAdmission(
     'peer-repo',
     'bridge-repo',
     'remote-anchor',
-    'remote-clone-source'
+    'remote-clone-source',
+    'target-anchor'
   ].map((name) => path.join(path.dirname(seededRepoPath), name))
   for (const cwd of paths) {
     mkdirSync(cwd)
@@ -96,13 +97,24 @@ export async function verifyWallProjectGroupAdmission(
       const direct = await state.addRepoPath(paths[0], 'git', { runtimeEnvironmentId: null })
       const move = await state.addRepoPath(paths[1], 'git', { runtimeEnvironmentId: null })
       const peer = await state.addRepoPath(paths[3], 'git', { runtimeEnvironmentId: null })
+      const anchor = await state.addRepoPath(paths[7], 'git', { runtimeEnvironmentId: null })
       const representative = await state.createProjectGroup('同仓项目组', 'local')
       const target = await state.createProjectGroup('目标项目组', 'local')
       const source = await state.createProjectGroup('来源项目组', 'local')
-      if (!seed || !direct || !move || !peer || !representative || !target || !source) {
+      if (
+        seed?.projectVisibility !== 'team' ||
+        !anchor ||
+        !direct ||
+        !move ||
+        !peer ||
+        !representative ||
+        !target ||
+        !source
+      ) {
         throw new Error('Could not prepare wall group admission fixture')
       }
       if (
+        !(await state.moveProjectToGroup(anchor, target.id)) ||
         !(await state.moveProjectToGroup(seed, target.id)) ||
         !(await state.moveProjectToGroup(move, source.id)) ||
         !(await state.moveProjectToGroup(peer, representative.id))
@@ -110,6 +122,7 @@ export async function verifyWallProjectGroupAdmission(
         throw new Error('Could not assign fixture group memberships')
       }
       return {
+        teamId: seed.id,
         directId: direct.id,
         moveId: move.id,
         peerId: peer.id,
@@ -126,12 +139,8 @@ export async function verifyWallProjectGroupAdmission(
   const card = wall.locator('[data-workbench-project-key]').filter({
     has: page.getByRole('button', { name: '目标项目组', exact: true })
   })
-  const openPicker = async (groupName = '目标项目组') => {
-    await wall
-      .locator('[data-workbench-project-key]')
-      .filter({ has: page.getByRole('button', { name: groupName, exact: true }) })
-      .locator('[data-repo-header-action]')
-      .click()
+  const openPicker = async () => {
+    await card.locator('[data-repo-header-action]').click()
     await page
       .getByRole('menuitem', { name: '添加代码仓库到此组', exact: true })
       .press('ArrowRight')
@@ -143,6 +152,11 @@ export async function verifyWallProjectGroupAdmission(
       repoId
     )
 
+  // The team checkout keeps its native membership but has a separate wall card.
+  const team = wall.locator(`[data-workbench-project-id="${fixture.teamId}"]`)
+  await expect(team.locator('.pcard-name')).toHaveText('配置真壳项目')
+  await expect(team.getByRole('button', { name: '成员', exact: true })).toHaveCount(0)
+  await expect.poll(() => membership(fixture.teamId)).toBe(fixture.targetId)
   await openPicker()
   await page.getByRole('menuitem', { name: 'direct-repo', exact: true }).click()
   const members = page.locator('.pcard-member-list')
@@ -211,7 +225,10 @@ export async function verifyWallProjectGroupAdmission(
 
   await card.getByRole('button', { name: '目标项目组', exact: true }).click()
   await expect(wall).toBeHidden()
-  await expect.poll(selectedProjects).toEqual(registeredMembers)
+  expect(registeredMembers).toContain(fixture.teamId)
+  await expect
+    .poll(selectedProjects)
+    .toEqual(registeredMembers.filter((id) => id !== fixture.teamId))
   await page.getByRole('button', { name: '项目墙', exact: true }).click()
   await card.getByRole('button', { name: '成员', exact: true }).click()
   await members.getByRole('button', { name: 'direct-repo', exact: true }).click()
@@ -271,19 +288,26 @@ export async function verifyWallProjectGroupAdmission(
     await page.getByRole('button', { name: '刷新项目目录和墙卡信息', exact: true }).click()
 
     const search = page.getByRole('textbox', { name: '搜索项目' })
-    await search.fill('远程目标组')
-    await openPicker('远程目标组')
-    await page.getByRole('menuitem', { name: /bridge-repo.*远程来源组/ }).click()
-    await page.getByRole('menuitem', { name: '移入 远程目标组', exact: true }).click()
-    const mergedCard = wall.locator('[data-workbench-project-key]').filter({
-      has: page.getByRole('button', { name: '同仓项目组', exact: true })
-    })
-    await expect(mergedCard.getByRole('button', { name: '成员', exact: true })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    )
-    await expect(members.getByRole('button', { name: 'remote-anchor', exact: true })).toBeVisible()
-    await expect(search).toHaveValue('远程目标组')
+    const location = wall.getByRole('group', { name: '项目来源', exact: true })
+    await location.getByRole('button', { name: '远程', exact: true }).click()
+    const remoteCards = wall.locator('[data-workbench-project-key]')
+    const checkTeamCards = async () => {
+      await expect(remoteCards).toHaveCount(2)
+      for (const name of ['bridge-repo', 'remote-anchor']) {
+        await expect(remoteCards.getByRole('button', { name, exact: true })).toBeVisible()
+      }
+      await expect(remoteCards.getByRole('button', { name: '成员', exact: true })).toHaveCount(0)
+      await expect(members).toHaveCount(0)
+    }
+    await checkTeamCards()
+    await remoteCards
+      .filter({ has: page.getByRole('button', { name: 'bridge-repo', exact: true }) })
+      .locator('[data-repo-header-action]')
+      .click()
+    await page.getByRole('menuitem', { name: /^(移至群组|Move to group)$/ }).press('ArrowRight')
+    await expect(page.getByRole('menuitem', { name: '远程来源组', exact: true })).toBeDisabled()
+    await expect(page.getByRole('menuitem', { name: '同仓项目组', exact: true })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: '远程目标组', exact: true }).click()
     await expect
       .poll(async () => {
         const { result } = await host.client.call<{ repo: { projectGroupId?: string } }>(
@@ -294,10 +318,30 @@ export async function verifyWallProjectGroupAdmission(
       })
       .toBe(destination.groupId)
     await expect.poll(() => membership(fixture.peerId)).toBe(fixture.representativeId)
+
+    const refresh = page.getByRole('button', { name: '刷新项目目录和墙卡信息', exact: true })
+    await refresh.click()
+    await expect(refresh).toBeEnabled()
+    await checkTeamCards()
+
+    // Switching back to all hosts keeps the shared checkout with its local representative.
+    const member = (name: string) => members.getByRole('button', { name, exact: true })
+    await location.getByRole('button', { name: '全部', exact: true }).click()
+    await search.fill('同仓项目组')
+    const localGroup = wall.locator('[data-workbench-project-key]').filter({
+      has: page.getByRole('button', { name: '同仓项目组', exact: true })
+    })
+    await expect(localGroup.locator('.pcard-avatar-trigger')).toHaveCount(2)
+    await expect(members).toHaveCount(0)
+    await localGroup.getByRole('button', { name: '成员', exact: true }).click()
+    await expect(member('peer-repo')).toBeVisible()
+    await expect(member('bridge-repo')).toHaveCount(0)
+    await expect(member('remote-anchor')).toHaveCount(0)
     await page.screenshot({
       animations: 'disabled',
       path: info.outputPath('bw-wall-group-merged-card.jpg')
     })
+    await page.keyboard.press('Escape')
 
     cloneOrigin = await serveCloneFixture(paths[6])
     const cloneUrl = cloneOrigin.url

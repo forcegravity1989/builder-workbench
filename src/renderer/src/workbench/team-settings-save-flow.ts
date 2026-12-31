@@ -1,6 +1,6 @@
 import type { TeamDirectory, TeamDirectoryWriteResult } from '../../../shared/team-directory'
 import { isPlaceholderTeamName, normalizeTeamName } from '../../../shared/team-name'
-import { computeTeamSavePlan } from '../../../shared/team-save-plan'
+import type { TeamSavePlan } from '../../../shared/team-save-plan'
 import { formatTeamDirectorySaveError } from '../../../shared/team-collaboration-error'
 import {
   isTeamBound,
@@ -82,6 +82,7 @@ export type TeamProjectRegistrationOutcome = { registeredIds: string[] } & (
 )
 
 export type TeamSettingsSaveResult =
+  | { outcome: 'unchanged' }
   | {
       outcome: 'saved'
       hostSaved: boolean
@@ -112,10 +113,7 @@ export async function executeTeamSettingsSave(args: {
   baseFileId: string | null
   baseDirectory: TeamDirectory
   memberId: string
-  editedLocally: boolean
-  selectedProjectIds: readonly string[]
-  availableProjectIds: ReadonlySet<string>
-  sharedProjectIds: ReadonlySet<string>
+  plan: TeamSavePlan
   writeDirectory: (
     directory: TeamDirectory,
     baseFileId: string | null,
@@ -127,12 +125,10 @@ export async function executeTeamSettingsSave(args: {
   onNotifyChanged: () => void
   onSyncHosts: (latestDirectory: TeamDirectory, currentMemberId?: string | null) => void
 }): Promise<TeamSettingsSaveResult> {
-  const plan = computeTeamSavePlan({
-    editedLocally: args.editedLocally,
-    selectedProjectIds: args.selectedProjectIds,
-    availableProjectIds: args.availableProjectIds,
-    sharedProjectIds: args.sharedProjectIds
-  })
+  const { plan } = args
+  if (!plan.writeDirectoryChanges && !plan.registerSelectedProjects) {
+    return { outcome: 'unchanged' }
+  }
 
   let hostSaved = false
   let latestDirectory = args.directory

@@ -1,0 +1,40 @@
+{
+  "revision": "b292ec2ba467516808d61463b8c5d51fb3a2d3ca60875023144440ccb42daaf5",
+  "id": "M113",
+  "group": "智能体与历史",
+  "title": "在 Windows 启动 DSH，重启后回到原目录继续",
+  "action": "在目标工作树选 DSH，发送含独特文本的消息，重启后打开会话历史搜索该文本并点击继续。",
+  "environment": "Windows 本机，两棵工作树各有不同文件，DSH CLI、后端、账号和 DSH_HOME 已配置。",
+  "gap": "",
+  "sources": ["581", "939", "1151"],
+  "scenes": ["DSH 启动与 Windows 历史恢复"],
+  "orca": "Orca 支持从工作树启动终端智能体并查找历史。Monica 接入 Windows 本机 DSH 的首条消息、日志搜索和原目录续聊。",
+  "feature": "在 Windows 启动 DSH，重启后回到原目录继续",
+  "intent": "我想从选择的工作树开始 DSH 对话，重启后回到原目录续聊。",
+  "changes": {
+    "launch": {
+      "label": "在指定工作树发送首条消息",
+      "type": "Monica 功能扩展",
+      "origin": "为终端接入 DSH 启动和首条输入。",
+      "expected": "首条消息在选定工作树执行，能读到该树的测试文件。",
+      "source": "581",
+      "owner": "Monica",
+      "exit": "原生支持在所选目录启动并接收首条消息时可接管。"
+    },
+    "history": {
+      "label": "搜索并继续原 DSH 会话",
+      "type": "Monica 功能扩展",
+      "origin": "按可核验的编号和原本机目录恢复。",
+      "expected": "重启可搜索并继续原会话。编号缺失或无效、目录为空或相对路径时不能列为可恢复。原目录已经不存在时报告失败。",
+      "source": "939",
+      "owner": "Monica",
+      "exit": "原生能筛除无效记录并在原目录续聊时可接管。",
+      "conditions": {
+        "resume": "重启后搜索并继续",
+        "id": "缺失或无效会话编号",
+        "cwd": "原目录字段为空或相对路径",
+        "missing": "原绝对目录已经不存在"
+      }
+    }
+  }
+}

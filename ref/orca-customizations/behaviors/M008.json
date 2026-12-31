@@ -1,0 +1,60 @@
+{
+  "revision": "2ac70b697f774513fa04a3f599a3eea7fd05837a8758b1f4c08b45d4b3efd700",
+  "id": "M008",
+  "group": "入门与帮助",
+  "title": "初始设置里查看 CodeHub 和 WeLink，入门清单里核对连接状态",
+  "action": "准备两组内网环境，分别只安装并登录 GitHub CLI 或 CodeHub CLI，记下各 CLI 的安装和登录状态。① 在初始设置里离开再返回「集成」，跳过 WeLink，稍后从「设置 → 集成」查看。② 打开「帮助 → Monica 入门」，查看任务与评审的准备项。",
+  "environment": "内网首装配置，另备两种代码托管工具均已安装的配置。",
+  "gap": "",
+  "sources": [
+    "1a95faad764",
+    "415915f760c",
+    "c2cc9710711",
+    "96586aa2dd5",
+    "87dfb5e41e8",
+    "8f4911c2069"
+  ],
+  "scenes": ["首次设置与项目接入引导", "Monica 使用助手与探索入口"],
+  "orca": "Orca 向导已有 GitHub。Monica 增加 CodeHub CLI 和可选的 WeLink CLI。返回这一步是为了核对状态。GitHub、CodeHub 任一已安装且已登录即可满足入门清单要求，首次启动仍显示集成步骤，从帮助重开时可以跳过已满足的步骤。",
+  "feature": "首次集成与入门清单",
+  "intent": "我想按自己使用的平台连接代码托管，稍后再配置 WeLink。",
+  "changes": {
+    "wizard": {
+      "label": "从向导查看和登录集成",
+      "type": "Orca 原生改造",
+      "origin": "即使本机已有工具也需要确认登录状态。",
+      "expected": "首装即使两种工具都已安装仍显示集成。首装点击登录后命令自动提交，检查结束后各项状态与本机一致。首装中 GitHub 标为可选。",
+      "source": "8f4911c2069",
+      "owner": "Monica",
+      "exit": "上游向导可保留该步骤，并按本机实际状态提供三种登录时可移除适配。",
+      "conditions": {
+        "installed": "两种代码托管工具都已安装",
+        "github": "首装登录 GitHub",
+        "codehub": "首装登录 CodeHub",
+        "welink": "首装登录 WeLink"
+      }
+    },
+    "skip": {
+      "label": "稍后连接 WeLink",
+      "type": "Monica 功能扩展",
+      "origin": "使用代码托管不必先绑定 WeLink。",
+      "expected": "跳过 WeLink 可继续，稍后仍能从设置单独连接。",
+      "source": "415915f760c",
+      "owner": "Monica",
+      "exit": "向导取消 WeLink 接入或原生支持可选配置时可撤掉适配。"
+    },
+    "checklist": {
+      "label": "核对入门清单中的任务与评审",
+      "type": "Orca 原生改造",
+      "origin": "入门清单按能否使用任一代码托管平台判断准备情况。",
+      "expected": "GitHub 或 CodeHub 任一已安装且已登录就满足任务与评审的连接要求，首次启动仍显示集成步骤。",
+      "source": "c2cc9710711",
+      "owner": "Monica",
+      "exit": "原生清单支持两种平台任选其一时可撤掉适配。",
+      "conditions": {
+        "github": "仅 GitHub 登录",
+        "codehub": "仅 CodeHub 登录"
+      }
+    }
+  }
+}

@@ -1,8 +1,7 @@
 /**
  * Board annotations for BW business screens (plan first, acceptance later per
  * the spec handover): review-meeting shorthand attached to business objects on
- * the board, not to HTML. Memory-only by decision — the durable record is the
- * meeting minutes the assistant derives from them; restarts drop annotations.
+ * the board, not to HTML. Material boards keep unsent notes locally.
  */
 export type AnnotationKind = 'goal' | 'goal-title' | 'acceptance' | 'metrics' | 'issue' | 'board'
 
