@@ -44,15 +44,15 @@ code{font: .95em Consolas,monospace}
 <body>
 <main>
 <header><span>Monica　/　验证报告</span><span>Issue #1419　·　PR #1423</span></header>
-<h1>WeLink 原群收到四条附件消息</h1>
-<p class="lead">指定助手各发一次。个人 OneBox 新增四份访客仅可查看的副本。匿名下载均返回 200，大小、MD5 和 SHA-256 与原件一致。</p>
+<h1>收件人确认四条 WeLink 附件消息均正常</h1>
+<p class="lead">收件人文字确认原群 16–19 号均正常。另从群记录核对原助手与消息内容，匿名下载均返回 200，字节数、MD5 和 SHA-256 与原件一致。</p>
 <section aria-label="验证结果"><dl>
-<div><dt>4 / 4　真实投递</dt><dd>群记录中的发送者、类型和正文均相符</dd></div>
+<div><dt>4 / 4　真实投递</dt><dd>个人 OneBox 新增四份仅供查看的副本</dd></div>
 <div><dt>17 / 17　隔离验证</dt><dd>12 组权限判断，5 组依赖、拒绝和引用</dd></div>
 <div><dt>51 / 51　自动化测试</dt><dd>持续集成 8 项通过，权限修复复审通过</dd></div>
 </dl></section>
 <section>
-<h2>从群记录和匿名下载核对了什么</h2>
+<h2>群记录与匿名下载的独立核验</h2>
 <article><h3>16　PNG 图片</h3><p>720 × 400，36,806 字节。测试脚本在上传后中断。核对副本与权限后续发，未重传。首次权限及改权次数未记录。</p></article>
 <article><h3>17　JPEG 图文</h3><p>720 × 400，30,480 字节。图片与说明在同一条消息，说明与原文一致。</p></article>
 <article><h3>18　文本文件</h3><p>125 字节。UTF-8 校验词一致。未提醒真实成员。</p></article>
@@ -60,10 +60,10 @@ code{font: .95em Consolas,monospace}
 </section>
 <section>
 <h2>发送前的权限与失败处理</h2>
-<article><h3>真实个人空间</h3><p>17 至 19 各上传一次，首次均禁止访客。每份改权一次，回读同一条直链并核实为 <code>viewer</code> 后才提交。</p></article>
+<article><h3>真实个人空间</h3><p>17–19 号各上传一次，首次均禁止访客。每份改权一次，回读同一条直链并核实为 <code>viewer</code> 后才提交。</p></article>
 <article><h3>隔离验证</h3><p>权限对照 2 组提交、10 组拦截。缺工具或未登录时未上传，拒绝改权时未提交。引用提醒另发，引用失败未重发附件。</p></article>
 </section>
-<aside><h2>仍需收件端和常驻助手验证</h2><p>本机网关复用原助手连接。尚未核对客户端预览、下载和播放，普通及升级项目助手的实际回复，群空间变化、真实策略拒绝与成员提醒。</p></aside>
+<aside><h2>专项用例 M187 的验证范围</h2><p>收件人未逐项说明原图、下载校验或视频播完情况。未实测普通及升级项目助手缺少依赖时的回复、真实策略拒绝与成员提醒。群空间缺少完整的前后对照。</p></aside>
 <footer><span>2026-12-31　·　Windows　·　Node.js 24.18.0</span><span>提交 25723491e1　·　专项用例 M187</span></footer>
 </main>
 </body>
