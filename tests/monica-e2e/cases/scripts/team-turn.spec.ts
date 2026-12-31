@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
 import { build } from 'esbuild'
@@ -19,6 +21,24 @@ async function loadHost() {
   return api.turnHost()
 }
 
+async function localList() {
+  const bundled = test.info().outputPath('team-turn.cjs')
+  const env = { ...process.env }
+  delete env.ORCA_AGENT_SESSION_ID
+  delete env.ORCA_TERMINAL_HANDLE
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    // CLI imports leave a MessagePort open. End only this child after cleanup and stdout drain.
+    [
+      '-e',
+      'const h=require(process.argv[1]).turnHost();h.local().finally(h.close).then(()=>process.stdout.write("",()=>process.exit(process.exitCode ?? 0)))',
+      bundled
+    ],
+    { windowsHide: true, timeout: 30000, env }
+  )
+  return names(JSON.parse(stdout).result)
+}
+
 const names = (result: unknown) =>
   z
     .object({ bots: z.array(z.object({ name: z.string() })) })
@@ -29,25 +49,46 @@ test(
   ...ruleCase(
     {
       id: 'M527852586876898678815984845751-08',
-      title: '群内助手替同事转派时只见团队助手，主人下一轮仍能找到个人助手',
+      title: '群内助手替同事转派时只见团队助手，主人下一轮仍能联系个人助手',
       scene: '起草和校对是团队助手，私人笔记仅供主人使用。起草有一项正在进行的工作。',
       precondition: '模拟群成员会话日志和已登记的请求，调用本机名单、事项和转派处理器。',
       action:
-        '依次查同事请求、混合指令及再次受托的名单，再尝试向私人笔记发问题、新建和改派事项，最后查主人名单',
+        '依次查同事请求、混合指令及再次受托的名单，混合轮向群内私人和校对发问，再次受托时向私人发问、新建和改派事项。主人下一轮再向私人发问并核对普通命令行名单',
       expected:
-        '前三轮均只见起草和校对。三种转派均明确拒绝个人目标。主人下一轮及普通本机查询均列三名助手。',
-      conditions: ['delegate/list', 'delegate/item'],
+        '前三轮均只见起草和校对。混合轮只有校对收到，且保留团队委托标记。再次受托仍拒绝私人目标。主人下一轮私人收到，普通本机名单仍有三人。',
+      conditions: ['delegate/list', 'delegate/item', 'delegate/group', 'delegate/owner'],
       scope:
-        '验证每轮名单和写入前的目标检查。再次受托使用已存标记。群成员只查路由前的拒绝，主人只查名单。未验标记生成、实际群投递、事项落盘、模型或命令行进程。'
+        '群成员收件、请求和委托标记由原生数据库读回，唤醒用回调记录。再次受托使用预置记录。独立进程执行 bot list 的 JSON 处理器，使用内存调用。未验事项成功写入、模型、真实终端和双机。'
     },
     async () => {
       const host = await loadHost()
       try {
         const team = ['起草', '校对']
         const all = [...team, '私人笔记']
-        for (const source of ['peer', 'mixed', 'next'] as const) {
-          expect(names(await host.roster(source)), source).toEqual(team)
-        }
+        const [writer, review, personal] = host.members
+        expect(names(await host.roster('peer'))).toEqual(team)
+        await test.step('主人指令和同事委托同轮出现时，群内只有校对接到起草的请求', async () => {
+          expect(names(await host.roster('mixed'))).toEqual(team)
+          await expect(host.send()).rejects.toMatchObject({ code: 'bot_not_found' })
+          await host.send('bot:校对')
+          expect(host.messages(1)).toMatchObject([
+            {
+              fromBotId: writer.botId,
+              toBotId: review.botId,
+              teamDelegated: true,
+              group: {
+                id: 'room',
+                rootRequestId: 'root-mixed',
+                sourceSessionId: writer.sessionId,
+                targetSessionId: review.sessionId
+              }
+            }
+          ])
+          expect(host.messages(2)).toEqual([])
+          expect(host.requests()).toEqual([{ to_bot_id: review.botId }])
+          expect(host.wakes).toEqual([`orca_session_id:${review.sessionId}`])
+        })
+        expect(names(await host.roster('next'))).toEqual(team)
         await expect(host.send()).rejects.toMatchObject({
           code: 'bot_not_found',
           message: expect.stringContaining('校对')
@@ -57,8 +98,32 @@ test(
         await expect(host.reassign()).rejects.toMatchObject(refused)
         const owner = names(await host.roster('owner'))
         expect(owner).toEqual(all)
-        expect(names(await host.local())).toEqual(all)
-        return `同事、混合和再次受托三轮均只列两名团队助手。发问、新建和改派各被拒一次。主人两处均见${owner.join(
+        await test.step('主人新一轮在原群联系私人笔记，另以本机命令行处理器读取名单', async () => {
+          expect(host.messages(2)).toEqual([])
+          await host.send()
+          expect(host.messages(2)).toMatchObject([
+            {
+              fromBotId: writer.botId,
+              toBotId: personal.botId,
+              group: {
+                id: 'room',
+                rootRequestId: 'root-owner',
+                sourceSessionId: writer.sessionId,
+                targetSessionId: personal.sessionId
+              }
+            }
+          ])
+          expect(host.messages(2)[0].teamDelegated).not.toBe(true)
+          expect(host.requests()).toEqual([
+            { to_bot_id: personal.botId },
+            { to_bot_id: review.botId }
+          ])
+          expect(host.wakes).toEqual(
+            [review, personal].map((m) => `orca_session_id:${m.sessionId}`)
+          )
+          expect(await localList()).toEqual(all)
+        })
+        return `同事、混合和再次受托三轮均只列两名团队助手。混合轮只有校对收到且带委托标记。再次受托发问、新建和改派均被拒。主人新一轮私人收到一条，两处均见${owner.join(
           '、'
         )}。`
       } finally {

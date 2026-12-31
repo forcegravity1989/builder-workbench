@@ -33,7 +33,11 @@ export async function verifyVitest(file: string, ...titles: [string, ...string[]
 type TestName = [string, ...string[]]
 
 // Run the two sides of a rule together, keeping every requested name in the report.
-export async function verifyVitestGroup(file: string, names: TestName[]) {
+export async function verifyVitestGroup(
+  file: string,
+  names: TestName[],
+  { timeoutMs = 60000 }: { timeoutMs?: number } = {}
+) {
   const output = test.info().outputPath('vitest.json')
   const targets = names.map((titles) => titles.join(' '))
   if (!names.length || new Set(targets).size !== names.length) {
@@ -57,7 +61,7 @@ export async function verifyVitestGroup(file: string, names: TestName[]) {
       '--outputFile',
       output
     ],
-    { windowsHide: true, timeout: 60000 }
+    { windowsHide: true, timeout: timeoutMs }
   )
   const data = report.parse(JSON.parse(await readFile(output, 'utf8')))
   const result = data.testResults[0]

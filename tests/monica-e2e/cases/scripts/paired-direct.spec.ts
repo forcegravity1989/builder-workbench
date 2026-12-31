@@ -3,20 +3,23 @@ import { makeTestBot } from '../../../../src/shared/bots/bot.test-fixture'
 import { loadTeamAccess } from './team-access-loader'
 import { ruleCase } from '../../support/rule'
 
+import { visitor } from './paired-process'
+
 test(
   ...ruleCase(
     {
       id: 'M208-15',
-      title: '只读直连按原名和编号请求已收回助手，与不存在的助手得到相同拒绝',
+      title: '助手收回后，旧名称、编号、聊天、事项和委托运行均不再接单',
       scene: '一台电脑曾按名称和编号联系团队助手。主人收回该助手，并允许这台电脑接单和外发文件。',
       precondition:
-        '同一内存配对库中有另一位团队助手和一位始终未公开的助手。模拟本机目录和来访者身份。',
+        '同一内存配对库中有另一位团队助手和一位始终未公开的助手。模拟本机目录和来访者身份。另以隔离的聊天、事项和委托回合夹具对照收回前后。',
       action:
-        '按名和编号分别形成待办，收回后开启两项电脑许可，再按两种旧地址和不存在的地址分别发新任务',
+        '按名和编号分别形成待办，收回后开启两项电脑许可，再按两种旧地址和不存在的地址分别发新任务。对照收回前后按聊天、会话、带附件事项和委托运行发问',
       expected:
-        '只列仍公开的候选，三次错误除原输入外一致。不新增来往、待办、收件、执行请求、通知或回执。两项电脑许可仍有效。',
-      conditions: ['target/direct'],
-      scope: '检验直连收件处理器与本机队列，未联网、启动模型、发送文件或检查系统通知。'
+        '只列仍公开的候选，三次错误除原输入外一致。不新增来往、待办、收件、执行请求、通知或回执。两项电脑许可仍有效。旧聊天、事项和运行仅在收回前接单，旧附件不变。',
+      conditions: ['target/direct', 'target/chat', 'target/item', 'target/run'],
+      scope:
+        '检验直连收件、临时附件、委托回合发送与答复处理器，以回调记录认领与唤醒。未联网、启动模型或检查系统通知。'
     },
     async () => {
       const api = await loadTeamAccess()
@@ -117,7 +120,20 @@ test(
         for (const key of keys) {
           expect(api.getPairedServerAccess(db, key)).toEqual({ environmentId, state: 'allowed' })
         }
-        return '两种原地址均能形成待办。收回后两项许可仍开启，三次拒绝只提示校对助手，主机没有新增会话、收件、执行请求、待办通知或回执。'
+        const check = await visitor('paired-address-check')
+        const addressed =
+          await test.step('收回前后按原聊天、会话和事项投递，复查认领和旧文件', async () => {
+            const actual = JSON.parse(await check('addresses'))
+            expect(actual).toEqual({ wakes: 3, claims: 1 })
+            return actual
+          })
+        const delegated =
+          await test.step('两次读取同事委托，向同一运行提问，核对答复与收回后的拒绝', async () => {
+            const actual = JSON.parse(await check('run'))
+            expect(actual).toEqual({ questions: 1 })
+            return actual
+          })
+        return `聊天、会话和事项共唤醒 ${addressed.wakes} 次，附件认领 ${addressed.claims} 次。运行收到 ${delegated.questions} 个问题并答复。收回后三类地址和运行均拒收，旧文件不变。两种原地址均能形成待办。收回后两项许可仍开启，三次拒绝只提示校对助手，主机没有新增会话、收件、执行请求、待办通知或回执。`
       } finally {
         db.close()
       }
