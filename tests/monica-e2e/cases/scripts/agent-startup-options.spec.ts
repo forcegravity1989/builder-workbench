@@ -6,13 +6,14 @@ test(
   ...ruleCase(
     {
       id: 'M111-04',
-      title: '点击安装后菜单保持打开，停用的智能体不出现',
+      title: '点击安装时菜单不请求关闭，停用的智能体不出现',
       scene: '从新会话菜单为可用的智能体选择安装。',
       precondition: 'Claude 可安装，Codex 已停用。另备一台没有可用安装项的模拟主机。',
       action: '点击 Claude 的安装按钮，检查菜单状态，再切换到不支持的主机',
-      expected: '菜单保持打开，Codex 不出现。没有可用的安装目标时不展示无效按钮。',
+      expected: '菜单未请求关闭，Codex 不出现。没有可用的安装目标时不展示无效按钮。',
       conditions: ['find/menu'],
-      scope: '在菜单组件中检查交互，不启动下载或连接远程主机。'
+      scope:
+        '只检查菜单组件显示哪些选项、点击后是否请求关闭。真实菜单是否保持可见、安装是否启动，留给普通新建入口验证。'
     },
     async () => {
       await verifyVitestGroup('src/renderer/src/components/agent/AgentInstallOffers.test.tsx', [
@@ -23,7 +24,7 @@ test(
           'falls back to chat setup rows when managed runtime is inactive and omits dead rows on SSH/unsupported hosts'
         ]
       ])
-      return '菜单没有收到关闭指令，未显示被停用或无效的安装项。'
+      return '点击安装未触发关闭请求，未显示被停用或无效的安装项。'
     }
   )
 )

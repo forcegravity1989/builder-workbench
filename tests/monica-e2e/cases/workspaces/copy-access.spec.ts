@@ -88,8 +88,10 @@ test(
         try {
           reply = await request
         } catch (error) {
-          expect(error).toBeInstanceOf(Error)
-          expect((error as Error).message).toMatch(reason)
+          if (!(error instanceof Error)) {
+            throw error
+          }
+          expect(error.message).toMatch(reason)
           return
         }
         const opened = z.object({ id: z.string().uuid() }).safeParse(reply)
