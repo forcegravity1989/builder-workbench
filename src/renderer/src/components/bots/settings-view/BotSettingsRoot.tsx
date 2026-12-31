@@ -48,6 +48,7 @@ import {
   whoCanAskValue
 } from '../bot-settings-row-states'
 import { useBotTools } from '../bot-tool-checks'
+import { canRemoveBotFromThisComputer } from '@/lib/bot-catalog-snapshot'
 import { useDeleteBot } from '../use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotShareFlow } from '../sharing/BotShareFlow'
@@ -392,6 +393,14 @@ export function BotSettingsRoot({
           <Trash2 />
           {t('bots.settingsView.deleteBot', 'Delete bot…')}
         </Button>
+        {controlsOff && canRemoveBotFromThisComputer(bot.hostId) ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'bots.settingsView.removeLocalHint',
+              'Right-click this bot in the sidebar and choose “Remove from this computer” while its host is offline.'
+            )}
+          </p>
+        ) : null}
       </div>
     </>
   )
