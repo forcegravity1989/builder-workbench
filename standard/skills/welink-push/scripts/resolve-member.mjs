@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { delimiter, isAbsolute, join } from 'node:path'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { welinkBinary } from './cli.mjs'
 
 const batch = 30
 const assistants = new Set(['TYPE_AGENT_ASSISTANT', 'TYPE_ASSISTANT'])
@@ -9,21 +10,8 @@ const accountPattern = /^[a-zA-Z0-9_][a-zA-Z0-9_.@-]*$/
 const key = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '')
 
 function cli(args) {
-  const binary =
-    process.platform === 'win32'
-      ? process.env.PATH?.split(delimiter)
-          .filter(isAbsolute)
-          .flatMap((dir) => [
-            join(dir, 'welink-cli.exe'),
-            join(dir, 'node_modules/@welink/welink-cli/welink-cli.exe')
-          ])
-          .find(existsSync)
-      : 'welink-cli'
-  if (!binary) {
-    throw new Error('unavailable')
-  }
   return JSON.parse(
-    execFileSync(binary, args, {
+    execFileSync(welinkBinary(), args, {
       encoding: 'utf8',
       windowsHide: true,
       timeout: 15000,
