@@ -6,6 +6,7 @@ import {
   normalizeRuntimePathForComparison
 } from '../../shared/file-access/cross-platform-path'
 import { proposalSoul } from '../../shared/bots/bot-proposal'
+import { writeWelinkGroupParallel } from './welink-gateway/welink-group-mode'
 import { isWorkbenchProduct } from '../startup/workbench-product'
 import { installBundleSkills, WELINK_INITIALIZED } from './bot-template-bundle-skills'
 import { COMMON_WELINK_SKILLS, botTemplate } from '../../shared/bots/bot-templates'
@@ -40,10 +41,15 @@ export async function allocateBotHome(
   const soul = input.seed ? proposalSoul(name, input.seed) : undefined
   const fill = async (path: string, folder: string) => {
     await writeBotHome(deps.filesystem, path, { ...draft, folder, folderWorkspaceId: '' }, soul)
-    if (isWorkbenchProduct() && !draft.sharedFrom && !draft.importedFrom) {
+    if (!isWorkbenchProduct()) {
+      return
+    }
+    if (!draft.sharedFrom && !draft.importedFrom) {
       await installBundleSkills(deps.filesystem, path, COMMON_WELINK_SKILLS)
       await deps.filesystem.writeText(join(path, WELINK_INITIALIZED), '', { exclusive: true })
     }
+    // Only new identities opt in. Existing bots without a mode file still share one conversation.
+    writeWelinkGroupParallel(id, 'smart')
   }
   return makeBotsHome(deps, store, folder, name, agent, fill, Boolean(checkpoint))
 }
