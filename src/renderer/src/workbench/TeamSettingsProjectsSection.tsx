@@ -1,6 +1,7 @@
 import type { TeamLinkChoice } from '../../../preload/api/mobile/mobile-api'
 import { sameProjectSource } from './team-project-registration'
 import { useAppStore } from '@/store'
+import { getIntlLocale } from '@/i18n/i18n'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -158,7 +159,7 @@ export function TeamLinkDialog({
               disabled={busy}
               onClick={() => onChoose(link.deviceId)}
             >
-              {new Date(link.createdAt).toLocaleString()} · 群 {link.groupId} ·{' '}
+              {new Date(link.createdAt).toLocaleString(getIntlLocale())} · 群 {link.groupId} ·{' '}
               {link.deviceId.slice(-6)}
             </Button>
           ))}
