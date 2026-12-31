@@ -1,0 +1,34 @@
+src/main/workbench/agent-model-connection/manage-dsh.ts
+  s_246fa8b84d1977::t_bcd8640fe15722 46-52,72-74
+src/renderer/src/components/agent/AgentLaunchInstallPrompt.tsx
+  s_246fa8b84d1977::t_572cdd81705a77 2-3,16-23,35
+src/renderer/src/components/settings/agents/launch/AgentLaunchSettingsCatalog.tsx
+  s_246fa8b84d1977::t_e322cb19715045 4-5,128,238-248
+src/renderer/src/workbench/DshTuiButton.tsx
+  s_246fa8b84d1977::t_63f4eb6bebd45d 1-125
+src/renderer/src/workbench/use-dsh-tui-control.ts
+  s_246fa8b84d1977::t_10d0c283439c8e 1-36
+src/renderer/src/components/agent/AgentInstallOffers.tsx
+  h_d0d195a8c70989 2-3,94-109,214-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "a24bb9cb65d7dcefbf6b6fbbb84a1cf7493c0bd9",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_246fa8b84d1977": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb77-f588-76f0-b2a9-e14fbb166eb4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
