@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "version-ops",
-  "generatedAt": "2026-12-30T10:30:14+08:00",
+  "generatedAt": "2026-12-31T10:15:16+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:b4b6b3f8a2b78b3a36f0d2a73ebed9b3c8f90f70225547cd18adfbc992e07822",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/52663189886"
+    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/52884736514"
   },
   "dataTarget": {
     "repository": "forcegravity1989/monica",
-    "dataCommit": "a5bd550a160219017e25893bc54ebbb6c3e4929b",
-    "configurationCommit": "a5bd550a160219017e25893bc54ebbb6c3e4929b"
+    "dataCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274",
+    "configurationCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -151,7 +151,7 @@
             "detail": "v1.6.0 留痕率 75.0%（3/4） · 来源：.bw/planning + GitHub PR",
             "coverage": {
               "start": "2026-12-28T00:00:00+08:00",
-              "end": "2026-12-30T10:31:35+08:00"
+              "end": "2026-12-31T10:16:43+08:00"
             }
           }
         ]
