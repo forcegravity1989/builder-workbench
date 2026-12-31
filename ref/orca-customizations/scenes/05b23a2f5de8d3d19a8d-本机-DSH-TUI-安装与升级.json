@@ -1,0 +1,6 @@
+{
+  "name": "本机 DSH TUI 安装与升级",
+  "scope": "W03 构建交付的智能体执行",
+  "acceptance": "缺少命令时确认执行 npm 全局安装并显示失败原因。已有旧版时显示目标和备份提示，确认后运行 dsh-tui update，复查后端以及启动器和运行版本。退出码为零但版本未变仍报告失败。",
+  "references": "[设置与确认](../../src/renderer/src/workbench/DshTuiButton.tsx) · [本机执行](../../src/main/workbench/agent-model-connection/manage-dsh.ts) · [稳定依据](../../ref/upstream.md#27-同步差异与看护)"
+}

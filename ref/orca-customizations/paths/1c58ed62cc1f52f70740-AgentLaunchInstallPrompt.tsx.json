@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/agent/AgentLaunchInstallPrompt.tsx",
+  "scenes": ["本机 DSH TUI 安装与升级"],
+  "comparison": "相对 v1.4.310 的同路径差异",
+  "status": "已定位产品改动",
+  "evidence": "a24bb9cb65",
+  "category": "confirmed_product_change",
+  "source": "挂载本机 DSH TUI 管理入口。",
+  "journey": "已有场景",
+  "reason": "按「本机 DSH TUI 安装与升级」复验本机入口和执行结果。"
+}
