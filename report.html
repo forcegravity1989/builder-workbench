@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>WeLink 附件发送验证 · Monica #1419</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fa;color:#142c40;font:16px/1.68 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(100% - 48px,1080px);margin:auto;padding:32px 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;font-size:14px;font-weight:600;color:#354860}
+header{border-bottom:2px solid #17364b;padding-bottom:12px}
+h1,h2,p,dl,dd{margin:0}
+h1{margin-top:18px;font-size:34px;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.4;margin-bottom:9px}
+strong,dt{font-weight:700;color:#005847}
+.lead{font-size:17px;max-width:58em;margin-top:2px}
+section{margin-top:20px}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid #b2c2cd;background:#b2c2cd}
+dl div{background:#fff;padding:14px 20px}
+dt{font-size:22px}
+dd{font-size:15px}
+article{display:grid;grid-template-columns:18% 1fr;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid #bbc9d4}
+h3{font-size:16px;margin:0}
+aside{padding:13px 18px;margin-top:14px;border-left:5px solid #8c5000;color:#502c00;background:#fff1d9}
+aside h2{font-size:17px;margin:0 0 3px}
+footer{margin-top:18px;font-size:13px}
+code{font: .95em Consolas,monospace}
+@media(max-width:720px){
+ main{width:calc(100% - 36px);padding:20px 0}
+ h1{font-size:26px}
+ header,footer{font-size:13px;gap:2px}
+ .lead{font-size:16px}
+ dl,article{grid-template-columns:1fr}
+ dl div{padding:10px 14px}
+ article{gap:4px}
+ dt{font-size:19px}
+ aside{padding:12px}
+}
+@media(forced-colors:active){dl div,aside{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<main>
+<header><span>Monica　/　验证报告</span><span>Issue #1419　·　PR #1423</span></header>
+<h1>WeLink 助手发送图片与文件</h1>
+<p class="lead">普通助手和项目助手共用发送脚本。先检查本机工具，再核实个人 OneBox 副本的访问权限。本轮已验证到本机网关，收件端仍待实测。</p>
+<section aria-label="本轮结果"><dl>
+<div><dt>READY</dt><dd>本机 welink-cli 能访问个人空间</dd></div>
+<div><dt>51 / 51</dt><dd>脚本、网关与技能安装等相关测试通过</dd></div>
+<div><dt>208 / 208</dt><dd>独立重跑通过，测试数量符合基线</dd></div>
+</dl></section>
+<section>
+<h2>发送前后分别验证了什么</h2>
+<article><h3>工具不可用</h3><p>在隔离进程隐藏工具，或模拟未登录，均返回 <code>CLI_UNAVAILABLE</code>。未上传。按提示词，用户要求发送时应给出配置指引，助手主动附带时应保留文字并提醒附件未发。</p></article>
+<article><h3>检查上传与分享</h3><p>模拟个人空间。核对新副本后，禁止访客的链接改为 <code>viewer</code> 并回读。已有查看权限时不改权。文件身份不符、链接异常或授权未确认时，均不提交消息。</p></article>
+<article><h3>提交原生附件</h3><p>本机网关收到一次图片提交。尺寸、文件名和 MD5 与测试输入一致。断言确认提醒单独组帧，文件、图文与视频的类型正确。云端与接收方均使用测试替身。</p></article>
+<article><h3>此前的 14 号图片</h3><p>同一条个人空间直链，禁止访客时匿名下载返回 403，改为可查看后返回 200。用户确认图片随之显示。此记录用于说明授权的作用，早于本次脚本改动。</p></article>
+</section>
+<aside><h2>仍需在真实会话中核对</h2><p>本轮未用新版脚本上传、改权或向群发送。需分别观察两种助手的实际文字答复，并由收件端核对图片预览、文件下载、视频播放与提醒。脚本返回已提交，不能据此认定对方已收到。</p></aside>
+<footer><span>2026-12-31　·　Windows　·　Node.js 24.18.0</span><span>提交 2c29e88c23　·　专项用例 M187</span></footer>
+</main>
+</body>
+</html>
