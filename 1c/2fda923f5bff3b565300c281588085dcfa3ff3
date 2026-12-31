@@ -1,0 +1,18 @@
+.bw/metrics/snapshots/manifest.json
+  h_d0d195a8c70989 3,7-9,13-15
+.bw/metrics/snapshots/pr-delivery.json
+  h_d0d195a8c70989 4,10,14-15,30-32,101,117-119,171-173,176
+.bw/metrics/snapshots/version-ops.json
+  h_d0d195a8c70989 4,10,14-15,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "1c2fda923f5bff3b565300c281588085dcfa3ff3",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
