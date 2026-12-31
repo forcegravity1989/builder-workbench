@@ -1,3 +1,6 @@
+import { dirname } from 'node:path'
+import { withGroupProvider } from './group-new-member'
+import { chat, mention, history, verifyRoom } from './group-paired-replies'
 import { z } from 'zod'
 import type { Page } from '@playwright/test'
 import { BotGroupSchema } from '../../../../src/shared/bots/bot-group-record-schema'
@@ -285,3 +288,44 @@ test(
     )
   }
 )
+
+test.describe('只读群的问答与收回', () => {
+  test.use({
+    desktopBins: async ({ projects }, provide) => {
+      test.skip(
+        process.platform !== 'win32' || process.env.MONICA_E2E_PAIRED !== '1',
+        '仅限单独指定的 Windows 本机双进程'
+      )
+      await withGroupProvider(dirname(projects.A), () => provide(undefined))
+    }
+  })
+  test(
+    'M206-04 · 起草收回后旧提及被拒，校对可回复，两端重启仍见原群历史',
+    {
+      annotation: [
+        ...pointNotes('M206', {
+          'membership/chat': chat,
+          'membership/mention': mention,
+          'membership/history': history
+        }),
+        { type: '环境', description: '本机双进程' },
+        {
+          type: '场景',
+          description:
+            '只读配对群中先提及起草，保留第二条草稿。收回起草后发送草稿，再提及校对，重启两端。'
+        },
+        {
+          type: '前提',
+          description:
+            'Windows 两份隔离配置，仅回环配对。无 Claude 凭据，使用 Orca 离线助手程序。主机逐条批准有效请求。'
+        },
+        {
+          type: '范围',
+          description:
+            '群窗口实际发送，核对两端聊天、待办、收件和回复。离线助手生成固定文本，由主机桌面按原请求调用回复接口。未验模型自主调用、外部服务或物理双机。'
+        }
+      ]
+    },
+    async ({ pair, projects }, info) => verifyRoom(pair, info, dirname(projects.A), projects.A)
+  )
+})

@@ -39,7 +39,7 @@ $old = Get-ReleaseVersion $packages.Old
 $new = Get-ReleaseVersion $packages.New
 if ($old -ge $new) { throw 'Versions are not increasing' }
 if (($Stage -eq 'Guard') -ne ($env:MONICA_E2E_CASE -ceq 'M001-03')) { throw 'Unexpected directory guard scenario' }
-if (($Stage -eq 'Profile') -ne ($env:MONICA_E2E_CASE -cin @('M137-02','M137-03','M055-02'))) { throw 'Unexpected profile recovery scenario' }
+if (($Stage -eq 'Profile') -ne ($env:MONICA_E2E_CASE -cin @('M137-02','M137-03','M055-02','M020-04'))) { throw 'Unexpected profile recovery scenario' }
 if ($Stage -in @('Old','Guard','Profile')) {
   foreach ($entry in @($root,$reg,$remove,"HKLM:\Software\$guid",
       "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$guid",

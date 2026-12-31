@@ -43,7 +43,7 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 
 - `MONICA_E2E_INSTALLED=1`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`、`MONICA_E2E_CASE` 为单条编号。
 - `MONICA_E2E_OLD_SETUP` 和 `MONICA_E2E_NEW_SETUP` 为不同目录的 `monica-windows-setup.exe` 绝对路径。对应 `MONICA_E2E_OLD_SHA256` 和 `MONICA_E2E_NEW_SHA256` 使用可信发布校验值。
-- `M001-02` 另备未运行的原生 Orca，填写 `MONICA_E2E_ORCA_EXE` 和 `MONICA_E2E_ORCA_SHA256`。`M001-03` 使用 Git 创建一次性项目，模拟仅剩当前用户安装位置的旧登记。只允许全新快照，结束后丢弃。`M002-02` 和 `M002-03` 各用全新快照、Git 与本机 NTFS 卷，分别核对独占文件阻止暂存和迁移安装位置时旧目录的恢复。`M020-04` 的旧版须具备推广版开关。`M055-02` 使用本轮新版安装包、Git 和单屏桌面。仅在同一台断网虚拟机的专用账号独占桌面时设置 `MONICA_E2E_VM_DRAG=1`，允许系统指针拖动本次安装版的窗口。`M137-02` 和 `M137-03` 分别在独立快照选择 SQLite 和 JSON，仅连接已核实属于新进程的回环端口，测试配置只放合成项目。
+- `M001-02` 另备未运行的原生 Orca，填写 `MONICA_E2E_ORCA_EXE` 和 `MONICA_E2E_ORCA_SHA256`。`M001-03` 使用 Git 创建一次性项目，模拟仅剩当前用户安装位置的旧登记。只允许全新快照，结束后丢弃。`M002-02` 和 `M002-03` 各用全新快照、Git 与本机 NTFS 卷，分别核对独占文件阻止暂存和迁移安装位置时旧目录的恢复。`M020-04` 用本轮新版安装包读取旧设置，需具备推广版开关和工作树用量上报，接收端只用回环服务。`M055-02` 使用本轮新版安装包、Git 和单屏桌面。仅在同一台断网虚拟机的专用账号独占桌面时设置 `MONICA_E2E_VM_DRAG=1`，允许系统指针拖动本次安装版的窗口。`M137-02` 和 `M137-03` 分别在独立快照选择 SQLite 和 JSON，仅连接已核实属于新进程的回环端口，测试配置只放合成项目。
 
 默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
 
