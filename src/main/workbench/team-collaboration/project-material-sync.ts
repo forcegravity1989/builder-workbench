@@ -71,8 +71,7 @@ export function publishTrackedDocument(
   snapshot: ProjectMaterialSnapshot,
   project: PublishedProject,
   path: string,
-  readRemote: PublishArgs[4],
-  commit: PublishArgs[5]
+  commit: PublishArgs[4]
 ) {
   return withMaterialQueue(snapshot.repo.id, async () => {
     if ((await mainHead(snapshot.repo)) !== snapshot.head) {
@@ -97,7 +96,6 @@ export function publishTrackedDocument(
       project,
       path,
       readLocal,
-      readRemote,
       async (server, files) => {
         for (const key of paths) {
           const old = server.files?.[key]
@@ -177,34 +175,27 @@ async function cacheHistory(
   project: PublishedProject,
   read: (revision: string) => Promise<PublishedProject>
 ) {
-  const queue = Object.entries(project.files ?? {})
-  const seen = new Set<string>()
-  for (const [path, raw] of queue) {
-    if (!path.startsWith('.bw/planning/')) {
+  // Only acceptance pins a required snapshot. Older plans may still contain
+  // a progressSource whose commit does not exist on this host.
+  for (const [path, raw] of Object.entries(project.files ?? {})) {
+    if (!path.startsWith('.bw/planning/') || !path.endsWith('/acceptance.json')) {
       continue
     }
-    const document = JSON.parse(raw)
-    const plan = path.endsWith('/acceptance.json')
-    const ref = plan ? document.planRef : document.summary?.progressSource
-    if (!ref) {
-      continue
+    const { planRef: ref, version } = JSON.parse(raw)
+    if (!ref || ref.version !== version) {
+      throw changed()
     }
-    const file = `.bw/planning/${ref.version}/${plan ? 'data' : 'acceptance'}.json`
+    const file = `.bw/planning/${version}/data.json`
     const revision = ref.sourceCommit
     if (!/^[a-f0-9]{40}$/.test(revision)) {
       throw changed()
     }
-    if (seen.has(revision)) {
-      continue
-    }
-    seen.add(revision)
     const target = `refs/monica/history/${revision}`
     if (await git(repo.path, ['rev-parse', '--verify', '--quiet', target]).catch(() => '')) {
       const cached = (await readMain(repo, revision)).files[file]
       if (!cached || `sha256:${digest(cached)}` !== ref.revision) {
         throw changed()
       }
-      queue.push([file, cached])
       continue
     }
     const source = project.files?.[file]
@@ -216,7 +207,6 @@ async function cacheHistory(
       throw changed()
     }
     validateMaterial(file, current)
-    queue.push([file, current])
     const commit = await materialCommit(repo, null, { [file]: current }, '保存引用的历史资料')
     await git(repo.path, ['update-ref', target, commit])
   }

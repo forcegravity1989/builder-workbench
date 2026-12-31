@@ -6,7 +6,8 @@ import {
   type AcceptanceMaterial
 } from '../../../../shared/workbench/version-material'
 import { MaterialDraftController, type MaterialDraft } from '../version-cycle/material-draft'
-import { mergeAcceptanceMaterial } from './acceptance-merge'
+import { persistMaterial, recoverMaterial } from '../version-cycle/material-recovery'
+import { mergeConcurrentAcceptance } from './acceptance-merge'
 
 /** Version-scoped UI recovery is disposable; authoritative writes use the host CAS transaction. */
 export function useAcceptanceDraft(
@@ -20,12 +21,23 @@ export function useAcceptanceDraft(
   const [loadedVersion, setLoadedVersion] = useState<string | null>(null)
   const [draft, setDraft] = useState<MaterialDraft<AcceptanceMaterial> | null>(null)
   const [recoveryError, setRecoveryError] = useState<string | null>(null)
-  const [recoveryText, setRecoveryText] = useState<string | null>(null)
-  const recovery = useRef({ present: false, writable: true, request: 0 }).current
-  // 第三参 = 冲突静默合并策略（字段归属见 acceptance-merge.ts）；计划屏不传，维持人工核对流。
+  const recovery = useRef({ request: 0 }).current
   const controller = useMemo(
-    () => new MaterialDraftController(port, setDraft, mergeAcceptanceMaterial),
-    [port]
+    () =>
+      new MaterialDraftController(
+        port,
+        (value) => {
+          setDraft(value)
+          try {
+            persistMaterial(key, value)
+            setRecoveryError(null)
+          } catch {
+            setRecoveryError('本机草稿恢复不可用，请保存后再离开。')
+          }
+        },
+        mergeConcurrentAcceptance
+      ),
+    [port, key]
   )
   useEffect(() => {
     if (!materialRefresh) {
@@ -47,47 +59,10 @@ export function useAcceptanceDraft(
     }
   }, [controller, materialRefresh])
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(key)
-      if (!saved) {
-        return
-      }
-      recovery.present = true
-      setRecoveryText(saved)
-      const value = JSON.parse(saved) as MaterialDraft<AcceptanceMaterial>
-      const document = AcceptanceMaterialSchema.parse(value.document)
-      if (document.version !== selectedVersion) {
-        throw new Error('草稿不属于当前版本')
-      }
-      if (
-        value.expectedRevision !== null &&
-        !/^sha256:[a-f0-9]{64}$/.test(value.expectedRevision)
-      ) {
-        throw new Error('草稿修订无效')
-      }
-      controller.restore({
-        document,
-        expectedRevision: value.expectedRevision,
-        dirty: value.dirty === true
-      })
-      setRecoveryText(null)
-    } catch {
-      try {
-        const original = sessionStorage.getItem(key)
-        if (original) {
-          sessionStorage.setItem(`${key}:unreadable`, original)
-        }
-      } catch {
-        recovery.writable = false
-      }
-      setRecoveryError('本机恢复草稿无法读取，原件保留。可从宿主读取材料，或先复制恢复内容。')
-    }
-  }, [controller, key, recovery, selectedVersion])
-  useEffect(() => {
     if (!selectedVersion) {
       return
     }
-    if (controller.value || recovery.present) {
+    if (controller.value) {
       setLoadedVersion(selectedVersion)
       setLoadedRefresh(materialRefresh)
       return
@@ -101,12 +76,18 @@ export function useAcceptanceDraft(
           setLoadedVersion(selectedVersion)
           setLoadedRefresh(materialRefresh)
         }
-        if (current && request === recovery.request && !controller.value && saved) {
-          controller.restore({
-            document: saved.document,
-            expectedRevision: saved.revision,
-            dirty: false
-          })
+        if (current && request === recovery.request && !controller.value) {
+          const restored = recoverMaterial(key, selectedVersion, saved, (value) =>
+            AcceptanceMaterialSchema.parse(value)
+          )
+          if (restored) {
+            controller.restore(restored)
+            if (restored.remote && restored.base) {
+              void controller
+                .refresh()
+                .catch(() => setRecoveryError('材料已更新，已保留你的输入。'))
+            }
+          }
         }
       })
       .catch((reason) => {
@@ -118,18 +99,7 @@ export function useAcceptanceDraft(
     return () => {
       current = false
     }
-  }, [controller, port, selectedVersion, recovery, materialRefresh])
-  useEffect(() => {
-    if (!draft || !recovery.writable || draft.document.version !== selectedVersion) {
-      return
-    }
-    try {
-      sessionStorage.setItem(key, JSON.stringify(draft))
-      setRecoveryError(null)
-    } catch {
-      setRecoveryError('本机草稿恢复不可用，请保持页面打开并保存到宿主。')
-    }
-  }, [draft, key, recovery, selectedVersion])
+  }, [controller, key, port, selectedVersion, recovery, materialRefresh])
   return {
     draft,
     loadedVersion,
@@ -137,7 +107,6 @@ export function useAcceptanceDraft(
     initializationSuppressed,
     controller,
     recoveryError,
-    recoveryText,
     async refresh() {
       if (controller.value) {
         return controller.refresh()
@@ -153,20 +122,20 @@ export function useAcceptanceDraft(
       setRecoveryError(null)
       setLoadedVersion(selectedVersion)
       setLoadedRefresh(materialRefresh)
-      if (saved) {
-        controller.restore({
-          document: saved.document,
-          expectedRevision: saved.revision,
-          dirty: false
-        })
+      const restored = recoverMaterial(key, selectedVersion, saved, (value) =>
+        AcceptanceMaterialSchema.parse(value)
+      )
+      if (restored) {
+        controller.restore(restored)
+        if (restored.remote && restored.base) {
+          await controller.refresh()
+        }
       }
     },
     clear() {
       recovery.request++
       setInitializationSuppressed(true)
       controller.clear()
-      recovery.present = false
-      setRecoveryText(null)
       setRecoveryError(null)
       try {
         sessionStorage.removeItem(key)

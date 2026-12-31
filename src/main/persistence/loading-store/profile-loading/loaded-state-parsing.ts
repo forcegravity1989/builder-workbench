@@ -329,6 +329,16 @@ export class LoadedStateParsingOperations {
       chatUiLaunchTipAudience: audience
     }
 
+    // Apply the managed model after both first-run seeding and existing-profile migration.
+    // Leave dictation opt-in and the user's saved on/off choice to Orca.
+    if (process.env.MONICA_LULU_ROOT && migrated.settings.voice) {
+      Object.assign(migrated.settings.voice, {
+        sttModel: 'lulu-r2t2',
+        dictationHoldToRecord: false,
+        aiCleanup: false
+      })
+    }
+
     // Cache precedence, resolved once: an inline legacy cache, else an older build's sidecar,
     // else the saved rows. Whatever wins is saved as rows, which retires any sidecar it supersedes.
     const legacyCache = migrated.githubCache

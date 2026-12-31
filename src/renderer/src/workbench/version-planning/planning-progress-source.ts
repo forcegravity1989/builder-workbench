@@ -12,7 +12,7 @@ import {
 /** The fixed acceptance record plus the plan it adopted, both identity-verified. */
 type PlanningProgressSourceDocuments = {
   acceptance: AcceptanceMaterial
-  plan: PlanningMaterial
+  plan: PlanningMaterial | null
 }
 
 /**
@@ -43,14 +43,18 @@ export async function readPlanningProgressSource(
   ) {
     throw new Error('验收来源的版本、周期身份、来源提交或修订不一致，未改读其他记录。')
   }
-  const fixed = await history.readPlan({ scope, planRef: document.planRef })
-  const plan = PlanningMaterialSchema.parse(fixed.document)
-  if (
-    fixed.revision !== document.planRef.revision ||
-    plan.version !== document.planRef.version ||
-    plan.cycleId !== document.planRef.cycleId
-  ) {
-    throw new Error('无法核对该验收采用的固定计划，未改读最新计划。')
+  // A verified acceptance retains its own minutes and results even without the plan.
+  if (document.planRef.kind === 'committed') {
+    const fixed = await history.readPlan({ scope, planRef: document.planRef }).catch(() => null)
+    const plan = PlanningMaterialSchema.safeParse(fixed?.document)
+    if (
+      plan.success &&
+      fixed?.revision === document.planRef.revision &&
+      plan.data.version === document.planRef.version &&
+      plan.data.cycleId === document.planRef.cycleId
+    ) {
+      return { acceptance: document, plan: plan.data }
+    }
   }
-  return { acceptance: document, plan }
+  return { acceptance: document, plan: null }
 }

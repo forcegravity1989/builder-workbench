@@ -1,3 +1,4 @@
+import { codexReadOnlyThreadConfig } from '../../codex/structured/prompts/codex-structured-read-only'
 import {
   generationOptionTokens,
   type GenerationArgument
@@ -73,7 +74,7 @@ async function recipeFile(
 function dshPolicy(
   plan: CommitMessagePlan<GenerationArgument>
 ): CommitMessagePlan<GenerationArgument> {
-  const plugin = `export const inject = ['tools']\nexport function apply(ctx) {\n  ctx.tools.guard(exec => exec.name === 'read' ? undefined : 'This text task permits only file reads')\n  ctx.provide('orcaTextReadPolicy', Object.freeze({}))\n}\n`
+  const plugin = `export const inject = ['tools']\nexport function apply(ctx) {\n  ctx.tools.guard(exec => ${plan.toolFree ? 'false' : "exec.name === 'read'"} ? undefined : 'This text task permits only file reads')\n  ctx.provide('orcaTextReadPolicy', Object.freeze({}))\n}\n`
   const patch = JSON.stringify([
     { id: 'tools', config: { mode: 'native' } },
     {
@@ -191,7 +192,18 @@ export function prepareSourceControlReadOnlyPlan(input: {
     const entries = servers.map((server) => `${JSON.stringify(server.name)}={enabled=false}`)
     return {
       ...plan,
-      args: [...plan.args, ...codexExclusions, '-c', `mcp_servers={${entries.join(',')}}`]
+      args: [
+        ...plan.args,
+        ...codexExclusions,
+        ...(input.operation === 'welink-route'
+          ? Object.entries(codexReadOnlyThreadConfig('reply-only')).flatMap(([key, value]) => [
+              '-c',
+              `${key}=${JSON.stringify(value)}`
+            ])
+          : []),
+        '-c',
+        `mcp_servers={${entries.join(',')}}`
+      ]
     }
   }
 }

@@ -30720,6 +30720,18 @@
       "bundle": "宠物包"
     }
   },
+  "dictation": {
+    "lulu": {
+      "level": "麦克风音量",
+      "loading": "录音中 · 正在加载噜噜",
+      "noInput": "未收到音频，请检查 Windows 声音输入设备后重试",
+      "noSound": "没有声音，请检查输入设备或继续说话",
+      "recognizing": "正在离线识别…",
+      "recording": "录音中 · 再点麦克风结束，Esc 取消",
+      "status": "噜噜 · {{info}}",
+      "weakSignal": "信号微弱，请靠近麦克风继续说话"
+    }
+  },
   "diffComments": {
     "lineRangeMeta": "第 {{start}}-{{end}} 行",
     "lineMeta": "第 {{line}} 行"
@@ -31879,6 +31891,11 @@
       "deleteTitle": "要删除 {{name}} 吗？",
       "deleteDescription": "它的文件夹会保留在 {{path}}，其中包含它的灵魂与记忆",
       "deleteConfirm": "删除 bot",
+      "removeLocal": "从本机移除",
+      "removeLocalTitle": "从本机移除「{{name}}」？",
+      "removeLocalDescription": "Bot 和文件仍保留在「{{host}}」上。重新连接后，Bot 会再次显示。",
+      "removeLocalUnsaved": "无法保存本机 Bot 列表，未移除。请重试。",
+      "removeLocalChanged": "连接状态或 Bot 列表已变化，未移除。",
       "rename": "重命名",
       "resume": "恢复 bot",
       "pause": "暂停 bot",
@@ -33192,6 +33209,7 @@
       "agent": "智能体和模型",
       "computer": "电脑",
       "deleteBot": "删除 bot…",
+      "removeLocalHint": "主机断连时，可右键点击侧栏中的这个 Bot，选择「从本机移除」。",
       "openAsFile": "以文件形式打开",
       "backToSettings": "返回设置",
       "backToItems": "返回主页",
@@ -33248,7 +33266,13 @@
         "project": "绑定项目",
         "projectPlaceholder": "选择本机的项目",
         "projectNoneAvailable": "本机还没有项目",
-        "groupParallel": "群聊并行",
+        "groupParallel": "群聊模式",
+        "serial": "串行（全群）",
+        "parallel": "并行（按人）",
+        "smart": "智能并行（按话题）",
+        "smartHint": "串行全群共用，按人并行各自独立，智能并行由模型按群内话题分流，不同人可接续。切换后全员重新开始。",
+        "smartUnavailable": "智能并行需要 Claude、Codex、DSH 或 Antigravity。切换模式后全员重新开始。",
+        "smartOn": "已切到智能并行，按群内话题重新开始",
         "parallelOn": "已切到并行：每个人各开一个独立会话，都从头开始",
         "parallelOff": "已切到串行：整个群共用一个会话，从头开始",
         "modeFailed": "保存失败，请重试"

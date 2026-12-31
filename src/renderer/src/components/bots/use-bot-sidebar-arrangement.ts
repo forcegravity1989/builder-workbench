@@ -49,9 +49,7 @@ import {
   isSharedBotHost,
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
-import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entries'
-import type { Bot } from '../../../../shared/bot-types'
-import type { BotGroup } from '../../../../shared/bots/bot-group'
+import type { BotDirectoryEntry as Entry } from './bot-sidebar-entry-keys'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 export type BotHomeWorkersEntry = {
@@ -126,7 +124,6 @@ export function useBotHomeWorkers(
   )
 }
 
-type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
 type GroupEntry = Extract<Entry, { kind: 'group' }>
 
 type RoomStatus = NonNullable<ReturnType<typeof botGroupStatus>>
@@ -212,6 +209,9 @@ export function useBotSidebarArrangement(
     ),
     effectiveView,
     ({ index, ...entry }) => {
+      if (entry.home === null) {
+        return { asleep: false, signal: null, activityAt: 0 }
+      }
       const { own, workers, workerStatuses } = homeWorkers[index]!
       const room = roomStatuses.get(entry.id)
       return {

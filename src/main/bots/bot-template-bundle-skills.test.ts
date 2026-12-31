@@ -12,6 +12,11 @@ import { allocateBotHome } from './bot-home-workspace'
 import { botTemplate } from '../../shared/bots/bot-templates'
 import { createBotFromTemplate, type BotTemplateCreateDeps } from './bot-template-create'
 import { digestSkillTree } from './bot-skill-copy-tree'
+import * as gatewayPaths from './welink-gateway/welink-gateway-paths'
+import {
+  readWelinkGroupParallel,
+  writeWelinkGroupParallel
+} from './welink-gateway/welink-group-mode'
 import { upgradeBundleSkills } from './bot-template-upgrade'
 
 function makeBot(): Bot {
@@ -40,7 +45,7 @@ function deps(root: string): BotTemplateCreateDeps {
   return {
     bots: {
       create: async (input, origin) => {
-        const draft = { ...makeBot(), name: input.name, ...origin }
+        const draft = { ...makeBot(), agent: input.agent ?? 'claude', name: input.name, ...origin }
         const home = await allocateBotHome(
           {
             filesystem: fs,
@@ -70,9 +75,11 @@ describe('bots made from Workbench templates', () => {
   beforeEach(async () => {
     vi.stubEnv('WORKBENCH_SHELL', '1')
     root = await mkdtemp(join(tmpdir(), 'orca-bot-template-'))
+    vi.spyOn(gatewayPaths, 'welinkGatewayFolder').mockReturnValue(join(root, 'gateway'))
   })
 
   afterEach(async () => {
+    vi.restoreAllMocks()
     vi.unstubAllEnvs()
     await rm(root, { recursive: true, force: true })
   })
@@ -83,6 +90,7 @@ describe('bots made from Workbench templates', () => {
       agent: 'claude',
       fromTemplate: { id: 'bw-meeting', skills: ['welink-meeting'] }
     })
+    expect(readWelinkGroupParallel(bot.id)).toBe('smart')
     const skill = join(root, bot.folder, 'skills', 'welink-meeting')
 
     expect(await readFile(join(skill, 'SKILL.md'), 'utf8')).toContain('name: welink-meeting')
@@ -99,7 +107,16 @@ describe('bots made from Workbench templates', () => {
   })
 
   it('installs all seven project skills without the meeting or workflow skills', async () => {
+    writeWelinkGroupParallel('existing-parallel', true)
+    writeWelinkGroupParallel('existing-serial', true)
+    writeWelinkGroupParallel('existing-serial', false)
+    const other = await deps(root).bots.create({ name: 'Other', agent: 'grok' })
+    expect(readWelinkGroupParallel(other.id)).toBe(false)
     const blank = await deps(root).bots.create({ name: 'Blank' })
+    expect(readWelinkGroupParallel(blank.id)).toBe('smart')
+    expect(readWelinkGroupParallel('legacy-without-file')).toBe(false)
+    expect(readWelinkGroupParallel('existing-serial')).toBe(false)
+    expect(readWelinkGroupParallel('existing-parallel')).toBe(true)
     expect((await readdir(join(root, blank.folder, 'skills'))).sort()).toEqual([
       'group-history',
       'welink-push'

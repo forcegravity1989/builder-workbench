@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/dictation/DictationController.tsx",
+  "scenes": ["语音听写"],
+  "comparison": "对照 Orca v1.4.310",
+  "status": "已关联场景；验收按场景执行",
+  "evidence": "15b84c6246b310f5066dfb9593a9aa42439c1e2f",
+  "category": "confirmed_product_change",
+  "source": "7c5fb290 → 15b84c6246b310f5066dfb9593a9aa42439c1e2f",
+  "journey": "已有场景",
+  "reason": "单路采集，本地纠词后只追加一次，不自动发送，取消时释放采集并保留草稿。"
+}

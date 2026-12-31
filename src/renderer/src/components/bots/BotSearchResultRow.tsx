@@ -35,12 +35,11 @@ import {
 import { BotAvatar } from './BotAvatar'
 import { BotGroupFaces } from './BotGroupFaces'
 import { BotGroupContextMenuBody, BotRowContextMenuBody } from './BotRowContextMenu'
-import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import { TeamBotCardDetail } from '@/workbench/bots/TeamBotCardRow'
+import { botSidebarEntryKey, type BotDirectoryEntry } from './bot-sidebar-entry-keys'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
 
-export type BotSearchEntry =
-  | { kind: 'bot'; id: string; bot: Bot; home: FolderWorkspace }
-  | { kind: 'group'; id: string; group: BotGroup; home: FolderWorkspace }
+export type BotSearchEntry = BotDirectoryEntry
 
 export type BotSearchResultMenuActions = {
   onRename: (entryId: string) => void
@@ -62,7 +61,8 @@ export function useBotSearchMenuActions({
   const sharingOffered = useTeamSharingOffered()
   const sharingBot =
     sharingOffered && sharingBotKey !== null
-      ? (bots.find((bot) => botSidebarEntryKey(bot) === sharingBotKey) ?? null)
+      ? (bots.find((bot) => bot.folderWorkspaceId && botSidebarEntryKey(bot) === sharingBotKey) ??
+        null)
       : null
   if (sharingBotKey !== null && sharingBot === null) {
     setSharingBotKey(null)
@@ -123,16 +123,26 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
   const t = useTranslate()
   const ownershipIndex = useWindowOwnershipIndex()
   const { entry, nameRanges, purpose } = match
-  const menuWindowKey = getSidebarWorkspaceMarkerWindowKey(
-    folderWorkspaceKey(entry.home.id),
-    entry.kind === 'bot' ? entry.bot.hostId : entry.group.hostId,
-    ownershipIndex
-  )
+  const menuWindowKey =
+    entry.home === null
+      ? null
+      : getSidebarWorkspaceMarkerWindowKey(
+          folderWorkspaceKey(entry.home.id),
+          entry.kind === 'bot' ? entry.bot.hostId : entry.group.hostId,
+          ownershipIndex
+        )
   const markerWindowKey = entry.kind === 'bot' ? menuWindowKey : null
   const name = entry.kind === 'bot' ? entry.bot.name : entry.group.name
   const paused = entry.kind === 'bot' && entry.bot.paused
   const snippet = purpose ? botPurposeSnippet(purpose.text, purpose.ranges) : null
-  const detail = snippet ? <Marked text={snippet.text} ranges={snippet.ranges} /> : purposeLine
+  const detail =
+    entry.home === null ? (
+      <TeamBotCardDetail bot={entry.bot} />
+    ) : snippet ? (
+      <Marked text={snippet.text} ranges={snippet.ranges} />
+    ) : (
+      purposeLine
+    )
   const trigger = (
     <button
       type="button"
@@ -175,7 +185,9 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
         }
       }}
     >
-      {entry.kind === 'bot' ? (
+      {entry.home === null ? (
+        <BotAvatar bot={entry.bot} className="mr-2 size-8 shrink-0 rounded-md text-sm" />
+      ) : entry.kind === 'bot' ? (
         <BotResultPicture
           bot={entry.bot}
           home={entry.home}
@@ -217,6 +229,9 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
       </span>
     </button>
   )
+  if (entry.home === null) {
+    return trigger
+  }
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{trigger}</ContextMenuTrigger>

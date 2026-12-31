@@ -1,3 +1,5 @@
+import { LuluModels } from '../workbench/lulu-models'
+import { LuluSpeech } from '../workbench/lulu-speech'
 import { net, session } from 'electron'
 import { answerProxyLoginOnce } from '../network/electron-proxy-credentials'
 import { ModelManager } from '../speech/model-manager'
@@ -44,8 +46,13 @@ export const openElectronSpeechDownloadRequest: OpenSpeechDownloadRequest = (url
 /** Importing these factories loads Electron net. */
 export const electronSpeechServiceFactories: SpeechServiceFactories = {
   createModelManager: (customModelsDir) =>
-    new ModelManager(customModelsDir, openElectronSpeechDownloadRequest),
+    process.env.MONICA_LULU_ROOT
+      ? new LuluModels(process.env.MONICA_LULU_ROOT)
+      : new ModelManager(customModelsDir, openElectronSpeechDownloadRequest),
   createSttService: (models, gpuEnabled) => {
+    if (process.env.MONICA_LULU_ROOT) {
+      return new LuluSpeech(models, process.env.MONICA_LULU_ROOT)
+    }
     const gpu = createSttGpuPolicy(models.getModelsDir(), gpuEnabled)
     return new SttService(models, () => spawnSttWorkerWithCpuFallback(spawnSttUtilityProcess, gpu))
   }

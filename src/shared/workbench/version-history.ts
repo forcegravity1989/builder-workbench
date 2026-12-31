@@ -26,6 +26,7 @@ export const VersionHistoryListSchema = lazyZodSchema(() =>
 export const VersionTreePlansSchema = lazyZodSchema(() =>
   z.strictObject({
     scope: MetricScopeSchema,
+    version: MaterialVersion.optional(),
     adoptedCommit: SourceCommit.optional()
   })
 )

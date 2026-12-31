@@ -30953,6 +30953,18 @@
       "bundle": "Pet bundle"
     }
   },
+  "dictation": {
+    "lulu": {
+      "level": "Microphone level",
+      "loading": "Recording · Loading Lulu",
+      "noInput": "No audio input. Check your Windows sound input device and try again.",
+      "noSound": "No sound. Check your input device or keep speaking.",
+      "recognizing": "Transcribing offline…",
+      "recording": "Recording · Click the microphone again to stop or press Esc to cancel",
+      "status": "Lulu · {{info}}",
+      "weakSignal": "Weak signal. Move closer to the microphone and keep speaking."
+    }
+  },
   "diffComments": {
     "lineRangeMeta": "lines {{start}}-{{end}}",
     "lineMeta": "line {{line}}"
@@ -30997,6 +31009,11 @@
       "deleteTitle": "Delete {{name}}?",
       "deleteDescription": "Its folder stays at {{path}}, with its soul and memory.",
       "deleteConfirm": "Delete bot",
+      "removeLocal": "Remove from this computer",
+      "removeLocalTitle": "Remove {{name}} from this computer?",
+      "removeLocalDescription": "The bot and its files will stay on {{host}}. The bot will reappear when you reconnect.",
+      "removeLocalUnsaved": "Could not save the bot list on this computer. Nothing was removed. Please try again.",
+      "removeLocalChanged": "The connection or bot list changed. Nothing was removed.",
       "rename": "Rename",
       "resume": "Resume bot",
       "pause": "Pause bot",
@@ -33963,6 +33980,7 @@
       "agent": "Agent and model",
       "computer": "Computer",
       "deleteBot": "Delete bot…",
+      "removeLocalHint": "Right-click this bot in the sidebar and choose “Remove from this computer” while its host is offline.",
       "openAsFile": "Open as file",
       "backToSettings": "Back to Settings",
       "backToItems": "Back to Home",
@@ -34024,7 +34042,13 @@
         "project": "Bound project",
         "projectPlaceholder": "Choose a project on this computer",
         "projectNoneAvailable": "No projects on this computer yet",
-        "groupParallel": "Parallel group chats",
+        "groupParallel": "Group chat mode",
+        "serial": "Serial (group)",
+        "parallel": "Parallel (sender)",
+        "smart": "Smart parallel (topic)",
+        "smartHint": "Serial shares one conversation. Parallel separates senders. Smart mode shares topics within a group. Switching modes starts everyone fresh.",
+        "smartUnavailable": "Smart mode requires Claude, Codex, DSH or Antigravity. Switching modes starts everyone fresh.",
+        "smartOn": "Smart parallel: starting fresh by topic",
         "parallelOn": "Parallel: each sender gets their own conversation, starting fresh",
         "parallelOff": "Serial: the group shares one conversation, starting fresh",
         "modeFailed": "Save failed, please try again"

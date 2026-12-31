@@ -156,11 +156,12 @@ type Identity = [
   string | null,
   ProgressSource | null,
   string | null,
-  string[]
+  string[],
+  string | null
 ]
 
 /**
- * Stored fixed sources always win. Without one, locate the adjacent catalog
+ * Refresh within the referenced cycle only. Without a source, locate the adjacent catalog
  * version first, including versions represented only by a bound working tree.
  * Read failures remain diagnostics; they never become empty successful results.
  */
@@ -169,7 +170,8 @@ export function usePriorCarryovers(
   worktreeId: string | null,
   source: ProgressSource | undefined,
   refreshToken?: number,
-  version?: string | null
+  version?: string | null,
+  cycleId?: string
 ): { state: PriorReviewState } {
   const worktreesByRepo = useAppStore(selectWorktreesByRepo)
   const detectedWorktreesByRepo = useAppStore(selectDetectedWorktreesByRepo)
@@ -187,6 +189,7 @@ export function usePriorCarryovers(
   const key = JSON.stringify([
     scope
       ? {
+          projectId: scope.projectId,
           repoId: scope.repoId,
           hostId: scope.hostId,
           runtimeOwnerEnvironmentId: scope.runtimeOwnerEnvironmentId
@@ -194,8 +197,9 @@ export function usePriorCarryovers(
       : null,
     worktreeId,
     source ?? null,
-    source ? null : (version ?? null),
-    [...new Set(knownVersions)].sort()
+    version ?? null,
+    [...new Set(knownVersions)].sort(),
+    cycleId ?? null
   ])
   const identity = useMemo(() => JSON.parse(key) as Identity, [key])
   const history = useMemo(
@@ -218,35 +222,55 @@ export function usePriorCarryovers(
     }
     const read = async (): Promise<PriorReviewState> => {
       const readScope = { repoId: scopePart.repoId, hostId: scopePart.hostId, worktreeId: treeId }
+      const catalog = await history.list({ scope: readScope, currentOnly: true }).catch((error) => {
+        if (!sourcePart) {
+          throw error
+        }
+        return null
+      })
       let fixed = sourcePart
       if (!fixed) {
-        const catalog = await history.list({ scope: readScope, currentOnly: true })
-        const prior = selectPriorVersionSource(selectedVersion!, catalog, versions)
+        const prior = selectPriorVersionSource(selectedVersion!, catalog!, versions)
         if (prior.kind !== 'source') {
           return prior
         }
         fixed = prior.source
       }
-      let documents: Awaited<ReturnType<typeof readPlanningProgressSource>>
+      const original = fixed
+      const latest = catalog?.records.find(
+        (record) =>
+          record.workflow === 'acceptance' &&
+          record.version === original.version &&
+          record.cycleId === original.cycleId
+      )
+      const current = latest && {
+        version: latest.version,
+        cycleId: latest.cycleId,
+        sourceCommit: latest.sourceCommit,
+        revision: latest.revision
+      }
+      // Refresh only the reference panel. Neither refresh nor fallback writes into the plan.
+      const load = async (source: typeof original): Promise<PriorReviewState> => {
+        const { acceptance } = await readPlanningProgressSource(history, readScope, source)
+        return { kind: 'ready', source, carryovers: derivePriorCarryovers(acceptance) }
+      }
+      if (
+        current &&
+        (current.sourceCommit !== original.sourceCommit || current.revision !== original.revision)
+      ) {
+        const refreshed = await load(current).catch(() => null)
+        if (refreshed) {
+          return refreshed
+        }
+      }
       try {
-        documents = await readPlanningProgressSource(history, readScope, fixed)
+        return await load(original)
       } catch (reason) {
-        // The material file is not there yet (e.g. its version is not merged):
-        // the row stays empty until the user refreshes after merging.
         if (historyErrorCode(reason) === 'history-unavailable') {
-          return { kind: 'missing', version: fixed.version }
+          return { kind: 'missing', version: original.version }
         }
         throw reason
       }
-      const value: PriorReviewState = {
-        kind: 'ready',
-        source: fixed,
-        carryovers: derivePriorCarryovers(documents.acceptance)
-      }
-      // Automatic adoption adds progressSource to the plan; it is the same
-      // verified source, so the new explicit-reference key can reuse the result.
-      priorCache(JSON.stringify([scopePart, treeId, fixed, null, []])).publish(value)
-      return value
     }
     const run = () => {
       if (entry.read().kind !== 'ready') {
@@ -254,12 +278,20 @@ export function usePriorCarryovers(
       }
       const pending = read()
         .then(
-          (value) => entry.publish(value),
-          (reason: unknown) =>
+          (value) => {
+            if (value.kind === 'ready' || entry.read().kind !== 'ready') {
+              entry.publish(value)
+            }
+          },
+          (reason: unknown) => {
+            if (entry.read().kind === 'ready') {
+              return
+            }
             entry.publish({
               kind: 'error',
               reason: reason instanceof Error ? reason.message : String(reason)
             })
+          }
         )
         .finally(() => {
           if (entry.pending === pending) {

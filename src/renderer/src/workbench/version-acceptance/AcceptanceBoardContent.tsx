@@ -1,3 +1,4 @@
+import { DECISION_LABELS } from '../version-labels'
 import { ManagedArchive } from '../version-cycle/ManagedArchive'
 import { useManagedProject } from '../ManagedProjectContext'
 import { notifyWorkbenchError } from '../error-feedback'
@@ -66,9 +67,11 @@ export function AcceptanceBoardContent({
     scopeKey,
     worktreeId,
     context.worktreeInstanceId,
-    context.version
+    context.version,
+    'acceptance',
+    document?.cycleId
   ])
-  const annotations = useBoardAnnotations(boardIdentity)
+  const annotations = useBoardAnnotations(`material-notes:${boardIdentity}`)
   const annotateShortcut = useOptionalShortcutLabel('workbench.toggleAnnotationMode')
   // Why: same gate as the header entry button below — the chord must not exist
   // on surfaces where the button does not render (empty board, no fixed plan).
@@ -283,7 +286,6 @@ export function AcceptanceBoardContent({
       <AcceptanceNotices
         error={board.error}
         recoveryError={board.recoveryError}
-        recoveryText={board.recoveryText}
         draft={board.draft}
         controller={board.controller}
         setError={board.setError}
@@ -341,13 +343,31 @@ export function AcceptanceBoardContent({
           ) : (
             <section id="showcase" ref={spy.sectionRefs.showcase} aria-label="Showcase">
               <div className="acc-section-title">
-                <h2>
-                  Showcase <small>暂无目标</small>
-                </h2>
+                <h2>Showcase</h2>
               </div>
-              <p className="acc-muted">尚无可读的固定计划，目标暂为空。</p>
+              <p className="acc-muted">暂未读到可核实的已提交计划。</p>
             </section>
           )}
+          {board.stale && <p className="acc-muted">上次核实的计划 · 只读</p>}
+          {document?.results
+            .filter((row) => !plan?.document.goals.some((goal) => goal.goalId === row.goalId))
+            .map((row) => (
+              <section key={row.goalId}>
+                <h3>未对应到计划的验收记录 · {row.goalId}</h3>
+                {row.decision && (
+                  <p>
+                    {DECISION_LABELS[row.decision.outcome]} {row.decision.reason}
+                  </p>
+                )}
+                <p>{row.note}</p>
+                <p>{row.nextStep}</p>
+                {Object.entries(row.issueNotes ?? {}).map(([id, note]) => (
+                  <p key={id}>
+                    {id} {note}
+                  </p>
+                ))}
+              </section>
+            ))}
           <AcceptanceMinutesSection
             document={document}
             goals={plan?.document.goals ?? []}
@@ -397,6 +417,7 @@ export function AcceptanceBoardContent({
         </div>
         {annotations.panelOpen && (
           <AnnotationPanel
+            boardId={annotations.boardId}
             annotations={annotations.numbered}
             annotating={annotations.annotating}
             worktreeId={worktreeId}
@@ -432,6 +453,7 @@ export function AcceptanceBoardContent({
       </div>
       {popover && (
         <AnnotationPopover
+          boardId={annotations.boardId}
           key={popover.id}
           target={popover}
           onSave={(text) => {

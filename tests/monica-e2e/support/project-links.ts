@@ -31,7 +31,11 @@ export const projectTest = test.extend<{ projects: Projects }>({
     }
     const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'monica-links-')))
     registerPostElectronShutdownCleanup(async () => {
-      rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+      // On Windows a child may hold the project directory briefly after Electron exits.
+      await expect(() => rmSync(root, { recursive: true, force: true })).toPass({
+        intervals: [250, 500, 750, 1000],
+        timeout: 10_000
+      })
     })
     const projects = { A: path.join(root, 'project-A'), B: path.join(root, 'project-B') }
     for (const dir of Object.values(projects)) {

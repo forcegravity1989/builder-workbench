@@ -139,6 +139,15 @@ async function checkAdmission(
   )
   await sidebar.getByRole('button', { name: /^(返回应用|Back to app)$/i }).click()
   await expect(sidebar).toBeHidden()
+  const skip = page.getByRole('button', { name: '跳过导览', exact: true })
+  if (await skip.isVisible()) {
+    await skip.click()
+  }
+  await page
+    .getByRole('navigation', { name: 'Monica 导航' })
+    .getByRole('button', { name: '版本工作区', exact: true })
+    .click()
+  await expect(page.locator('[data-worktree-sidebar-container]')).toBeVisible()
 }
 
 test.use({ trace: 'off' })
@@ -194,6 +203,7 @@ test(
       try {
         await checkMode(pair, first, 'team-read')
         await checkAdmission(page, proof, 0)
+        await expect(label(page).locator('span')).toHaveText(hostName, { timeout: 35000 })
         for (const enabled of [true, false]) {
           await proof.check(
             enabled ? grant : restore,
@@ -441,37 +451,49 @@ test(
       )
       await proof.check(
         revoke,
-        '甲断开且授权消失，原链接和乙的只读授权保留，乙未断开且能读到新内容。',
+        '甲获完全访问后被撤销，旧设备消失，重连时新设备只读。原链接保留，乙未断开且能读到新内容。',
         list,
         async () => {
-          const watch = await other.guest.page.evaluateHandle((id) => {
-            const probe = {
-              interruptions: 0,
-              stop: window.api.runtimeEnvironments.onStatusChanged((s) => {
-                if (s.environmentId === id && (s.retired || s.transport !== 'ready')) {
-                  probe.interruptions++
-                }
-              })
-            }
-            return probe
-          }, b.target.environmentId)
+          const watchConnection = (page: Page, member: Member) =>
+            page.evaluateHandle((id) => {
+              const probe = {
+                interruptions: 0,
+                stop: window.api.runtimeEnvironments.onStatusChanged((s) => {
+                  if (s.environmentId === id && (s.retired || s.transport !== 'ready')) {
+                    probe.interruptions++
+                  }
+                })
+              }
+              return probe
+            }, member.target.environmentId)
+          const watch = await watchConnection(other.guest.page, b)
           try {
+            await first.getByText(full).click()
+            await checkMode(pair, a, 'full')
+            const old = await watchConnection(pair.guest.page, a)
             await list
               .getByRole('button', { name: new RegExp(`^(撤销 |Revoke )${a.name}$`) })
               .click()
-            await expect(first).toHaveCount(0)
+            await expect
+              .poll(async () => (await grants(host)).some((r) => r.deviceId === a.target.deviceId))
+              .toBe(false)
             await expect(second.getByText(read)).toHaveAttribute('data-state', 'on')
-            const aReady = () =>
-              pair.guest.page.evaluate(async (id) => {
-                const snapshots = await window.api.runtimeEnvironments.getStatusSnapshots()
-                return snapshots.some((s) => s.environmentId === id && s.transport === 'ready')
-              }, a.target.environmentId)
-            await expect.poll(aReady, { timeout: 30000 }).toBe(false)
+            await expect.poll(() => old.evaluate((w) => w.interruptions)).toBeGreaterThan(0)
+            await old.evaluate((w) => w.stop())
+            await connection(pair.guest.page, a, true)
+            const renewed = (await grants(host)).find((r) => r.teamBinding?.memberId === a.memberId)
+            expect(renewed?.deviceId).toBeTruthy()
+            expect(renewed?.deviceId).not.toBe(a.target.deviceId)
+            await checkMode(
+              pair,
+              { ...a, target: { ...a.target, deviceId: renewed!.deviceId } },
+              'team-read'
+            )
             await checkMode(other, b, 'team-read')
             writeFileSync(file, '甲已撤销')
             await readMarker(other.guest.page, b)
             const records = await grants(host)
-            expect(records.length).toBe(2)
+            expect(records.length).toBe(3)
             expect(records.some((r) => r.deviceId === a.parent)).toBe(true)
             expect(records.some((r) => r.deviceId === a.target.deviceId)).toBe(false)
             expect(records.find((r) => r.deviceId === b.target.deviceId)).toMatchObject({
@@ -480,9 +502,8 @@ test(
               accessMode: 'team-read',
               teamBinding: { memberId: b.memberId }
             })
-            expect(await aReady()).toBe(false)
             expect(await watch.evaluate((w) => w.interruptions)).toBe(0)
-            return '甲的连接不再就绪，主机只剩原链接和乙，乙未掉线并读到「甲已撤销」。'
+            return '甲原设备已删除，旧会话先断开，显式重连后新设备只读，乙未掉线并读到「甲已撤销」。'
           } finally {
             await watch.evaluate((w) => w.stop())
             await watch.dispose()

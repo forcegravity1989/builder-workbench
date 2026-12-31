@@ -1,3 +1,4 @@
+import { mergeMaterial } from './material-merge'
 import type {
   VersionDocumentIdentity,
   VersionDocumentPort,
@@ -8,6 +9,7 @@ export type MaterialDraft<T> = {
   document: T
   expectedRevision: string | null
   dirty: boolean
+  base?: T
   remote?: { document: T; revision: string } | null
   error?: string
   /** One-line receipt for a silent field-ownership merge; cleared on next edit/save. */
@@ -20,26 +22,23 @@ export class MaterialDraftController<T extends VersionDocumentIdentity> {
   private selection = 0
   private refreshRequest = 0
   private saving = false
-  /** 最近一次干净文档（读入/保存/远端采纳），冲突合并的 diff 基线。脏草稿恢复
-      （restore 带 dirty）时为 null：分不清哪些字段是人改的，不允许自动合并。 */
+  // The last clean document is persisted with unsaved edits for three-way recovery.
   private base: T | null = null
   value: MaterialDraft<T> | null = null
   constructor(
     private port: VersionDocumentPort<T>,
     private publish: (value: MaterialDraft<T> | null) => void,
-    // 可选的字段归属合并策略（验收屏传入，见 acceptance-merge.ts）：冲突时
-    // 静默合并、只留一行提示；不传（计划屏）维持人工核对提示流。
-    private merge?: (base: T, local: T, remote: T) => T
+    private merge?: (base: T, local: T, remote: T) => T | null
   ) {}
   private update(value: MaterialDraft<T>) {
-    this.value = value
-    this.publish(value)
+    this.value = value.dirty && this.base ? { ...value, base: this.base } : value
+    this.publish(this.value)
   }
   restore(value: MaterialDraft<T>) {
     this.selection++
     this.generation++
     this.refreshRequest++
-    this.base = value.dirty ? null : value.document
+    this.base = value.dirty ? (value.base ?? null) : value.document
     this.update(value)
   }
   clear() {
@@ -72,13 +71,11 @@ export class MaterialDraftController<T extends VersionDocumentIdentity> {
     }
     if (this.value.dirty) {
       if ((remote?.revision ?? null) !== this.value.expectedRevision) {
-        if (this.merge && this.base && remote) {
-          // 静默合并（验收屏 2026-10-23 拍板）：人与模型字段由 human-guard 保证
-          // 不重叠，合并后保持 dirty 交给自动保存落盘，不再要求人工核对。
-          // 基线随合并推进到 remote：落盘前再次冲突时，该按「本地人改」参与 diff
-          // 的只有人输入。不推进会把首次合并采纳的远端值钉死成人改；推进成合并
-          // 输出则会把人改判为「未改」而被下一次远端回吞。
-          const merged = this.merge(this.base, this.value.document, remote.document)
+        const merged =
+          this.merge && this.base && remote && this.base.cycleId === remote.document.cycleId
+            ? this.merge(this.base, this.value.document, remote.document)
+            : null
+        if (merged && remote) {
           this.base = remote.document
           this.update({
             document: merged,
@@ -115,7 +112,7 @@ export class MaterialDraftController<T extends VersionDocumentIdentity> {
     }
   }
   async save(): Promise<boolean> {
-    if (!this.value || this.saving) {
+    if (!this.value || this.value.remote !== undefined || this.saving) {
       return false
     }
     const value = this.value
@@ -165,6 +162,28 @@ export class MaterialDraftController<T extends VersionDocumentIdentity> {
     this.restore({ document: remote.document, expectedRevision: remote.revision, dirty: false })
   }
   useMerged(document: T, revision: string) {
-    this.restore({ document, expectedRevision: revision, dirty: true })
+    const remote = this.value?.remote
+    if (
+      !remote ||
+      revision !== remote.revision ||
+      document.cycleId !== remote.document.cycleId ||
+      ('planRef' in document &&
+        'planRef' in remote.document &&
+        JSON.stringify(document.planRef) !== JSON.stringify(remote.document.planRef))
+    ) {
+      if (this.value) {
+        this.update({ ...this.value, error: '关联计划或周期已变化，请保留草稿并重新核对。' })
+      }
+      return
+    }
+    const merged = this.base ? mergeMaterial(this.base, document, remote.document, true) : document
+    if (merged) {
+      this.restore({
+        document: merged,
+        base: remote.document,
+        expectedRevision: revision,
+        dirty: true
+      })
+    }
   }
 }

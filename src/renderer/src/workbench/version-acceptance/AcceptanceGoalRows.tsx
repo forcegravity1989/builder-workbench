@@ -100,7 +100,7 @@ export function AcceptanceGoalRows({
   return (
     <section id="showcase" ref={sectionRef} aria-label="Showcase">
       <div className="acc-section-title">
-        <h2>Showcase</h2>
+        <h2>Showcase {plan.goals.length === 0 && <small>暂无目标</small>}</h2>
         <div className="acc-title-actions">
           {!reviewDiff && (
             <BoardIconButton

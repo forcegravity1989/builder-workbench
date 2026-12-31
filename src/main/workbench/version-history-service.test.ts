@@ -537,48 +537,50 @@ it('reads a committed plan from a cycle branch HEAD that diverged from the adopt
     expect(catalog.head).toBe(unmergedCommit)
     const current = catalog.plans.find((item) => item.version === 'v1')
     expect(current).toMatchObject({ cycleId: 'unmerged-cycle', sourceCommit: unmergedCommit })
-    const loaded = await port.readPlan({
-      scope,
-      planRef: {
-        kind: 'committed',
-        version: 'v1',
-        cycleId: current!.cycleId,
-        revision: current!.revision,
-        sourceCommit: current!.sourceCommit
-      }
-    })
+    const planRef = {
+      kind: 'committed' as const,
+      version: 'v1',
+      cycleId: current!.cycleId,
+      revision: current!.revision,
+      sourceCommit: current!.sourceCommit
+    }
+    // Even an exact revision at HEAD cannot prove what the missing source contained.
+    await expect(
+      port.readPlan({ scope, planRef: { ...planRef, sourceCommit: 'e'.repeat(40) } })
+    ).rejects.toMatchObject({ code: 'history-unavailable' })
+    const loaded = await port.readPlan({ scope, planRef })
     expect(loaded.document.cycleId).toBe('unmerged-cycle')
   } finally {
     git(['switch', 'adopted'])
   }
 
-{
-  const baselineBefore = adoptedCommit
-  const planPath = '.bw/planning/v1.7/data.json'
-  const sideAddedAt = '2026-11-16T12:08:27Z'
-  git(['switch', '-c', 'side-added-version', baselineBefore])
-  mkdirSync(join(root, '.bw/planning/v1.7'), { recursive: true })
-  writeFileSync(
-    join(root, planPath),
-    JSON.stringify({ ...plan, version: 'v1.7', cycleId: 'side-added-cycle' })
-  )
-  git(['add', planPath])
-  gitWithEnv(['commit', '-m', 'add side-branch version'], {
-    GIT_AUTHOR_DATE: sideAddedAt,
-    GIT_COMMITTER_DATE: sideAddedAt
-  })
-  const sideAddedCommit = git(['rev-parse', 'HEAD']).toString().trim()
-  git(['switch', 'adopted'])
-  git(['merge', '--no-ff', 'side-added-version', '-m', 'adopt side-branch version'])
-  const mergedBaseline = git(['rev-parse', 'HEAD']).toString().trim()
+  {
+    const baselineBefore = adoptedCommit
+    const planPath = '.bw/planning/v1.7/data.json'
+    const sideAddedAt = '2026-11-16T12:08:27Z'
+    git(['switch', '-c', 'side-added-version', baselineBefore])
+    mkdirSync(join(root, '.bw/planning/v1.7'), { recursive: true })
+    writeFileSync(
+      join(root, planPath),
+      JSON.stringify({ ...plan, version: 'v1.7', cycleId: 'side-added-cycle' })
+    )
+    git(['add', planPath])
+    gitWithEnv(['commit', '-m', 'add side-branch version'], {
+      GIT_AUTHOR_DATE: sideAddedAt,
+      GIT_COMMITTER_DATE: sideAddedAt
+    })
+    const sideAddedCommit = git(['rev-parse', 'HEAD']).toString().trim()
+    git(['switch', 'adopted'])
+    git(['merge', '--no-ff', 'side-added-version', '-m', 'adopt side-branch version'])
+    const mergedBaseline = git(['rev-parse', 'HEAD']).toString().trim()
 
-  const entryTimes = await service(undefined, mergedBaseline).listPlanEntryTimes({
-    scope,
-    baselineCommit: mergedBaseline
-  })
-  expect(entryTimes['v1.7']).toBe(Date.parse(sideAddedAt))
-  expect(entryTimes['v1.7']).toBe(
-    Date.parse(git(['show', '-s', '--format=%cI', sideAddedCommit]).toString().trim())
-  )
-}
+    const entryTimes = await service(undefined, mergedBaseline).listPlanEntryTimes({
+      scope,
+      baselineCommit: mergedBaseline
+    })
+    expect(entryTimes['v1.7']).toBe(Date.parse(sideAddedAt))
+    expect(entryTimes['v1.7']).toBe(
+      Date.parse(git(['show', '-s', '--format=%cI', sideAddedCommit]).toString().trim())
+    )
+  }
 })
