@@ -1,0 +1,46 @@
+docs/04-design-system/guidance.md
+  s_0494e585bc2378::t_4ad525f2288d61 77-115,131
+docs/05-features/connectors/STATUS.md
+  s_75b6bff5cd65e1::t_3347c58f0ffb55 11
+docs/05-features/connectors/intent.md
+  s_75b6bff5cd65e1::t_0aadb74f339ebc 9
+docs/05-features/connectors/spec.md
+  s_75b6bff5cd65e1::t_b62c7ac40165d8 37
+docs/06-module/会话与执行.md
+  s_75b6bff5cd65e1::t_cf30bc18b3dc0d 41
+ref/upstream.md
+  s_0494e585bc2378::t_10063aef8eaee5 325-348
+src/main/bots/bot-home-workspace.ts
+  s_75b6bff5cd65e1::t_548494039b7f06 9,44-47,51-52
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 15-19,78,82,93,110-112,114-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "2105d3d3671d704ada49554bb7dbf62e043c08ad",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0494e585bc2378": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c1-5e2c-7b01-bca0-1508e33da773",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_75b6bff5cd65e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b4-6930-7af0-ac22-00d11b2ba923",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
