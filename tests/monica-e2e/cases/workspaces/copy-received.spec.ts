@@ -14,6 +14,8 @@ import { pointNotes } from '../../support/point-notes'
 import { projectTest } from '../../support/project-links'
 import { git } from '../../support/version-projects'
 
+import { checkCopyTerminals, installTerminal, terminalSteps } from './copy-terminals'
+
 const title = 'Review the release checklist'
 const sourceName = '交接来源机'
 const remoteHistory = '切到来源机，从会话历史展开同名 Claude 记录'
@@ -68,7 +70,7 @@ function prepare(root: string) {
     `@echo off\r\n"${process.execPath}" "${entry}" "${stub.launchLogPath}" %*\r\n`,
     { flag: 'wx' }
   )
-  return { ...stub, wrapper, file }
+  return { ...stub, wrapper, file, terminal: installTerminal(stub.binDir) }
 }
 
 const test = projectTest.extend<{ offline: ReturnType<typeof prepare> }>({
@@ -131,24 +133,24 @@ test(
         },
         {
           M112: { 'filter/host': [remoteHistory, localHistory] },
-          M095: { 'background/structured': [receive, reveal] }
+          M095: { 'background/structured': [receive, reveal], ...terminalSteps }
         }
       ),
       { type: '环境', description: '本机双进程' },
       {
         type: '前提',
         description:
-          'Windows 隔离桌面仅回环配对。项目同源但两端分支不同，历史同名、编号和英文回复不同。目标程序为 Orca 离线 Claude 替身。'
+          'Windows 隔离桌面仅回环配对。项目同源但两端分支不同，历史同名、编号和英文回复不同。目标程序为 Orca 离线 Claude 和 Codex 替身。'
       },
       {
         type: '场景',
         description:
-          '从配对主机仅交接会话，读取目标进程收到的首条输入、快照、目录、分支与建树配置，再从成功通知打开聊天。'
+          '从配对主机仅交接会话，读取目标进程收到的首条输入、快照、目录、分支与建树配置，再从成功通知打开聊天。另从两棵树复制到终端，核对实际启动和启动拒绝。'
       },
       {
         type: '范围',
         description:
-          '实测接口使用两份独立桌面和临时历史文件。未验物理双机、真实在线模型、重装后续聊、终端启动和 Bot 接管。'
+          '实测接口使用两份独立桌面和临时历史文件。在目标主进程注入一次终端启动拒绝。未验物理双机、真实在线模型、重装后续聊和 Bot 接管。'
       }
     ]
   },
@@ -192,7 +194,7 @@ test(
     )
     await selectMain(page, 'project-A', null)
     await withLocalDesktop(info, async (host) => {
-      info.setTimeout(300000)
+      info.setTimeout(480000)
       const source = path.join(projects.B, 'source')
       const remote = record(host.userDataDir, source, 'Keep the remote amber checklist.')
       expect(remote.id).not.toBe(local.id)
@@ -359,6 +361,7 @@ test(
                   .first()
               ).toBeVisible()
               await expect(notification).toBeVisible({ timeout: 90000 })
+              await notification.hover()
               await expect.poll(destination).toHaveLength(1)
               actual = await destination()
               const copy = actual[0]
@@ -404,6 +407,7 @@ test(
                 realpathSync.native(agentSessionContextSnapshotRoot(guest.userDataDir))
               )
               const transcript = readFileSync(snapshot, 'utf8')
+              expect(transcript).toBe(remote.text)
               for (const line of [title, remote.answer]) {
                 expect(transcript).toContain(line)
               }
@@ -450,6 +454,34 @@ test(
           },
           ['M095/background/structured']
         )
+        await checkCopyTerminals({
+          page,
+          host: host.page,
+          app: electronApp,
+          proof,
+          repo,
+          base,
+          env,
+          target: projects.A,
+          sources: projects.B,
+          file: offline.terminal,
+          checkChat: async () => {
+            expect(await destination()).toEqual(actual)
+            expect(readFileSync(path.join(actual[0].path, 'local.txt'), 'utf8')).toBe(
+              'Local settings'
+            )
+            const history = await page.evaluate(
+              (sessionId) =>
+                window.api.runtime.call({
+                  method: 'agentSession.history',
+                  params: { sessionId, direction: 'tail', limit: 20 }
+                }),
+              actual[0].session
+            )
+            expect(history).toMatchObject({ ok: true, result: { ok: true } })
+            expect(JSON.stringify(history)).toContain(remote.answer)
+          }
+        })
       } finally {
         await proof.close().finally(pairing.revoke)
       }

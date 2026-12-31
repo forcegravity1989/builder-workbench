@@ -502,7 +502,7 @@ test.describe(() => {
             side,
             async () => {
               await choose('研发组')
-              await hostOnly(/^(本机|本地|此电脑|This computer|Local)$/i)
+              await hostOnly(/^(本机|本地|本地 Windows|此电脑|This computer|Local|Local Windows)$/i)
               const before = await see([a, b], [], 'local')
               await open(/^(项目|Projects)$/i)
               await page.getByRole('option', { name: /project-A/ }).click()

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { writeFile } from 'node:fs/promises'
+import { nativeChatScratchFolderFor } from '../../../../src/main/native-chat/conversation-files/native-chat-scratch-folder'
+import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { SHARE_SERVER_URL } from '../../../../src/shared/workbench/share-server'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
@@ -24,7 +25,10 @@ test(
     annotation: [
       ...pointNotes(
         'M107',
-        Object.fromEntries(operations.map(([id, action]) => [`copy/${id}`, action]))
+        Object.fromEntries([
+          ...operations.map(([id, action]) => [`copy/${id}`, action]),
+          ['copy/missing', '提示缺图后继续分享，粘贴并打开正文']
+        ])
       ),
       { type: '环境', description: '专用剪贴板' },
       {
@@ -40,7 +44,7 @@ test(
       {
         type: '范围',
         description:
-          '实际粘贴并从私有测试服务读回正文。模拟系统剪贴板拒写和发布服务中断，未验缺图确认、外网或真实收件人。'
+          '实际粘贴并从私有测试服务读回正文。模拟系统剪贴板拒写和发布服务中断，缺图使用隔离聊天目录，未验外网或真实收件人。'
       }
     ]
   },
@@ -62,9 +66,10 @@ test(
       const token: string = (await server.clientTokens.issue()).token
       const marker = randomUUID()
       const file = `draft-${marker}.html`
+      const visualName = `visual-${marker}.html`
       // Route only this synthetic file to the disposable service. Never forward enrollment credentials.
       const probe = await app.evaluateHandle(
-        ({ clipboard }, { base, token, origin, file }) => {
+        ({ clipboard }, { base, token, origin, file, visualName }) => {
           const network = globalThis.fetch
           const copy = clipboard.writeText
           let rejectCopy = false
@@ -93,7 +98,10 @@ test(
             const relative = url.slice(origin.length)
             const headers = new Headers(init.headers)
             const body = JSON.parse(init.body)
-            if (body.fileName !== file || typeof body.content !== 'string') {
+            if (
+              (body.fileName !== file && body.fileName !== visualName) ||
+              typeof body.content !== 'string'
+            ) {
               return deny()
             }
             const create =
@@ -152,7 +160,7 @@ test(
             }
           }
         },
-        { base, token, origin: SHARE_SERVER_URL, file }
+        { base, token, origin: SHARE_SERVER_URL, file, visualName }
       )
       try {
         const draft = (n: number) =>
@@ -282,6 +290,76 @@ test(
           )
           previous = state.current
         }
+        expect(await probe.evaluate((p) => p.revoke())).toBe(204)
+        // The editor only checks local images for a visual from a chat scratch folder.
+        const root = await app.evaluate(({ app }) => app.getPath('userData'))
+        expect(path.basename(root)).toMatch(/^workbench-e2e-userdata-/)
+        const folder = nativeChatScratchFolderFor(root, marker)
+        await mkdir(folder, { recursive: true })
+        const visual = path.join(folder, visualName)
+        await writeFile(
+          visual,
+          `<html><body>${marker}-report<img src="absent.png"></body></html>`,
+          { flag: 'wx' }
+        )
+        await page.evaluate(
+          ({ visual, visualName }) => {
+            const s = window.__store!.getState()
+            if (!s.activeWorktreeId) {
+              throw new Error('缺少当前工作树')
+            }
+            s.openFile({
+              worktreeId: s.activeWorktreeId,
+              filePath: visual,
+              relativePath: visualName,
+              language: 'html',
+              mode: 'edit'
+            })
+          },
+          { visual, visualName }
+        )
+        await expect(editor).toContainText(`${marker}-report`)
+        const control = randomUUID()
+        await probe.evaluate((p, c) => p.begin('missing', c), control)
+        await publish.click()
+        await panel.getByRole('button', { name: /生成链接|Generate link/i }).click()
+        const held = page
+          .locator('[data-radix-popper-content-wrapper]:visible')
+          .filter({ hasText: 'absent.png' })
+        await expect(held).toBeVisible()
+        const prior = await probe.evaluate((p) => p.state())
+        expect(prior.saved).toBe(4)
+        expect(
+          await app.evaluate(
+            async ({ clipboard }, controlForCheck) =>
+              (await clipboard.readText()) === controlForCheck,
+            control
+          )
+        ).toBe(true)
+        await held.getByRole('button', { name: /继续分享|Continue sharing/i }).click()
+        const copied = page
+          .locator('[data-sonner-toast]')
+          .filter({ hasText: /已复制产物链接|Artifact link copied/i })
+          .last()
+        await expect(copied).toBeVisible()
+        const shot = await copied.screenshot()
+        const now = await probe.evaluate((p) => p.state())
+        expect(now.saved).toBe(5)
+        expect(now.current !== prior.current && new URL(now.current).origin === base).toBe(true)
+        await page.keyboard.press('Escape')
+        await expect(panel).toHaveCount(0)
+        expect((await pasted()) === now.current).toBe(true)
+        const raw = await fetch(`${now.current}/raw`, { redirect: 'error' })
+        expect(raw.status).toBe(200)
+        expect(await raw.text()).toContain(`${marker}-report`)
+        await observedStep(
+          info,
+          '打开缺图的聊天网页，查看缺图提示后继续分享并粘贴',
+          '确认前不发布，确认后可粘贴本次新地址，打开仍有正文。',
+          '提示中有缺失图片名，确认前未发布也未复制。继续后粘贴值与新地址相同，读回正文。',
+          ['M107/copy/missing'],
+          shot
+        )
         expect(await probe.evaluate((p) => p.revoke())).toBe(204)
       } finally {
         await probe.evaluate((p) => p.restore())
