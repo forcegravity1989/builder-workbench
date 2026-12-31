@@ -1,0 +1,39 @@
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_e3019807dfd90a::t_081ef7ca6737d2 101-106,291,423
+src/shared/team-host-refresh.test.ts
+  s_e3019807dfd90a::t_081ef7ca6737d2 8,183-196
+docs/05-features/team-collaboration/intent.md
+  s_e3019807dfd90a::t_b466ab3046a853 36
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_e3019807dfd90a::t_081ef7ca6737d2 24,191-193,219-225,270
+docs/05-features/team-collaboration/prototype/multi-team.html
+  s_e3019807dfd90a::t_b466ab3046a853 41
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_e3019807dfd90a::t_081ef7ca6737d2 104,115-116,153-154
+tests/monica-e2e/cases/sharing/permissions-paired.spec.ts
+  s_e3019807dfd90a::t_356e306930ddb9 457-469,473,481-482,506
+src/renderer/src/components/settings/RuntimeAccessGrantList.tsx
+  s_e3019807dfd90a::t_081ef7ca6737d2 136-141,161,208,248,274
+src/shared/team-host-refresh.ts
+  s_e3019807dfd90a::t_081ef7ca6737d2 52-78
+docs/05-features/team-collaboration/spec.md
+  s_e3019807dfd90a::t_b466ab3046a853 30,211,235
+src/renderer/src/workbench/use-team-directory-draft.ts
+  s_e3019807dfd90a::t_9f7326cf0b209a 29-31,65,67-85,87,100-105,117,120-128,133-144,147-149,152-154,161-163,201,207-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "26c04ac75a50a5625d34f55247775de53165fd87",
+  "prompts": {},
+  "sessions": {
+    "s_e3019807dfd90a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9d4-b60b-7ac2-89b9-eb7db3cd26e8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
