@@ -34,7 +34,8 @@ function target(args) {
       mention: { type: 'string', multiple: true },
       caption: { type: 'string' },
       video: { type: 'string' },
-      'as-file': { type: 'boolean' }
+      'as-file': { type: 'boolean' },
+      'allow-visitor-view': { type: 'boolean' }
     }
   })
   const flags = tokens.filter((t) => t.name !== 'mention').map((t) => t.name)
@@ -87,6 +88,9 @@ export async function sendMedia(args, dependencies = {}) {
   try {
     const check = args.length === 1 && args[0] === '--check'
     const options = check ? null : target(args)
+    if (options && !options['allow-visitor-view']) {
+      return 'CONSENT_REQUIRED'
+    }
     failure = 'CLI_UNAVAILABLE'
     const space = await cloud.check()
     if (check) {

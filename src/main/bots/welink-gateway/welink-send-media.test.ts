@@ -24,7 +24,8 @@ beforeEach(async () => {
 })
 afterEach(() => rm(dir, { force: true, recursive: true }))
 
-const group = ['--assistant', 'test', '--group', '123']
+const destination = ['--assistant', 'test', '--group', '123']
+const group = [...destination, '--allow-visitor-view']
 function source(name = '示例.png') {
   return ['--path', join(dir, name)]
 }
@@ -153,7 +154,14 @@ it('preserves viewer access and encodes each media type for the selected convers
     ['movie.mp4', ['--video', '4,640,360'], 'VIDEO_MSG', '|4|640;360;code|']
   ] as const) {
     const env = fixture(['viewer'])
-    const args = ['--assistant', 'test', '--private', ...source(file), ...flags]
+    const args = [
+      '--assistant',
+      'test',
+      '--private',
+      '--allow-visitor-view',
+      ...source(file),
+      ...flags
+    ]
     expect(await sendMedia(args, env)).toBe('SUBMITTED')
     expect(env.run).toHaveBeenCalledTimes(4)
     const body = JSON.parse(String(env.request.mock.calls[1][1].body))
@@ -162,7 +170,21 @@ it('preserves viewer access and encodes each media type for the selected convers
   }
 })
 
-it('stops before upload for missing login, a wrong local service or unsafe input', async () => {
+it('stops before upload for missing consent or login, a wrong local service or unsafe input', async () => {
+  const blocked = fixture()
+  for (const target of [destination, ['--assistant', 'test', '--private']]) {
+    const args = [...target, ...source()]
+    expect(await sendMedia(args, blocked)).toBe('CONSENT_REQUIRED')
+    for (const flags of [
+      ['--allow-visitor-view=false'],
+      ['--allow-visitor-view', '--allow-visitor-view']
+    ]) {
+      expect(await sendMedia([...args, ...flags], blocked)).toBe('INVALID_ARGUMENTS')
+    }
+  }
+  expect(blocked.run).not.toHaveBeenCalled()
+  expect(blocked.request).not.toHaveBeenCalled()
+
   const check = spawnSync(process.execPath, [script, '--check'], {
     env: { PATH: dir, SystemRoot: process.env.SystemRoot },
     encoding: 'utf8',
