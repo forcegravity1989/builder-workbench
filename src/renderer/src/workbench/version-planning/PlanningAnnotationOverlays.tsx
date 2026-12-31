@@ -25,6 +25,7 @@ export function PlanningAnnotationOverlays({
     <>
       {annotations.panelOpen && (
         <AnnotationPanel
+          boardId={annotations.boardId}
           annotations={annotations.numbered}
           annotating={annotations.annotating}
           worktreeId={worktreeId}
@@ -53,6 +54,7 @@ export function PlanningAnnotationOverlays({
       )}
       {popover && (
         <AnnotationPopover
+          boardId={annotations.boardId}
           key={popover.id}
           target={popover}
           onSave={(text) => {

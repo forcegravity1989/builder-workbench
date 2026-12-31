@@ -16,7 +16,7 @@ import { emptyGoalResult, upsertGoalResult, type GoalResult } from './acceptance
 import {
   issueKey,
   issueMarkFor,
-  issueNoteFor,
+  issueNoteKeyFor,
   issueReadState,
   updateIssueCarry,
   updateIssueNote
@@ -100,6 +100,7 @@ export function AcceptanceGoalRow({
     document.results.find((item) => item.goalId === goalId) ?? resultDiff?.before ?? undefined
   const outcome = result?.decision?.outcome
   const rows = new Map<string, AcceptanceIssueRow>()
+  const remainingNotes = new Map(Object.entries(result?.issueNotes ?? {}))
   const counts = { open: 0, closed: 0, unknown: 0, carry: 0 }
   for (const reference of relatedTasks) {
     const read = reads?.get(issueKey(reference))
@@ -111,8 +112,13 @@ export function AcceptanceGoalRow({
     if (state === 'open' && carry) {
       counts.carry++
     }
+    const noteKey =
+      result && issueNoteKeyFor(result, reference, relatedTasks, document.taskSnapshot)
+    if (noteKey) {
+      remainingNotes.delete(noteKey)
+    }
     rows.set(issueKey(reference), {
-      note: (result && issueNoteFor(result, reference, relatedTasks, document.taskSnapshot)) || '',
+      note: (noteKey && result?.issueNotes?.[noteKey]) || '',
       carry
     })
   }
@@ -287,6 +293,15 @@ export function AcceptanceGoalRow({
                   关联 Issue <span>{issueMembershipKnown ? relatedTasks.length : '未知'}</span>
                 </h3>
               </div>
+              {Array.from(
+                remainingNotes,
+                ([id, text]) =>
+                  text && (
+                    <p key={id}>
+                      未对应的 Issue 备注 · {id}　{text}
+                    </p>
+                  )
+              )}
               {issueMembershipKnown && (
                 <AcceptanceGoalTasks
                   goal={goal}

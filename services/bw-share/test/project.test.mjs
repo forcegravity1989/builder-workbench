@@ -218,7 +218,8 @@ test('project publication uses device authentication across devices, preserving 
   const progressSource = {
     version,
     cycleId: acceptance.cycleId,
-    sourceCommit: accepted,
+    // Local-only prior acceptance, never published to this server.
+    sourceCommit: 'a'.repeat(40),
     revision: `sha256:${createHash('sha256').update(rawAcceptance).digest('hex')}`
   }
   const nextPlan = {

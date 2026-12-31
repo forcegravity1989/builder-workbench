@@ -391,17 +391,8 @@ async function writeTeamProject(
   }
   // Resolve all references before exposing the initial manifest. No extra
   // material or private history is included if the selected file is invalid.
-  return publishTrackedDocument(
-    snapshot,
-    prepared,
-    req.path,
-    (revision) => {
-      checkProfile()
-      return readPublishedProject(store, id, revision)
-    },
-    async (base, files) => {
-      const active = base.revision ? base : await publish(base, { [key]: raw })
-      return publish(active, files)
-    }
-  )
+  return publishTrackedDocument(snapshot, prepared, req.path, async (base, files) => {
+    const active = base.revision ? base : await publish(base, { [key]: raw })
+    return publish(active, files)
+  })
 }
