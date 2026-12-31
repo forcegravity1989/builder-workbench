@@ -1,0 +1,51 @@
+docs/04-design-system/guidance.md
+  s_716fde05cf7cf2::t_d7db2444344ccf 131
+docs/05-features/connectors/STATUS.md
+  s_716fde05cf7cf2::t_d3706df88a9272 11
+docs/05-features/connectors/intent.md
+  s_716fde05cf7cf2::t_6965168719974d 9
+docs/05-features/connectors/spec.md
+  s_716fde05cf7cf2::t_de482b933c2762 37
+docs/06-module/会话与执行.md
+  s_716fde05cf7cf2::t_68c156d68316f3 41
+ref/upstream.md
+  s_716fde05cf7cf2::t_8468a25bbd4c8b 325-348
+src/main/bots/bot-home-workspace.ts
+  s_716fde05cf7cf2::t_616e6c2fb853e1 9,53-55
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_716fde05cf7cf2::t_d0bcb342876158 48,87-91
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  s_716fde05cf7cf2::t_4cf857b137d97d 2,292-294,304-306,309-310,351-354,359-362,412,433,451
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  s_716fde05cf7cf2::t_50595c9f4045c3 16,29-31
+src/main/bots/welink-gateway/welink-topics.test.ts
+  s_716fde05cf7cf2::t_9fcff884629352 41,110-156
+src/main/bots/welink-gateway/welink-topics.ts
+  s_716fde05cf7cf2::t_c7e82dd9ab51b1 54-68,73,93-108
+src/main/bots/welink-gateway/welink-topic-delivery.ts
+  s_75b6bff5cd65e1::t_abe69ed50ed7bd 14-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "439021c6ebad330303850efd11b7f2a25cf7121d",
+  "prompts": {},
+  "sessions": {
+    "s_716fde05cf7cf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ad-6320-7061-8a8f-a04aa91632d0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_75b6bff5cd65e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b4-6930-7af0-ac22-00d11b2ba923",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
