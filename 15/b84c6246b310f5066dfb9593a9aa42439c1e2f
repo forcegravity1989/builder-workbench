@@ -1,0 +1,81 @@
+src/main/speech/model-catalog.ts
+  s_a3a895ce50b592::t_fa61da105ffb38 1,249-264
+src/renderer/src/components/settings/voice/VoiceSpeechModelSection.tsx
+  s_a3a895ce50b592::t_a5c4c9f52b46e4 57,141-142,144-146
+  s_a3a895ce50b592::t_df752406701b3c 99-113,143,158-164
+src/main/workbench/lulu-manifest.ts
+  s_a3a895ce50b592::t_61854479af736f 1-11,20-21,23-27
+  s_a3a895ce50b592::t_df752406701b3c 12-19
+  s_15aac0bcca66ef::t_9e9deb027458f8 22
+src/renderer/src/components/settings/voice/VoiceSpeechModelRow.tsx
+  s_15aac0bcca66ef::t_868b35e7efd7fb 109-110
+  s_a3a895ce50b592::t_fa61da105ffb38 74-75
+src/main/persistence/loading-store/profile-loading/loaded-state-parsing.ts
+  s_15aac0bcca66ef::t_868b35e7efd7fb 332-341
+src/main/workbench/lulu-speech.ts
+  s_b9e6d594638c1e::t_402836d827c6ed 1-5,7-9,11-16,18-29,31-54,62-66,68-145,165-191,193,207-212,214-231,236-260
+  s_a3a895ce50b592::t_fa61da105ffb38 6,10,30,55-61,67,146-164
+  s_a3a895ce50b592::t_a5c4c9f52b46e4 17,192,194-206,213,232-235
+src/main/speech/model-manager.ts
+  s_a3a895ce50b592::t_fa61da105ffb38 141-144
+  s_a3a895ce50b592::t_df752406701b3c 163-167
+src/renderer/src/components/dictation/LuluStatus.tsx
+  s_b9e6d594638c1e::t_b30db5e811e2d1 1-52,54-61,63-64,66-81,83,85-89
+  s_a3a895ce50b592::t_fa61da105ffb38 53,62,65,82,84
+src/main/workbench/lulu-models.ts
+  s_15aac0bcca66ef::t_868b35e7efd7fb 45,93
+  s_a3a895ce50b592::t_2b87316d9b9c40 1-7,9-32,71-82,92,94-103,105-126,128-133,137-138,140-142,144-147,149-150,152-155,168-170,179-182,193,195-197,199-200,202,205-213
+  s_15aac0bcca66ef::t_19f7d6fff05333 8,33-34,36-37,61,66-69,134-136,156-167
+  s_a3a895ce50b592::t_df752406701b3c 35,38-44,46-60,62-65,70,83-91,104,127,139,143,148,151,171-178,183-192,194,198,201,203-204
+src/main/ipc/speech.ts
+  s_b9e6d594638c1e::t_a4ae29acfe89e7 57-59
+src/renderer/src/components/dictation/DictationController.tsx
+  s_b9e6d594638c1e::t_a4ae29acfe89e7 329
+  s_a3a895ce50b592::t_fa61da105ffb38 402
+  s_b9e6d594638c1e::t_96b6353f34197d 1-2,50,234-247,268-271,278-290,321-328,330-337,400-401,403-406,411,487-489,505-517
+  s_b9e6d594638c1e::t_94df85343cf38b 204-207,210-213
+  s_b9e6d594638c1e::t_e10f1d967586ad 194,198-199,203,208-209,214-218
+  s_b9e6d594638c1e::t_b30db5e811e2d1 195-197,200-202
+src/renderer/src/components/settings/voice/VoicePane.tsx
+  s_a3a895ce50b592::t_a5c4c9f52b46e4 243
+  s_a3a895ce50b592::t_df752406701b3c 344-349,351-356,358-370
+src/renderer/src/components/dictation/dictation-transcript-delivery.ts
+  s_b9e6d594638c1e::t_96b6353f34197d 24-27
+  s_b9e6d594638c1e::t_754899df911d84 44-46
+src/main/host/electron-speech-services.ts
+  s_b9e6d594638c1e::t_2ecf8ea519890c 49,51
+  s_b9e6d594638c1e::t_b7a787b0a47a0e 53-55
+  s_a3a895ce50b592::t_fa61da105ffb38 1-2,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "15b84c6246b310f5066dfb9593a9aa42439c1e2f",
+  "prompts": {},
+  "sessions": {
+    "s_15aac0bcca66ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca69-25ba-7671-b953-01a784838885",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_a3a895ce50b592": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca41-1d02-7d30-8923-62d01f74855e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    },
+    "s_b9e6d594638c1e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b3-2375-7700-8bae-d34e802f55e8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
