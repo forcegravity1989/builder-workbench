@@ -1,0 +1,52 @@
+src/main/runtime/rpc/server/pairing/pairing-offer-requests.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 151,188
+src/main/runtime/rpc/server/pairing/workbench-runtime-link-token.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 3-9,25-47
+docs/05-features/team-collaboration/spec.md
+  s_e3019807dfd90a::t_4e4535e9d8fe07 30-31,211
+src/shared/team-host-refresh.test.ts
+  s_e3019807dfd90a::t_80026c574375fb 8,178-214
+src/preload/api/mobile/mobile-api.ts
+  s_e3019807dfd90a::t_2d9fbbc17dda91 18-19,72,78
+tests/monica-e2e/cases/sharing/permissions-paired.spec.ts
+  s_e3019807dfd90a::t_450fe8a559194b 118,142-150,206,454,469-470,474-476,478-486,491,501
+tests/monica-e2e/support/project-links.ts
+  s_e3019807dfd90a::t_4e4535e9d8fe07 23-27
+src/main/runtime/rpc/server/pairing/device-registry.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 10-11,90,99-129,286-287,296-304,308,318
+src/renderer/src/workbench/use-team-directory-draft.ts
+  s_e3019807dfd90a::t_370d62a4ccbfba 1,25,64,81-84,92-99,141-149
+src/main/ipc/mobile.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 1,162,190-211,222,322
+src/main/runtime/rpc/server/runtime-rpc-pairing.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 348,391-396
+src/main/workbench/team-collaboration/team-host-sync.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 25,33,178-189,191-205,209-210,213,219-229,234
+src/renderer/src/workbench/TeamSettingsProjectsSection.tsx
+  s_e3019807dfd90a::t_eb4215f4046b47 1,23,99-102,104,109,116-124,126-168
+src/shared/team-host-refresh.ts
+  s_e3019807dfd90a::t_80026c574375fb 32,52-90,174-179,183-186,218-222
+src/main/runtime/rpc/server/pairing/device-registry-token-hash.test.ts
+  s_e3019807dfd90a::t_5c779ad0611f76 48-120
+src/renderer/src/workbench/TeamSettingsDialog.tsx
+  s_e3019807dfd90a::t_1ffeb1210298b7 585
+  s_e3019807dfd90a::t_f0124995de46f2 19
+src/main/ipc/team-collaboration.ts
+  s_e3019807dfd90a::t_2d9fbbc17dda91 437-438,440,445
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "62c802f32def1982fea2fb7106014418caed9439",
+  "prompts": {},
+  "sessions": {
+    "s_e3019807dfd90a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9d4-b60b-7ac2-89b9-eb7db3cd26e8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
