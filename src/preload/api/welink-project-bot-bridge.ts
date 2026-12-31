@@ -16,6 +16,6 @@ export const welinkProjectBotApi = {
   allStatuses: () => ipcRenderer.invoke('welinkProjectBot:status'),
   groupParallel: (args: { botId: string }) =>
     ipcRenderer.invoke('welinkProjectBot:groupParallel', args),
-  setGroupParallel: (args: { botId: string; parallel: boolean }) =>
+  setGroupParallel: (args: { botId: string; parallel: boolean | 'smart' }) =>
     ipcRenderer.invoke('welinkProjectBot:setGroupParallel', args)
 } satisfies PreloadApi['welinkProjectBot']

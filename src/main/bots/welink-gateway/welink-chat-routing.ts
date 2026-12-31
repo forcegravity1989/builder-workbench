@@ -1,3 +1,4 @@
+import type { Route } from './welink-topics'
 import type { context, Mentions } from './welink-business'
 import { groupAddress, type WelinkConversationEntry } from './welink-conversation-map'
 import type { WelinkGroupMode } from './welink-group-mode'
@@ -59,6 +60,7 @@ export type QueuedChat = ChatInput & {
 
 export type ChatTurn = QueuedChat & {
   welinkSessionId: string
+  route?: Route
   names?: Promise<Mentions | undefined>
 }
 
@@ -67,7 +69,7 @@ export function resolveChatRoute(input: QueuedChat, entry: WelinkConversationEnt
   const welinkSessionId = input.welinkSessionId ?? entry?.welinkSessionId ?? input.toolSessionId
   const turn: ChatTurn = { ...input, welinkSessionId }
   const rejected =
-    !!turn.side &&
+    (!!turn.side || !!turn.mode.smart) &&
     !!entry &&
     (entry.chatReceived === false
       ? entry.welinkSessionId !== welinkSessionId

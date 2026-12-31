@@ -16,6 +16,9 @@ export type WelinkProjectBotApi = {
   status: (args: { botId: string }) => Promise<WelinkGatewayStatus>
   allStatuses: () => Promise<Record<string, WelinkGatewayStatus>>
   /** Whether this bot's WeLink conversations run their senders in parallel; absent config is serial. */
-  groupParallel: (args: { botId: string }) => Promise<boolean>
-  setGroupParallel: (args: { botId: string; parallel: boolean }) => Promise<boolean>
+  groupParallel: (args: { botId: string }) => Promise<boolean | 'smart'>
+  setGroupParallel: (args: {
+    botId: string
+    parallel: boolean | 'smart'
+  }) => Promise<boolean | 'smart'>
 }

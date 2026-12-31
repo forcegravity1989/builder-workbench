@@ -1,3 +1,6 @@
+import type { WelinkGroupMode } from './welink-group-mode'
+import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
+import { laneKey, type ChatInput } from './welink-chat-routing'
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import { modelCommand } from './welink-model'
 import { CompactInstructions } from '../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
@@ -56,7 +59,8 @@ export async function routeCommand(
   reset: () => void,
   admitted: number,
   waiting: number,
-  limit: number
+  limit: number,
+  invalidate?: (sessionId: string) => void
 ): Promise<void> {
   const { toolSessionId, sender, mode, text } = turn
   const { parallel } = mode
@@ -64,7 +68,7 @@ export async function routeCommand(
   const sessionId = deps.conversations.sessionFor(toolSessionId, sender, mode)
   switch (command) {
     case '/new': {
-      if (sessionId && deps.turnRunning(sessionId)) {
+      if (!(mode.smart && turn.groupId) && sessionId && deps.turnRunning(sessionId)) {
         reply(COPY.cancelBlocked)
         return
       }
@@ -85,7 +89,14 @@ export async function routeCommand(
     case '/status': {
       const status = deps.connection.currentStatus
       const host = deps.sessionHost()
-      const scope = turn.groupId ? (parallel ? '群聊 · 个人会话' : '群聊 · 全群共享') : '私聊'
+      const scope =
+        mode.smart && turn.groupId
+          ? '群聊 · 最近参与的共享话题'
+          : turn.groupId
+            ? parallel
+              ? '群聊 · 个人会话'
+              : '群聊 · 全群共享'
+            : '私聊'
       const model =
         sessionId && host
           ? await withTimeout(
@@ -120,7 +131,9 @@ export async function routeCommand(
         ? deps.turnRunning(sessionId)
           ? '你的会话在途执行中'
           : '你的会话空闲'
-        : '你尚无自己的会话'
+        : mode.smart
+          ? '你尚未参与话题'
+          : '你尚无自己的会话'
 
       const parallelLine = `群聊并行，在途请求 ${admitted - waiting}/${limit}${
         waiting ? `，排队 ${waiting} 个` : ''
@@ -136,7 +149,11 @@ export async function routeCommand(
     ? ['clear', 'compact']
     : ['clear']
   const help = [
-    parallel ? '可用命令（只影响你自己）：' : '可用命令：',
+    mode.smart && turn.groupId
+      ? '命令作用于你最近参与的共享话题，取消和清空会影响其他参与者。/new 仅让你的下一条消息另开话题。'
+      : parallel
+        ? '可用命令（只影响你自己）：'
+        : '可用命令：',
     '/new 开始新会话',
     ...CONVERSATION_COMMANDS.flatMap(({ name }) =>
       isAgentSessionConversationCommand(name) && supported.includes(name)
@@ -225,6 +242,33 @@ export async function routeCommand(
               return { accepted: false, error: failure }
             }
             const replacement = response.value.replacementSessionId
+            if (mode.smart && turn.groupId) {
+              if (name === 'clear' || (replacement && replacement !== sessionId)) {
+                invalidate?.(sessionId)
+              }
+              const entry = deps.conversations.get(toolSessionId)
+              if (
+                entry?.modeEpoch === mode.epoch &&
+                entry.topics?.some((t) => t.sessionId === sessionId)
+              ) {
+                deps.conversations.put({
+                  ...entry,
+                  topics: entry.topics.flatMap((t) =>
+                    t.sessionId !== sessionId
+                      ? [t]
+                      : name === 'clear'
+                        ? []
+                        : [{ ...t, sessionId: replacement ?? sessionId }]
+                  ),
+                  senderSessions: Object.fromEntries(
+                    Object.entries(entry.senderSessions).map(([key, id]) => [
+                      key,
+                      id === sessionId ? (replacement ?? id) : id
+                    ])
+                  )
+                })
+              }
+            }
             if (
               replacement &&
               deps.conversations.sessionFor(toolSessionId, sender, mode) === sessionId
@@ -253,9 +297,10 @@ export async function routeCommand(
 }
 
 // Context changes must finish before a following message selects its session.
-export function independentCommand(text: string): boolean {
+export function independentCommand(text: string, smart = false): boolean {
   return (
     isCommand(text) &&
+    !(smart && commandToken(text) === '/new') &&
     commandToken(text) !== '/model' &&
     !isAgentSessionConversationCommand(commandToken(text).slice(1))
   )
@@ -269,4 +314,15 @@ function commandToken(text: string): string {
 export function isCommand(text: string): boolean {
   // WeLink image markers are chat content.
   return text.startsWith('/') && !text.startsWith('/:um_begin{')
+}
+
+export function chatLane(input: ChatInput, mode: WelinkGroupMode) {
+  const side = parseNativeChatSideChatDraft(input.text)
+  const independent = independentCommand(input.text, mode.smart)
+  const key = side
+    ? `side:${laneKey(input, mode, false)}`
+    : mode.smart && !independent
+      ? JSON.stringify(['topics', input.toolSessionId, mode.epoch])
+      : laneKey(input, mode, independent)
+  return { key, side }
 }
