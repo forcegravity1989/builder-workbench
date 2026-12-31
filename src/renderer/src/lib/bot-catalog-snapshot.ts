@@ -6,7 +6,7 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { shareIdOfSharedHostId } from '../../../shared/workspace/identity/shared-folder-workspace-id'
-import { flushKeptBotHostLists, keepBotHostList } from './bot-host-kept-lists'
+import { keepBotHostList, saveKeptHostBots } from './bot-host-kept-lists'
 import { reuseEqualJson } from '../../../shared/reuse-equal-json'
 import type { BotNeedsYouCounts } from '../../../shared/bots/bot-change-scope'
 import {
@@ -62,18 +62,19 @@ export function canRemoveBotFromThisComputer(hostId: ExecutionHostId): boolean {
 }
 
 /** Only remove the row for which the confirmation opened. */
-export function removeBotFromThisComputer(bot: Bot): boolean {
+export function removeBotFromThisComputer(bot: Bot): 'changed' | 'unsaved' | 'removed' {
   const { hostId } = bot
   const bots = readHostBots(hostId)
   if (!canRemoveBotFromThisComputer(hostId) || !bots.includes(bot)) {
-    return false
+    return 'changed'
   }
   const next = bots.filter((item) => item !== bot)
   // No host answer here. Persist just the list and let the next real answer restore the row.
-  keepBotHostList(hostId, { bots: next })
-  flushKeptBotHostLists()
+  if (!saveKeptHostBots(hostId, next)) {
+    return 'unsaved'
+  }
   publishBots(next, undefined, hostId)
-  return true
+  return 'removed'
 }
 
 /** An edit's optimistic list leaves the host's answer as it was. Unlisted hosts are ignored. */

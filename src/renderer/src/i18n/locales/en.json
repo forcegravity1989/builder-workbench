@@ -31000,6 +31000,7 @@
       "removeLocal": "Remove from this computer",
       "removeLocalTitle": "Remove {{name}} from this computer?",
       "removeLocalDescription": "The bot and its files will stay on {{host}}. The bot will reappear when you reconnect.",
+      "removeLocalUnsaved": "Could not save the bot list on this computer. Nothing was removed. Please try again.",
       "removeLocalChanged": "The connection or bot list changed. Nothing was removed.",
       "rename": "Rename",
       "resume": "Resume bot",

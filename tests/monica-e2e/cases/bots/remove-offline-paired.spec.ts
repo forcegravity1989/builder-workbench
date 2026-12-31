@@ -15,7 +15,8 @@ const menu = '断开协作主机，再次右键 Review'
 const settings = '打开 Review 设置，查看删除按钮和提示'
 const prompt = '按提示从侧栏发起本机移除'
 const cancel = '取消移除，核对两位助手'
-const confirm = '再次发起并确认移除 Review'
+const failure = '阻止访客保存目标主机名单，确认移除 Review'
+const confirm = '恢复写入，重新确认移除 Review'
 const restart = '保持断连，重启访客桌面'
 const reconnect = '重连原主机，右键恢复的 Review'
 const stale = '再次断连，在确认框打开期间恢复连接，再按确认'
@@ -48,6 +49,7 @@ test(
         'remove/menu': menu,
         'remove/settings': settings,
         'remove/cancel': [prompt, cancel],
+        'remove/failure': failure,
         'remove/confirm': confirm,
         'remove/restart': restart,
         'remove/reconnect': reconnect,
@@ -203,6 +205,40 @@ test(
             return '两行和本机缓存均保留，主机文件未变。'
           },
           ids('cancel')
+        )
+        const unsaved = page.getByText(
+          /无法保存本机.*未移除.*重试|Could not save the bot list.*Nothing was removed.*try again/i
+        )
+        await proof.check(
+          failure,
+          '提示保存失败并可重试，两行和缓存均不变。',
+          unsaved,
+          async () => {
+            await ask()
+            // Fail only the guest's paired list write. Restore the real storage before retrying.
+            const restore = await page.evaluateHandle((key) => {
+              const original = Storage.prototype.setItem
+              Storage.prototype.setItem = function (name, value) {
+                if (this === localStorage && name === `orca.bots.pairedHostList.v2:${key}`) {
+                  throw new DOMException('Storage full', 'QuotaExceededError')
+                }
+                original.call(this, name, value)
+              }
+              return () => {
+                Storage.prototype.setItem = original
+              }
+            }, key)
+            try {
+              await accept()
+              await expect(unsaved).toBeVisible()
+              await verify(true)
+              return '已提示保存失败及重试，列表和缓存仍有两项，主机文件未变。'
+            } finally {
+              await restore.evaluate((reset) => reset())
+              await restore.dispose()
+            }
+          },
+          ids('failure')
         )
         await proof.check(
           confirm,

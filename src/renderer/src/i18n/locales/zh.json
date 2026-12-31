@@ -31882,6 +31882,7 @@
       "removeLocal": "从本机移除",
       "removeLocalTitle": "从本机移除「{{name}}」？",
       "removeLocalDescription": "Bot 和文件仍保留在「{{host}}」上。重新连接后，Bot 会再次显示。",
+      "removeLocalUnsaved": "无法保存本机 Bot 列表，未移除。请重试。",
       "removeLocalChanged": "连接状态或 Bot 列表已变化，未移除。",
       "rename": "重命名",
       "resume": "恢复 bot",

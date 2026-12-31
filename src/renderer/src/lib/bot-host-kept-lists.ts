@@ -135,6 +135,35 @@ function keptHost(hostId: ExecutionHostId): KeptHost | null {
   return null
 }
 
+function writeRecord(store: Storage | null, hostId: ExecutionHostId, record: string): boolean {
+  if (!store) {
+    return false
+  }
+  try {
+    store.setItem(`${KEY_PREFIX}${hostId}`, record)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** A manual removal must survive restart. Keep the last read and any pending flush intact on failure. */
+export function saveKeptHostBots(hostId: ExecutionHostId, bots: readonly Bot[]): boolean {
+  const entry = keptHost(hostId)
+  if (!entry) {
+    return false
+  }
+  const next = { ...entry.list, bots }
+  const list = { ...next, homes: readHomes(hostId, next) }
+  const saved = JSON.stringify(list)
+  if (!writeRecord(storage(), hostId, saved)) {
+    return false
+  }
+  kept.set(hostId, { list, saved })
+  dirty.delete(hostId)
+  return true
+}
+
 /** Writes each dirty server whose record changed since it was last saved; an unchanged one costs no write. */
 export function flushKeptBotHostLists(): void {
   if (flushTimer) {
@@ -152,11 +181,8 @@ export function flushKeptBotHostLists(): void {
     if (record === entry.saved) {
       continue
     }
-    try {
-      store?.setItem(`${KEY_PREFIX}${hostId}`, record)
+    if (writeRecord(store, hostId, record)) {
       entry.saved = record
-    } catch {
-      // Storage full or unavailable: the list still lives for this session.
     }
   }
   dirty.clear()

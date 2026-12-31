@@ -98,10 +98,19 @@ export function useRemoveBotFromThisComputer(bot: Bot): () => Promise<void> {
       ),
       confirmLabel: t('bots.row.removeLocal', 'Remove from this computer')
     })
-    if (
-      confirmed &&
-      (generation !== botHostGeneration(bot.hostId) || !removeBotFromThisComputer(bot))
-    ) {
+    if (!confirmed) {
+      return
+    }
+    const result =
+      generation === botHostGeneration(bot.hostId) ? removeBotFromThisComputer(bot) : 'changed'
+    if (result === 'unsaved') {
+      toast.error(
+        t(
+          'bots.row.removeLocalUnsaved',
+          'Could not save the bot list on this computer. Nothing was removed. Please try again.'
+        )
+      )
+    } else if (result === 'changed') {
       toast.info(
         t('bots.row.removeLocalChanged', 'The connection or bot list changed. Nothing was removed.')
       )
