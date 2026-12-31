@@ -101,9 +101,12 @@ const test = memberVersionTest.extend<{ shell: { first: Launch; restart: () => P
 
 // The same published cycle acquires one more goal. Supply only provider reads;
 // the application must recover its own repositories, workspace links and bindings.
-async function catalog(app: Launch['app'], repoId: string, alphaId: string) {
+async function catalog(app: Launch['app'], repoId: string, alphaId: string, alphaOffline: boolean) {
   await app.evaluate(
-    ({ ipcMain }, { owner, beta, version, projectCycleId, ship, review, repoId, alphaId }) => {
+    (
+      { ipcMain },
+      { owner, beta, version, projectCycleId, ship, review, repoId, alphaId, alphaOffline }
+    ) => {
       const alpha = 'member-alpha'
       const plan = JSON.stringify({
         schema_version: 3,
@@ -164,6 +167,11 @@ async function catalog(app: Launch['app'], repoId: string, alphaId: string) {
             if (!repo) {
               throw new Error('意外的任务仓')
             }
+            // A partial task list uses SharedProjectTasks. Its start action offers
+            // binding an unbound checkout. The single-provider native list does not.
+            if (alphaOffline && repo === alpha) {
+              return { repository, error: '甲仓任务暂不可读' }
+            }
             return { repository, readAt: new Date().toISOString(), issues: rows(repo) }
           })
         }
@@ -205,7 +213,7 @@ async function catalog(app: Launch['app'], repoId: string, alphaId: string) {
         })
       }
     },
-    { owner, beta, version, projectCycleId, ship, review, repoId, alphaId }
+    { owner, beta, version, projectCycleId, ship, review, repoId, alphaId, alphaOffline }
   )
 }
 
@@ -269,8 +277,8 @@ test(
     'M224',
     { 'start/create': [create, reopen], 'start/existing': [attach, verify] },
     '父项目中的乙仓首次按交付目标新建，第二个目标沿用乙仓已关联的本地工作树。',
-    '本机三次启动共用一份临时配置，隔离任务来源与计划读取，Git 只允许文件传输。',
-    '从真实任务行启动，核对本机 Git、工作树、运行时绑定和版本目录。未访问外部服务或运行模型。',
+    '本机三次启动共用临时配置。第二次模拟甲仓任务不可读，从项目版本任务页为乙仓补绑，第三次恢复两仓读取。Git 仅允许文件传输。',
+    '从任务列表新建，从项目版本任务页补绑。核对本机 Git、工作树、运行时绑定和版本目录。未验证普通任务列表补绑、外部服务或模型。',
     true
   ),
   async ({ shell, projects }, info) => {
@@ -347,9 +355,14 @@ test(
       throw new Error('未创建交付工作区')
     }
     const created = trees(dir)
-    const open = async () => {
+    const reviewAction = (p: Page) =>
+      p.getByRole('button', {
+        name: `开工或打开 github.com/${owner}/${beta} #32`,
+        exact: true
+      })
+    const open = async (alphaOffline: boolean) => {
       const next = await shell.restart()
-      await catalog(next.app, repoId, alphaId)
+      await catalog(next.app, repoId, alphaId, alphaOffline)
       const p = next.page
       const repos = await p.evaluate(async (repoId) => {
         const s = window.__store!.getState()
@@ -368,7 +381,9 @@ test(
       await p.getByRole('button', { name: '刷新项目目录和墙卡信息', exact: true }).click()
       const card = p.locator('.pcard').filter({ has: p.getByText('Business', { exact: true }) })
       await card.getByRole('button', { name: /^任务/ }).click()
-      await expect(p.getByRole('heading', { name: review.title, exact: true })).toBeVisible({
+      await expect(
+        alphaOffline ? reviewAction(p) : p.getByRole('heading', { name: review.title, exact: true })
+      ).toBeVisible({
         timeout: 30000
       })
       await p.evaluate((repoId) => {
@@ -409,7 +424,7 @@ test(
       return { p, group, row, visit }
     }
 
-    const second = await open()
+    const second = await open(true)
     const { p, group } = second
     const after = await evidence(p, info)
     const branch = 'review-existing'
@@ -477,10 +492,7 @@ test(
         binding,
         async () => {
           await group.getByTitle('复核 · 在同一任务屏筛选 G2', { exact: true }).click()
-          const heading = p.getByRole('heading', { name: review.title, exact: true })
-          const task = p.locator('[role=button]').filter({ has: heading })
-          await task.hover()
-          await task.locator('[data-contextual-tour-target="tasks-start-workspace"]').click()
+          await reviewAction(p).click()
           const chooser = p.getByRole('dialog', { name: '选择要打开的工作区' })
           await expect(chooser).toContainText('选择已有工作区并确认绑定 · #32')
           await chooser.getByRole('button').filter({ hasText: branch }).click()
@@ -499,7 +511,7 @@ test(
     } finally {
       await after.close()
     }
-    const third = await open()
+    const third = await open(false)
     const last = await evidence(third.p, info)
     try {
       await last.check(
