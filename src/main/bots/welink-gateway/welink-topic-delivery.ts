@@ -23,6 +23,27 @@ export class TopicDelivery {
     this.waiting.add(turn)
   }
 
+  associate(turn: ChatTurn, sessionId: string, waited = false) {
+    const { toolSessionId, sender, mode } = turn
+    if (turn.route?.superseded) {
+      return
+    }
+    // Slot waiters leave in FIFO order. Only an immediate delivery can overtake them.
+    if (turn.route && !waited) {
+      for (const older of this.waiting) {
+        if (
+          older.toolSessionId === toolSessionId &&
+          older.mode.epoch === mode.epoch &&
+          older.sender === sender &&
+          older.route
+        ) {
+          older.route.superseded = true
+        }
+      }
+    }
+    this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, sessionId)
+  }
+
   invalidate(source: ChatTurn, sessionId: string) {
     for (const turn of this.waiting) {
       if (

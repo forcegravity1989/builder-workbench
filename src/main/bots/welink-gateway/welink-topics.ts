@@ -4,7 +4,11 @@ import type { Topic, WelinkConversationEntry } from './welink-conversation-map'
 import type { Bot } from '../../../shared/bot-types'
 import { generateRoute } from './welink-smart-model'
 
-export type Route = { topic?: Topic; delivery: 'steer' | 'followup' | 'inject' }
+export type Route = {
+  superseded?: boolean
+  topic?: Topic
+  delivery: 'steer' | 'followup' | 'inject'
+}
 
 // Candidate descriptions and JSON destination follow LangChain's MULTI_PROMPT_ROUTER_TEMPLATE.
 // DeepSeek Harness experimental/im DEFAULT_DISPATCHER_PROMPT supplies the trust boundary,
@@ -83,11 +87,14 @@ export function updateTopics(
     (t) => t.sessionId !== previous?.sessionId && t.sessionId !== sessionId
   )
   const topics = [topic, ...rest]
-  if (topics.length > 12) {
-    // Prefer idle candidates. Never drop buffered input, even if every other topic is busy.
-    const idle = rest.findLastIndex((t) => !t.pending && !active?.has(t.sessionId))
-    const index = idle !== -1 ? idle : rest.findLastIndex((t) => !t.pending)
-    topics.splice(index + 1, 1)
+  // An injection only reorders existing candidates. Prune on sends, when active turns
+  // are known. Allow overflow while every older topic is running or holds user input.
+  while (active && topics.length > 12) {
+    const idle = topics.findLastIndex((t) => !t.pending && !active.has(t.sessionId))
+    if (idle <= 0) {
+      break
+    }
+    topics.splice(idle, 1)
   }
   return { ...entry, topics, fresh: entry.fresh?.filter((s) => s !== turn.sender) }
 }

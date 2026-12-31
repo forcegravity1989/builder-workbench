@@ -308,7 +308,7 @@ export class WelinkBotDriver {
           return
         }
         this.deps.conversations.put(result)
-        this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, topic.sessionId)
+        this.topics.associate(turn, topic.sessionId)
         return
       }
       if (topic && delivery === 'steer') {
@@ -459,7 +459,7 @@ export class WelinkBotDriver {
         this.deps.conversations.put(updated)
       }
       if (!resetWhileWaiting) {
-        this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, send.sessionId)
+        this.topics.associate(turn, send.sessionId, waited)
       }
     }
     this.mainSends.set(send, turn)
