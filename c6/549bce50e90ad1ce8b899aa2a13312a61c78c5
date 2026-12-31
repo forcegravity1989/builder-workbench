@@ -1,0 +1,35 @@
+docs/05-features/connectors/spec.md
+  s_0494e585bc2378::t_33efa743cc96dc 25
+src/main/bots/bot-template-bundle-skills.test.ts
+  s_0494e585bc2378::t_b56deeecbcc602 115-119,123-130,138-143,380-381
+src/main/bots/welink-gateway/welink-prompt.ts
+  s_0494e585bc2378::t_2941118e2e64ad 19,27-32
+src/main/bots/welink-gateway/welink-send-media.test.ts
+  s_0494e585bc2378::t_c34e407375a154 27-28,157-164,173-187
+src/shared/workbench/bot-skill-digests.json
+  s_0494e585bc2378::t_2b28545bb289a7 68-69
+src/shared/workbench/project-bot-skill-package.json
+  s_0494e585bc2378::t_0d92e35c164031 4-7,9
+standard/skills/welink-push/SKILL.md
+  s_0494e585bc2378::t_735f03569e2e98 5,16,29-34,40-51,56-66,75,81,83-84
+standard/skills/welink-push/scripts/send-media.mjs
+  s_0494e585bc2378::t_3e994d122aa6e4 37-38,91-93
+tests/monica-e2e/cases/sharing/assisted.js
+  s_0494e585bc2378::t_b903c1da94e55b 464,466,468
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "c6549bce50e90ad1ce8b899aa2a13312a61c78c5",
+  "prompts": {},
+  "sessions": {
+    "s_0494e585bc2378": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c1-5e2c-7b01-bca0-1508e33da773",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
