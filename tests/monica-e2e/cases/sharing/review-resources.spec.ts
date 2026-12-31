@@ -7,7 +7,41 @@ import { evidence } from '../../support/evidence'
 import { fullDesktopPair } from '../../support/full-desktop-pair'
 import { selectMain } from '../../support/paired-worktree'
 import { pointNotes } from '../../support/point-notes'
-import { test } from '../../support/read-only-pair'
+import { withLocalDesktop } from '../../support/local-desktop'
+import { projectTest } from '../../support/project-links'
+import type { Pair } from '../../support/read-only-pair'
+import { handleStatusNotice } from '../../support/status-notice'
+import { publishReview } from './review-publish'
+
+const test = projectTest.extend<{ pair: Pair }>({
+  seededRepoPath: async ({ projects }, provide) => provide(projects.B),
+  pair: async ({ workbenchPage: page, electronApp }, provide, info) => {
+    test.skip(
+      process.platform !== 'win32' || process.env.MONICA_E2E_PAIRED !== '1',
+      '仅 Windows 回环配对'
+    )
+    await handleStatusNotice(page)
+    const identity = await electronApp.evaluate(({ app }) => ({
+      pid: process.pid,
+      userDataDir: app.getPath('userData')
+    }))
+    await withLocalDesktop(info, async (host) => {
+      info.setTimeout(240000)
+      await provide({
+        host,
+        guest: {
+          ...identity,
+          page,
+          restart: async () => {
+            throw new Error('访客不重启')
+          }
+        }
+      })
+    })
+  }
+})
+
+const publish = '甲从已拒绝根目录的预览生成链接，对照发布请求和回环服务保存的网页'
 
 const first = '甲从原型评审通知打开乙的页面，核对跨目录背景和根目录访问请求'
 const deny = '甲关闭根目录请求，操作页面并检查两张未显示的图片'
@@ -23,19 +57,23 @@ function png(width: number, height: number) {
   return PNG.sync.write(image)
 }
 
-test.use({ trace: 'off' })
+test.use({ trace: 'off', workbenchAppExtraEnv: { MONICA_E2E_DESKTOP_NETWORK: '1' } })
 test(
   'M083-02 · 从评审通知重开远程原型，拒绝根目录仍有样式，补回插图后可重试',
   {
     annotation: [
-      ...pointNotes('M083', {
-        'resources/sibling': first,
-        'resources/root': first,
-        'resources/deny': deny,
-        'resources/missing': deny,
-        'resources/reopen': reopen,
-        'resources/retry': retry
-      }),
+      ...pointNotes(
+        'M083',
+        {
+          'resources/sibling': first,
+          'resources/root': first,
+          'resources/deny': deny,
+          'resources/missing': deny,
+          'resources/reopen': reopen,
+          'resources/retry': retry
+        },
+        { M106: { 'remote/denied': publish } }
+      ),
       { type: '环境', description: '本机双进程' },
       {
         type: '前提',
@@ -48,11 +86,11 @@ test(
       {
         type: '范围',
         description:
-          '从访客本机收件接口准备通知，验证桌面卡片、远端文档预览和资源请求。未发通知、未验跨机或分享服务。'
+          '从访客本机收件接口准备通知，验证桌面卡片、远端文档预览和资源请求。只发给回环服务，拦截成功回复以免复制链接。未发通知、未验正式服务或换电脑查看。'
       }
     ]
   },
-  async ({ pair, projects }, info) => {
+  async ({ pair, projects, electronApp }, info) => {
     const { host, guest } = pair
     const page = guest.page
     const root = projects.A
@@ -63,7 +101,9 @@ test(
       join(root, 'styles', 'theme.css'),
       `body {background-color:${palette};color:white}`
     )
-    writeFileSync(join(root, 'root.png'), png(41, 17))
+    const hidden = png(41, 17)
+    const visible = png(32, 24)
+    writeFileSync(join(root, 'root.png'), hidden)
     writeFileSync(
       file,
       `<!doctype html><meta charset="utf-8"><title>${title}</title>
@@ -243,13 +283,20 @@ test(
             const id = await pane.getAttribute('data-browser-page-viewport-id')
             expect(id).toBeTruthy()
             mkdirSync(join(root, 'figures'))
-            writeFileSync(join(root, 'figures', 'card.png'), png(32, 24))
+            writeFileSync(join(root, 'figures', 'card.png'), visible)
             await pane.getByRole('button', { name: /^(重新加载预览|Reload preview)$/i }).click()
             await check(true)
             await expect(pane).toHaveAttribute('data-browser-page-viewport-id', id!)
             return '原预览重新请求三份资源，插图尺寸为 32 × 24，背景仍为蓝色，根级图无内容。'
           },
           ['M083/resources/retry']
+        )
+        await proof.check(
+          publish,
+          '发布请求和回环服务正文包含插图。根级图只有原引用，未上传图像内容。测试拦截成功回复，窗口应提示分享失败。',
+          web,
+          () => publishReview(electronApp, page, title, visible, hidden),
+          ['M106/remote/denied']
         )
       } finally {
         await proof.close()

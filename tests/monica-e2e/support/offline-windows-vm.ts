@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect } from '@playwright/test'
 
 // The offline probes use a disposable interactive Windows VM without changing its network settings.
-export function requireOfflineVm(id: 'M119-03' | 'M223-03') {
+export function requireOfflineVm(id: 'M111-05' | 'M119-03' | 'M223-03' | 'M234-02') {
   const systemRoot = process.env.SystemRoot
   if (
     process.platform !== 'win32' ||

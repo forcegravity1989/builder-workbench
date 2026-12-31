@@ -35,6 +35,10 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 
 同样的离线专机运行 `M223-03` 时不需要安装包或 Codex。提前按 [Orca 构建入口](../e2e/global-setup.ts) 准备同版 Workbench E2E 桌面构建和 .NET Framework 4 的 64 位 C# 编译器。在没有 GH_*、GITHUB_TOKEN、CODEHUB_*、NODE_OPTIONS、SSH_AUTH_SOCK、ORCA_CLI_COMMAND 和 Git 配置注入的干净终端按下文指定单条编号。用例只改临时仓库里的同号议题，离线命令替代 CodeHub，不能据此认定真实服务已验证。
 
+同一离线专机运行 `M234-02` 时，准备同版 Workbench E2E 桌面构建、Git for Windows 和支持结构化聊天的原生 Claude CLI。指定本地 `MONICA_E2E_CLAUDE_EXE`（绝对路径，文件名为 `claude.exe`）和可信的 `MONICA_E2E_CLAUDE_SHA256` 小写摘要。专用账号不登录 Claude，启动前没有 Claude 进程、ANTHROPIC_*、CLAUDE_*、网络代理、NODE_OPTIONS、SSH_AUTH_SOCK、ORCA_CLI_COMMAND 或 Git 配置注入。按下文单独指定编号。用例在真实桌面聊天中通过会话接口发送两次，回环网关返回合成答复。未验输入框、执行会话续发、企业网关或真实模型。
+
+同一离线专机运行 `M111-05` 时，使用无已安装智能体、无代理的 Windows x64 干净快照。准备同版 Workbench E2E 桌面构建和 Git for Windows，沿用上段的干净终端要求，单独选择此编号。无需安装包或 Claude CLI。仅在测试进程内将 Claude 发行请求转到回环服务，发送不可执行的测试字节。检查普通新建菜单、断流重试和磁盘片段，在传完前取消。安装成功和启动聊天仍需另验。
+
 安装版只用专用交互桌面和名以 `MonicaE2E` 开头的本地普通账号。保留默认任务栏和桌面，不用管理员、不重定向用户目录、无已有安装和配置。清除来自其他工作台的启动变量，事先准备依赖。在一次性终端设置以下变量，再运行 `pnpm exec playwright test --config tests/monica-e2e/isolated.config.ts`。
 
 - `MONICA_E2E_INSTALLED=1`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`、`MONICA_E2E_CASE` 为单条编号。
