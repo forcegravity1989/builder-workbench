@@ -1,32 +1,10 @@
 import { withoutAttachments } from './welink-business'
 import type { ChatTurn } from './welink-chat-routing'
-import type { WelinkConversationEntry } from './welink-conversation-map'
+import type { Topic, WelinkConversationEntry } from './welink-conversation-map'
 import type { Bot } from '../../../shared/bot-types'
 import { generateRoute } from './welink-smart-model'
 
-export type Topic = {
-  sessionId: string
-  first: string
-  last: string
-  sender: string
-  pending?: string
-}
 export type Route = { topic?: Topic; delivery: 'steer' | 'followup' | 'inject' }
-export function validTopics(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (t) =>
-        t &&
-        typeof t.sessionId === 'string' &&
-        t.sessionId &&
-        typeof t.first === 'string' &&
-        typeof t.last === 'string' &&
-        typeof t.sender === 'string' &&
-        (t.pending === undefined || typeof t.pending === 'string')
-    )
-  )
-}
 
 // Candidate descriptions and JSON destination follow LangChain's MULTI_PROMPT_ROUTER_TEMPLATE.
 // DeepSeek Harness experimental/im DEFAULT_DISPATCHER_PROMPT supplies the trust boundary,

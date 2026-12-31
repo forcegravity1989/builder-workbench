@@ -1,5 +1,3 @@
-import type { Topic } from './welink-topics'
-import { validTopics } from './welink-topics'
 // The bot's WeLink conversations and the Orca session a message continues: persisted per bot so a
 // restart finds the same conversation on the same sessions. Serial mode gives the whole conversation
 // one session, as it always did; parallel mode gives each sender their own, so their questions run at
@@ -9,6 +7,29 @@ import { join } from 'node:path'
 import { writeFileDurableSync } from '../../filesystem/durable-file-write'
 import { readWelinkGroupMode, type WelinkGroupMode } from './welink-group-mode'
 import { welinkGatewayFolder } from './welink-gateway-paths'
+
+export type Topic = {
+  sessionId: string
+  first: string
+  last: string
+  sender: string
+  pending?: string
+}
+function validTopics(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (t) =>
+        t &&
+        typeof t.sessionId === 'string' &&
+        t.sessionId &&
+        typeof t.first === 'string' &&
+        typeof t.last === 'string' &&
+        typeof t.sender === 'string' &&
+        (t.pending === undefined || typeof t.pending === 'string')
+    )
+  )
+}
 
 export type WelinkConversationEntry = {
   /** The session id this gateway named and WeLink echoes back on every chat of the conversation. */

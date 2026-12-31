@@ -458,7 +458,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
           supportsWelinkSmart(bot.agent)
             ? t(
                 'bots.settingsView.welink.smartHint',
-                'Smart mode shares topics within a group. Switching modes starts everyone fresh.'
+                'Serial shares one conversation. Parallel separates senders. Smart mode shares topics within a group. Switching modes starts everyone fresh.'
               )
             : t(
                 'bots.settingsView.welink.smartUnavailable',
@@ -478,13 +478,13 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="false">
-                {t('bots.settingsView.welink.serial', 'Serial')}
+                {t('bots.settingsView.welink.serial', 'Serial (group)')}
               </SelectItem>
               <SelectItem value="true">
-                {t('bots.settingsView.welink.parallel', 'Parallel')}
+                {t('bots.settingsView.welink.parallel', 'Parallel (sender)')}
               </SelectItem>
               <SelectItem value="smart" disabled={!supportsWelinkSmart(bot.agent)}>
-                {t('bots.settingsView.welink.smart', 'Smart parallel')}
+                {t('bots.settingsView.welink.smart', 'Smart parallel (topic)')}
               </SelectItem>
             </SelectContent>
           </Select>
