@@ -107,7 +107,7 @@ export type FixedAcceptanceBrowse = {
   originPlan: Pick<PlanningMaterial, 'version' | 'cycleId'>
   source: PlanningProgressSource
   acceptance: AcceptanceMaterial
-  plan: PlanningMaterial
+  plan: PlanningMaterial | null
 }
 
 /** Active PR/MR visual review session mounted inside the plan or acceptance screen. */

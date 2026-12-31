@@ -1,3 +1,4 @@
+import { useEffectEvent } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -61,21 +62,29 @@ export function useAcceptanceBoard({
     draft,
     controller,
     recoveryError,
-    recoveryText,
     loadedVersion,
     refresh: refreshDraft,
     clear: useRemoteDeletion,
     initializationSuppressed,
     loadedRefresh
   } = useAcceptanceDraft(recoveryKey, port, context.version ?? undefined, context.materialRefresh)
-  const catalog = useAcceptanceSources(history, materialPort, metricScope, context.materialRefresh)
+  const catalog = useAcceptanceSources(
+    history,
+    context.version ?? undefined,
+    metricScope,
+    context.materialRefresh
+  )
   const [error, setError] = useState<string | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const document = draft?.document
-  const fixed = useFixedAcceptancePlan(history, metricScope, document?.planRef)
+  const fixed = useFixedAcceptancePlan(
+    history,
+    metricScope,
+    document?.planRef.kind === 'committed' ? document.planRef : undefined
+  )
   const output = useAcceptanceOutput(context, controller)
   const associated = Boolean(document && document.version === context.version)
-  const readOnly = Boolean(context.syncing) || !associated || !fixed.plan
+  const readOnly = Boolean(context.syncing) || !associated || !fixed.plan || Boolean(fixed.stale)
   const lifetime = useRef({ active: true })
   // Set once the scope stops resolving (worktree deleted): later polls would fail the same way,
   // so the interval stands down instead of refreshing a dead error (#727). Latched on two
@@ -93,7 +102,7 @@ export function useAcceptanceBoard({
   }, [])
   const isCurrent = useCallback(() => lifetime.current.active, [])
   const selection = useRef({ value: 0 })
-  const canSave = useCallback(() => !context.syncing, [context.syncing])
+  const canSave = useCallback(() => !readOnly, [readOnly])
   const autosave = useMaterialAutosave({
     controller,
     draft,
@@ -167,14 +176,23 @@ export function useAcceptanceBoard({
     history,
     metricScope
   ])
+  const retryMissing = useEffectEvent(() => {
+    if (!controller.value) {
+      void catalog.refresh()
+      return refreshDraft()
+    }
+    if (document?.planRef.kind === 'committed' && (!fixed.plan || fixed.stale)) {
+      fixed.refresh()
+    }
+    return controller.refresh()
+  })
   useEffect(() => {
     gone.current = false
     goneMisses.current = 0
     const stopPolling = installWindowVisibilityInterval({
       run: () => {
         if (!context.syncing && !gone.current) {
-          void controller
-            .refresh()
+          void retryMissing()
             .then(() => {
               goneMisses.current = 0
             })
@@ -257,7 +275,6 @@ export function useAcceptanceBoard({
     draft,
     controller,
     recoveryError,
-    recoveryText,
     version: context.version ?? '',
     error: error ?? fixed.error ?? catalog.error,
     setError,
@@ -265,6 +282,7 @@ export function useAcceptanceBoard({
     scroll,
     document,
     plan: fixed.plan,
+    stale: fixed.stale,
     readOnly,
     refreshData,
     saving: autosave.saving,

@@ -21,6 +21,8 @@ type StoreOptions<T extends VersionDocumentIdentity> = {
   workflow: VersionWorkflow
   /** Feature-owned validation; the transaction core only owns the common identity envelope. */
   decode: (value: unknown) => T
+  decodeDisplay?: (value: unknown) => T
+  backupDirectory?: string
   /** Recheck native workspace authority after acquiring the document lock. */
   beforeCommit?: () => Promise<void>
 }
@@ -65,7 +67,7 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
       createDirectories
     )
 
-  function decode(raw: string, version: string): T {
+  function decode(raw: string, version: string, display = false): T {
     try {
       const value = JSON.parse(raw) as Record<string, unknown> | null
       if (value?.schema_version === 2) {
@@ -83,7 +85,9 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
       ) {
         throw new Error('材料文件的结构、版本或周期标识无法识别，未做任何修改')
       }
-      const decoded = options.decode(value)
+      const decoded = (display && options.decodeDisplay ? options.decodeDisplay : options.decode)(
+        value
+      )
       if (
         decoded.schema_version !== 3 ||
         decoded.version !== version ||
@@ -103,24 +107,24 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
     }
   }
 
-  function snapshot(raw: Buffer, version: string): VersionDocumentSnapshot<T> {
+  function snapshot(raw: Buffer, version: string, display = false): VersionDocumentSnapshot<T> {
     return {
-      document: decode(raw.toString('utf8'), version),
+      document: decode(raw.toString('utf8'), version, display),
       revision: materialContentRevision(raw)
     }
   }
 
-  async function readAt(file: string, version: string): Promise<VersionDocumentSnapshot<T> | null> {
+  async function readBytes(file: string) {
     let raw: Buffer
     try {
-      raw = await readFile(file)
+      raw = await readRegular(file)
     } catch (error) {
       if (isMissingFile(error)) {
         return null
       }
       throw error
     }
-    return snapshot(raw, version)
+    return raw
   }
 
   const revisionOf = (raw: Buffer) => `sha256:${createHash('sha256').update(raw).digest('hex')}`
@@ -147,10 +151,9 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
     }
     return readFile(file)
   }
-  async function preserveLegacy(file: string, raw: Buffer, revision: string) {
-    const backup = backupPath(file, revision)
+  async function preserve(backup: string, raw: Buffer) {
     try {
-      const handle = await open(backup, 'wx')
+      const handle = await open(backup, 'wx', 0o600)
       try {
         await handle.writeFile(raw)
         await handle.sync()
@@ -184,10 +187,13 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
     const next = snapshot(Buffer.from(payload, 'utf8'), input.version)
     return withMaterialDocumentLock(await pathFor(input.version, true), async (file, isCurrent) => {
       await pathFor(input.version)
-      const legacyRaw = migrate ? await readRegular(file) : null
+      const raw = await readBytes(file)
+      const legacyRaw = migrate ? raw : null
       const current = legacyRaw
         ? legacySnapshot(legacyRaw, input.version)
-        : await readAt(file, input.version)
+        : raw
+          ? snapshot(raw, input.version)
+          : null
       const currentRevision = current?.revision ?? null
       if (input.expectedRevision !== currentRevision) {
         throw new VersionDocumentError(
@@ -198,14 +204,37 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
       }
       await options.beforeCommit?.()
       if (legacyRaw) {
-        await preserveLegacy(file, legacyRaw, currentRevision!)
+        await preserve(backupPath(file, currentRevision!), legacyRaw)
         await options.beforeCommit?.()
+      }
+      if (!migrate && raw && options.backupDirectory) {
+        if (snapshot(raw, input.version).document.cycleId !== next.document.cycleId) {
+          throw new VersionDocumentError('revision-conflict', '材料周期已改变，已保留原件。')
+        }
+        await preserve(
+          join(
+            options.backupDirectory,
+            `monica-${options.workflow}-${revisionOf(raw).slice(7)}.json`
+          ),
+          raw
+        )
       }
       const committed = await writeFileDurableIfCurrent(
         durableWriteTempPath(file),
         file,
         payload,
-        isCurrent
+        async () => {
+          await options.beforeCommit?.()
+          const latest = await readBytes(file)
+          if (latest ? !raw?.equals(latest) : raw !== null) {
+            throw new VersionDocumentError(
+              'revision-conflict',
+              '保存期间材料已更新，已保留输入。',
+              latest ? materialContentRevision(latest) : null
+            )
+          }
+          return isCurrent()
+        }
       )
       if (!committed) {
         throw new VersionDocumentError(
@@ -218,7 +247,8 @@ export function createVersionDocumentStore<T extends VersionDocumentIdentity>(
   }
   return {
     async read(version) {
-      return readAt(await pathFor(version), version)
+      const raw = await readBytes(await pathFor(version))
+      return raw ? snapshot(raw, version, true) : null
     },
     async readLegacy(version, sourceRevision) {
       const current = await pathFor(version)

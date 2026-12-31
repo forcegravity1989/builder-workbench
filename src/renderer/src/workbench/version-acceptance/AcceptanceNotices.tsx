@@ -2,17 +2,10 @@ import { ErrorDetails } from '../error-feedback'
 import type { AcceptanceMaterial } from '../../../../shared/workbench/version-material'
 import type { MaterialDraft, MaterialDraftController } from '../version-cycle/material-draft'
 
-/**
- * 提示只留一行短句（2026-10-23 拍板：板面不铺裸 JSON）。会中 CAS 冲突正常走
- * 字段归属静默合并（acceptance-merge.ts），这里只剩一行合并回执；仅当合并基线
- * 缺失（如杀进程恢复的本机脏草稿再遇冲突）才退回人工处置——两个按钮，不展示
- * 内容正文。复制链必须走带写入校验的 IPC 剪贴板：navigator.clipboard 在真壳
- * 会静默失效，人会以为已复制（2026-10-22 计划屏真机已踩到）。
- */
+/** 同处修改和缺失基线保留双方内容，采用远端前必须成功复制本地输入。 */
 export function AcceptanceNotices({
   error,
   recoveryError,
-  recoveryText,
   draft,
   controller,
   setError,
@@ -21,7 +14,6 @@ export function AcceptanceNotices({
 }: {
   error: string | null
   recoveryError: string | null
-  recoveryText: string | null
   draft: MaterialDraft<AcceptanceMaterial> | null
   controller: MaterialDraftController<AcceptanceMaterial>
   setError(message: string): void
@@ -46,21 +38,6 @@ export function AcceptanceNotices({
         <p role="status" className="acc-notice">
           {draft.notice}
         </p>
-      )}
-      {recoveryText && (
-        <details className="va-conflict">
-          <summary>保留的本机恢复原件（可复制转出）</summary>
-          <button
-            className="wb-btn wb-btn-sm"
-            onClick={() =>
-              void window.api.ui
-                .writeClipboardText(recoveryText)
-                .catch((reason) => setError(String(reason)))
-            }
-          >
-            复制恢复原文
-          </button>
-        </details>
       )}
       {draft && draft.remote !== undefined && (
         <details className="va-conflict">

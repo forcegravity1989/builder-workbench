@@ -128,17 +128,26 @@ export function issueMarkFor(
   return key ? stored?.[key] : undefined
 }
 
-export function issueNoteFor(
+export function issueNoteKeyFor(
   result: GoalResultAnnotations,
   reference: IssueReference,
   relatedIssues: readonly IssueReference[],
   snapshots?: readonly VersionTaskSnapshot[]
 ): string | undefined {
   const stored = result.issueNotes
-  const key = annotationKeys(reference, relatedIssues, snapshots, stored).find(
+  return annotationKeys(reference, relatedIssues, snapshots, stored).find(
     (candidate) => stored?.[candidate] !== undefined
   )
-  return key ? stored?.[key] : undefined
+}
+
+export function issueNoteFor(
+  result: GoalResultAnnotations,
+  reference: IssueReference,
+  relatedIssues: readonly IssueReference[],
+  snapshots?: readonly VersionTaskSnapshot[]
+): string | undefined {
+  const key = issueNoteKeyFor(result, reference, relatedIssues, snapshots)
+  return key ? result.issueNotes?.[key] : undefined
 }
 
 /** The carry mark is the only Issue-level mark left; risk marking is retired. */

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -30,6 +31,23 @@ const plan: PlanningMaterial = {
 const scope = { repoId: 'repo', worktreeId: 'plan', hostId: 'local', workflow: 'plan' as const }
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, stdio: 'pipe' }).toString().trim()
+
+async function commitPlan(root: string, data = plan) {
+  const path = '.bw/planning/v0.5/data.json'
+  await mkdir(join(root, '.bw/planning/v0.5'), { recursive: true })
+  await writeFile(join(root, path), JSON.stringify(data))
+  git(root, 'add', '-f', path)
+  git(root, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '-m', 'Plan')
+  return {
+    kind: 'committed' as const,
+    version: data.version,
+    cycleId: data.cycleId,
+    sourceCommit: git(root, 'rev-parse', 'HEAD'),
+    revision: `sha256:${createHash('sha256')
+      .update(git(root, 'show', `HEAD:${path}`))
+      .digest('hex')}`
+  }
+}
 
 async function checkScheduledInitialization(
   service: Pick<ReturnType<typeof createService>, 'initializeEmptyPlan' | 'read'>,
@@ -168,14 +186,48 @@ describe('native version material service', () => {
       preparedArtifacts: [],
       results: []
     }
-    await service.save({
+    await expect(
+      service.save({
+        ...scope,
+        workflow: 'acceptance',
+        worktreeId: 'acceptance',
+        version: 'v0.5',
+        expectedRevision: null,
+        document: result
+      })
+    ).rejects.toThrow('已提交')
+    const first = await commitPlan(acceptance)
+    result.planRef = await commitPlan(acceptance, {
+      ...plan,
+      minutes: { confirmed: true, consensus: ['更新纪要'], followups: [] }
+    })
+    const initial = await service.save({
       ...scope,
       workflow: 'acceptance',
       worktreeId: 'acceptance',
       version: 'v0.5',
       expectedRevision: null,
-      document: result
+      document: { ...result, planRef: { ...result.planRef, sourceCommit: first.sourceCommit } }
     })
+    expect(
+      JSON.parse(await readFile(join(acceptance, '.bw/planning/v0.5/acceptance.json'), 'utf8'))
+    ).toEqual(result)
+    const changedRef = await commitPlan(acceptance, {
+      ...plan,
+      goals: [{ ...plan.goals[0], title: '实际变更' }]
+    })
+    for (const planRef of [changedRef, { ...result.planRef, cycleId: 'other' }]) {
+      await expect(
+        service.save({
+          ...scope,
+          workflow: 'acceptance',
+          worktreeId: 'acceptance',
+          version: 'v0.5',
+          expectedRevision: initial.revision,
+          document: { ...result, planRef }
+        })
+      ).rejects.toThrow(/目标或标准已变|计划周期不同/)
+    }
     expect(
       JSON.parse(await readFile(join(acceptance, '.bw/planning/v0.5/acceptance.json'), 'utf8'))
     ).toEqual(result)
@@ -217,13 +269,7 @@ describe('native version material service', () => {
       schema_version: 3,
       version: 'v0.5',
       cycleId: 'acceptance-1',
-      planRef: {
-        kind: 'committed',
-        version: 'v0.5',
-        cycleId: 'cycle-1',
-        revision: `sha256:${'a'.repeat(64)}`,
-        sourceCommit: '1'.repeat(40)
-      },
+      planRef: await commitPlan(acceptance),
       candidateRef: candidate,
       preparedArtifacts: [],
       results: []

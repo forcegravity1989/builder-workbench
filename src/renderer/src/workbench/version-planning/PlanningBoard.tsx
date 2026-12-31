@@ -95,9 +95,11 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
     scopeKey,
     worktreeId,
     context.worktreeInstanceId,
-    context.version
+    context.version,
+    'plan',
+    plan?.cycleId
   ])
-  const annotations = useBoardAnnotations(boardIdentity)
+  const annotations = useBoardAnnotations(`material-notes:${boardIdentity}`)
   const chatCollapsed = usePlanChatCollapsed()
   const metricScope = useMemo(
     () => (scope && worktreeId ? { repoId: scope.repoId, hostId: scope.hostId, worktreeId } : null),

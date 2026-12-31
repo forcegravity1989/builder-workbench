@@ -46,7 +46,7 @@ cycleId 标识同一版本同一流程的材料身份，不是自然周、原生
 
 计划 `summary.progressSource` 是可选的已归档验收引用，只包含 version/cycleId/sourceCommit/revision，流程固定为 acceptance，项目与宿主来自当前原生上下文；没有该字段的材料仍有效。新计划默认按材料版本顺序选择紧邻前版，并只检查该版的验收；前版只有计划没有验收时提示尚未完成验收，回顾留空，不跳到更早版本。首版没有前版则留空。已有 progressSource 保持固定，不因出现新版本而改写。页面读取固定提交并核对材料修订及其 planRef；保存格式通过不能代替归档或内容核验。来源不可用时保留原输入，不改读最新记录，也不把读取失败当作没有验收。
 
-现行 planRef 的 kind 固定为 committed，字段为 version/cycleId/revision/sourceCommit，不接受草案来源。项目身份由请求的原生项目上下文约束，材料路径从 version 推导为 .bw/planning/<version>/data.json。修订（revision）是材料内容指纹：固定提交引用保持原始指纹，当前工作材料的指纹不分换行形态，归档核对不因换行差异误报。**开始验收会话不以计划归档 PR 合入为门禁**：助手首轮核对并提醒未合入状态，不自动合入。验收材料仍须建立在可读且身份核对通过的已提交固定计划上；来源缺失时保留空目标，不伪造材料、目标或 planRef。
+现行 planRef 的 kind 固定为 committed，字段为 version/cycleId/revision/sourceCommit，不接受草案来源。项目身份由请求的原生项目上下文约束，材料路径从 version 推导为 .bw/planning/<version>/data.json。修订（revision）是材料内容指纹：固定提交引用保持原始指纹，当前工作材料的指纹不分换行形态，归档核对不因换行差异误报。**开始验收会话不以计划归档 PR 合入为门禁**：助手首轮核对并提醒未合入状态，不自动合入。验收材料仍须建立在可读且身份核对通过的已提交固定计划上；来源暂缺时分别保留可核实的验收、纪要和未对应记录，不伪造材料、目标或 planRef。创建或变更关联时先用 git rev-parse 确定完整提交，再对 git show <完整提交>:.bw/planning/<版本>/data.json 输出的原始字节计算 SHA-256，禁用终端转码或换行转换。核对版本和周期，不混用工作稿内容与提交。若旧引用混用了两次提交，核实指纹及完整目标相同后自动选用对应提交。目标或验收标准有变化时保留原记录，先请人决定如何重新验收。
 
 指标 ref 保存 name/definitionHash/configurationCommit；readingEvidence 保存 ref/value/unit/source/collectedAt/collectorRevision。新业务采集只使用日/周历史窗口，observation 记录 start/end/granularity/timezone；旧的即时读数形态只保留为历史证据的解释，不恢复当前值采集。计划 baseline 不被新采集覆盖；**验收板面不设指标区**，指标证据只进验收证据报告（随各 Issue 的验收件归并）；「本版目标值 vs 本期读数」对比已随 #471 举证前移退役。用户明确需要额外指标时，可在会话中按最新目录补充 readings；新旧配置不同不阻止采集。由人追溯核对可比性，不自动改原承诺或判断达成。不另建每日台账，来源真实性由指标服务及消费方核验。
 
@@ -75,6 +75,8 @@ workflow 是模型写入材料的 SOP 进度节：`stage` 记录最近完成的�
 实际工具为 `ORCA bw materials context/select/list/read/save/add-artifact/schema`，共用 `--repo-id <id> --worktree-id <id> --workflow plan|acceptance`，host-id 在所选 runtime 内解释，默认 local；SSH 工作树使用宿主提供的 ssh: 身份。context 返回绑定版本，select 只接受同一个版本，不保存选版。无有效绑定时，停止材料和归档操作，由用户进入正确的工作区。list 只列工作区绑定版本；read 需要 `--version <已确认版本>`，返回 document/revision 或 null。save 再传 `--input <JSON 草稿文件>` 或 `--input-stdin`（二选一）；SSH 会话通过标准输入传 JSON，由 Orca 原生 CLI bridge 转发，不把远端草稿路径交给客户端读文件；更新必须使用刚读到的 `--expected-revision <revision>`，明确新建用 `--create`，二者互斥。add-artifact 只用于验收材料，再传 `--kind <kind> --location <工作树相对路径>`，可选 `--artifact-id/--command/--checksum`：一条命令在拥有工作树的一侧完成制品登记——文件必须真实存在（不存在如实报错，mtime 作 generatedAt），candidateRef 复用材料现有值（候选未固定报错），同 artifactId 覆盖而非追加，写走同一事务核，revision 冲突自动重读重试一次、仍冲突报 currentRevision；命令不收文档，人工字段按构造原样往返。结构通过 `ORCA bw materials schema --workflow plan|acceptance --json` 读取（随 CLI 打包，无需 BW 源码或运行中的应用）；跨字段约束仍由 save 校验。
 
 冲突命令以非零状态返回 revision-conflict 及 currentRevision，原材料和输入草稿保留；重读并合并后重试，不循环覆盖。页面走同一 runtime RPC，直接编辑自动保存；「更新代码」先把本屏工作树快进到主干最新、再重读宿主材料和版本候选并保留未保存输入，快进不了时保持原样并提示交会话处理、材料仍照常重读。文件保存不自行采集指标或验证人的身份，存入 reading/decision 字段不能据此点绿灯，业务消费方必须核对真实来源。
+
+每次写入前重新读取材料，按原修订比较这次要改的字段，保留其他人的更新。同一处已有不同改动时保留人工输入和待处理建议，不用新修订强行覆盖。通过材料命令保存，服务替换前在该工作树的 Git 目录保留按修订区分的副本。
 
 人工字段守卫保护：计划 `summary.risks` 与计划 minutes 的人工标记（confirmed/confirmedAt 及 followups[].closed；已确认时整节冻结，未确认时模型可写正文）；验收 `results[].decision/note/nextStep/issueNotes/issueMarks`、验收 minutes 的 confirmed/confirmedAt（已确认时整节冻结，未确认时模型可写正文）；以及旧格式材料的全部只读字段（轮次、会议指导、风险标记、目标级交付件与材料链接、目标级进展、材料备齐核对记录等）。模型/CLI 只能原样往返这些人工值；新增非空值、修改或删除均会被拒绝，不能用直接编辑文件绕过。验收材料的 planRef 必须是 kind=committed，模型不得用草案计划创建或改写验收。写入材料的文本字段保持周整：分段换行、多条用序号或短横线列举，不把多件事挤成一段。
 
