@@ -1,0 +1,39 @@
+CONTEXT.md
+  s_75b6bff5cd65e1::t_fa8572909abf0b 37
+docs/04-design-system/guidance.md
+  s_0494e585bc2378::t_1a2e10ac7f472a 77-115,131
+docs/05-features/connectors/STATUS.md
+  s_75b6bff5cd65e1::t_1af5a6a48695ce 49,51-52
+docs/05-features/connectors/intent.md
+  s_75b6bff5cd65e1::t_93fb9836e0461e 9
+docs/05-features/connectors/spec.md
+  s_0494e585bc2378::t_0a913f8de3a91c 37,43,45,47-51,143,146-147
+docs/06-module/会话与执行.md
+  s_75b6bff5cd65e1::t_66e36cf83f6bd8 39-41
+ref/orca-customizations/behaviors/M186.json
+  s_0494e585bc2378::t_cae80f2a7d695e 2,5-6,9,11-12,18-19,25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "5f892579ac175d374e7870fc60736d719aa50355",
+  "prompts": {},
+  "sessions": {
+    "s_0494e585bc2378": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c1-5e2c-7b01-bca0-1508e33da773",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_75b6bff5cd65e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b4-6930-7af0-ac22-00d11b2ba923",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
