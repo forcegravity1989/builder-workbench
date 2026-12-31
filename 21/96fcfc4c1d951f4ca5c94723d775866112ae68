@@ -1,0 +1,26 @@
+src/main/workbench/lulu-speech.ts
+  s_15aac0bcca66ef::t_7c8aa8ab7e8b07 1,10,64-65,74-76,92-95
+  s_15aac0bcca66ef::t_fc9416f9b3f474 66-73
+  s_15aac0bcca66ef::t_553f9d44950d9e 97-99
+src/renderer/src/components/dictation/LuluStatus.tsx
+  s_15aac0bcca66ef::t_7c8aa8ab7e8b07 2-3,29,32-35,37-40,51,53,55,57,59-60,67,75,82
+src/main/workbench/lulu-models.ts
+  s_15aac0bcca66ef::t_7c8aa8ab7e8b07 1,188-193,198-203
+  s_15aac0bcca66ef::t_553f9d44950d9e 204-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "2196fcfc4c1d951f4ca5c94723d775866112ae68",
+  "prompts": {},
+  "sessions": {
+    "s_15aac0bcca66ef": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca69-25ba-7671-b953-01a784838885",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
