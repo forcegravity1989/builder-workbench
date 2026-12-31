@@ -1,0 +1,59 @@
+docs/05-features/team-collaboration/spec.md
+  s_fd53b8c796b9dd::t_1b9c70699cbce1 107
+ref/orca-customizations/behaviors/M471427991179197324879132255954.json
+  s_716fde05cf7cf2::t_a8c6dea212fe50 2,28
+ref/orca-customizations/paths/e538a0d0d0790f19b9e1-bot-host-kept-lists.ts.json
+  s_fd53b8c796b9dd::t_8a37d92388d645 1-11
+src/renderer/src/components/bots/use-delete-bot.ts
+  s_86746367100964::t_af497639a8ef01 101-113
+src/renderer/src/i18n/locales/en.json
+  s_fd53b8c796b9dd::t_29acacef58e9ed 31003
+src/renderer/src/i18n/locales/zh.json
+  s_fd53b8c796b9dd::t_227effc0ec9409 31885
+src/renderer/src/lib/bot-catalog-snapshot.ts
+  s_fd53b8c796b9dd::t_246abf5bc0e803 9,65,69,73-75,77
+src/renderer/src/lib/bot-host-kept-lists.ts
+  s_fd53b8c796b9dd::t_c34db10037fc60 138-166,184
+tests/monica-e2e/cases/bots/remove-offline-paired.spec.ts
+  s_0494e585bc2378::t_5c4e5240c418f2 18-19,52,209-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "db926c7550463cfe34dba782b13f05e2714ef79a",
+  "prompts": {},
+  "sessions": {
+    "s_0494e585bc2378": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c1-5e2c-7b01-bca0-1508e33da773",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_716fde05cf7cf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ad-6320-7061-8a8f-a04aa91632d0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_86746367100964": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ba-d900-79f3-a3e4-54027c630275",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_fd53b8c796b9dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b7-4889-73b0-adb9-76f288671191",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
