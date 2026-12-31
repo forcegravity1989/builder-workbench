@@ -1,3 +1,4 @@
+import { workbenchTeamLinks } from '../runtime/rpc/server/pairing/workbench-runtime-link-token'
 import { notifyRuntimeAccessChange } from '../workbench/runtime-access-changes'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
@@ -158,6 +159,7 @@ export function registerMobileHandlers(
         reach?: RuntimePairingReach
         accessMode?: RuntimeAccessMode
         teamBinding?: RuntimeTeamBinding
+        teamLinkDeviceId?: string
         name?: string
         avatar?: string
       }
@@ -185,6 +187,28 @@ export function registerMobileHandlers(
           : undefined
       const ownerAvatar = namedByCaller || owner === null ? undefined : owner.avatar
       const displayAvatar = callerAvatar ?? ownerAvatar
+      if (
+        args?.accessMode === 'team-read' &&
+        args.teamBinding &&
+        args.reach === 'network' &&
+        !args.rotate
+      ) {
+        const registry = rpcServer.getDeviceRegistry()
+        const links = registry ? workbenchTeamLinks(registry, args.teamBinding.memberId) : []
+        if (
+          (links.length > 1 || args.teamLinkDeviceId !== undefined) &&
+          !links.some((link) => link.deviceId === args.teamLinkDeviceId)
+        ) {
+          return {
+            available: false as const,
+            teamLinks: links.map((link) => ({
+              deviceId: link.deviceId,
+              createdAt: link.pairedAt,
+              groupId: link.teamBinding?.teamGroupId
+            }))
+          }
+        }
+      }
       const direct = await requestRuntimePairingOffer(
         rpcServer,
         {
@@ -195,6 +219,7 @@ export function registerMobileHandlers(
           avatar: displayAvatar,
           accessMode: args?.accessMode,
           teamBinding: args?.teamBinding,
+          teamLinkDeviceId: args?.teamLinkDeviceId,
           offerTtlMs: args?.accessMode === 'team-read' ? undefined : RUNTIME_PAIRING_OFFER_TTL_MS
         },
         getDefaultRouteInterfaceNames
@@ -294,6 +319,7 @@ export function registerMobileHandlers(
       const changed =
         args.accessMode === 'full'
           ? device.parentDeviceId !== undefined &&
+            device.teamBinding !== undefined &&
             rpcServer.getMobileSocketWiring?.()?.isDeviceConnected(device.deviceId) === true &&
             registry.setAccessMode(device.deviceId, 'full')
           : device.teamBinding !== undefined &&

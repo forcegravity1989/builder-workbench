@@ -7,6 +7,8 @@ import type {
 import type { RuntimeHostDescriptor } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import type { RemoteRuntimeCallerIdentity } from '../../../../../shared/remote-runtime-caller-identity'
 import { stripPlaintextTokensForDisk } from './device-token-hash'
+import { isWorkbenchProduct } from '../../../../startup/workbench-product'
+import { workbenchTeamLinks } from './workbench-runtime-link-token'
 import { mintTokenDevice } from './device-credential'
 import { planDeviceKeyFork } from './device-key-fork'
 import {
@@ -85,7 +87,7 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     scope: DeviceScope = 'mobile',
     pairingReach: RuntimePairingReach = 'network',
     grants: readonly RuntimeDeviceGrant[] = [],
-    options: PendingOfferOptions = {}
+    options: PendingOfferOptions & { teamLinkDeviceId?: string } = {}
   ): TokenDeviceEntry {
     // Never show a QR for an offer an admin removed on disk.
     this.adoptExternalEdits({ fresh: true })
@@ -93,6 +95,37 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     const live = withoutExpiredUnboundOffers(this.devices, this.seenDeviceIds)
     if (live !== this.devices) {
       this.saveOrLog({}, 'prune expired pairing offers', this.devices, live)
+    }
+    if (
+      scope === 'runtime' &&
+      options.accessMode === 'team-read' &&
+      options.teamBinding &&
+      pairingReach === 'network' &&
+      isWorkbenchProduct() &&
+      !options.headlessOffer &&
+      !options.deviceId &&
+      !options.createdByDeviceId &&
+      !grants.length &&
+      options.offerTtlMs === undefined
+    ) {
+      const { memberId, teamGroupId } = options.teamBinding
+      if (!memberId.trim() || !teamGroupId.trim()) {
+        throw new Error('A team link requires a sharing account and group')
+      }
+      const links = workbenchTeamLinks(this, memberId)
+      const selected =
+        options.teamLinkDeviceId === undefined
+          ? links.length === 1
+            ? links[0]
+            : undefined
+          : links.find((link) => link.deviceId === options.teamLinkDeviceId)
+      if (selected) {
+        return selected
+      }
+      if (links.length || options.teamLinkDeviceId !== undefined) {
+        throw new Error('Select a current team link before sharing')
+      }
+      return this.addDevice(name, scope, pairingReach, grants, options)
     }
     // Reuse only identical grants so re-advertisement cannot expand permissions.
     const existing = this.getPendingDevice(
@@ -250,6 +283,8 @@ export class DeviceRegistry extends DeviceRegistrySightings {
       parent.scope !== 'runtime' ||
       parent.parentDeviceId ||
       !parent.teamBinding ||
+      !identity.memberId.trim() ||
+      !identity.name.trim() ||
       effectiveRuntimeAccessMode(parent) !== 'team-read'
     ) {
       return parent
@@ -258,25 +293,29 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     const memberId = identity.memberId.toLowerCase()
     try {
       this.adoptExternalEdits({ fresh: true })
+      const current = this.getDevice(parent.deviceId)
+      if (
+        !current ||
+        current.teamBinding?.teamGroupId !== teamGroupId ||
+        current.teamBinding.memberId !== parent.teamBinding.memberId ||
+        effectiveRuntimeAccessMode(current) !== 'team-read'
+      ) {
+        return parent
+      }
       const existing = this.devices.find(
         (row) =>
           row.scope === 'runtime' &&
-          row.parentDeviceId !== undefined &&
+          row.parentDeviceId === parent.deviceId &&
           row.teamBinding?.teamGroupId === teamGroupId &&
           row.teamBinding.memberId.toLowerCase() === memberId
       )
       if (existing) {
         const updated = {
           ...existing,
-          parentDeviceId: parent.deviceId,
           name: identity.name,
           ...(identity.avatar ? { avatar: identity.avatar } : {})
         }
-        if (
-          updated.name !== existing.name ||
-          updated.avatar !== existing.avatar ||
-          updated.parentDeviceId !== existing.parentDeviceId
-        ) {
+        if (updated.name !== existing.name || updated.avatar !== existing.avatar) {
           this.replaceRow(existing.deviceId, () => updated)
         }
         return this.getDevice(updated.deviceId) ?? parent
