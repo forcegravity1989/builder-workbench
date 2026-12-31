@@ -27,14 +27,17 @@ export async function committedPlan(
     }
   }
   const original = await read(ref.sourceCommit).catch(() => null)
-  if (original?.document.cycleId === ref.cycleId && original.revision === ref.revision) {
-    return original
+  if (!original) {
+    throw new HistorySourceError('history-unavailable', '暂时无法读取已提交的计划。')
   }
-  if (original && original.document.cycleId !== ref.cycleId) {
+  if (original.document.cycleId !== ref.cycleId) {
     throw new HistorySourceError('history-identity-mismatch', '计划周期不同')
   }
-  // Older writers sometimes paired the previous commit with the revision after
-  // minutes changed. Find those exact bytes and compare the complete goal objects.
+  if (original.revision === ref.revision) {
+    return original
+  }
+  // A minutes edit can change the revision without changing the goals. Verify
+  // both committed snapshots before accepting a different source commit.
   async function* revisions() {
     const heads = new Set(await tips())
     yield* heads
@@ -64,13 +67,13 @@ export async function committedPlan(
     ) {
       continue
     }
-    if (original && !isDeepStrictEqual(original.document.goals, candidate.document.goals)) {
+    if (!isDeepStrictEqual(original.document.goals, candidate.document.goals)) {
       break
     }
     return candidate
   }
   throw new HistorySourceError(
-    original ? 'history-identity-mismatch' : 'history-unavailable',
-    original ? '计划目标或验收标准尚未核实，原记录已保留。' : '暂时无法读取已提交的计划。'
+    'history-identity-mismatch',
+    '计划目标或验收标准尚未核实，原记录已保留。'
   )
 }

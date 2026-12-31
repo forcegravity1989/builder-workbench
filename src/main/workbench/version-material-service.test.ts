@@ -186,28 +186,28 @@ describe('native version material service', () => {
       preparedArtifacts: [],
       results: []
     }
-    await expect(
-      service.save({
-        ...scope,
-        workflow: 'acceptance',
-        worktreeId: 'acceptance',
-        version: 'v0.5',
-        expectedRevision: null,
-        document: result
-      })
-    ).rejects.toThrow('已提交')
+    const acceptanceScope = {
+      ...scope,
+      workflow: 'acceptance' as const,
+      worktreeId: 'acceptance',
+      version: 'v0.5'
+    }
+    const create = (document: AcceptanceMaterial) =>
+      service.save({ ...acceptanceScope, expectedRevision: null, document })
+    await expect(create(result)).rejects.toThrow('已提交')
     const first = await commitPlan(acceptance)
     result.planRef = await commitPlan(acceptance, {
       ...plan,
       minutes: { confirmed: true, consensus: ['更新纪要'], followups: [] }
     })
-    const initial = await service.save({
-      ...scope,
-      workflow: 'acceptance',
-      worktreeId: 'acceptance',
-      version: 'v0.5',
-      expectedRevision: null,
-      document: { ...result, planRef: { ...result.planRef, sourceCommit: first.sourceCommit } }
+    const unavailable = { ...result.planRef, sourceCommit: 'e'.repeat(40) }
+    await expect(create({ ...result, planRef: unavailable })).rejects.toThrow(
+      '暂时无法读取已提交的计划'
+    )
+    expect(await service.read(acceptanceScope)).toBeNull()
+    const initial = await create({
+      ...result,
+      planRef: { ...result.planRef, sourceCommit: first.sourceCommit }
     })
     expect(
       JSON.parse(await readFile(join(acceptance, '.bw/planning/v0.5/acceptance.json'), 'utf8'))
@@ -216,17 +216,14 @@ describe('native version material service', () => {
       ...plan,
       goals: [{ ...plan.goals[0], title: '实际变更' }]
     })
-    for (const planRef of [changedRef, { ...result.planRef, cycleId: 'other' }]) {
+    for (const planRef of [unavailable, changedRef, { ...result.planRef, cycleId: 'other' }]) {
       await expect(
         service.save({
-          ...scope,
-          workflow: 'acceptance',
-          worktreeId: 'acceptance',
-          version: 'v0.5',
+          ...acceptanceScope,
           expectedRevision: initial.revision,
           document: { ...result, planRef }
         })
-      ).rejects.toThrow(/目标或标准已变|计划周期不同/)
+      ).rejects.toThrow(/目标或标准已变|计划周期不同|暂时无法读取已提交的计划/)
     }
     expect(
       JSON.parse(await readFile(join(acceptance, '.bw/planning/v0.5/acceptance.json'), 'utf8'))
