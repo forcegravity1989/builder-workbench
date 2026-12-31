@@ -193,3 +193,50 @@ export function countUnresolvedReviewCommentsSince(
 export function reviewNotificationCount(state: ReviewNotificationsState): number {
   return state.incoming.length + state.outgoing.length
 }
+
+const RATE_LIMIT_RE = /rate\s*limit|too\s+many\s+requests|\b429\b|abuse\s+detection|限流/i
+const AUTH_RE =
+  /\b401\b|\b403\b|bad\s+credentials|not\s+logged\s+in|gh\s+auth|unauthorized|authentication|saml|sso|未登录|认证|授权|无权/i
+const NETWORK_RE =
+  /timed?\s*out|etimedout|econnreset|econnrefused|enotfound|eai_again|fetch\s+failed|could\s+not\s+resolve\s+host|network|socket\s+hang\s+up|超时|网络/i
+const NOT_FOUND_OR_RENAMED_RE =
+  /\b404\b|not\s+found|could\s+not\s+resolve\s+to\s+a\s+(?:pullrequest|repository)|GitHub\s+未返回通知指定的\s*PR|Couldn't\s+load\b/i
+const HOST_OFFLINE_RE = /主机未连接|主机授权|配对已变更|disconnected|offline/i
+const DIRECT_CHINESE_REASON_RE =
+  /暂时无法访问|检视线程|无法确认|MR\s*状态|无法识别|无法解析|已重命名|仓库路径|未接入工作台|存档无法读取/
+
+/**
+ * Produces a concise user-facing error summary that directly names the real
+ * failure cause (rate limit, auth, network, repo rename, etc.) instead of
+ * hiding it behind a generic placeholder.
+ */
+export function summarizeReviewReadbackError(error: string): string {
+  const firstLine =
+    error
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find(Boolean) ?? ''
+  const cleaned = firstLine.replace(/^(?:Error|gh):\s*/i, '').trim()
+  if (!cleaned) {
+    return '读取评审结果失败'
+  }
+  if (RATE_LIMIT_RE.test(error)) {
+    return /github/i.test(error) ? 'GitHub 接口已限流，请稍后重试' : '接口已限流，请稍后重试'
+  }
+  if (HOST_OFFLINE_RE.test(error)) {
+    return '关联主机未连接或授权已变更'
+  }
+  if (AUTH_RE.test(error)) {
+    return '认证或权限已失效，请检查登录状态'
+  }
+  if (NETWORK_RE.test(error)) {
+    return '网络连接失败或请求超时'
+  }
+  if (DIRECT_CHINESE_REASON_RE.test(cleaned)) {
+    return cleaned.length > 36 ? `${cleaned.slice(0, 35)}…` : cleaned
+  }
+  if (NOT_FOUND_OR_RENAMED_RE.test(error)) {
+    return '未找到对应 PR 或仓库已改名'
+  }
+  return cleaned.length > 36 ? `读取失败：${cleaned.slice(0, 32)}…` : `读取失败：${cleaned}`
+}

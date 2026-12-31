@@ -219,7 +219,9 @@ export function WorkbenchRail({
             ) : null}
           </>
         ) : null}
-        <SshStatusSegment variant="rail" railTooltipSide={tooltipSide} />
+        <div className="flex" data-contextual-tour-target="workbench-wall-hosts">
+          <SshStatusSegment variant="rail" railTooltipSide={tooltipSide} />
+        </div>
         <SidebarSettingsHelpMenu settingsButtonRef={settingsButtonRef} />
       </div>
     </nav>

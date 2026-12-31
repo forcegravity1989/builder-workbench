@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import React, { useId, useMemo, useRef, useState } from 'react'
 import { Label } from '../../ui/label'
 import { RotateCcw } from 'lucide-react'
@@ -79,7 +80,7 @@ export function TerminalPredictiveEchoSetting({
       }
       const managedSshTargetId = getManagedOrcadSshTargetId(env)
       if (managedSshTargetId) {
-        managedBySshTarget.set(managedSshTargetId, { id: env.id, name: env.name })
+        managedBySshTarget.set(managedSshTargetId, { id: env.id, name: runtimeDisplayName(env) })
       }
     }
     const emittedRuntimeIds = new Set<string>()
@@ -121,7 +122,7 @@ export function TerminalPredictiveEchoSetting({
         label:
           labelOverrides.get(runtimeHostId) ??
           (aliasSshHostId ? labelOverrides.get(aliasSshHostId) : undefined) ??
-          (env.name || env.id)
+          (runtimeDisplayName(env) || env.id)
       })
     }
     return next

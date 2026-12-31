@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
 import { captureWorktreeOperationGenerationSnapshot } from '../../workspace/ownership/worktree-operation-generation'
@@ -113,7 +114,7 @@ export function gitGraphUpdateMessage(worktreeId: string, t: Translate = transla
       ? state.runtimeEnvironments?.find((entry) => entry.id === environmentId)
       : undefined
   return t('gitGraph.updateHost', 'Update Orca on {{host}} to open the Git Graph', {
-    host: environment?.name ?? scope?.route.executionHostId ?? ''
+    host: runtimeDisplayName(environment) ?? scope?.route.executionHostId ?? ''
   })
 }
 

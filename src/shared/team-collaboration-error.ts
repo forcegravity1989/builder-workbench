@@ -1,5 +1,7 @@
 import { TEAM_DIRECTORY_MEMBER_NOT_MATCHED } from './team-directory'
 
+export const TEAM_MEMBER_QUERY_RATE_LIMIT = '查询 WeLink 群成员时触发限流（HTTP 429），请稍后重试。'
+
 export type TeamCollaborationErrorKind =
   | 'rate-limit'
   | 'not-installed'
@@ -150,7 +152,9 @@ export function resolveTeamCollaborationError(error: unknown): ResolvedTeamColla
   ) {
     return {
       kind: 'rate-limit',
-      reason: 'WeLink 接口触发限流（HTTP 429），请稍等几秒后重试。',
+      reason: unwrapped.includes(TEAM_MEMBER_QUERY_RATE_LIMIT)
+        ? TEAM_MEMBER_QUERY_RATE_LIMIT
+        : 'WeLink 接口触发限流（HTTP 429），请稍等几秒后重试。',
       action: 'retry',
       unwrapped
     }

@@ -292,7 +292,7 @@ export default function OnboardingFlow({
               )}
             >
               {launch.page === 'w3' ? (
-                <W3Login onPendingChange={launch.setLoginPending} />
+                <W3Login firstLaunch onPendingChange={launch.setLoginPending} />
               ) : launch.page === 'team' ? (
                 <Team
                   choices={launch.choices}
@@ -350,6 +350,7 @@ export default function OnboardingFlow({
                     ))}
                   {currentStep.id === 'theme' && (
                     <ThemeStep
+                      initialIvory={launch.enabled ? flow.initialIvory : undefined}
                       theme={flow.theme}
                       onThemeChange={flow.setTheme}
                       settings={flow.settings}

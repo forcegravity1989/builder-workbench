@@ -11,10 +11,11 @@ import type { PairedServerListItem } from '../../../../../shared/rpc-contract/pa
 
 const DESKTOP_PLATFORMS = new Set(['darwin', 'win32'])
 
-/** One paired server's switch: whether its agents may message the bots on a computer. The one
- *  owner of this switch, in that computer's group in Settings › Bots. */
+// Keep both switches centered under the same headings, even when only tasks are available.
+const ACCESS_COLUMNS = 'grid w-40 shrink-0 grid-cols-2 place-items-center gap-x-1'
 export function PairedServerAgentAccessSwitch({
-  actionLabel,
+  taskLabel,
+  fileSwitch,
   serverName,
   platform,
   checked,
@@ -22,7 +23,8 @@ export function PairedServerAgentAccessSwitch({
   unsupported = false,
   sharedAgentName
 }: {
-  actionLabel?: string
+  taskLabel?: string
+  fileSwitch?: React.ReactNode
   serverName: string
   /** `process.platform` as the server's status named it; null until read. */
   platform?: string | null
@@ -37,10 +39,25 @@ export function PairedServerAgentAccessSwitch({
   const t = useTranslate()
   const server = serverName.trim() || t('settings.pairedServerAccess.thisServer', 'this server')
   const Icon = platform && DESKTOP_PLATFORMS.has(platform) ? Laptop : Server
+  const taskSwitch = (
+    <Switch
+      checked={checked}
+      disabled={unsupported && !checked}
+      aria-label={
+        taskLabel ??
+        t(
+          'settings.pairedServerAccess.switchLabel',
+          'Always allow agents on {{server}} to message bots here',
+          { server }
+        )
+      }
+      onCheckedChange={onCheckedChange}
+    />
+  )
   return (
     <SettingsInsetRow
       icon={<Icon />}
-      title={actionLabel ?? server}
+      title={<span title={server}>{server}</span>}
       detail={
         unsupported
           ? t('settings.pairedServerAccess.updateServer', 'Update Orca on {{server}}', { server })
@@ -51,26 +68,24 @@ export function PairedServerAgentAccessSwitch({
             : (hostPlatformDisplayName(platform) ?? undefined)
       }
       end={
-        <Switch
-          checked={checked}
-          disabled={unsupported && !checked}
-          aria-label={
-            actionLabel ??
-            t(
-              'settings.pairedServerAccess.switchLabel',
-              'Always allow agents on {{server}} to message bots here',
-              { server }
-            )
-          }
-          onCheckedChange={onCheckedChange}
-        />
+        taskLabel ? (
+          <div className={ACCESS_COLUMNS}>
+            {taskSwitch}
+            {fileSwitch ?? (
+              <span aria-hidden="true" className="text-muted-foreground">
+                —
+              </span>
+            )}
+          </div>
+        ) : (
+          taskSwitch
+        )
       }
     />
   )
 }
 
-/** "Messages from other computers": one switch per server a computer is paired to; hidden when it
- *  is paired to none. */
+/** Local collaboration has two independent permissions. Remote hosts keep the message switch. */
 export function PairedServerAgentAccessSection({
   servers,
   onChange,
@@ -87,7 +102,7 @@ export function PairedServerAgentAccessSection({
   const tooltip = onFiles
     ? t(
         'settings.pairedServerAccess.permissionsHint',
-        'Task requests and file transfers have separate permissions. Turn off a switch to ask each time.'
+        'Turn a switch on to always allow that action, or off to ask each time.'
       )
     : t(
         'settings.pairedServerAccess.tooltip',
@@ -116,12 +131,22 @@ export function PairedServerAgentAccessSection({
           </Tooltip>
         </>
       }
+      action={
+        onFiles && (
+          <div
+            className={`${ACCESS_COLUMNS} text-center text-xs font-medium text-muted-foreground`}
+          >
+            <span>{t('settings.pairedServerAccess.tasksColumn', 'Accept tasks')}</span>
+            <span>{t('settings.pairedServerAccess.filesColumn', 'Send files')}</span>
+          </div>
+        )
+      }
     >
-      {servers.flatMap((server) => [
+      {servers.map((server) => (
         <PairedServerAgentAccessSwitch
           key={server.environmentId}
           serverName={server.serverName}
-          actionLabel={
+          taskLabel={
             onFiles
               ? t('settings.pairedServerAccess.acceptTasks', 'Accept Bot tasks from {{server}}', {
                   server: server.serverName
@@ -133,19 +158,19 @@ export function PairedServerAgentAccessSection({
           unsupported={server.supported === false}
           sharedAgentName={server.sharedAgentName}
           onCheckedChange={(allowed) => onChange(server, allowed)}
-        />,
-        onFiles && server.fileAccess !== undefined && !server.sharedAgentName && (
-          <PairedServerAgentAccessSwitch
-            key={`files:${server.environmentId}`}
-            serverName={server.serverName}
-            actionLabel={t('settings.pairedServerAccess.sendFiles', 'Send files to {{server}}', {
-              server: server.serverName
-            })}
-            checked={server.fileAccess === 'allowed'}
-            onCheckedChange={(allowed) => onFiles(server, allowed)}
-          />
-        )
-      ])}
+          fileSwitch={
+            onFiles && server.fileAccess !== undefined && !server.sharedAgentName ? (
+              <Switch
+                aria-label={t('settings.pairedServerAccess.sendFiles', 'Send files to {{server}}', {
+                  server: server.serverName
+                })}
+                checked={server.fileAccess === 'allowed'}
+                onCheckedChange={(allowed) => onFiles(server, allowed)}
+              />
+            ) : null
+          }
+        />
+      ))}
     </SettingsInsetGroup>
   )
 }

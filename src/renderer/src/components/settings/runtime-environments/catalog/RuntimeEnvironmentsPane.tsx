@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -50,7 +51,7 @@ export function RuntimeEnvironmentsPane({
   const { dialog, setDialog, restoreAddFocus, addButtonRef } = useRuntimeServersPage()
   const [pendingSwitchValue, setPendingSwitchValue] = useState<string | null>(null)
   const switchTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const [pendingRemove, setPendingRemove] = useState<PublicKnownRuntimeEnvironment | null>(null)
+  const [removeTarget, setPendingRemove] = useState<PublicKnownRuntimeEnvironment | null>(null)
   const remoteServerUpdates = useRemoteServerUpdates()
   const remoteServerUpdatesRunning = useAppStore((state) => state.remoteServerUpdatesRunning)
   const refreshRemoteServerUpdates = appStoreActions.refreshRemoteServerUpdates
@@ -63,6 +64,8 @@ export function RuntimeEnvironmentsPane({
     mountedRef,
     loadEnvironments
   } = useRuntimeEnvironmentCatalog()
+  const pendingRemove =
+    removeTarget && (environments.find((row) => row.id === removeTarget.id) ?? removeTarget)
   const managedCatalog = useManagedServerCatalog(environments, () => void loadEnvironments())
 
   const getEnvironmentLabel = (value: string): string => {
@@ -74,8 +77,9 @@ export function RuntimeEnvironmentsPane({
     }
     // The default may be WSL, which this listed-server subset omits.
     return (
-      useAppStore.getState().runtimeEnvironments.find((environment) => environment.id === value)
-        ?.name ?? 'remote server'
+      runtimeDisplayName(
+        useAppStore.getState().runtimeEnvironments.find((environment) => environment.id === value)
+      ) ?? 'remote server'
     )
   }
   const {

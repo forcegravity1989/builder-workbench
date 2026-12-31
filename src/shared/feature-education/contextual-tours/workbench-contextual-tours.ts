@@ -7,7 +7,7 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
     steps: [
       {
         id: 'workbench-workspace-add',
-        title: '添加你的第一个项目',
+        title: '添加项目',
         body: '选择本机的项目文件夹，或克隆远端仓库。也可以从空文件夹开始一个新项目。',
         targetSelector: '[data-tour-add-project] button',
         requiredForStart: true,
@@ -27,7 +27,7 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
       {
         id: 'workbench-workspace-resume',
         title: '接着上次的对话',
-        body: '有了历史会话后，展开会话就能看到可用的恢复方式，例如「在新聊天中恢复」或「在新终端中恢复」。',
+        body: '恢复在其他AI应用的会话',
         targetSelector:
           '[data-tour-right-panel] [data-tour-session-history], [data-tour-right-panel]:not(:has([data-tour-session-history]))',
         preferredPlacement: 'left',
@@ -51,22 +51,40 @@ export const WORKBENCH_CONTEXTUAL_TOURS = [
       {
         id: 'workbench-wall-start',
         title: '找到项目',
-        body: '搜索项目。没有匹配时清除筛选，空墙可点「添加项目」。',
+        body: '按名称搜索，或按本机、远程和项目类型筛选。没有匹配时可清除筛选，空墙可点「添加项目」。',
         targetSelector: '[data-contextual-tour-target="workbench-wall-start"]',
         requiredForStart: true,
         preferredPlacement: 'right'
       },
       {
+        id: 'workbench-wall-team',
+        title: '在团队设置里连接同事',
+        body: '选择 WeLink 群，填入并保存自己的主机地址。点「登记项目」，勾选项目并确认后，群成员就能在本群分区找到它。',
+        targetSelector: '[data-workbench-team-settings]'
+      },
+      {
+        id: 'workbench-wall-hosts',
+        title: '查看远程主机连接状态',
+        body: '在这里管理远程主机。绑定团队后，可按群查看连接状态、刷新团队主机。先连接同事的主机，再从项目卡片进入。',
+        targetSelector: '[data-contextual-tour-target="workbench-wall-hosts"] button'
+      },
+      {
         id: 'workbench-wall-open',
-        title: '继续工作',
-        body: '点项目名称回到工作区。',
-        targetSelector: '[data-contextual-tour-target="workbench-wall-project"]'
+        title: '从卡片进入项目',
+        body: '点项目名进入工作区。负责人旁的来源头像会列出项目所在的主机，点可用的主机名就能进入对应副本。',
+        targetSelector: '[data-contextual-tour-target="workbench-wall-project"]:not(:disabled)'
+      },
+      {
+        id: 'workbench-wall-share',
+        title: '把个人项目改为团队项目',
+        body: '打开「项目设置与项目信息」，将「项目类型」改为「团队项目」。已连接此主机的成员可按权限查看。要让群成员在本群分区找到它，还需去「团队设置」登记。',
+        targetSelector: '[data-contextual-tour-target="workbench-wall-share"]:not(:disabled)'
       },
       {
         id: 'workbench-wall-overview',
         title: '查看方向和排期',
         body: '点卡片上的「项目总览」，查看名片和里程碑。',
-        targetSelector: '[data-contextual-tour-target="workbench-wall-overview"]'
+        targetSelector: '[data-contextual-tour-target="workbench-wall-overview"]:not(:disabled)'
       }
     ]
   },

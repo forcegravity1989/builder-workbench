@@ -21,6 +21,7 @@ import type { DiscoveryStatusEmitted } from '../../../../shared/onboarding/onboa
 import type { ThemeLook, ThemeLookBase } from './onboarding-theme-looks'
 
 type ThemeStepProps = {
+  initialIvory?: React.RefObject<boolean>
   theme: GlobalSettings['theme']
   onThemeChange: (theme: GlobalSettings['theme']) => void
   settings: GlobalSettings | null
@@ -70,6 +71,7 @@ function fieldGroupCountBucket(count: number): '0' | '1-3' | '4-7' | '8+' {
 }
 
 export function ThemeStep({
+  initialIvory,
   theme,
   onThemeChange,
   settings,
@@ -194,7 +196,36 @@ export function ThemeStep({
   // Why a slot picker under System: both looks persist, and only the OS chooses which one shows.
   const base: ThemeLookBase = theme === 'system' ? (systemSlot ?? osBase) : theme
 
+  useEffect(() => {
+    if (!initialIvory?.current || !settings || !lookBaseline) {
+      return
+    }
+    const ivory = looks.light.find(
+      (look) => look.id === 'plugin:stablyai.orca-claude-warm/claude-warm-ivory'
+    )
+    if (!ivory) {
+      return
+    }
+    initialIvory.current = false
+    onThemeChange('light')
+    void updateSettings({
+      ...themeLookSettingsUpdate(ivory, settings, lookBaseline, pluginTerminalThemes),
+      theme: 'light'
+    })
+  }, [
+    initialIvory,
+    settings,
+    lookBaseline,
+    looks,
+    onThemeChange,
+    updateSettings,
+    pluginTerminalThemes
+  ])
+
   const pickLook = (look: ThemeLook): void => {
+    if (initialIvory) {
+      initialIvory.current = false
+    }
     if (settings && lookBaseline) {
       void updateSettings(
         themeLookSettingsUpdate(look, settings, lookBaseline, pluginTerminalThemes)
@@ -211,6 +242,9 @@ export function ThemeStep({
         <ThemeModeControl
           value={theme}
           onChange={(id) => {
+            if (initialIvory) {
+              initialIvory.current = false
+            }
             setSystemSlot(null)
             applyOnboardingThemeSelection(id, onThemeChange, updateSettings)
           }}

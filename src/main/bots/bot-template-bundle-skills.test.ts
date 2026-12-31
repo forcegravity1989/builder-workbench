@@ -117,6 +117,9 @@ describe('bots made from Workbench templates', () => {
     const blankSkills = join(root, blank.folder, 'skills')
     const pushDir = join(blankSkills, 'welink-push')
     const defaultPush = await readFile(join(pushDir, 'SKILL.md'), 'utf8')
+    const resolver = 'scripts/resolve-member.mjs'
+    expect(defaultPush).toContain(resolver)
+    expect(await readFile(join(pushDir, resolver), 'utf8')).toContain('query-group-member')
     const shared = 'references/shared/welink-group-space.md'
     expect(defaultPush).toContain(`](${shared})`)
     const upload = await readFile(join(pushDir, shared), 'utf8')

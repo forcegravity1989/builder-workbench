@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useExecutionAccess } from '@/workbench/use-execution-access'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -81,7 +82,7 @@ export function SessionHistorySettingsPane({
   }
   const serverEntries = servers.map((environment) => ({
     id: environment.id,
-    name: environment.name,
+    name: runtimeDisplayName(environment),
     state: serverStates[environment.id] ?? 'checking',
     environment
   }))
