@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-pane-state.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "本次新增原生薄接线",
+  "status": "已定位产品改动",
+  "evidence": "https://github.com/forcegravity1989/monica/issues/1127",
+  "category": "confirmed_product_change",
+  "source": "文件树单击预览沿 Monica 偏好选择窗格，保留原生文件校验与双击固定。",
+  "journey": "已有场景",
+  "reason": "ref/upstream.md §2.7，M096 分屏下连续单击预览。"
+}
