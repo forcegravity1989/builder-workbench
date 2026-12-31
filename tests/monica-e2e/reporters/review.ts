@@ -32,6 +32,7 @@ function checkout() {
   const inputs = [
     'tests',
     '.claude/skills/orca-sync/scripts',
+    '.claude/skills/orca-sync-eval',
     'src',
     'config',
     'package.json',

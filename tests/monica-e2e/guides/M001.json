@@ -1,0 +1,91 @@
+[
+  {
+    "title": "初装到非默认目录再原位升级，辨认系统入口和图标",
+    "setup": "可回滚的干净 Windows 虚拟机，确认当前用户无安装登记。分目录保存同身份的旧、新正式包和发布校验值，准备一份产品图标作对照。启用桌面快捷方式和托盘。",
+    "steps": [
+      {
+        "action": "核对旧包文件名和校验值，运行并查看向导。",
+        "expected": "文件名是 monica-windows-setup.exe，校验与旧版一致，向导显示 Monica。",
+        "points": ["name/package"]
+      },
+      {
+        "action": "在资源管理器用大图标查看安装包。",
+        "expected": "安装包与发布的 Monica 图标一致，能与 Orca 区分。",
+        "points": ["icon/setup"]
+      },
+      {
+        "action": "选择当前用户安装，先读出向导默认目录。",
+        "expected": "末级为 Monica。记录完整默认位置供对照。",
+        "points": ["guard/default"]
+      },
+      {
+        "action": "改选另一个空目录并完成安装，读安装登记和运行进程的映像路径、文件版本。",
+        "expected": "登记、实际启动的程序都在自选位置，文件为旧版，默认位置没有第二份程序。",
+        "points": ["choose/first"]
+      },
+      {
+        "action": "退出旧版，运行新版包，沿用当前用户范围和预填位置升级。重读登记和原路径的文件版本。",
+        "expected": "向导沿用自选位置，登记路径不变，原处程序已是新版，默认目录未多装一份。",
+        "points": ["choose/upgrade"]
+      },
+      {
+        "action": "查看该目录内程序图标，按实际路径运行 tests/monica-e2e/support/installed-monica.ps1，传入 -AppPath 和 -InstallerPath。",
+        "expected": "程序图标与 Monica 样图一致。脚本核对两份图标、登记及快捷方式，退出码为零。",
+        "points": ["icon/app"]
+      },
+      {
+        "action": "从开始菜单找到 Monica，打开文件位置并核对快捷方式目标。",
+        "expected": "显示 Monica，目标是刚升级的程序。",
+        "points": ["name/start"]
+      },
+      {
+        "action": "核对桌面快捷方式并双击，查进程映像路径。",
+        "expected": "名称为 Monica，打开的是自选位置的新版。",
+        "points": ["name/desktop"]
+      },
+      {
+        "action": "在系统设置的已安装应用中搜索 Monica。",
+        "expected": "可见 Monica，版本与本轮新版相符，无旧版重复项。",
+        "points": ["name/apps"]
+      },
+      {
+        "action": "将窗口最小化至托盘，悬停对应图标。",
+        "expected": "提示中可见 Monica。",
+        "points": ["tray/hover"]
+      },
+      {
+        "action": "右键托盘，选择标有 Monica 的打开项。",
+        "expected": "菜单显示 Monica，打开后是刚才的同一窗口。",
+        "points": ["tray/menu"]
+      }
+    ],
+    "scope": "只操作专用虚拟机，记录向导、系统界面和辅助脚本实际输出。完成后恢复快照。外观须查看原图。"
+  },
+  {
+    "title": "项目目录不能因残留安装登记而被覆盖",
+    "setup": "每种方式均还原干净 Windows 快照，准备含 .git 和标记文件的项目，记录文件清单、散列和提交。另设空目录作阳性对照。仅在隔离机用本产品同范围安装登记构造残留位置，不保留卸载登记和产品程序。",
+    "steps": [
+      {
+        "action": "无安装登记时在向导选择该项目继续，再改选空目录。",
+        "expected": "项目位置提示改选空目录，原清单、散列和提交不变，空目录能继续安装。",
+        "points": ["guard/wizard"]
+      },
+      {
+        "action": "无登记时用 /S 并将 /D=项目绝对路径作为最后参数，等待退出。另从干净快照对空目录运行同一命令。",
+        "expected": "项目安装非零退出，无新增程序，清单、散列、提交不变。空目录安装成功且能读到程序版本。",
+        "points": ["guard/silent"]
+      },
+      {
+        "action": "仅让 InstallLocation 指向该项目，再在向导中选择该位置继续。",
+        "expected": "仍要求空目录，不能继续覆盖。核对项目清单、散列和提交均不变。",
+        "points": ["guard/stale"]
+      },
+      {
+        "action": "恢复同一残留状态，用 /S 和末尾的 /D=项目绝对路径尝试安装。",
+        "expected": "安装非零退出，项目清单、散列、提交未变，没有新增程序或有效卸载登记。",
+        "points": ["guard/stale"]
+      }
+    ],
+    "scope": "每次检查项目和登记后恢复快照。只验证目标保护，不执行卸载。"
+  }
+]

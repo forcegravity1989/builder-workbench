@@ -1,5 +1,5 @@
 {
-  "revision": "0e816365b7998d7d68c09d0baed023bc3b55df59e4d4afea16d51a183b4b967f",
+  "revision": "8f648bd969bc914a292a0efebb2e4455e43307dbd50e1a6272efd9a0c898f793",
   "id": "M111",
   "group": "智能体与历史",
   "title": "搜索未安装的智能体，断网后接着安装",
@@ -35,7 +35,8 @@
       "exit": "原生重试支持同一资产续传、校验和 Windows 文件占用恢复时可接管。",
       "conditions": {
         "network": "断网后恢复同版下载并启动",
-        "lock": "Windows 文件占用解除后安装"
+        "lock": "Windows 文件占用解除后安装",
+        "download": "同版安装包断网后接续写入，不重复下载已有片段，最终文件内容完整"
       }
     }
   }

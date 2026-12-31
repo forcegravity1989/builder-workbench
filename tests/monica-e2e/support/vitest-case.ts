@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 const report = z.object({
   success: z.literal(true),
-  numPassedTests: z.literal(1),
+  numPassedTests: z.number().int().positive(),
   testResults: z
     .array(
       z.object({
@@ -27,9 +27,21 @@ const report = z.object({
 
 // A green process alone can mean zero matches or a pending platform-only test.
 export async function verifyVitest(file: string, ...titles: [string, ...string[]]) {
+  return verifyVitestGroup(file, [titles])
+}
+
+type TestName = [string, ...string[]]
+
+// Run the two sides of a rule together, keeping every requested name in the report.
+export async function verifyVitestGroup(file: string, names: TestName[]) {
   const output = test.info().outputPath('vitest.json')
-  const fullName = titles.join(' ')
-  const pattern = titles.join(' > ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const targets = names.map((titles) => titles.join(' '))
+  if (!names.length || new Set(targets).size !== names.length) {
+    throw new Error('须指定不重复的检查名称')
+  }
+  const pattern = names
+    .map((titles) => titles.join(' > ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|')
   await promisify(execFile)(
     process.execPath,
     [
@@ -40,7 +52,7 @@ export async function verifyVitest(file: string, ...titles: [string, ...string[]
       file,
       '--no-file-parallelism',
       '--testNamePattern',
-      `^${pattern}$`,
+      `^(?:${pattern})$`,
       '--reporter=json',
       '--outputFile',
       output
@@ -49,17 +61,22 @@ export async function verifyVitest(file: string, ...titles: [string, ...string[]
   )
   const data = report.parse(JSON.parse(await readFile(output, 'utf8')))
   const result = data.testResults[0]
-  const matches = result.assertionResults.filter((r) => r.fullName === fullName)
-  if (
-    path.relative(file, result.name) !== '' ||
-    matches.length !== 1 ||
-    matches[0].status !== 'passed' ||
-    JSON.stringify([...matches[0].ancestorTitles, matches[0].title]) !== JSON.stringify(titles)
-  ) {
-    throw new Error('未找到指定文件中唯一通过的目标检查')
+  if (path.relative(file, result.name) !== '' || data.numPassedTests !== names.length) {
+    throw new Error('检查文件或通过数与指定范围不符')
   }
-  await test.info().attach('既有检查', {
-    body: JSON.stringify({ file, fullName, status: matches[0].status }),
-    contentType: 'application/json'
-  })
+  for (const [index, titles] of names.entries()) {
+    const fullName = targets[index]
+    const matches = result.assertionResults.filter((r) => r.fullName === fullName)
+    if (
+      matches.length !== 1 ||
+      matches[0].status !== 'passed' ||
+      JSON.stringify([...matches[0].ancestorTitles, matches[0].title]) !== JSON.stringify(titles)
+    ) {
+      throw new Error(`未找到唯一通过的目标检查 ${fullName}`)
+    }
+    await test.info().attach('既有检查', {
+      body: JSON.stringify({ file, fullName, status: matches[0].status }),
+      contentType: 'application/json'
+    })
+  }
 }

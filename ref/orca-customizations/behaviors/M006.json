@@ -1,5 +1,5 @@
 {
-  "revision": "c40b6a816ca8d2c17e6629622f94f611dc4e643dbb5110e50e9a22ce062932fb",
+  "revision": "bc3f8c90dbdb201d109f6197ea064160d2814fffcf85608491e9b0f51b94957e",
   "id": "M006",
   "group": "安装与升级",
   "title": "手动下载后确认重启与保存失败",
@@ -58,7 +58,8 @@
       "conditions": {
         "blocked": "副窗失败，主窗不能代为放弃",
         "unlock": "副窗仍能编辑原草稿",
-        "restart": "重试成功后分别读回两份草稿"
+        "restart": "重试成功后分别读回两份草稿",
+        "checkpoint": "任一窗口未准备好就撤销本次安装，重试时重新核对所有窗口"
       }
     },
     "process": {

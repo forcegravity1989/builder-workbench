@@ -105,7 +105,7 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <div class="muted" id="run-status" hidden></div>
 <div class="tools">
 <input id="q" class="input" type="search" autocomplete="off" aria-label="搜索行为或用例" placeholder="搜标题、M039、M039-04、M039/pin/hover 或 #656">
-<select class="input" id="type" aria-label="改动类型"><option value="">全部改动类型</option></select>
+<select class="input" id="type" aria-label="改动类型"><option value="">全部改动类型</option><option value="orca">Orca 相关改动（全部）</option></select>
 <select class="input" id="cases" aria-label="关联用例">
 <option value="">全部复验方式</option><option value="auto">有自动脚本</option><option value="script">普通脚本</option><option value="desktop">真机脚本</option><option value="guided">有仅分步复验的要求</option><option value="missing">有待补的要求</option><option value="no">整项行为无自动脚本</option><option value="unknown">关联未知</option>
 </select>
@@ -123,7 +123,7 @@ footer.wrap{margin-bottom:30px;border-top:1px solid var(--line);padding-top:14px
 <footer class="wrap">可用空格分隔多个行为编号。展开改动点查看来源、维护方与退出条件。上方总数统计全库。筛选统计只算已核实的要求。有细分条件时逐条计数，否则按修改点计一次。自动脚本优先，同一要求不重复。待补表示此处未登记，待恢复表示升级前已有缺口。同步评测另查，实测结论见当次验证报告。</footer>
 <!-- monica-behaviors -->
 <!-- monica-cases -->
-<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>
+<!-- monica-guides -->
 <script>
 const $ = id => document.getElementById(id)
 const escapeHtml = s => s.replace(/[&<>"']/g, k => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
@@ -142,7 +142,7 @@ function caseLabel(id){
   if(!result)return label+' · 本轮无记录'
   return '<a href="review.html#case-'+encodeURIComponent(result.anchor)+'">'+label+' · '+escapeHtml(result.state)+'</a>'
 }
-const guides = globalThis.monicaSharingChecks
+const guides = globalThis.monicaGuides
 const completeIndex = Boolean(caseIndex && guides)
 if(!completeIndex){
   for(const option of $('cases').options) {
@@ -227,7 +227,7 @@ function changeDetails(c) {
 }
 
 function assisted(r) {
-  const checks = globalThis.monicaSharingChecks?.[r.id]
+  const checks = globalThis.monicaGuides?.[r.id]
   if (!checks?.length) return ''
   const e = escapeHtml
   const groups = new Set(r.changes.flatMap(c=>c.checks.flatMap(v=>v.manual.map(m=>m.group))))
@@ -255,7 +255,7 @@ function row(r) {
     + (r.gap ? '<span class="pill gap">'+e(r.gap)+'</span>' : '')
     + '<span class="pill">'+r.status+'</span></div></div>'
   const intent = r.changes.length ? '<strong>'+e(r.item.feature)+'</strong><br>'+e(r.item.intent) : ''
-  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(caseLabel).join('、') : '暂无自动脚本'
+  const caseSummary = r.caseStatus === 'unknown' ? '关联未知' : r.cases.length ? r.cases.map(caseLabel).join('、') : r.caseStatus==='yes'?'当前筛选内无自动脚本':'暂无自动脚本'
   const expected = r.changes.length ? '<p class="cases">'+caseSummary+'</p>'+r.changes.map(changeDetails).join('') : ''
   const context = r.changes.length ? '<p>操作 · '+e(r.action)+'</p><p>环境 · '+e(r.env)+'</p>'
     +'<p>Orca '+e(globalThis.monicaOrcaBaseline)+' · '+e(r.orca)+'</p>' : ''
@@ -274,7 +274,7 @@ function focusRow(r, type, route, keys, tests) {
   const matchTest=id=>(!tests.length||tests.includes(id.toLowerCase()))&&(!method||scriptIds.has(id)===(route==='script'))
   const changes=[]
   for(const c of r.changes){
-    if(type&&c.type!==type)continue
+    if(type==='orca' ? !c.type.startsWith('Orca ') : type&&c.type!==type)continue
     const checks=c.checks.filter(v=>{
       if(method ? !v.ids.some(matchTest) : route&&route!=='no'&&v.route!==route)return false
       const tag=v.tag.toLowerCase()
@@ -310,7 +310,15 @@ function render(){
  $('nav').innerHTML=['',...groups].map((name,i)=>'<button class="category" data-index="'+i+'" aria-pressed="'+(name===selected)+'">'+escapeHtml(name||'全部行为')+'<small>'+(name?byGroup.get(name).length:found.length)+'</small></button>').join('')
  const total=selected?byGroup.get(selected).length:found.length
  $('result').textContent=(selected||'全部行为')+' · '+total+' 项'
- const requirements=(selected?byGroup.get(selected):found).flatMap(r=>r.changes.flatMap(c=>c.checks))
+ const visibleChanges=(selected?byGroup.get(selected):found).flatMap(r=>r.changes)
+ const requirements=visibleChanges.flatMap(c=>c.checks)
+ if(type==='orca'&&completeIndex&&total&&!cases&&!keys.length&&!tests.length){
+   const full=visibleChanges.filter(c=>c.checks.every(v=>v.route==='auto')).length
+   const some=visibleChanges.filter(c=>c.checks.some(v=>v.route==='auto')).length
+   const steps=visibleChanges.filter(c=>c.checks.every(v=>v.route==='guided')).length
+   const missing=visibleChanges.length-some-steps
+   $('result').textContent=total+' 个行为，'+visibleChanges.length+' 个修改点 · 全部条件有脚本 '+full+' · 部分有脚本 '+(some-full)+' · 仅分步 '+steps+(missing?' · 无脚本且待补 '+missing:'')
+ }
  const count=route=>requirements.filter(v=>v.route===route).length
  $('routes').textContent=!completeIndex||count('unknown')
   ? '复验资料未完整加载，关联未知'

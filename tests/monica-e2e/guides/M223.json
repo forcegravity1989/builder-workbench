@@ -1,0 +1,29 @@
+[
+  {
+    "title": "同号议题只改当前成员，移除后旧列表失效",
+    "setup": "在独立测试项目中分别准备一对 GitHub 仓和一对内网 CodeHub 仓。每对都有 A、B 同号测试议题，标题与正文不同，B 只作父目录成员。须有两平台测试议题编辑授权。用独立客户端保存四份原始标题、链接及仓库地址。",
+    "steps": [
+      {
+        "action": "选 GitHub B 刷新，点开同号议题并与 A 对照。",
+        "expected": "B 列表和详情的标题、正文、仓库地址及编号与 B 服务端一致。",
+        "points": ["identity/github"]
+      },
+      {
+        "action": "在任务详情给 GitHub B 的标题加唯一测试标记并刷新。分别从 GitHub 重读 A 和 B。",
+        "expected": "界面与服务端只有 B 显示标记，A 仍为原题。恢复 B 原题并重读两仓。",
+        "points": ["identity/editGitHub"]
+      },
+      {
+        "action": "切换到 CodeHub B，核对正文和仓库后仅修改 B 标题。刷新并从 CodeHub 独立重读两仓。",
+        "expected": "只有 CodeHub B 改变，A 未改。恢复原题并重读两仓。",
+        "points": ["identity/editCodeHub"]
+      },
+      {
+        "action": "在测试项目移除 B 成员关系，重新打开任务页并刷新。",
+        "expected": "B 不再可选，旧结果没有作为有效来源显示。A 可正常打开，服务端两仓议题仍在。",
+        "points": ["identity/removed"]
+      }
+    ],
+    "scope": "移除只改成员关系，保留磁盘仓库。失败时也须恢复测试标题与成员，并记录恢复读回。没有写入授权时不执行改写。"
+  }
+]

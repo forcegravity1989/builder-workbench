@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { catalog } from '../../.claude/skills/orca-sync/scripts/catalog.mjs'
 
 import { caseIndexAt, snapshotIdentity, snapshotText } from './case-index.mjs'
+import { readGuides } from './guides.mjs'
 import { matrixPage } from './matrix.mjs'
 import { reviewCounts } from './review-counts.mjs'
 
@@ -24,20 +25,7 @@ const { release, behaviors } = view
 for (const id of selection) {
   assert(behaviors.has(id), `未知行为 ${id}`)
 }
-function validateAssisted(behaviors) {
-  const source = readFileSync('tests/monica-e2e/cases/sharing/assisted.js', 'utf8')
-    .trim()
-    .replaceAll('\r', '')
-  const tick = String.fromCharCode(96)
-  const parts = source.split(tick)
-  assert(
-    parts.length === 3 &&
-      parts[0] === 'globalThis.monicaSharingChecks = JSON.parse(String.raw' &&
-      parts[2] === ')' &&
-      !parts[1].includes('$' + '{'),
-    '需要静态的共享主机复验步骤'
-  )
-  const checks = JSON.parse(parts[1])
+function validateAssisted(behaviors, checks) {
   const present = (s) => typeof s === 'string' && s.trim().length > 0
   const index = new Map()
   for (const [id, items] of Object.entries(checks)) {
@@ -97,7 +85,8 @@ function validateAssisted(behaviors) {
   }
   return index
 }
-const assisted = validateAssisted(behaviors)
+const guides = readGuides()
+const assisted = validateAssisted(behaviors, guides)
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
 const discovery = JSON.parse(
   execFileSync(
@@ -255,14 +244,14 @@ if (args[0] !== '-') {
 }
 if (mode === '--snapshot') {
   assert.deepEqual(snapshotIdentity(), start, '发现用例期间版本已变化')
-  const output = snapshotText(start, bindings)
+  const output = snapshotText(start, bindings, plainIds)
   if (args[0] === '-') {
     process.stdout.write(output)
   } else {
     writeFileSync(args[0], output)
   }
 } else if (mode === '--matrix') {
-  const page = matrixPage(view, bindings, plainIds)
+  const page = matrixPage(view, bindings, plainIds, guides)
   if (args[0] === '-') {
     process.stdout.write(page)
   } else {

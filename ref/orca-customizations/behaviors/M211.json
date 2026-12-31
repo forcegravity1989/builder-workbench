@@ -1,5 +1,5 @@
 {
-  "revision": "153dc2c472a18da3e1a45beb231ab07f78866e960ffca325a273162de5477a47",
+  "revision": "8bb5e7f919192717c382810bc2cda74f437ef762c2bd02c05b47066730023297",
   "id": "M211",
   "group": "共享主机",
   "title": "读写配对主机的 Markdown 标签页",
@@ -23,7 +23,8 @@
       "conditions": {
         "read": "从远端打开原文",
         "save": "保存后在目标机读回",
-        "changed": "配对变更后沿用旧授权"
+        "changed": "配对变更后沿用旧授权",
+        "inFlight": "点击保存后写入完成前配对发生变化，本次写入被拒绝"
       },
       "dependencies": {
         "setSharedHosts": "桌面跳过云连接前须解除 sharedHostsReady 的等待，普通配对的查找也经过这里。",
