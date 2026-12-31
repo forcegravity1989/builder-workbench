@@ -74,7 +74,7 @@ export class LuluSpeech extends SttService {
       cwd: this.root,
       stdio: ['pipe', 'pipe', 'ignore']
     }))
-    this.boot = new Promise<void>((resolve, reject) => {
+    const boot = new Promise<void>((resolve, reject) => {
       let ready = false
       const fail = () => {
         if (this.child !== child) {
@@ -154,7 +154,11 @@ export class LuluSpeech extends SttService {
         }
       })
     })
-    return this.boot
+    // A missing pipe can fail synchronously, before the Promise constructor returns.
+    if (this.child === child) {
+      this.boot = boot
+    }
+    return boot
   }
   override async prepareModelForDeletion(id: string) {
     if (id !== model || this.current) {

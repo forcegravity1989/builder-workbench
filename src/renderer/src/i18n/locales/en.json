@@ -30953,6 +30953,18 @@
       "bundle": "Pet bundle"
     }
   },
+  "dictation": {
+    "lulu": {
+      "level": "Microphone level",
+      "loading": "Recording · Loading Lulu",
+      "noInput": "No audio input. Check your Windows sound input device and try again.",
+      "noSound": "No sound. Check your input device or keep speaking.",
+      "recognizing": "Transcribing offline…",
+      "recording": "Recording · Click the microphone again to stop or press Esc to cancel",
+      "status": "Lulu · {{info}}",
+      "weakSignal": "Weak signal. Move closer to the microphone and keep speaking."
+    }
+  },
   "diffComments": {
     "lineRangeMeta": "lines {{start}}-{{end}}",
     "lineMeta": "line {{line}}"

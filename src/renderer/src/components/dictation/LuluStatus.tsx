@@ -48,23 +48,32 @@ export function LuluStatus({
     m.problem ||
     m.result ||
     (phase === 'stopping'
-      ? t('dictation.lulu.recognizing', '正在离线识别…')
+      ? t('dictation.lulu.recognizing', 'Transcribing offline…')
       : now - m.last > 2600
-        ? t('dictation.lulu.noInput', '未收到音频，请检查 Windows 声音输入设备后重试')
+        ? t(
+            'dictation.lulu.noInput',
+            'No audio input. Check your Windows sound input device and try again.'
+          )
         : now - Math.max(m.started, m.signal) > 4500
-          ? t('dictation.lulu.noSound', '没有声音，请检查输入设备或继续说话')
+          ? t('dictation.lulu.noSound', 'No sound. Check your input device or keep speaking.')
           : now - Math.max(m.started, m.sound) > 4500
-            ? t('dictation.lulu.weakSignal', '信号微弱，请靠近麦克风继续说话')
+            ? t(
+                'dictation.lulu.weakSignal',
+                'Weak signal. Move closer to the microphone and keep speaking.'
+              )
             : phase === 'starting'
-              ? t('dictation.lulu.loading', '录音中 · 正在加载噜噜')
-              : t('dictation.lulu.recording', '录音中 · 再点麦克风结束，Esc 取消'))
+              ? t('dictation.lulu.loading', 'Recording · Loading Lulu')
+              : t(
+                  'dictation.lulu.recording',
+                  'Recording · Click the microphone again to stop or press Esc to cancel'
+                ))
   return (
     <aside
       data-lulu=""
       className="fixed top-14 left-1/2 z-50 max-w-[88vw] -translate-x-1/2 rounded-lg border bg-popover px-4 py-2 text-sm text-popover-foreground shadow-lg"
     >
       <div role="status">
-        {t('dictation.lulu.status', '噜噜 · {{info}}', { info })}{' '}
+        {t('dictation.lulu.status', 'Lulu · {{info}}', { info })}{' '}
         {m.problem && (
           <button
             onClick={() => {
@@ -79,7 +88,7 @@ export function LuluStatus({
       {!m.problem && !m.result && (
         <div
           role="meter"
-          aria-label={t('dictation.lulu.level', '麦克风音量')}
+          aria-label={t('dictation.lulu.level', 'Microphone level')}
           aria-valuenow={level}
           className="mt-1.5 h-1 rounded bg-muted"
         >

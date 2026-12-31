@@ -30720,6 +30720,18 @@
       "bundle": "宠物包"
     }
   },
+  "dictation": {
+    "lulu": {
+      "level": "麦克风音量",
+      "loading": "录音中 · 正在加载噜噜",
+      "noInput": "未收到音频，请检查 Windows 声音输入设备后重试",
+      "noSound": "没有声音，请检查输入设备或继续说话",
+      "recognizing": "正在离线识别…",
+      "recording": "录音中 · 再点麦克风结束，Esc 取消",
+      "status": "噜噜 · {{info}}",
+      "weakSignal": "信号微弱，请靠近麦克风继续说话"
+    }
+  },
   "diffComments": {
     "lineRangeMeta": "第 {{start}}-{{end}} 行",
     "lineMeta": "第 {{line}} 行"
