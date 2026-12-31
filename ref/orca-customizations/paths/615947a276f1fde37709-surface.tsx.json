@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/pull-request-page/page/surface.tsx",
+  "scenes": ["评审讨论与来源宿主"],
+  "comparison": "双方相对共同祖先均有变化",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/faebec78182",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 ed854c88586e → Monica 881e6e5b5a4a，主干提交 faebec78182",
+  "journey": "已关联场景",
+  "reason": "从评审通知跳转时显示加载状态，详情或错误返回后解除等待。"
+}

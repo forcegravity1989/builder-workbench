@@ -1,5 +1,5 @@
 {
-  "revision": "bfccd560af8c0e6b63cb251b741593a91cda4c9fc72f6fad7436c384d1f2a4b7",
+  "revision": "0828fbd2a3cd3121a4bd05f90b7dfa466c5b7754bdf6da931097307559caaad9",
   "id": "M156",
   "group": "安装与升级",
   "title": "在 Monica 里升级到最新正式版",
@@ -23,7 +23,8 @@
       "conditions": {
         "auto": "启动后等待后台提示",
         "windows": "Windows 帮助菜单主动检查",
-        "mac": "macOS 的 Monica 菜单主动检查"
+        "mac": "macOS 的 Monica 菜单主动检查",
+        "source": "Monica 的正式下载地址使用自身发布仓，Windows x64 和 ARM64 默认清单分别为 latest.yml、latest-arm64.yml"
       }
     }
   }

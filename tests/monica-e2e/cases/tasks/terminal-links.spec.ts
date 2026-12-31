@@ -6,7 +6,6 @@ import {
 } from '../../../e2e/terminal/lifecycle/terminal-pty-readiness'
 import { blankTerminal, renameIssue, worktreeComposer } from '../../support/task-workspace'
 import path from 'node:path'
-import type { Page } from '@playwright/test'
 import type { CodeHubApi } from '../../../../src/shared/codehub-api'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { terminalLinks } from '../../support/terminal-links'
@@ -55,18 +54,8 @@ async function installDetails(app: Parameters<typeof taskSources>[0], repo: stri
   )
 }
 
-async function register(page: Page, projects: { A: string; B: string }) {
-  await projectLinks(page, projects)
-  return page.evaluate(async (projects) => {
-    const repos = await window.api.repos.list()
-    return {
-      A: repos.find((repo) => repo.path === projects.A)!.id,
-      B: repos.find((repo) => repo.path === projects.B)!.id
-    }
-  }, projects)
-}
-
 const plain = '单击终端中的文档链接'
+const plainAlt = '按住 Alt 或 Option 单击原文档链接'
 const menu = '单击同一仓库的合并请求链接'
 const open = '关闭菜单后按住 Alt 或 Option 单击合并请求'
 
@@ -74,16 +63,30 @@ test(
   'M076-01 · 终端单击网页与合并请求显示不同操作，按住 Alt 或 Option 直达 B 的评审',
   notes(
     'M076',
-    { 'menu/web': plain, 'menu/newTab': plain, 'menu/task': menu, 'direct/codehub': open },
-    '在 A 的终端打开 B 的链接，先比较菜单再直达评审。',
+    {
+      'menu/web': plain,
+      'menu/newTab': plain,
+      'menu/task': menu,
+      'direct/web': plainAlt,
+      'direct/codehub': open
+    },
+    '从 A 的终端单击和按住快捷键单击 B 的文档及评审链接。',
     '隔离工作台，单击显示操作，终端输出两行网址。主进程提供同号任务数据。',
-    '只验主窗口的 CodeHub 合并请求和普通网页菜单，未验 GitHub、普通网页的组合键或真实服务。',
+    '核对主窗口的 CodeHub 合并请求和普通网页，未验 GitHub、终端内应用如何处理按键或真实服务。',
     true
   ),
   async ({ electronApp, workbenchPage: page, projects }, info) => {
-    const repoIds = await register(page, projects)
+    const { repoIds } = await projectLinks(page, projects)
     const service = await taskSources(electronApp, repoIds)
     const details = await installDetails(electronApp, repoIds.B)
+    const external = await electronApp.evaluateHandle(({ ipcMain }) => {
+      const urls: string[] = []
+      ipcMain.removeHandler('shell:openUrl')
+      ipcMain.handle('shell:openUrl', (_event, url: string) => {
+        urls.push(url)
+      })
+      return urls
+    })
     const proof = await evidence(page, info)
     try {
       const click = await terminalLinks(page, [web, mr])
@@ -108,13 +111,54 @@ test(
         },
         ['M076/menu/web', 'M076/menu/newTab']
       )
+      const screen = page.locator('[data-terminal-overlay-tab-id]:visible .xterm-screen:visible')
+      await proof.check(
+        plainAlt,
+        '组合键到达终端，未被链接操作截走，不弹菜单，不打开系统浏览器或任务。',
+        screen,
+        async () => {
+          await page.keyboard.press('Escape')
+          await expect(popover).toBeHidden()
+          const mouse = await screen.evaluateHandle((target) => {
+            const events: MouseEvent[] = []
+            const record = (event: MouseEvent) => {
+              if (
+                event.target instanceof Node &&
+                target.closest('.xterm')?.contains(event.target)
+              ) {
+                events.push(event)
+              }
+            }
+            window.addEventListener('mouseup', record, true)
+            return { events, stop: () => window.removeEventListener('mouseup', record, true) }
+          })
+          try {
+            await click(web, true)
+            const clicks = await mouse.evaluate(({ events }) =>
+              events.map((event) => ({
+                alt: event.altKey,
+                button: event.button,
+                claimed: event.defaultPrevented
+              }))
+            )
+            expect(clicks).toEqual([{ alt: true, button: 0, claimed: false }])
+            expect(await external.jsonValue()).toEqual([])
+            await expect(screen).toBeVisible()
+            await expect(popover).toBeHidden()
+            expect(await details.jsonValue()).toEqual([])
+            return `终端收到 ${clicks.length} 次组合键单击，仍显示原终端，系统浏览器和任务详情请求均为 0 次。`
+          } finally {
+            await mouse.evaluate(({ stop }) => stop())
+            await mouse.dispose()
+          }
+        },
+        ['M076/direct/web']
+      )
       await proof.check(
         menu,
         '在任务中打开一行显示本机快捷键，尚未读取详情。',
         popover,
         async () => {
-          await page.keyboard.press('Escape')
-          await expect(popover).toBeHidden()
           await click(mr)
           await expect(target).toHaveAttribute('title', mr)
           await expect(task).toBeVisible()
@@ -137,14 +181,24 @@ test(
           await click(mr, true)
           await expect(body).toBeVisible()
           await expect(popover).toBeHidden()
-          const [request] = await details.jsonValue()
-          expect(request).toMatchObject({ repoId: repoIds.B, iid: 31, kind: 'mr', expectedUrl: mr })
+          expect(await external.jsonValue()).toEqual([])
+          const requests = await details.jsonValue()
+          expect(requests.length).toBeGreaterThan(0)
+          const [request] = requests
+          expect(request.expectedUrl).toBe(mr)
+          for (const call of requests) {
+            expect(call).toMatchObject({ repoId: repoIds.B, iid: 31, kind: 'mr' })
+            if (call.expectedUrl !== undefined) {
+              expect(call.expectedUrl).toBe(mr)
+            }
+          }
           return `${request.expectedUrl}，${await body.innerText()}`
         },
         ['M076/direct/codehub']
       )
     } finally {
       await proof.close()
+      await external.dispose()
       await details.dispose()
       await finishTaskSources(service, info)
     }
@@ -176,11 +230,11 @@ for (const manual of [false, true]) {
       '双项目均为临时 Git 仓，无自定义议题命令，主进程提供第 31 号议题。',
       manual
         ? '只验 CodeHub 手填名和分支，未验 GitHub 或真实服务。'
-        : '核对默认名称、分支、任务上下文和终端启动至探针回显期间的内容。未验 GitHub、配置命令或真实服务。',
+        : '核对默认名称、分支、任务上下文和回显探针前后的终端内容。未验隐藏输入、GitHub、配置命令或真实服务。',
       true
     ),
     async ({ electronApp, workbenchPage: page, projects }, info) => {
-      const ids = await register(page, projects)
+      const { repoIds: ids } = await projectLinks(page, projects)
       const service = await taskSources(electronApp, ids)
       const details = await installDetails(electronApp, ids.B)
       const proof = await evidence(page, info)
@@ -226,17 +280,33 @@ for (const manual of [false, true]) {
           'B 新增工作区，关联 B 的第 31 号议题与任务来源，A 的工作树不变。',
           sidebar,
           async () => {
-            await page
-              .getByRole('button', { name: /从 Issue 启动工作区|Start workspace from issue/i })
-              .click()
-            const dialog = worktreeComposer(page)
-            await expect(dialog.locator('[data-workspace-source-pill]')).toContainText(title)
-            await blankTerminal(page, dialog)
-            if (manual) {
-              await renameIssue(dialog, name)
+            const targetPath = await page.evaluate(
+              (id) => window.__store!.getState().repos.find((r) => r.id === id)?.path,
+              ids.B
+            )
+            if (!targetPath) {
+              throw new Error('找不到本机项目 B 的登记路径')
             }
-            await dialog.getByRole('button', { name: /^(创建工作树|Create worktree)$/i }).click()
-            await expect(dialog).toBeHidden({ timeout: 30000 })
+            await service.evaluate((s, path) => {
+              s.composerPath = path
+            }, targetPath)
+            try {
+              await page
+                .getByRole('button', { name: /从 Issue 启动工作区|Start workspace from issue/i })
+                .click()
+              const dialog = worktreeComposer(page)
+              await expect(dialog.locator('[data-workspace-source-pill]')).toContainText(title)
+              await blankTerminal(page, dialog)
+              if (manual) {
+                await renameIssue(dialog, name)
+              }
+              await dialog.getByRole('button', { name: /^(创建工作树|Create worktree)$/i }).click()
+              await expect(dialog).toBeHidden({ timeout: 30000 })
+            } finally {
+              await service.evaluate((s) => {
+                s.composerPath = null
+              })
+            }
             await expect.poll(active, { timeout: 30000 }).toMatchObject({
               repo: ids.B,
               main: false,
@@ -286,7 +356,7 @@ for (const manual of [false, true]) {
             .locator('.xterm-screen:visible')
           await proof.check(
             '检查新工作区空白终端并执行回显探针',
-            '终端属于新工作区，能执行探针，启动到回显时未出现议题标题、正文或网址。',
+            '终端属于新工作区，能执行探针，探针前后两次读回都没有议题标题、正文或网址。',
             pane,
             async () => {
               const descriptor = await waitForActivePaneHookDescriptor(page)

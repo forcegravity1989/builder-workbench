@@ -7,7 +7,7 @@ description: 独立检视整版同步。先从源码盲查，再核对全量 W �
 
 供独立执行者试跑和复测。这里维护执行、证据和比较方法。行为预期归 [行为矩阵](../../../ref/orca-customizations/README.md#怎样使用)和特性规格，版本移植归 [orca-sync](../orca-sync/SKILL.md)。脚本接口、环境和判据改变时同步本篇。未授权不改产品、不推送证据、不替人验收。
 
-历史候选代码盲测只走[独立回放](../orca-sync/dispatch.md#历史候选盲测)，跳过真机准备和交接。正常整版先独立找出候选可能丢失的操作，再用全量 W 核对覆盖，最后查实测证据。每次 B 或 K 变化另起一轮。首次版本不可追溯时只填 base、repair。开工即记录耗时、重试和授权清理。
+历史候选代码盲测只走[独立回放](../orca-sync/dispatch.md#历史候选盲测)，跳过真机准备和交接。正常整版先独立找出候选可能丢失的操作，再用全量 W 核对覆盖，最后查实测证据。每次 B 或 K 变化另起一轮。首次版本不可追溯时省略 first。开工即记录耗时、重试和授权清理。
 
 ## 先独立查增量
 
@@ -37,15 +37,18 @@ node .claude/skills/orca-sync-eval/review.mjs <output> <K> <versions.json>
 
 从 summary.json 的 code 读回[源码保留率及缺口](../orca-sync/assets/report.md#证据和计数)。有回退须反馈同步方，即使比例很高。首次与修复分开，同一 B 不可改变既有缺口。未核、矩阵外风险和证据分歧先追到原件，不能用一条成功用例填空。
 
-**无用例也到这里交卷。** 只做源码评测时给上条命令追加 `--freeze`，用 `node .claude/skills/orca-sync-eval/seal.mjs <output>` 核对冻结原件。注明未实测，跳过以下真机步骤。计划汇入实测就先保留源码原件，在同一轮用完整报告冻结，已有实测目录禁止回到纯代码模式。
+**没有用例也能交卷。** 先查本轮是否已有能推翻源码判断的证据。只交源码报告时给上条命令追加 `--freeze`，用 `node .claude/skills/orca-sync-eval/seal.mjs <output>` 核对原件，注明实测边界。还要汇入 CDP 证据就留到完整报告再冻结，已有实测目录禁止回到纯源码模式。
 
-## 真机最后验证
+## 最后按条件验证
 
-按[专项说明](../../../tests/monica-e2e/README.md)核对同一提交、产物、环境、初态、工具、实际断言、截图和独立读回。日常结果满足条件直接引用，专项报告不伪装成 CDP 原件。只补缺失、变化或有分歧的高风险条件，优先 Orca 原生改造、原生缺陷和同步回归。失败先区分脚本、环境和产品，再回到对应代码条件。外部反证同样须裁决，有疑问改为未核。用例开发另行安排。
+按[专项验证](../monica-e2e/SKILL.md)核对同一提交、环境、初态和实际断言。日常同版证据直接引用。只补缺失、变化或有争议的高风险条件，优先 Orca 原生改造、原生缺陷和同步回归。
+
+- 普通脚本查真实调用、输入输出、断言是否执行和通过。涉及窗口、进程或设备才核对真机操作、原图和独立读回。仅有步骤的条件标未实测。没有脚本照常核对代码。
+- 专项报告按[结果说明](../../../tests/monica-e2e/README.md#如何看结果)引用原件，不转成 CDP 记录。任何反证先分清脚本、环境与产品，再修正对应的源码条件，存疑改为未核。用例开发另行安排。以下只在补充真机或汇入 CDP 证据时执行。
 
 `report.mjs` 按 K 核对专项用例。输入树一致时复用当前发现结果，旧版可读取匹配的同版索引。若提示需要清单，在 K 的干净工作树按[专项说明](../../../tests/monica-e2e/README.md#用修改点查用例)导出快照。后续每次运行 `report.mjs` 时在位置参数后加 `--case-snapshot <快照文件>`，冻结时放在 `--freeze` 前。
 
-先读[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，专项用例发现另按[专项说明](../../../tests/monica-e2e/README.md#从仓根运行)准备依赖。独立评测脚本使用 dev CDP，W 专项使用被测树的隔离 Electron，两者均不改 CI 白名单。
+先读[启动参考](../workbench-start/references/verification.md) 和 [Windows 真壳参考](../workbench-start/references/codex.md)。查看主 checkout 的 .bw/runtime/verification/environment.json，按本机事实准备。使用已装好依赖的被测树解析 playwright-core 和 Windows 进程插件，专项用例发现另按[专项说明](../../../tests/monica-e2e/README.md#从仓根运行)准备依赖。独立评测脚本使用 dev CDP，W 真机专项使用被测树的隔离 Electron。
 
 ## 首次准备和复用
 

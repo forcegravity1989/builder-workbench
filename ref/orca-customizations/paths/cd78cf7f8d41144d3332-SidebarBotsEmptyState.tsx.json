@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/SidebarBotsEmptyState.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/1499b040b82",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 36c05fbc5a0b → Monica ca554c09e214，主干提交 1499b040b82",
+  "journey": "已关联场景",
+  "reason": "首次工作区引导能够展开历史、指向会话恢复和创建 Bot 的真实入口，空工作区也有可操作的目标。"
+}

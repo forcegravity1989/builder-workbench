@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/editor/combined-diff/review-controls/use-combined-diff-section-actions.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "双方相对共同祖先均有变化",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/56fe4d7b955",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 f54e06589820 → Monica e5c52f3347fb，主干提交 56fe4d7b955",
+  "journey": "已关联场景",
+  "reason": "从终端、聊天、差异页或 Bot 打开链接与文件时遵循当前窗格或分屏偏好，旧设置和新设置保持一致。"
+}

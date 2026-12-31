@@ -1,0 +1,56 @@
+[
+  {
+    "title": "按群、主机和项目筛工作树，无共同来源时列表为空",
+    "setup": "甲群登记本机 P、Q，乙群登记远程同仓 P。三处都有工作树与可见版本。在活动中心只选 Q，确认能看到 Q 的活动。记下墙卡来源和当前授权。",
+    "steps": [
+      {
+        "action": "工作区选甲群和本机，先看全部项目，再只选 P。",
+        "expected": "先有 P、Q，再只剩本机 P 的工作树和 P 的版本入口。",
+        "points": ["filter/intersection", "filter/version"]
+      },
+      {
+        "action": "保持甲群，改选远程，项目恢复全部。",
+        "expected": "工作树和版本入口均为空，未带入乙群的同仓项目。",
+        "points": ["filter/excluded", "filter/version"]
+      },
+      {
+        "action": "保持远程和全部项目，切到乙群，再核对项目墙和主机授权。",
+        "expected": "出现远程 P 和 P 的版本入口。两群墙卡分区、来源与主机授权仍和筛选前一致。",
+        "points": ["filter/excluded", "filter/version"]
+      },
+      {
+        "action": "回到活动中心核对已选项目与列表。",
+        "expected": "仍只选 Q，能看到 Q 的活动。",
+        "points": ["filter/activity"]
+      }
+    ],
+    "scope": "验证主窗口筛选交集和对原有分区、授权的影响。"
+  },
+  {
+    "title": "多群共用的树只列一次，点开同名树能读到各自主机文件",
+    "setup": "本机 P 同时登记甲乙群，远程同仓 P 也已登记。两台主机的同名分支有不同的测试标记文件内容。",
+    "steps": [
+      {
+        "action": "在全部团队、全部主机和全部项目下关闭「合并显示多个主机」，展开分组。",
+        "expected": "本机目标树只列一次，远程同名树另列一次。",
+        "points": ["identity/shared", "identity/hosts"]
+      },
+      {
+        "action": "保持关闭状态，依次打开两棵树里同一路径的文件。",
+        "expected": "读到各自主机的标记，与两端独立读取的文件逐一相符。",
+        "points": ["identity/hosts"]
+      },
+      {
+        "action": "在全部团队、全部主机和全部项目下开启「合并显示多个主机」，展开分组。",
+        "expected": "本机目标树只列一次，远程同名树另列一次。",
+        "points": ["identity/shared", "identity/hosts"]
+      },
+      {
+        "action": "保持开启状态，依次打开两棵树里同一路径的文件。",
+        "expected": "读到各自主机的标记，与两端独立读取的文件逐一相符。",
+        "points": ["identity/hosts"]
+      }
+    ],
+    "scope": "只核对已获授权来源的展示与打开，不变更主机权限。"
+  }
+]

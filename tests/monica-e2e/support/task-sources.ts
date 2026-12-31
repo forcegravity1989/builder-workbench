@@ -45,12 +45,17 @@ function isolatedTaskEnv(project: string) {
 
 // One disposable Electron process. Keep project selection, request routing and list caches real.
 // Like installOverviewMembershipFixture, replace only provider replies, here for both forges.
-export function taskSources(app: ElectronApplication, ids: { A: string; B: string }) {
+export function taskSources(
+  app: ElectronApplication,
+  ids: { A: string; B: string; nativePreflight?: boolean }
+) {
   return app.evaluateHandle(({ ipcMain }, repos) => {
     const state: {
       revision: number
       offline: boolean
       githubOffline: boolean
+      composerPath: string | null
+      suggestionsB: number
       blocked: string
       github: { revision: number; query: string }[]
       codehub: { revision: number; kind: string; search: string; labels: string[] }[]
@@ -59,6 +64,8 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
       revision: 0,
       offline: false,
       githubOffline: false,
+      composerPath: null,
+      suggestionsB: 0,
       blocked: '',
       github: [],
       codehub: [],
@@ -82,42 +89,69 @@ export function taskSources(app: ElectronApplication, ids: { A: string; B: strin
         return reply(args)
       })
     }
-    install('preflight:check', () => ({
-      git: { installed: true },
-      gh: { installed: true, authenticated: true },
-      glab: { installed: false, authenticated: false }
-    }))
+    if (!repos.nativePreflight) {
+      install('preflight:check', () => ({
+        git: { installed: true },
+        gh: { installed: true, authenticated: true },
+        glab: { installed: false, authenticated: false }
+      }))
+    }
     install('gh:viewer', () => null)
     install('gh:repoViewer', () => null)
     install('gh:repoSlug', ({ repoId }: { repoId: string }) => (repoId === repos.A ? source : null))
     install('gh:repoUpstream', () => null)
     install('gh:countWorkItems', () => 1)
-    install('gh:listWorkItems', (args: { repoId?: string; query?: string }) => {
-      const query = args.query ?? ''
-      state.github.push({ revision: state.revision, query })
-      if (args.repoId !== repos.A) {
-        state.wrong.push('GitHub 收到非 A 仓请求')
-        throw new Error('GitHub 仓库不符')
+    install(
+      'gh:listWorkItems',
+      (args: {
+        repoId?: string
+        repoPath?: string
+        query?: string
+        limit?: number
+        sourceContext?: { repoId?: string; provider?: string }
+      }) => {
+        const query = args.query ?? ''
+        state.github.push({ revision: state.revision, query })
+        // The worktree composer searches GitHub on its target even for a CodeHub Issue.
+        // Only that empty suggestion query may target B, never the task-page list.
+        if (
+          state.composerPath &&
+          args.repoPath === state.composerPath &&
+          args.repoId === repos.B &&
+          !query &&
+          args.limit === 12 &&
+          !args.sourceContext
+        ) {
+          state.suggestionsB++
+          return {
+            items: [],
+            sources: { issues: null, prs: null, originCandidate: null, upstreamCandidate: null }
+          }
+        }
+        if (args.repoId !== repos.A) {
+          state.wrong.push('GitHub 收到非 A 仓请求')
+          throw new Error('GitHub 仓库不符')
+        }
+        if (state.githubOffline) {
+          throw new Error('Command failed: gh api fixture-hidden-argument\nETIMEDOUT fixture-A')
+        }
+        const item: GitHubWorkItem = {
+          id: 'issue-31',
+          type: 'issue',
+          number: 31,
+          title: `needle GitHub A ${state.revision}`,
+          state: 'open',
+          url: 'https://github.com/monica-fixture/project-A/issues/31',
+          labels: [],
+          author: null,
+          updatedAt
+        }
+        return {
+          items: [item],
+          sources: { issues: source, prs: source, originCandidate: source, upstreamCandidate: null }
+        }
       }
-      if (state.githubOffline) {
-        throw new Error('Command failed: gh api fixture-hidden-argument\nETIMEDOUT fixture-A')
-      }
-      const item: GitHubWorkItem = {
-        id: 'issue-31',
-        type: 'issue',
-        number: 31,
-        title: `needle GitHub A ${state.revision}`,
-        state: 'open',
-        url: 'https://github.com/monica-fixture/project-A/issues/31',
-        labels: [],
-        author: null,
-        updatedAt
-      }
-      return {
-        items: [item],
-        sources: { issues: source, prs: source, originCandidate: source, upstreamCandidate: null }
-      }
-    })
+    )
     install('codehub:listTasks', (args: CodeHubListTasksArgs): CodeHubListTasksResult => {
       state.codehub.push({
         revision: state.revision,

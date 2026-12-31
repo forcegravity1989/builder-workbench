@@ -23,6 +23,10 @@ const out = path.resolve('.bw/runtime/verification/monica-e2e', process.env.MONI
 export default defineConfig({
   testDir: './cases',
   testMatch: '**/*.spec.ts',
+  // The common inventory lists both routes. Desktop execution must never start rule checks.
+  testIgnore: process.argv.includes('--list')
+    ? []
+    : ['**/cases/scripts/**', '**/cases/isolated/**'],
   globalSetup: '../e2e/global-setup.ts',
   globalTeardown: '../e2e/global-teardown.ts',
   forbidOnly: true,

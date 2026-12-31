@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/items/BotItemsSection.tsx",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/2a34b34c1df",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 525db87c1dad → Monica ae26f7f81bb7，主干提交 2a34b34c1df",
+  "journey": "已关联场景",
+  "reason": "Bot 首页读取事项或终端清单超时应退出占位状态，允许重新加载，不能让一次挂起拖住后续查询。"
+}

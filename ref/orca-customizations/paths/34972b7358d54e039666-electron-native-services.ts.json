@@ -1,0 +1,11 @@
+{
+  "path": "src/main/host/electron-native-services.ts",
+  "scenes": ["Antigravity 请求优化"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/8bfef680c45",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 6df586e85f8c → Monica be688a6347c0，主干提交 8bfef680c45",
+  "journey": "已关联场景",
+  "reason": "Antigravity 处理过大的内嵌图片时可用桌面图像转换，核对优化后的请求仍包含可读图片。"
+}

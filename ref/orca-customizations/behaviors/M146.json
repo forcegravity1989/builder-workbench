@@ -1,5 +1,5 @@
 {
-  "revision": "85f1aceebada275dd90fefc193ddbe0da9df8eafe58426c0ef56a2c0d0b96699",
+  "revision": "6b2c44ba22e6b92ac45298f71cd6fab18242d04b8fa0928ce8b1f5408b6bbbeb",
   "id": "M146",
   "group": "任务与开工",
   "title": "给已有工作区补关联 CodeHub 议题",
@@ -24,7 +24,8 @@
         "search": "搜索选择",
         "link": "粘贴本仓链接",
         "foreign": "跨仓链接",
-        "pending": "仓库身份尚未加载"
+        "pending": "仓库身份尚未加载",
+        "refused": "跨仓请求被拒后，回车仍不能保存错误关联"
       }
     }
   }

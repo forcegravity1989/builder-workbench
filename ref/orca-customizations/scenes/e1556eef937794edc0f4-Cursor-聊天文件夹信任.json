@@ -1,0 +1,6 @@
+{
+  "name": "Cursor 聊天文件夹信任",
+  "scope": "切换全局信任与项目偏好，使用不同版本的 Cursor 启动聊天。",
+  "acceptance": "全局信任开启且项目预信任时，日期版或未知版本的 Cursor 聊天带 --trust。全局关闭、项目选择由智能体询问或使用统一版 2.x 时不带。",
+  "references": "[目录判断](../../src/main/cursor/cursor-acp-workspace-trust.ts) · [应用到启动参数](../../src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts)"
+}

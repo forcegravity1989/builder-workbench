@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/agent/launch-settings/AgentChoiceMenu.tsx",
+  "scenes": ["智能体模型接入"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/df99b92fb20",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 8011ae775bc8 → Monica 19aff636d546，主干提交 df99b92fb20",
+  "journey": "已关联场景",
+  "reason": "选择已接入的智能体时显示对应提供商与模型，不能丢掉自定义配置的识别标记。"
+}

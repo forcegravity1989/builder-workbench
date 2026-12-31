@@ -1,6 +1,6 @@
 {
   "name": "内置浏览器导航与刷新",
   "scope": "内置浏览器",
-  "acceptance": "打开本机 HTML 检查跨目录样式与字体自动加载。切换站点检查图标。点网页后用 F5 和 Ctrl/Cmd+R 刷新，编辑地址时按 F5 保留输入。",
-  "references": "[当前依据](../../src/shared/keybindings/definitions-core-3.ts) · [主干改动 #722](https://github.com/forcegravity1989/builder-workbench/pull/722)"
+  "acceptance": "打开本机 HTML 检查跨目录样式与字体自动加载。切换站点检查图标。点网页后用 F5 和 Ctrl/Cmd+R 刷新，编辑地址时按 F5 保留输入。 站点在加载完成或正文已就绪但图片未加载完时跳到空白页，核对结束页自动关闭。仅收到加载停止或页面快照时分别复核。应用主动打开的空白页应保留。",
+  "references": "[当前依据](../../src/shared/keybindings/definitions-core-3.ts) · [主干改动 #722](https://github.com/forcegravity1989/builder-workbench/pull/722) · [页面关闭](../../src/renderer/src/components/browser-pane/host-guest/lifecycle/browser-page-window-close.ts)"
 }

@@ -1,5 +1,5 @@
 {
-  "revision": "c7f2f3e9acc8d46c27456f25443f6f58889c3041b5df483ac113c76d18c855af",
+  "revision": "e6dfbad83b9ca6652bcbf223b4563b0084fdf505f73c53b7d1b2ceb4e36e4ae8",
   "id": "M079",
   "group": "评审与通知",
   "title": "从个人仓向团队主仓提评审",
@@ -25,7 +25,8 @@
         "card": "名片评审",
         "milestone": "里程碑评审",
         "existing": "CodeHub 关联已有 MR",
-        "fork": "跨仓同名分支"
+        "fork": "跨仓同名分支",
+        "remotes": "识别个人仓和团队仓，仓库改绑后阻止沿用旧选择"
       }
     },
     "update": {

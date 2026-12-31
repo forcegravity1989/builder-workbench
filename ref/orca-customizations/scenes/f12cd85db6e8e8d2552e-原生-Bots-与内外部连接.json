@@ -1,6 +1,6 @@
 {
   "name": "原生 Bots 与内外部连接",
   "scope": "Bot 入口。会议助手关联 W04，跨主机协作与标签派工关联 W03",
-  "acceptance": "从侧栏切换 Bot 主机并打开本机 Bot。按 M206 在一台、两台远端参与时分别建群并重启读回，按 M169 在另一端管理原群。按 M189 从群聊和面板核对成员可见范围，按 M206 在另一端收回助手后再试旧群邀请和提及。已有档案恢复时核对无自动外部重连。会前按选定执行机的 WeLink 完成预订、读回及写回。标签派工从维护 tick 进入。新建空白助手和取消可选技能的模板助手，核对均自带 WeLink 群历史与主动推送。启动旧助手会话，核对缺失的公共技能只补一次，删除后不再补装，[技能升级](../../src/main/bots/bot-template-upgrade.ts)只替换未修改的历史版本。",
-  "references": "[入口与接线](../../src/renderer/src/components/bots/SidebarBotsSection.tsx) · [实现或消费者](../../src/main/runtime/rpc/methods/bots.ts) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向) · [配对 Bot 协作](../../docs/05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件)"
+  "acceptance": "从侧栏切换 Bot 主机并打开本机 Bot。按 M206 在一台、两台远端参与时分别建群并重启读回，按 M169 在另一端管理原群。按 M189 从群聊和面板核对成员可见范围，按 M206 在另一端收回助手后再试旧群邀请和提及。已有档案恢复时核对无自动外部重连。会前按选定执行机的 WeLink 完成预订、读回及写回。标签派工从维护 tick 进入。新建空白助手和取消可选技能的模板助手，核对均自带 WeLink 群历史与主动推送。启动旧助手会话，核对缺失的公共技能只补一次，删除后不再补装，[技能升级](../../src/main/bots/bot-template-upgrade.ts)只替换未修改的历史版本。 固定侧聊后核对主页仍在首位。事项加载超时后从错误提示重试。由助手派工时比对执行者收到的工作说明及来源。",
+  "references": "[入口与接线](../../src/renderer/src/components/bots/SidebarBotsSection.tsx) · [实现或消费者](../../src/main/runtime/rpc/methods/bots.ts) · [稳定依据](../../ref/upstream.md#bw-产品入口与服务去向) · [配对 Bot 协作](../../docs/05-features/team-collaboration/spec.md#配对电脑的-bot-请求与附件) · [助手事项](../../src/renderer/src/components/bots/items/BotItemsSection.tsx) · [派工](../../src/cli/orchestration/workers/worker-start-agent-view.ts)"
 }

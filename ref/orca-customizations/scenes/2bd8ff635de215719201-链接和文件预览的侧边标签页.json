@@ -2,5 +2,5 @@
   "name": "链接和文件预览的侧边标签页",
   "scope": "W02/W03 工作区浏览器与文档预览 聊天入口 HTML 默认内置 Orca 浏览器、默认「当前窗格展示」/ 切换「分屏展示」到右侧分组。",
   "acceptance": "在「设置 → 浏览器 → 链接与预览展示方式」切换「当前窗格展示 / 分屏展示」，从编辑器和资源管理器打开文件预览。切回「当前窗格展示」时回到原默认位置。",
-  "references": "[主干改动 #917](https://github.com/forcegravity1989/builder-workbench/pull/917) · [聊天接线](../../src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts) · [稳定依据](../upstream.md#27-同步差异与看护)"
+  "references": "[主干改动 #917](https://github.com/forcegravity1989/builder-workbench/pull/917) · [聊天接线](../../src/renderer/src/components/native-chat/links/actions/native-chat-link-target-actions.ts) · [稳定依据](../upstream.md#27-同步差异与看护) · [内嵌图片](../../src/renderer/src/components/editor/markdown-preview/links/markdown-image-data-url.ts)"
 }

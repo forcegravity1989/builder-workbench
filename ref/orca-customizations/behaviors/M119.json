@@ -1,5 +1,5 @@
 {
-  "revision": "ba5faa260b6c5c6cbbe81d7633ee540cca7c68a475f14f022fa29419e8472236",
+  "revision": "49b472bce0d1baed98fcd7a785f1872f38eeaf6a6f5b55a133d890d278dbde45",
   "id": "M119",
   "group": "Codex",
   "title": "托管目录太深时仍能启动 Codex",
@@ -21,6 +21,7 @@
       "owner": "Orca",
       "exit": "核对原生长路径启动和短路径还原均不改变用户原配置，再由人决定是否退出。",
       "conditions": {
+        "config": "按套接字字节长度决定保护，短路径移除托管标记并保留原换行",
         "long": "真实套接字路径超限",
         "short": "同一托管配置移回普通路径",
         "user": "对照用户配置原文"

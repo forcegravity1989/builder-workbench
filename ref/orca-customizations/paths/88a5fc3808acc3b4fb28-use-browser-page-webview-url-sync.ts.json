@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/browser-pane/navigate/use-browser-page-webview-url-sync.ts",
+  "scenes": ["内置浏览器导航与刷新"],
+  "comparison": "双方相对共同祖先均有变化",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/71a124a2253",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 dff465830a42 → Monica 3857590767d3，主干提交 71a124a2253",
+  "journey": "已关联场景",
+  "reason": "已加载网页由站点脚本转为空白页时关闭原标签，不能误关用户主动创建或应用主动导航的空白页。"
+}

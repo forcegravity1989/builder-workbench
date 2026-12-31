@@ -1,5 +1,5 @@
 {
-  "revision": "dfb7a8a49f33302679e3d493ac2847e7cf09acb98cf6e1ab7d6f0af56ba7f8a5",
+  "revision": "3a481a11591dfbe520c8e8cdf3be4c29f4e1e6d91dbf321f26974cff22934b60",
   "id": "M118",
   "group": "Cursor 与 Claude",
   "title": "Cursor 用量归属和历史会话续接",
@@ -35,6 +35,7 @@
       "owner": "Monica",
       "exit": "原生能按来源继续原会话并保留目录与内容时可接管。",
       "conditions": {
+        "routing": "历史中终端命令保留原目录和会话号，原生聊天仅关联所属工作区、会话和旧问答",
         "terminal": "重新登录并重启后继续终端",
         "chat": "重新登录并重启后继续聊天"
       }
