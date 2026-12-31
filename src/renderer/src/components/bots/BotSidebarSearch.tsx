@@ -194,13 +194,13 @@ function BotSidebarSearchPanel({
       createBotSidebarSearchIndex({
         shown: entries,
         all: hidePaused ? allEntries : entries,
-        purposeOf: (entry) => getBotPurpose(entry.id)
+        purposeOf: (entry) => (entry.home === null ? null : getBotPurpose(entry.id))
       }),
     [entries, allEntries, hidePaused]
   )
   const readPurpose = useCallback(
     (entry: BotSearchEntry) =>
-      entry.kind === 'bot'
+      entry.kind === 'bot' && entry.home !== null
         ? (readRowPurpose(entry.id) ?? rosterPurposes.get(botRefKey(entry.bot)) ?? null)
         : null,
     [readRowPurpose, rosterPurposes]
