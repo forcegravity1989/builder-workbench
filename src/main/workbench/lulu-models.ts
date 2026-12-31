@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawnProcess } from '@orca/process-host'
 import { lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -185,24 +185,32 @@ export class LuluModels extends ModelManager {
       return
     }
     await new Promise<void>((resolve, reject) => {
-      const child = spawn(
-        join(this.root, 'runtime/python/python.exe'),
-        ['-I', '-u', '-X', 'utf8', join(this.root, 'fetch_model.py'), path],
-        { cwd: this.root, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }
-      )
+      const child = spawnProcess({
+        program: join(this.root, 'runtime/python/python.exe'),
+        args: ['-I', '-u', '-X', 'utf8', join(this.root, 'fetch_model.py'), path],
+        cwd: this.root,
+        stdio: ['ignore', 'pipe', 'ignore']
+      })
       const cancel = (): void => {
         child.kill()
       }
-      signal.addEventListener('abort', cancel, { once: true })
       let last = 0
-      createInterface({ input: child.stdout }).on('line', (line) => {
+      child.once('error', () => reject(new Error(missing())))
+      if (!child.stdout) {
+        cancel()
+        reject(new Error(missing()))
+        return
+      }
+      signal.addEventListener('abort', cancel, { once: true })
+      const progress = createInterface({ input: child.stdout })
+      progress.on('error', cancel)
+      progress.on('line', (line) => {
         const bytes = Number(line)
         if (!aborted() && Number.isSafeInteger(bytes) && bytes > last && bytes <= size) {
           last = bytes
           this.reportDownloadProgress(id, Math.min(0.99, (completed + bytes) / total))
         }
       })
-      child.once('error', () => reject(new Error(missing())))
       // Wait for handles to close before the native manager removes its staging directory.
       child.once('close', (code) => {
         signal.removeEventListener('abort', cancel)

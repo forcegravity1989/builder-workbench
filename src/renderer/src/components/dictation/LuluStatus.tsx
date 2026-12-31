@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 
 export function freshMeter() {
   const started = Date.now()
@@ -24,18 +26,18 @@ export function LuluStatus({
   meter: ReturnType<typeof useLuluMeter>
   phase: string
 }) {
+  const t = useTranslate()
   const [now, tick] = useState(Date.now)
   useEffect(() => {
-    if (phase === 'idle' && !meter.current.result) {
-      return
-    }
-    const timer = setInterval(() => {
-      tick(Date.now())
-      if (phase === 'idle' && meter.current.until && Date.now() >= meter.current.until) {
-        clearInterval(timer)
+    if (phase === 'idle') {
+      const { result, until } = meter.current
+      if (!result || !until) {
+        return
       }
-    }, 120)
-    return () => clearInterval(timer)
+      const expiry = setTimeout(() => tick(Date.now()), Math.max(0, until - Date.now()))
+      return () => clearTimeout(expiry)
+    }
+    return installWindowVisibilityInterval({ intervalMs: 120, run: () => tick(Date.now()) })
   }, [phase, meter])
   const m = meter.current
   if (phase === 'idle' && !m.problem && (!m.result || (m.until && now >= m.until))) {
@@ -46,23 +48,23 @@ export function LuluStatus({
     m.problem ||
     m.result ||
     (phase === 'stopping'
-      ? '正在离线识别…'
+      ? t('dictation.lulu.recognizing', '正在离线识别…')
       : now - m.last > 2600
-        ? '未收到音频，请检查 Windows 声音输入设备后重试'
+        ? t('dictation.lulu.noInput', '未收到音频，请检查 Windows 声音输入设备后重试')
         : now - Math.max(m.started, m.signal) > 4500
-          ? '没有声音，请检查输入设备或继续说话'
+          ? t('dictation.lulu.noSound', '没有声音，请检查输入设备或继续说话')
           : now - Math.max(m.started, m.sound) > 4500
-            ? '信号微弱，请靠近麦克风继续说话'
+            ? t('dictation.lulu.weakSignal', '信号微弱，请靠近麦克风继续说话')
             : phase === 'starting'
-              ? '录音中 · 正在加载噜噜'
-              : '录音中 · 再点麦克风结束，Esc 取消')
+              ? t('dictation.lulu.loading', '录音中 · 正在加载噜噜')
+              : t('dictation.lulu.recording', '录音中 · 再点麦克风结束，Esc 取消'))
   return (
     <aside
       data-lulu=""
       className="fixed top-14 left-1/2 z-50 max-w-[88vw] -translate-x-1/2 rounded-lg border bg-popover px-4 py-2 text-sm text-popover-foreground shadow-lg"
     >
       <div role="status">
-        噜噜 · {info}{' '}
+        {t('dictation.lulu.status', '噜噜 · {{info}}', { info })}{' '}
         {m.problem && (
           <button
             onClick={() => {
@@ -70,14 +72,14 @@ export function LuluStatus({
               tick(Date.now())
             }}
           >
-            关闭
+            {t('common.close', 'Close')}
           </button>
         )}
       </div>
       {!m.problem && !m.result && (
         <div
           role="meter"
-          aria-label="麦克风音量"
+          aria-label={t('dictation.lulu.level', '麦克风音量')}
           aria-valuenow={level}
           className="mt-1.5 h-1 rounded bg-muted"
         >

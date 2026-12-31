@@ -1,14 +1,13 @@
-import { spawn, type ChildProcessByStdio } from 'node:child_process'
+import { spawnProcess } from '@orca/process-host'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import type { Readable, Writable } from 'node:stream'
 import { app } from 'electron'
 import type { ModelManager } from '../speech/model-manager'
 import { SttService, type SttEventSink } from '../speech/stt-service'
 
 const model = 'lulu-r2t2'
 const failure = '噜噜离线引擎不可用，请检查运行组件后重试'
-type Worker = ChildProcessByStdio<Writable, Readable, null>
+type Worker = ReturnType<typeof spawnProcess>
 type Run = {
   owner: string
   id: number
@@ -62,11 +61,19 @@ export class LuluSpeech extends SttService {
     if (this.boot) {
       return this.boot
     }
-    const child = (this.child = spawn(
-      join(this.root, 'runtime/python/python.exe'),
-      ['-I', '-u', '-X', 'utf8', join(this.root, 'recognize.py'), this.models.getModelDir(model)],
-      { cwd: this.root, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }
-    ))
+    const child = (this.child = spawnProcess({
+      program: join(this.root, 'runtime/python/python.exe'),
+      args: [
+        '-I',
+        '-u',
+        '-X',
+        'utf8',
+        join(this.root, 'recognize.py'),
+        this.models.getModelDir(model)
+      ],
+      cwd: this.root,
+      stdio: ['pipe', 'pipe', 'ignore']
+    }))
     this.boot = new Promise<void>((resolve, reject) => {
       let ready = false
       const fail = () => {
@@ -82,9 +89,14 @@ export class LuluSpeech extends SttService {
       }
       const timer = setTimeout(fail, 45000)
       child.on('error', fail).on('exit', fail)
+      if (!child.stdin || !child.stdout) {
+        fail()
+        return
+      }
       child.stdin.on('error', fail)
-      child.stdout.on('error', fail)
-      createInterface({ input: child.stdout }).on('line', (line) => {
+      const responses = createInterface({ input: child.stdout })
+      responses.on('error', fail)
+      responses.on('line', (line) => {
         if (this.child !== child) {
           return
         }
