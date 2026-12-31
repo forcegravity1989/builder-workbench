@@ -8,7 +8,11 @@ import { ModelManager } from '../speech/model-manager'
 import { luluDownloadFiles } from './lulu-manifest'
 
 const model = 'lulu-r2t2'
-const missing = '噜噜运行组件不完整，请联系管理员修复后重试'
+function missing(): string {
+  return getCatalogModel(model)?.downloadFiles?.length === 2
+    ? '噜噜运行组件不完整，请联系管理员修复后重新进入语音设置'
+    : '噜噜模型校验清单不完整，请联系管理员修复后完全退出并重启 Monica'
+}
 const damaged = '噜噜模型校验失败，请重新下载'
 const errors: Record<number, string> = {
   11: '没有模型下载权限，请检查登录状态并申请访问权限后重试',
@@ -24,7 +28,7 @@ export class LuluModels extends ModelManager {
 
   constructor(private readonly root: string) {
     super(undefined, () => {
-      throw new Error(missing)
+      throw new Error(missing())
     })
   }
 
@@ -115,7 +119,7 @@ export class LuluModels extends ModelManager {
 
   override async getModelState(id: string): Promise<SpeechModelState> {
     if (id !== model || !this.available()) {
-      return { id, status: 'error', error: missing }
+      return { id, status: 'error', error: missing() }
     }
     const state = await super.getModelState(id)
     if (state.status === 'downloading') {
@@ -133,7 +137,7 @@ export class LuluModels extends ModelManager {
       }
     }
     if (!this.available()) {
-      return { id, status: 'error', error: missing }
+      return { id, status: 'error', error: missing() }
     }
     if (this.canReuseDownload(id)) {
       return { id, status: 'ready' }
@@ -150,7 +154,7 @@ export class LuluModels extends ModelManager {
 
   override async downloadModel(id: string): Promise<void> {
     if (id !== model || !this.available()) {
-      throw new Error(missing)
+      throw new Error(missing())
     }
     await super.downloadModel(id)
   }
@@ -163,7 +167,7 @@ export class LuluModels extends ModelManager {
     }
     // A managed deployment can be repaired or removed while the large files are in flight.
     if (!this.available()) {
-      throw new Error(missing)
+      throw new Error(missing())
     }
   }
 
@@ -198,14 +202,14 @@ export class LuluModels extends ModelManager {
           this.reportDownloadProgress(id, Math.min(0.99, (completed + bytes) / total))
         }
       })
-      child.once('error', () => reject(new Error(missing)))
+      child.once('error', () => reject(new Error(missing())))
       // Wait for handles to close before the native manager removes its staging directory.
       child.once('close', (code) => {
         signal.removeEventListener('abort', cancel)
         if (aborted() || code === 0) {
           resolve()
         } else {
-          reject(new Error(errors[code ?? 1] ?? missing))
+          reject(new Error(errors[code ?? 1] ?? missing()))
         }
       })
     })
