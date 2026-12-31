@@ -1,0 +1,25 @@
+src/main/workbench/agent-model-connection/agent-model-connection-ipc.ts
+  s_246fa8b84d1977::t_be437acc1ffc2a 92-94
+src/main/workbench/agent-model-connection/manage-dsh.ts
+  s_246fa8b84d1977::t_1c2ccdea2973ff 1-188
+src/preload/api/agent-model-connection-bridge.ts
+  s_246fa8b84d1977::t_de6754b7a30591 5
+src/shared/workbench/agent-model-connection.ts
+  s_246fa8b84d1977::t_f3d2e38803ec6a 483-493,495
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "f3890a003dcfc4cd3137aedad7b0f8b684c6c338",
+  "prompts": {},
+  "sessions": {
+    "s_246fa8b84d1977": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb77-f588-76f0-b2a9-e14fbb166eb4",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
