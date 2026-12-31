@@ -18,7 +18,10 @@ function merge(
   if (same(base, remote)) {
     return local
   }
-  if (key === 'decision' || key === 'planRef') {
+  // A confirmation attests to the entire minutes, including when resolving a conflict locally.
+  const confirmedMinutes =
+    key === 'minutes' && [base, local, remote].some((value) => record(value) && value.confirmed)
+  if (confirmedMinutes || key === 'decision' || key === 'planRef') {
     return preferLocal ? local : conflict
   }
   if (record(local) && record(remote) && (record(base) || base === undefined)) {
