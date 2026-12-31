@@ -85,14 +85,16 @@ it('delivers a queued followup once to its original session after a thirteenth t
   finishes[9]!()
   await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(13))
   deps.turnRunning = (id) => id !== 's3'
-  deps.sessionHost = () =>
-    ({
-      deps: {
-        store: { getConversation: () => ({ provider: 'codex', currentFence: 7 }) },
-        agents: { capabilities: () => ({ compact: true }) }
-      },
-      conversationCommand: async () => ({ ok: true, value: { state: 'completed' } })
-    }) as unknown as NonNullable<ReturnType<typeof deps.sessionHost>>
+  const host = {
+    deps: {
+      store: { getConversation: () => ({ provider: 'codex', currentFence: 7 }) },
+      agents: { capabilities: () => ({ compact: true }) }
+    },
+    conversationCommand: async () => ({ ok: true, value: { state: 'completed' } })
+  }
+  type Host = NonNullable<ReturnType<typeof deps.sessionHost>>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: This /clear test only uses the conversation lookup, capabilities and command stubs above.
+  deps.sessionHost = () => host as unknown as Host
   await ask('/clear', 'user3')
   finishes[10]!()
   await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(1))
