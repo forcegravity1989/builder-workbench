@@ -1,0 +1,67 @@
+docs/04-design-system/guidance.md
+  s_86746367100964::t_fcacdfb024039f 129
+docs/05-features/team-collaboration/STATUS.md
+  s_86746367100964::t_047832474383ad 5
+docs/05-features/team-collaboration/spec.md
+  s_86746367100964::t_c2c1c9f32ee9f0 107-108
+ref/orca-customizations/behaviors/M471427991179197324879132255954.json
+  s_716fde05cf7cf2::t_48b59adabbcc5d 1-38
+ref/orca-customizations/paths/547e9e2adcbc5527d3f7-use-delete-bot.ts.json
+  s_fd53b8c796b9dd::t_e6eaaa470c61b2 1-11
+ref/orca-customizations/paths/7aa1973811fc77c320ff-zh.json.json
+  s_86746367100964::t_9c6ee69a8e005c 22-23,27,29,31
+ref/orca-customizations/paths/927f1d2c29b21a3f904c-en.json.json
+  s_86746367100964::t_d8e9007b610f48 22-23,27,29,31
+ref/orca-customizations/paths/9408a943977935e37f15-BotRowContextMenu.tsx.json
+  s_fd53b8c796b9dd::t_b32dc8b5968fb8 1-11
+ref/orca-customizations/paths/b9abb55cc08114a9bfa2-bot-catalog-snapshot.ts.json
+  s_fd53b8c796b9dd::t_bc70b50702429b 1-11
+ref/orca-customizations/paths/fdafe4738b18052b0333-BotSettingsRoot.tsx.json
+  s_86746367100964::t_6beaa307f92076 3-8,11,13,15
+src/renderer/src/components/bots/BotRowContextMenu.tsx
+  s_fd53b8c796b9dd::t_b172a90f8e3f4f 53-54,253-254,260-261,264-266
+src/renderer/src/components/bots/settings-view/BotSettingsRoot.tsx
+  s_fd53b8c796b9dd::t_900fc759275e33 51,396-403
+src/renderer/src/components/bots/use-delete-bot.ts
+  s_fd53b8c796b9dd::t_9f4823e21588ad 6-8,82-110
+src/renderer/src/i18n/locales/en.json
+  s_fd53b8c796b9dd::t_e9bd3adb1a2223 31000-31003,33970
+src/renderer/src/i18n/locales/zh.json
+  s_fd53b8c796b9dd::t_1b9a57b7250d13 31882-31885,33199
+src/renderer/src/lib/bot-catalog-snapshot.ts
+  s_fd53b8c796b9dd::t_b53b86c86ff6fc 8-9,56-78
+tests/monica-e2e/cases/bots/remove-offline-paired.spec.ts
+  s_fd53b8c796b9dd::t_aac25cb506f23d 1-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "93d7e24f8116401a4d93c53d77e981f72317678e",
+  "prompts": {},
+  "sessions": {
+    "s_716fde05cf7cf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ad-6320-7061-8a8f-a04aa91632d0",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_86746367100964": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ba-d900-79f3-a3e4-54027c630275",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_fd53b8c796b9dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b7-4889-73b0-adb9-76f288671191",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
