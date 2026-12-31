@@ -8,6 +8,7 @@ import { writeManagedScript } from '../../../agent-hooks/installation/scripts/ma
 import type { HookDefinition } from '../../../agent-hooks/installation/configuration/hook-config-schema'
 import { readHooksJson } from '../../../agent-hooks/installation/configuration/hooks-json-read'
 import { syncSystemConfigIntoManagedCodexHome } from '../../configuration/settings/codex-config-mirror'
+import { hasAnyHookEntries } from '../../configuration/toml/config-toml-inline-hooks'
 import { upsertHookTrustEntries, type CodexTrustEntry } from '../../trust/toml/config-toml-trust'
 import { getExplicitHomeCodexHookSourcePath as getCodexExplicitHomeHookSourcePath } from '../../trust/identity/codex-trust-identity'
 import {
@@ -65,7 +66,9 @@ export function writeCodexHookInstallEffects(
   // Match by filename to catch older builds' commands and relocated userData paths.
   const isManagedCommand = createManagedCommandMatcher(getCodexManagedScriptFileName())
   const command = getManagedCommand(scriptPath)
-  const hookPlan = getRuntimeHooksWithSystemUserHooks(config.hooks, isManagedCommand, configPath)
+  const hookPlan = getRuntimeHooksWithSystemUserHooks(config.hooks, isManagedCommand, configPath, {
+    includeInlineTomlHooks: true
+  })
   if (!hookPlan) {
     return {
       kind: 'status',
@@ -154,10 +157,13 @@ export function writeCodexHookInstallEffects(
   try {
     // Config mirroring and approvals need the home before hooks.json creates it.
     mkdirSync(runtimeHomePath, { recursive: true })
-    const mirrored = syncSystemConfigIntoManagedCodexHome({
-      runtimeHomePath,
-      systemHomePath: getSystemCodexHomePath()
-    })
+    const mirrored = syncSystemConfigIntoManagedCodexHome(
+      {
+        runtimeHomePath,
+        systemHomePath: getSystemCodexHomePath()
+      },
+      { stripInlineTomlHooks: hasAnyHookEntries(nextHooks) }
+    )
     complete = mirrored && complete
     writeCodexHookApprovalsBeforeEntries(
       tomlPath,

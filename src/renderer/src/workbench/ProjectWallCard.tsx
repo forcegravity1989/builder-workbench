@@ -21,13 +21,20 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import { WorkbenchIconButton } from './WorkbenchIconButton'
 import { WallSourceAvatarGroup } from './WallSourceAvatarGroup'
 import type { ProjectCharter } from './project-charter'
 import type { WallCardDisplay, WallCardReadings } from './wall-card-readings'
 import type { VersionWorkflowProgress } from './version-workflow-progress'
-import type { WallProject, WallRepoAction } from './workbench-wall-projects'
+import {
+  wallProjectTypeRows,
+  type WallProject,
+  type WallRepoAction
+} from './workbench-wall-projects'
 
 export type WallCardMode = 'compact' | 'detail'
 export type CardHostTag = {
@@ -94,6 +101,7 @@ export function ProjectWallCard({
     repositories: WallRepoAction[]
     identity: ReactNode
     canConfigure: boolean
+    typeOwner?: Repo
     retry?: () => void
   }
   mode?: WallCardMode
@@ -110,6 +118,16 @@ export function ProjectWallCard({
   repoMenu?(repo: Repo): ReactNode
 }) {
   const { readings, project, primaryRepo } = card
+  const typeRows = managed
+    ? managed.typeOwner
+      ? [managed.typeOwner]
+      : []
+    : wallProjectTypeRows(project)
+  const canShare = typeRows.some(
+    (row) =>
+      row.projectVisibility !== 'team' &&
+      parseExecutionHostId(getRepoExecutionHostId(row))?.kind !== 'runtime'
+  )
   const folder = !managed && primaryRepo?.kind === 'folder'
   const membersTrigger = useRef<HTMLButtonElement>(null)
   const [membersOpen, setMembersOpen] = useState(false)
@@ -249,6 +267,7 @@ export function ProjectWallCard({
             aria-pressed={configured}
             disabled={managed && !managed.canConfigure}
             onClick={(event) => onConfigure(event.currentTarget)}
+            data-contextual-tour-target={canShare ? 'workbench-wall-share' : undefined}
             data-workbench-edit-charter
           />
           {nativeMenu}

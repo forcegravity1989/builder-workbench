@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../shared/execution-host/runtime-display-name'
 import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
 import { runtimeEnvironmentIdOrLocalUnlessTwin as getRuntimeEnvironmentIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -17,7 +18,11 @@ export function hostNameForWorktree(
   if (!environmentId) {
     return '当前主机'
   }
-  return state.runtimeEnvironments.find((item) => item.id === environmentId)?.name.trim() || '主机'
+  return (
+    runtimeDisplayName(
+      state.runtimeEnvironments.find((item) => item.id === environmentId)
+    )?.trim() || '主机'
+  )
 }
 
 /** The review reference for an HTML document in a worktree, as seen from this client. */

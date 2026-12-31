@@ -751,12 +751,17 @@ describe('workspace-scoped agent resolution', () => {
         useAppStore.getState().unifiedTabsByWorktree[VIEW]?.some((t) => t.id === mateHomeInView.id)
       ).toBe(true)
 
-      // Side chat pin rule refuses pinning a side chat in K.
+      // Side chats in K can be pinned and unpinned while Home stays pinned first.
       useAppStore.getState().pinTab(mateSideInView.id)
       expect(
         useAppStore.getState().unifiedTabsByWorktree[VIEW]?.find((t) => t.id === mateSideInView.id)
           ?.isPinned
-      ).not.toBe(true)
+      ).toBe(true)
+      useAppStore.getState().unpinTab(mateSideInView.id)
+      expect(
+        useAppStore.getState().unifiedTabsByWorktree[VIEW]?.find((t) => t.id === mateSideInView.id)
+          ?.isPinned
+      ).toBe(false)
 
       // K's chats are the view's, as a teammate's device holds them: reached over the view, never locally.
       const viewHostId = toRuntimeExecutionHostId(VIEW_ENV_ID)

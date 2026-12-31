@@ -31,6 +31,27 @@ export async function authorizeJianmu(): Promise<string | null> {
   )
 }
 
+// A valid SSO session alone does not mean the account has a usable model key.
+export async function authorizeFirstLaunchModels(retry: boolean): Promise<string | null> {
+  const failure = await authorizeJianmu()
+  if (failure) {
+    return failure
+  }
+  let result = await modelConnectionCall((api) => api.list())
+  if (retry && result.ok && !result.value.providers.some((p) => p.builtIn === 'ready')) {
+    for (const provider of result.value.providers) {
+      if (provider.builtIn === 'failed') {
+        await modelConnectionCall((api) => api.retryProviderKey(provider.id))
+      }
+    }
+    result = await modelConnectionCall((api) => api.list())
+  }
+  if (result.ok && result.value.providers.some((p) => p.builtIn === 'ready')) {
+    return null
+  }
+  return '建木已登录，暂未获取模型密钥。请重试或在设置中检查模型提供商权限。'
+}
+
 export function useInternalAccountLink() {
   const [status, setStatus] = useState<InternalAccountLinkStatus | null>(null)
   const api = window.api?.agentModelConnection

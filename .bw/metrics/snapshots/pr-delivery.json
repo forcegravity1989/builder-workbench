@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "pr-delivery",
-  "generatedAt": "2026-12-29T12:09:04+08:00",
+  "generatedAt": "2026-12-31T10:15:16+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:cc7f3e8ba0e8c64b95100207e6f8edb9d859464b5bbcffbaf18a8b1d1a85f3b7",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/52446365556"
+    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/52884736514"
   },
   "dataTarget": {
     "repository": "forcegravity1989/monica",
-    "dataCommit": "edcd0c7cd86aabddb4635cb5fba101e033170fcb",
-    "configurationCommit": "edcd0c7cd86aabddb4635cb5fba101e033170fcb"
+    "dataCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274",
+    "configurationCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -26,22 +26,10 @@
       "series": {
         "week": [
           {
-            "week": "2026-W40",
-            "value": 0.4,
-            "sub": "周合入计划/验收 1 个",
-            "detail": "计划/验收 PR P50 0.4h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
-          },
-          {
-            "week": "2026-W41",
-            "value": 0.0,
-            "sub": "周合入计划/验收 1 个",
-            "detail": "计划/验收 PR P50 0.0h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
-          },
-          {
             "week": "2026-W42",
-            "value": 11.3,
-            "sub": "周合入计划/验收 2 个",
-            "detail": "计划/验收 PR P50 11.3h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
+            "value": 0.6,
+            "sub": "周合入计划/验收 1 个",
+            "detail": "计划/验收 PR P50 0.6h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
           },
           {
             "week": "2026-W43",
@@ -102,6 +90,16 @@
             "value": 38.8,
             "sub": "周合入计划/验收 2 个",
             "detail": "计划/验收 PR P50 38.8h · 周合入计划/验收 2 个 PR · 来源：GitHub PR (forcegravity1989/monica)"
+          },
+          {
+            "week": "2026-W53",
+            "value": 2.1,
+            "sub": "周合入计划/验收 1 个",
+            "detail": "计划/验收 PR P50 2.1h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)",
+            "coverage": {
+              "start": "2026-12-28T00:00:00+08:00",
+              "end": "2026-12-31T10:15:16+08:00"
+            }
           }
         ]
       },
@@ -116,9 +114,9 @@
         "week": [
           {
             "week": "2026-W44",
-            "value": 0.1,
-            "sub": "一次过检 92.0%（46/50）",
-            "detail": "首检/首评 P50 0.1h（样本 50） · 一次过检 92.0%（46/50） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
+            "value": 1.5,
+            "sub": "一次过检 96.8%（30/31）",
+            "detail": "首检/首评 P50 1.5h（样本 31） · 一次过检 96.8%（30/31） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W45",
@@ -165,17 +163,17 @@
           {
             "week": "2026-W52",
             "value": 0.2,
-            "sub": "一次过检 95.3%（82/86）",
-            "detail": "首检/首评 P50 0.2h（样本 86） · 一次过检 95.3%（82/86） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
+            "sub": "一次过检 96.5%（83/86）",
+            "detail": "首检/首评 P50 0.2h（样本 86） · 一次过检 96.5%（83/86） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)"
           },
           {
             "week": "2026-W53",
-            "value": 0.3,
-            "sub": "一次过检 95.0%（19/20）",
-            "detail": "首检/首评 P50 0.3h（样本 20） · 一次过检 95.0%（19/20） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)",
+            "value": 0.7,
+            "sub": "一次过检 97.6%（40/41）",
+            "detail": "首检/首评 P50 0.7h（样本 41） · 一次过检 97.6%（40/41） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)",
             "coverage": {
               "start": "2026-12-28T00:00:00+08:00",
-              "end": "2026-12-29T12:09:57+08:00"
+              "end": "2026-12-31T10:16:15+08:00"
             }
           }
         ]

@@ -5,10 +5,12 @@
 //
 // Commands used: `im query-group-member`, `contact detail`, `search person`, `auth status`.
 import {
+  WelinkReportError,
   runWelinkCli,
   runWelinkCliWithRetry,
   type WelinkRoute
 } from '../reporting/welink-onebox-client'
+import { TEAM_MEMBER_QUERY_RATE_LIMIT } from '../../../shared/team-collaboration-error'
 import type { TeamDirectoryMember } from '../../../shared/team-directory'
 import { parseRecentConversationGroupNames } from '../../../shared/team-name'
 import {
@@ -32,7 +34,13 @@ export async function queryGroupMembers(
     ['im', 'query-group-member', '--group-id', groupId],
     30_000,
     { signal: options?.signal, retry: false }
-  )
+  ).catch((error: unknown) => {
+    if (error instanceof WelinkReportError && error.category === 'rate-limit') {
+      // IPC carries the message. Keep the original category and diagnostic detail in the main process.
+      error.message = TEAM_MEMBER_QUERY_RATE_LIMIT
+    }
+    throw error
+  })
   const parsed = parseWelinkJsonPayload(stdout)
   if (!parsed) {
     throw new Error('query-group-member returned no JSON payload')

@@ -26,7 +26,7 @@ import {
 } from '@/components/sidebar/workspace-card/metadata/WorktreeCardMetadataControls'
 import { resolveReviewItemInlineStatus } from '../../../../shared/pr-review-jump-motion'
 import type { ReviewIncomingNote, ReviewOutgoingNote, ReviewNotificationsState } from './model'
-import { reviewNotificationCount } from './model'
+import { reviewNotificationCount, summarizeReviewReadbackError } from './model'
 import { IncomingReviewItem, OutgoingReviewItem, SectionCount } from './PrReviewNotificationItems'
 import { useFloatingTriggerPosition } from '@/components/floating-terminal/use-floating-trigger-position'
 import type {
@@ -221,7 +221,10 @@ export function PrReviewNotificationsView({
         <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-3">
           {error ? (
             <div className="mb-2 border-b border-border/50 pb-2 text-[11px] text-destructive">
-              <ErrorDetails summary="评审通知读取失败 · 查看详情" detail={error} />
+              <ErrorDetails
+                summary={`${summarizeReviewReadbackError(error)} · 查看详情`}
+                detail={error}
+              />
             </div>
           ) : null}
           <div className="mb-3 flex border-b border-border/60">

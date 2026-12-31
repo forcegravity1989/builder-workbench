@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { useEffect, useMemo } from 'react'
 import {
   getActiveWorkspaceEmojiShortcode,
@@ -126,7 +127,9 @@ function useJiraRelayedWslMachine(
   const relayed = taskSourceRelayedWslHost(context)
   const savedName = useAppStore((s) =>
     relayed
-      ? runtimeEnvironmentById(s.runtimeEnvironments, relayed.pairedEnvironmentId)?.name.trim()
+      ? runtimeDisplayName(
+          runtimeEnvironmentById(s.runtimeEnvironments, relayed.pairedEnvironmentId)
+        )?.trim()
       : undefined
   )
   if (!relayed) {

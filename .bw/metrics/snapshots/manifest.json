@@ -1,18 +1,24 @@
 {
   "schema": "bw/metrics-snapshot-manifest/v1",
-  "updatedAt": "2026-12-29T12:09:04+08:00",
+  "updatedAt": "2026-12-31T10:15:16+08:00",
   "domains": {
     "pr-delivery": {
       "file": "pr-delivery.json",
-      "generatedAt": "2026-12-29T12:09:04+08:00",
-      "sha256": "sha256:697c4e3ae7e5d20f26eea32e79a5acc76674f2a7b16471febf48cd678190e74a",
-      "metrics": ["PR 合入周期（P50）", "PR 首检/首评耗时（P50）"]
+      "generatedAt": "2026-12-31T10:15:16+08:00",
+      "sha256": "sha256:90847f63a7a435e5ae6d8578b613ded3980277e5b89ab05dec7e14abf421904c",
+      "metrics": [
+        "PR 合入周期（P50）",
+        "PR 首检/首评耗时（P50）"
+      ]
     },
     "version-ops": {
       "file": "version-ops.json",
-      "generatedAt": "2026-12-28T09:58:13+08:00",
-      "sha256": "sha256:55a491a48f14444f13486ca9c457419a79632dddbabb9b528134cc9738b4d261",
-      "metrics": ["版本端到端周期", "版本关键节点留痕率"]
+      "generatedAt": "2026-12-31T10:15:16+08:00",
+      "sha256": "sha256:a8ba55b4dac871b9ba62ea3211a3e021afb35ca03634721684ec757aef57898e",
+      "metrics": [
+        "版本端到端周期",
+        "版本关键节点留痕率"
+      ]
     }
   }
 }

@@ -2884,7 +2884,9 @@
     },
     "pairedServerAccess": {
       "computers": "跨電腦 Bot 協作",
-      "permissionsHint": "接收任務和傳送檔案分別授權。關閉後每次詢問。",
+      "permissionsHint": "開啟後一律允許，關閉後每次詢問。兩項權限互不影響。",
+      "tasksColumn": "接收任務",
+      "filesColumn": "傳送檔案",
       "acceptTasks": "接受來自 {{server}} 的 Bot 任務",
       "sendFiles": "向 {{server}} 傳送檔案",
       "fileTitle": "允許向 {{server}} 傳送檔案嗎？",

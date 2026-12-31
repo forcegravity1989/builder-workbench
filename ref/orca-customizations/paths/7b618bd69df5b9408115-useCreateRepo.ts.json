@@ -1,6 +1,6 @@
 {
   "path": "src/renderer/src/components/sidebar/project-admission/create/useCreateRepo.ts",
-  "scenes": ["项目纳入与本机克隆"],
+  "scenes": ["项目纳入与本机克隆", "主工作区首次会话"],
   "comparison": "共同祖先无同路径",
   "status": "已定位原始补丁",
   "evidence": "https://github.com/forcegravity1989/builder-workbench/pull/785",

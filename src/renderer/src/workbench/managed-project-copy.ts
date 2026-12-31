@@ -56,7 +56,10 @@ const refreshing = new Map<string, Promise<boolean | null>>()
 
 // Keep the last local reading available offline. Only an explicit update
 // can reconcile drafts or change the repository list.
-export async function refreshPublishedVersions(anchorId: string) {
+export async function refreshPublishedVersions(
+  anchorId: string,
+  options?: { throwOnError?: boolean }
+) {
   try {
     const projectId = localRegistration(anchorId)
     if (!projectId) {
@@ -71,7 +74,10 @@ export async function refreshPublishedVersions(anchorId: string) {
       refreshing.set(anchorId, request)
     }
     return await request
-  } catch {
+  } catch (error) {
+    if (options?.throwOnError) {
+      throw error
+    }
     return false
   }
 }

@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
 import {
@@ -51,7 +52,7 @@ function getRuntimeEnvironmentName(
     byId = new Map()
     for (const env of environments) {
       if (!byId.has(env.id)) {
-        byId.set(env.id, env.name)
+        byId.set(env.id, runtimeDisplayName(env))
       }
     }
     runtimeEnvNameByList.set(environments, byId)
