@@ -1,0 +1,28 @@
+CONTEXT.md
+  h_d0d195a8c70989 37
+ref/orca-customizations/behaviors/M186.json
+  h_d0d195a8c70989 2,6,11,19,24
+src/main/bots/bot-template-bundle-skills.test.ts
+  h_d0d195a8c70989 113-114
+src/main/bots/welink-gateway/welink-bot-driver.ts
+  h_d0d195a8c70989 268-269,314-319,347,351-358,369,454-455
+src/main/bots/welink-gateway/welink-commands.ts
+  h_d0d195a8c70989 62-63,246-248
+src/main/bots/welink-gateway/welink-topic-delivery.ts
+  h_d0d195a8c70989 14-37
+src/main/bots/welink-gateway/welink-topics.test.ts
+  h_d0d195a8c70989 45-47,50-56,63-64,67-74,76-98,100-105,143-152,155-158,160-163,166,168-176
+src/main/bots/welink-gateway/welink-topics.ts
+  h_d0d195a8c70989 57-59,76-77,87-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "187826d28dc82283c97a593e8a0b386cea5fe2d6",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
