@@ -1,5 +1,5 @@
 import type { context, Mentions } from './welink-business'
-import { groupAddress } from './welink-conversation-map'
+import { groupAddress, type WelinkConversationEntry } from './welink-conversation-map'
 import type { WelinkGroupMode } from './welink-group-mode'
 
 /** In parallel mode, names the sender so the bot's Chats panel tells the group's conversations apart. */
@@ -8,7 +8,11 @@ export function conversationTitle(groupId: string | null, sender: string): strin
   return sender ? `${place} · ${sender}` : place
 }
 
-export function messageBody({ groupId, sender, business }: ChatTurn, body: string): string {
+export function messageBody(
+  { groupId, sender, business }: ChatTurn,
+  body: string,
+  prefix = business.prefix
+): string {
   // The group context the skills read (groupId for history/push, sender for attribution):
   // startConversation has no per-message system prompt, so the source rides on the text.
   const address = groupAddress(groupId)
@@ -18,7 +22,7 @@ export function messageBody({ groupId, sender, business }: ChatTurn, body: strin
 
   const origin =
     groupId && sender.startsWith('dig_') ? '来自助手，本轮不要转派或再次提及助手。\n' : ''
-  return `${sourceLine}\n${origin}${business.prefix}${body}`
+  return `${sourceLine}\n${origin}${prefix}${body}`
 }
 /** One sender's questions within one conversation, so two of theirs cannot each open a session.
  *  Commands ride their own lane: a question waiting for a free slot must not hold up the very cancel
@@ -36,10 +40,11 @@ export function laneKey(
 }
 
 export type ChatInput = {
+  request?: number
   traceId?: string
   business: ReturnType<typeof context>
   toolSessionId: string
-  welinkSessionId: string
+  welinkSessionId?: string
   groupId: string | null
   sender: string
   text: string
@@ -47,4 +52,36 @@ export type ChatInput = {
 
 /** A message and the mode it starts in: routing, session titles
  *  and reply naming then agree for the whole turn, even if the owner switches while it runs. */
-export type ChatTurn = ChatInput & { mode: WelinkGroupMode; names?: Promise<Mentions | undefined> }
+export type QueuedChat = ChatInput & {
+  mode: WelinkGroupMode
+  side: { question: string } | null
+}
+
+export type ChatTurn = QueuedChat & {
+  welinkSessionId: string
+  names?: Promise<Mentions | undefined>
+}
+
+// Resolve after dequeue. Only a pending create_session has no chat owner yet.
+export function resolveChatRoute(input: QueuedChat, entry: WelinkConversationEntry | null) {
+  const welinkSessionId = input.welinkSessionId ?? entry?.welinkSessionId ?? input.toolSessionId
+  const turn: ChatTurn = { ...input, welinkSessionId }
+  const rejected =
+    !!turn.side &&
+    !!entry &&
+    (entry.chatReceived === false
+      ? entry.welinkSessionId !== welinkSessionId
+      : !matchesSideTarget(turn, entry))
+  return { turn, rejected }
+}
+
+/** A null group identifies a direct chat, not which account owns it. */
+export function matchesSideTarget(turn: ChatTurn, entry: WelinkConversationEntry | null): boolean {
+  return (
+    entry?.toolSessionId === turn.toolSessionId &&
+    entry.welinkSessionId === turn.welinkSessionId &&
+    entry.groupId === turn.groupId &&
+    (turn.groupId !== null ||
+      (!!entry.privateAccount && entry.privateAccount === turn.sender.trim()))
+  )
+}

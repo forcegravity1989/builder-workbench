@@ -16,6 +16,7 @@ import type { ChatTurn, WelinkBotDriverDeps } from './welink-bot-driver'
 
 export const COPY = {
   unavailable: '机器人当前不可用，请在 Monica 确认已启用 Bots。',
+  noProgress: '暂时读不到主任务本轮进展，请稍后再试。',
   queued: '已排队：当前任务完成后按顺序执行。',
   askStopped:
     '这一轮在等待交互式确认，群聊暂不支持。已停止本轮，请直接在群里发消息补充信息后继续。',
@@ -143,7 +144,8 @@ export async function routeCommand(
         : []
     ),
     '/cancel 中止在途任务',
-    '/btw 问题 或 /side 问题 从已完成的回答插问，不打断主任务',
+    '/btw 问题 主任务执行时可问本轮进展，空闲时从最近已完成的回答插问',
+    '/side 问题 始终从最近已完成的回答插问，两种插问都不打断主任务',
     '/model 查看候选，/model 模型ID 切换当前会话模型',
     '/status 查看模型、会话范围和执行状态',
     '/help 显示本帮助'

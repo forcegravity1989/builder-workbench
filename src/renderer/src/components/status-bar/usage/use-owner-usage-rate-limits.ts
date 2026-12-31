@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../shared/execution-host/runtime-display-name'
 import { visibleAccountHostId } from '@/lib/workspace/ownership/visible-account-surface'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
@@ -161,7 +162,9 @@ export function useAccountOwnerUsage(
   const unavailable = owner === null
   const ownerId = owner && !wslDistro ? runtimeTargetEnvironmentId(owner.target) : null
   const ownerName = useAppStore(
-    (s) => s.runtimeEnvironments.find((environment) => environment.id === ownerId)?.name ?? null
+    (s) =>
+      runtimeDisplayName(s.runtimeEnvironments.find((environment) => environment.id === ownerId)) ??
+      null
   )
   const subscribe = useCallback(
     (listener: () => void) =>

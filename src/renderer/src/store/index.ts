@@ -1,3 +1,4 @@
+import { bindTeamHostLabels } from '../workbench/team-host-labels'
 import { logActiveWorkspaceChanges } from './active-workspace-change-log'
 import { bindAppRuntimeStatusStore } from './slices/runtime-status/views/app-runtime-status-binding'
 import { bindAppKeyedStores } from './keyed-subscriptions/keyed-store-sync'
@@ -178,6 +179,7 @@ export const useAppStore = createChunkedStore<AppState>()(
 )
 
 bindAppRuntimeStatusStore(useAppStore)
+bindTeamHostLabels(useAppStore)
 bindAppKeyedStores(useAppStore)
 
 registerTerminalNoticeShutdownReader(

@@ -1,3 +1,4 @@
+import { runtimeDisplayName } from '../../../../../../shared/execution-host/runtime-display-name'
 import React from 'react'
 import { ArrowUpRight, LogIn, SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
@@ -69,7 +70,7 @@ function useHostLabelResolver(): (hostId: ExecutionHostId) => string {
     }
     if (parsed?.kind === 'runtime') {
       const env = runtimeEnvironments.find((entry) => entry.id === parsed.environmentId)
-      return env?.name?.trim() || parsed.environmentId
+      return runtimeDisplayName(env)?.trim() || parsed.environmentId
     }
     return hostId
   }
