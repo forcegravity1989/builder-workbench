@@ -29,7 +29,8 @@ test(
         throw new Error('必须使用隔离工作树')
       }
       ipcMain.removeHandler('diagnostics:uploadBundle')
-      const state = { root, temp: app.getPath('temp'), paths: [] as string[] }
+      const paths: string[] = []
+      const state = { root, temp: app.getPath('temp'), paths }
       shell.openPath = async (path) => {
         state.paths.push(path)
         return ''

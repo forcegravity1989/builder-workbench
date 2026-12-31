@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$RunId,
-  [Parameter(Mandatory)][ValidateSet('Old','New','Update','Guard','Profile')][string]$Stage
+  [Parameter(Mandatory)][ValidateSet('Old','New','Update','Guard','Profile','Protect')][string]$Stage
 )
 . "$PSScriptRoot\installed-windows.ps1"
 if (Get-Process -Name Workbench,Orca,monica-windows-setup -ErrorAction SilentlyContinue) {
@@ -39,7 +39,7 @@ $old = Get-ReleaseVersion $packages.Old
 $new = Get-ReleaseVersion $packages.New
 if ($old -ge $new) { throw 'Versions are not increasing' }
 if (($Stage -eq 'Guard') -ne ($env:MONICA_E2E_CASE -ceq 'M001-03')) { throw 'Unexpected directory guard scenario' }
-if (($Stage -eq 'Profile') -ne ($env:MONICA_E2E_CASE -cin @('M137-02','M137-03'))) { throw 'Unexpected profile recovery scenario' }
+if (($Stage -eq 'Profile') -ne ($env:MONICA_E2E_CASE -cin @('M137-02','M137-03','M055-02'))) { throw 'Unexpected profile recovery scenario' }
 if ($Stage -in @('Old','Guard','Profile')) {
   foreach ($entry in @($root,$reg,$remove,"HKLM:\Software\$guid",
       "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$guid",
@@ -55,6 +55,7 @@ if ($Stage -in @('Old','Guard','Profile')) {
       (Get-ReleaseVersion (Get-Item -LiteralPath $exe)) -ne $old -or
       !(Test-Path -LiteralPath "$root\Old.png")) { throw 'Upgrade target is not the disposable first installation' }
 }
+if ($Stage -eq 'Protect') { . "$PSScriptRoot\installed-protect.ps1" }
 if ($Stage -eq 'Update') {
   # Same visible update flags used by electron-updater. No clicks after launch.
   # A visible UIA node can still be behind another app. Read the active
@@ -161,13 +162,16 @@ if ($Stage -in @('Old','Guard','Profile')) {
   if ((Split-Path $initial -Leaf) -cne 'Monica' -or $initial -ieq $target -or (Test-Path -LiteralPath $initial)) { throw 'Unexpected default location' }
   Save-WindowImage $window 'Default'
   $value.SetValue($target)
+} elseif ($Stage -eq 'Protect') {
+  if ($initial -ine $originalTarget) { throw 'Expected the old installation directory' }
+  $value.SetValue($target)
 } elseif ($initial -ine $target) { throw 'Upgrade changed the directory' }
 if ($value.Current.Value.TrimEnd('\') -ine $target) { throw 'Chosen folder rejected' }
 Save-WindowImage $window $Stage
 $install = Wait-Reading { Get-Next } 'No install button'
 if ($install.Current.Name -notmatch 'Install|安装') { throw 'Unexpected directory page action' }
 if ($Stage -eq 'New' -and ($running.HasExited -or $peer.HasExited)) { throw 'Process ended before install' }
-Invoke-Control $install
+function Complete-Wizard {
 Wait-Reading {
   if ($installer.HasExited) { return $true }
   $finish = Get-Next
@@ -182,6 +186,17 @@ Wait-Reading {
   }
 } 'Installation did not finish' 180 | Out-Null
 if (!$installer.WaitForExit(30000) -or $installer.ExitCode -ne 0) { throw 'Installer did not exit successfully' }
+}
+if ($Stage -eq 'Protect') {
+  Invoke-ProtectedInstall
+  if ($blocked) {
+    [pscustomobject]@{version=$old.ToString();exe=$exe;root=$root;initial=$initial;roaming=$roaming} | ConvertTo-Json -Compress
+    return
+  }
+} else {
+  Invoke-Control $install
+  Complete-Wizard
+}
 if ($Stage -eq 'New') {
   if (!$running.HasExited -or $peer.HasExited -or $peer.Path -ine $other) { throw 'Wrong process cleanup scope' }
   # Only this generated five-minute sleeper, never a process looked up by name.

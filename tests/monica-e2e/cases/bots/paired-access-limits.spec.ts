@@ -66,7 +66,7 @@ test(
       if (!call) {
         throw new Error('找不到测试应用的运行时入口')
       }
-      const state = { writes: [] as Change[], reads: 0 }
+      const state: { writes: Change[]; reads: number } = { writes: [], reads: 0 }
       handlers.set('runtime:call', (ev, r) => {
         if (r.method === 'pairedServerAsks.servers') {
           state.reads++

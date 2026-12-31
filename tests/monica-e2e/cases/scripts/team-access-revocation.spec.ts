@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { makeTestBot } from '../../../../src/shared/bots/bot.test-fixture'
 import { PAIRED_CLIENT_BOTS_MAX } from '../../../../src/shared/rpc-contract/orchestration/orchestration-peer-mail-params'
-import { build } from 'esbuild'
-import { createRequire } from 'node:module'
-import type * as Handlers from './team-access-handlers'
+import { loadTeamAccess } from './team-access-loader'
 import { ruleCase } from '../../support/rule'
 
 const server = {
@@ -14,28 +12,8 @@ const server = {
   wire: { session: 's', installationId: '5d0c3c5e-0a8b-4b8e-9f3e-1c2d3e4f5a6b', name: 'Mac' }
 }
 
-// Playwright's TS transform rejects a declare class in the host's transitive imports.
-let loaded: typeof Handlers | undefined
-async function handlers(): Promise<typeof Handlers> {
-  if (loaded) {
-    return loaded
-  }
-  const outfile = test.info().outputPath('handlers.cjs')
-  await build({
-    entryPoints: ['tests/monica-e2e/cases/scripts/team-access-handlers.ts'],
-    platform: 'node',
-    format: 'cjs',
-    bundle: true,
-    packages: 'external',
-    outfile
-  })
-  const api: typeof Handlers = createRequire(outfile)(outfile)
-  loaded = api
-  return api
-}
-
 async function allowedServer() {
-  const { OrchestrationDb, setPairedServerAccess, ...api } = await handlers()
+  const { OrchestrationDb, setPairedServerAccess, ...api } = await loadTeamAccess()
 
   const db = new OrchestrationDb(':memory:')
   setPairedServerAccess(db, { ...server, state: 'allowed' })

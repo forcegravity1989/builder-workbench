@@ -27,13 +27,13 @@ Windows 入口先校验清单。传入单例编号、行为编号（如 M039）�
 | 本机克隆到收尾、导入和就绪         | 在留有临时磁盘空间的 Windows 机器运行 `python tests/monica-e2e/run-windows.py M026-01`，会创建大量临时小文件和回环 Git 服务。                                                                                                                      |
 | 重启后复制同一个共享地址或分享网页 | 在专用 Windows 测试账号关闭剪贴板历史和同步，确认剪贴板可清空。仅本次设置 `MONICA_E2E_TEST_CLIPBOARD=1`，按需运行 `python tests/monica-e2e/run-windows.py M084-04` 或 `python tests/monica-e2e/run-windows.py M107-02`。不保留原地址或剪贴板内容。 |
 | 首次连接前重启共享服务             | 旧检查会临时监听所有网卡。在只剩回环网卡的断网测试机设置 `MONICA_E2E_OFFLINE_LINK=1`，用普通脚本命令指定 `M084-05`。不证明另一台电脑已连入。                                                                                                       |
-| 安装、自动重启或升级后检查上报偏好 | 每条从全新断网 Windows 11 x64 虚拟机快照开始，按下方要求运行 `M001-02`、`M001-03`、`M006-06`、`M020-04`、`M137-02` 或 `M137-03`。真实写入当前用户的安装目录和系统登记，用完或失败都丢弃快照。                                                      |
+| 安装、自动重启或升级后检查上报偏好 | 每条从全新断网 Windows 11 x64 虚拟机快照开始，按下方要求运行 `M001-02`、`M001-03`、`M002-02`、`M002-03`、`M006-06`、`M020-04`、`M055-02`、`M137-02` 或 `M137-03`。真实写入当前用户的安装目录和系统登记，用完或失败都丢弃快照。                     |
 
 安装版只用专用交互桌面和名以 `MonicaE2E` 开头的本地普通账号。保留默认任务栏和桌面，不用管理员、不重定向用户目录、无已有安装和配置。清除来自其他工作台的启动变量，事先准备依赖。在一次性终端设置以下变量，再运行 `pnpm exec playwright test --config tests/monica-e2e/isolated.config.ts`。
 
 - `MONICA_E2E_INSTALLED=1`、`MONICA_E2E_DISPOSABLE_USER=机器名\账号`、`MONICA_E2E_CASE` 为单条编号。
 - `MONICA_E2E_OLD_SETUP` 和 `MONICA_E2E_NEW_SETUP` 为不同目录的 `monica-windows-setup.exe` 绝对路径。对应 `MONICA_E2E_OLD_SHA256` 和 `MONICA_E2E_NEW_SHA256` 使用可信发布校验值。
-- `M001-02` 另备未运行的原生 Orca，填写 `MONICA_E2E_ORCA_EXE` 和 `MONICA_E2E_ORCA_SHA256`。`M001-03` 使用 Git 创建一次性项目，模拟仅剩当前用户安装位置的旧登记。只允许全新快照，结束后丢弃。`M020-04` 的旧版须具备推广版开关。`M137-02` 和 `M137-03` 分别在独立快照选择 SQLite 和 JSON，仅连接已核实属于新进程的回环端口，测试配置只放合成项目。
+- `M001-02` 另备未运行的原生 Orca，填写 `MONICA_E2E_ORCA_EXE` 和 `MONICA_E2E_ORCA_SHA256`。`M001-03` 使用 Git 创建一次性项目，模拟仅剩当前用户安装位置的旧登记。只允许全新快照，结束后丢弃。`M002-02` 和 `M002-03` 各用全新快照、Git 与本机 NTFS 卷，分别核对独占文件阻止暂存和迁移安装位置时旧目录的恢复。`M020-04` 的旧版须具备推广版开关。`M055-02` 使用本轮新版安装包、Git 和单屏桌面。仅在同一台断网虚拟机的专用账号独占桌面时设置 `MONICA_E2E_VM_DRAG=1`，允许系统指针拖动本次安装版的窗口。`M137-02` 和 `M137-03` 分别在独立快照选择 SQLite 和 JSON，仅连接已核实属于新进程的回环端口，测试配置只放合成项目。
 
 默认清单从 Playwright 实际发现结果生成，覆盖写入 `.bw/runtime/verification/monica-e2e/inventory.json`。清单只说明有哪些脚本。按编号或业务域筛选复跑，正式结果以对应运行目录为准。
 

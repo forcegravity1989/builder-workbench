@@ -17,6 +17,10 @@ const select = '工作区选项中只选合并的 shared-manual'
 const limit = '只看资料协作机的工作区'
 const remove = '点选中项目旁的移除按钮，保留主机筛选'
 const restore = '恢复所有主机，核对两边的手册项目'
+const split = '在活动切到分开显示，分别单选本机和资料协作机的 shared-manual'
+const combine = '切回按仓库合并，再次单选 shared-manual'
+const offlineWall = '只看资料协作机，断开唯一可见的主机后进入项目墙'
+const offlineSettings = '保持断线，在设置里打开实验性选项'
 const compare = '在工作区选项查看两个 other-manual 的来源'
 const localOnly = '单选本机的 other-manual'
 const remoteOnly = '清除本机选择，改选资料协作机的 other-manual'
@@ -52,14 +56,19 @@ test(
   {
     tag: '@headful',
     annotation: [
-      ...pointNotes('M038', {
-        'scope/workspaceClear': [select, limit, remove, restore],
-        'scope/workspaceNames': [compare, localOnly, remoteOnly],
-        'scope/activity': [allTasks, mergedTasks],
-        'scope/activityHost': [mergedTasks, peerTasks, bothTasks],
-        'scope/clear': [peerTasks, removeTasks, restoreTasks],
-        'scope/names': [localTask, peerTask]
-      }),
+      ...pointNotes(
+        'M038',
+        {
+          'scope/workspaceClear': [select, limit, remove, restore],
+          'scope/separate': [select, split, combine],
+          'scope/workspaceNames': [compare, localOnly, remoteOnly],
+          'scope/activity': [allTasks, mergedTasks],
+          'scope/activityHost': [mergedTasks, peerTasks, bothTasks],
+          'scope/clear': [peerTasks, removeTasks, restoreTasks],
+          'scope/names': [localTask, peerTask]
+        },
+        { M036: { 'layout/empty': [offlineWall, offlineSettings] } }
+      ),
       { type: '环境', description: '本机双进程' },
       { type: '场景', description: '在工作区和活动中选择同仓项目、限制主机、清除并区分同名项目。' },
       {
@@ -70,7 +79,7 @@ test(
       {
         type: '范围',
         description:
-          '核对工作树卡片与活动行。代理状态由夹具提供，未验模型运行、跨机状态同步、群切换和物理双机。'
+          '通过设置接口切换检出偏好，核对工作树卡片与活动行。未验偏好设置入口。代理状态由夹具提供，未验模型运行、跨机状态同步、群切换和物理双机。'
       }
     ]
   },
@@ -162,6 +171,7 @@ test(
         return `显示 ${await rows.count()} 张卡片，分别为${visible.map((id) => labels.get(id)).join('、')}。`
       }
       const proof = await evidence(page, info)
+      const separate = ['M038/scope/separate']
       const clearKeys = ['M038/scope/workspaceClear']
       const nameKeys = ['M038/scope/workspaceNames']
       try {
@@ -177,7 +187,7 @@ test(
             await close()
             return check([a, b], false, [a, b])
           },
-          clearKeys
+          [...clearKeys, ...separate]
         )
         await proof.check(
           limit,
@@ -212,6 +222,15 @@ test(
           },
           clearKeys
         )
+        const grouping = async (mode: 'separate' | 'repository') => {
+          await page.evaluate(async (projectGroupingMode) => {
+            await window.__store!.getState().updateSettingsOrThrow({ projectGroupingMode })
+          }, mode)
+          expect((await page.evaluate(() => window.api.settings.get())).projectGroupingMode).toBe(
+            mode
+          )
+        }
+        const sharedOptions = popup.getByRole('option').filter({ hasText: shared })
         await proof.check(
           compare,
           '两个同名候选分别标出本机和资料协作机。',
@@ -434,6 +453,114 @@ test(
             names
           )
         }
+        await proof.check(
+          split,
+          '同仓显示两个候选，各自只筛出所选主机的活动。',
+          list,
+          async () => {
+            await activityProjects()
+            await clear.click()
+            await close(activityMenu)
+            await checkActivity([], false, [a, b, c, d])
+            await grouping('separate')
+            const results = []
+            for (const [id, label] of [
+              [a, '本机'],
+              [b, host]
+            ]) {
+              await activityProjects()
+              if (id === b) {
+                await clear.click()
+              }
+              await expect(sharedOptions).toHaveCount(2)
+              await sharedOptions.filter({ hasText: label }).click()
+              await close(activityMenu)
+              results.push(await checkActivity([id], false, [id]))
+            }
+            return results.join('；')
+          },
+          separate
+        )
+        await proof.check(
+          combine,
+          '恢复合并后同仓只列一个候选，单选显示两端活动。',
+          list,
+          async () => {
+            await activityProjects()
+            await clear.click()
+            await close(activityMenu)
+            await grouping('repository')
+            await activityProjects()
+            await expect(sharedOptions).toHaveCount(1)
+            await sharedOptions.click()
+            await close(activityMenu)
+            const result = await checkActivity([a, b], false, [a, b])
+            await activityProjects()
+            await clear.click()
+            await close(activityMenu)
+            await checkActivity([], false, [a, b, c, d])
+            return result
+          },
+          separate
+        )
+        await page.getByRole('button', { name: /^(关闭活动视图|Turn off activity view)$/i }).click()
+        await changeHost(host)
+        await check([d], true, [d])
+        const status = () =>
+          page.evaluate(async (id) => {
+            const snapshots = await window.api.runtimeEnvironments.getStatusSnapshots()
+            return {
+              hosts: window.__store!.getState().visibleWorkspaceHostIds,
+              transport: snapshots.find((s) => s.environmentId === id)?.transport
+            }
+          }, env)
+        const only = (transport: string) => ({
+          hosts: [`runtime:${encodeURIComponent(env)}`],
+          transport
+        })
+        await expect.poll(status).toEqual(only('ready'))
+        const keys = ['M036/layout/empty']
+        const wall = page.getByRole('heading', { level: 1, name: /^项目墙/ })
+        const nav = page.locator('[data-workbench-rail]')
+        const rail = page.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
+        const settings = page.locator('[data-settings-sidebar]')
+        await proof.check(
+          offlineWall,
+          '本机不在范围，唯一可见主机断线，项目墙标题可见。',
+          wall,
+          async () => {
+            await page.evaluate(async (selector) => {
+              await window.api.runtimeEnvironments.disconnect({ selector })
+            }, env)
+            await expect.poll(status).toEqual(only('disconnected'))
+            await nav.getByRole('button', { name: '项目墙', exact: true }).click()
+            await expect(wall).toBeInViewport()
+            expect(await status()).toEqual(only('disconnected'))
+            return '仅选资料协作机，连接已断开，项目墙可打开。'
+          },
+          keys
+        )
+        await proof.check(
+          offlineSettings,
+          '设置可以打开并切到实验性页，连接仍断开。',
+          rail,
+          async () => {
+            await nav.getByRole('button', { name: /^(设置|Settings)$/i }).click()
+            await settings.getByRole('button', { name: /^(实验性|Experimental)$/i }).click()
+            await expect(rail).toBeVisible()
+            expect(await status()).toEqual(only('disconnected'))
+            return '实验性页的应用栏开关可见，唯一选中的主机仍断线。'
+          },
+          keys
+        )
+        await settings.getByRole('button', { name: /^(返回应用|Back to app)$/i }).click()
+        await page.evaluate(async (selector) => {
+          await window.api.runtimeEnvironments.connect({ selector })
+        }, env)
+        await expect.poll(status, { timeout: 30000 }).toEqual(only('ready'))
+        await nav.getByRole('button', { name: '版本工作区', exact: true }).click()
+        await changeHost(/^(所有主机|All hosts)$/i)
+        await check([d], false, [d])
       } finally {
         await proof.close()
       }

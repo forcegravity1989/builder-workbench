@@ -10,7 +10,8 @@ import { nodeTerminalCommand } from '../../../e2e/terminal/input/terminal-node-c
 import { openPairedClientTab } from '../../../layout-owner-e2e/helpers/paired-host-terminal'
 import { evidence } from '../../support/evidence'
 import { withLocalDesktop } from '../../support/local-desktop'
-import { checkMode, withMembers, type Member } from '../../support/permission-pair'
+import { git } from '../../support/version-projects'
+import { checkMode, grants, withMembers, type Member } from '../../support/permission-pair'
 import { pointNotes } from '../../support/point-notes'
 import { hostName, test } from '../../support/read-only-pair'
 
@@ -22,6 +23,81 @@ const actions = stages.map((stage) =>
 const historyActions = stages.map((stage) =>
   ['甲', '乙'].map((name) => `${stage}由${name}查看会话历史来源主机`)
 )
+
+const createActions = stages.map((stage) =>
+  ['甲', '乙'].map((name) => `${stage}由${name}打开创建工作区并核对执行主机`)
+)
+const reconnect = '甲以完全访问断开，主人在离线时降为只读，甲用原配对重连'
+const againCreate = '甲重连后检查创建工作区的执行主机'
+const againHistory = '甲重连后检查会话历史来源主机'
+const reconnectId = 'M091/picker/reconnect'
+
+async function checkCreate(
+  page: Page,
+  proof: Awaited<ReturnType<typeof evidence>>,
+  action: string,
+  allowed: boolean
+) {
+  const dialog = page.getByRole('dialog', { name: /创建工作树|Create worktree/i })
+  const picker = dialog.locator('input[data-run-target-combobox-root]')
+  const local = /本地 Windows|此计算机|本机|此电脑|Local Windows|This computer/i
+  await proof.check(
+    action,
+    allowed ? '同一项目可以从本机切到原共享主机。' : '只有本机可创建，原只读主机不能选择。',
+    dialog,
+    async () => {
+      await page
+        .locator('[data-sidebar-header-actions]')
+        .getByRole('button', { name: /^(新工作区|新建工作区|New workspace)$/i })
+        .click()
+      await expect(dialog).toBeVisible()
+      await expect(dialog).toContainText('project-A')
+      await expect(dialog.getByPlaceholder(/输入名称|Type a name/i)).toBeEnabled()
+      if (!allowed) {
+        await expect(picker).toHaveCount(0)
+        await expect(dialog).not.toContainText(hostName)
+        const localProjects = await page.evaluate(
+          async () =>
+            (await window.api.repos.list()).filter(
+              (repo) =>
+                repo.displayName === 'project-A' && (repo.executionHostId ?? 'local') === 'local'
+            ).length
+        )
+        expect(localProjects).toBe(1)
+        const name = dialog.getByPlaceholder(/输入名称|Type a name/i)
+        const branch = `permission-check-${randomBytes(5).toString('hex')}`
+        await name.fill(branch)
+        const agent = dialog.locator('[data-agent-launch-picker-trigger]')
+        const blank = /空白终端|Blank Terminal/i
+        if (!blank.test(await agent.innerText())) {
+          await agent.click()
+          await page.getByRole('tab', { name: blank }).click()
+        }
+        await expect(agent).toContainText(blank)
+        await expect(name).toHaveValue(branch)
+        await expect(
+          dialog.getByRole('button', { name: /^(创建工作树|Create worktree)$/i })
+        ).toBeEnabled()
+        await expect(picker).toHaveCount(0)
+        await expect(dialog).not.toContainText(hostName)
+        return '本机仅有一份同源项目，填写新工作树名称并选择空白终端后创建按钮可用，未出现只读目标。未提交创建。'
+      }
+      await picker.click()
+      await page.getByRole('option').filter({ hasText: local }).click()
+      await expect(picker).toHaveAccessibleDescription(local)
+      await picker.click()
+      await page.getByRole('option').filter({ hasText: hostName }).click()
+      await expect(picker).toHaveAccessibleDescription(new RegExp(hostName))
+      return `从本机切到原主机，当前执行目标为${hostName}`
+    },
+    [action === againCreate ? reconnectId : 'M091/picker/create']
+  )
+  if (!allowed) {
+    await dialog.getByPlaceholder(/输入名称|Type a name/i).fill('')
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+}
 
 async function checkHistory(
   page: Page,
@@ -60,7 +136,7 @@ async function checkHistory(
       await expect(source).toHaveAccessibleName(new RegExp(hostName))
       return `已从本机切回共享主机，${await source.getAttribute('aria-label')}。`
     },
-    ['M091/picker/history']
+    [action === againHistory ? reconnectId : 'M091/picker/history']
   )
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
   await expect(options).toBeHidden()
@@ -142,7 +218,9 @@ test(
       ...pointNotes('M091', {
         'live/grant': actions[1],
         'live/restore': actions[2],
-        'picker/history': historyActions.flat()
+        'picker/history': historyActions.flat(),
+        'picker/create': createActions.flat(),
+        'picker/reconnect': [reconnect, againCreate, againHistory]
       }),
       { type: '环境', description: '本机三进程' },
       {
@@ -153,18 +231,34 @@ test(
       {
         type: '场景',
         description:
-          '主人从共享此电脑在线调整甲的权限，甲乙保持原连接，逐次对照主机两份记录、终端输入和会话历史来源。'
+          '主人从共享此电脑在线调整甲的权限，甲乙保持原连接，逐次对照主机两份记录、终端输入、创建和历史来源，再让甲离线降权并重连。'
       },
       {
         type: '范围',
         description:
-          '仅有一个远端，以本机为对照，未测第二台远端、全部主机检索和历史内容。终端只查完整测试行，不判断零散字节、真实群身份、物理双机、重连和改权审计。'
+          '仅有一个远端，以本机为对照，未测第二台远端、全部主机检索和历史内容。终端只查完整测试行，不判断零散字节、真实群身份、物理双机和改权审计。'
       }
     ]
   },
   async ({ pair, projects }, info) => {
     await withLocalDesktop(info, async (peer) => {
       info.setTimeout(420000)
+      const origin = 'http://127.0.0.1:1/team/project-A.git'
+      git(projects.A, 'remote', 'add', 'origin', origin)
+      for (const [index, desktop] of [pair.guest, peer].entries()) {
+        const local = join(projects.B, `client-${index}`, 'project-A')
+        git(projects.B, 'clone', '--no-hardlinks', projects.A, local)
+        git(local, 'remote', 'set-url', 'origin', origin)
+        await desktop.page.evaluate(async (path) => {
+          const added = await window.api.repos.add({ path })
+          if ('error' in added || added.repo.displayName !== 'project-A') {
+            throw new Error('无法登记同源本机项目')
+          }
+          await window
+            .__store!.getState()
+            .fetchRepos({ runtimeEnvironmentId: null, throwOnError: true })
+        }, local)
+      }
       await withMembers(
         pair,
         projects.A,
@@ -275,6 +369,7 @@ test(
                     phase ? [full ? 'M091/live/grant' : 'M091/live/restore'] : []
                   )
                   await checkHistory(client.page, proof, historyActions[phase][i], allowed)
+                  await checkCreate(client.page, proof, createActions[phase][i], allowed)
                 } finally {
                   await proof.close()
                 }
@@ -285,6 +380,52 @@ test(
               await expect.poll(async () => (await client.read()).tick).toBeGreaterThan(last.tick)
             }
             verifyLogs()
+            const page = pair.guest.page
+            const proof = await evidence(page, info)
+            try {
+              await proof.check(
+                reconnect,
+                '原设备离线后降权，重连时主机和访客均确认只读。',
+                page.locator('body'),
+                async () => {
+                  await row.getByText(/^(完全访问|Full access)$/i).click()
+                  await checkMode(pair, first, 'full')
+                  const id = first.target.environmentId
+                  await page.evaluate(
+                    (selector) => window.api.runtimeEnvironments.disconnect({ selector }),
+                    id
+                  )
+                  const offline = async () => {
+                    const saved = (await grants(host)).find(
+                      (g) =>
+                        g.deviceId === first.target.deviceId &&
+                        g.teamBinding?.memberId === first.memberId
+                    )
+                    return saved && !saved.connected ? saved.accessMode : null
+                  }
+                  await expect.poll(offline, { timeout: 20000 }).toBe('full')
+                  await list
+                    .getByRole('button', { name: /^(刷新共享访问|Refresh shared access)$/ })
+                    .click()
+                  await row.getByText(/^(只读|Read-only)$/i).click()
+                  await expect.poll(offline).toBe('team-read')
+                  expect(
+                    await page.evaluate(
+                      async (selector) =>
+                        (await window.api.runtimeEnvironments.connect({ selector })).ok,
+                      id
+                    )
+                  ).toBe(true)
+                  await checkMode(pair, first, 'team-read')
+                  return '甲的同一设备离线时由完全访问转为只读，重连后两端核对一致。'
+                },
+                [reconnectId]
+              )
+              await checkCreate(page, proof, againCreate, false)
+              await checkHistory(page, proof, againHistory, false)
+            } finally {
+              await proof.close()
+            }
           } catch (error) {
             errors.push(error)
           } finally {

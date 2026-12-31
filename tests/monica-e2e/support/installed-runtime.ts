@@ -19,7 +19,7 @@ type Repo = { id: string; path: string; displayName: string }
 export type Profile = { folder: string; repo: Repo; theme: 'dark' | 'light' }
 
 export async function inspectWindows(
-  script: 'wizard' | 'native' | 'monica' | 'profile',
+  script: 'wizard' | 'native' | 'monica' | 'profile' | 'drag',
   ...args: string[]
 ) {
   const shell = path.join(process.env.SystemRoot!, 'System32/WindowsPowerShell/v1.0/powershell.exe')
