@@ -1,13 +1,14 @@
+import { followTurn } from './welink-follow-turn'
+import { selectTopic, updateTopics } from './welink-topics'
 // Turns WeLink invokes into turns of the bot's own Orca sessions. Serial mode sends the whole
 // conversation to one session, as it always did. Parallel mode gives each sender their own session,
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
 // goes back as one WeLink reply naming that sender, and the group's slash commands map onto the
 // native session semantics for the sender who typed them.
 import { logChat, logRoute, nextGatewayEventId } from './welink-diagnostics'
-import { BOT_QUIET_MARKER } from '../../../shared/bot-quiet-result'
+
 import { parseNativeChatSideChatDraft } from '../../../shared/native-chat/input/commands/native-chat-side-chat-command'
 import {
-  conversationTitle,
   messageBody,
   laneKey,
   matchesSideTarget,
@@ -21,16 +22,14 @@ import { WelinkDelivery } from './welink-delivery'
 import { COPY, commandText, independentCommand, isCommand, routeCommand } from './welink-commands'
 import { accounts, context, readAttachments, releaseAttachments } from './welink-business'
 import type { Bot } from '../../../shared/bot-types'
-import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
+import { TopicDelivery } from './welink-topic-delivery'
 import { PrioritySemaphore } from '../../../shared/concurrency/priority-semaphore'
 import type { BotRunSend, BotTurnWatch } from '../bot-run-turn-watch'
-import { peekRunTurn } from '../bot-run-turn-watch'
+
 import { groupAddress } from './welink-conversation-map'
 import type { WelinkInvoke } from './welink-gateway-connection'
 import type { WelinkGroupMode } from './welink-group-mode'
 import { buildSessionCreatedMessage } from './welink-protocol'
-
-const ASK_FALLBACK_POLL_MS = 2_000
 
 /** Requests in flight at once for one bot in parallel mode, its groups and direct chats sharing the
  *  gate, a slot held from admission until the turn ends. Beyond it senders wait and are told so.
@@ -58,7 +57,14 @@ export class WelinkBotDriver {
   private disposed = false
   private readonly attachmentDirs = new Set<string[]>()
 
+  private readonly topics: TopicDelivery
   constructor(private readonly deps: WelinkBotDriverDeps) {
+    this.topics = new TopicDelivery(
+      deps,
+      this.mainSends,
+      () => this.activeBot(),
+      (turn) => !this.disposed && this.currentTarget(turn)
+    )
     this.delivery = new WelinkDelivery(deps, this.turnsAbort.signal)
   }
 
@@ -144,7 +150,9 @@ export class WelinkBotDriver {
     const side = parseNativeChatSideChatDraft(input.text)
     const key = side
       ? `side:${laneKey(input, mode, false)}`
-      : laneKey(input, mode, independentCommand(input.text))
+      : mode.smart && !independentCommand(input.text)
+        ? JSON.stringify(['topics', input.toolSessionId, mode.epoch])
+        : laneKey(input, mode, independentCommand(input.text))
     return this.enqueue(key, () => {
       // A switch while waiting changes the lane as well as the mapping. Join the new lane so two
       // messages in the same mode cannot create separate sessions for the same conversation.
@@ -157,7 +165,11 @@ export class WelinkBotDriver {
 
   private modeIsCurrent(mode: WelinkGroupMode): boolean {
     const current = this.deps.conversations.mode()
-    return current.epoch === mode.epoch && current.parallel === mode.parallel
+    return (
+      current.smart === mode.smart &&
+      current.epoch === mode.epoch &&
+      current.parallel === mode.parallel
+    )
   }
 
   private async processChat(input: QueuedChat, queueNoticeSent: boolean): Promise<void> {
@@ -227,7 +239,21 @@ export class WelinkBotDriver {
           this.modeIsCurrent(mode) &&
           matchesSideTarget(turn, this.deps.conversations.get(toolSessionId)),
         reply: (text) => this.pushText(turn, text),
-        follow: (send, finish) => void this.followTurn(turn, send, finish, false)
+        follow: (send, finish) =>
+          void followTurn(
+            {
+              deps: this.deps,
+              disposed: () => this.disposed,
+              inFlightTimers: this.inFlightTimers,
+              watches: this.watches,
+              pushText: (t, message) => this.pushText(t, message),
+              mainSends: this.mainSends
+            },
+            turn,
+            send,
+            finish,
+            false
+          )
       })
       return
     }
@@ -250,10 +276,57 @@ export class WelinkBotDriver {
       return
     }
 
+    if (mode.smart && groupId) {
+      const current = this.deps.conversations.get(toolSessionId)
+      if (!current) {
+        return
+      }
+      try {
+        turn.route = await selectTopic(
+          turn,
+          current,
+          this.activeBot(),
+          (id) => this.deps.turnRunning(id),
+          this.turnsAbort.signal,
+          this.deps.generateRoute
+        )
+        this.activeBot()
+      } catch {
+        this.pushText(turn, '智能分流失败，消息未投递。请重试或发送 /new 后重新提问。')
+        return
+      }
+      const latest = this.deps.conversations.get(toolSessionId)
+      if (!latest || !this.currentTarget(turn)) {
+        return
+      }
+      if (latest.fresh?.includes(sender)) {
+        turn.route = { delivery: 'followup' }
+      }
+      const { topic, delivery } = turn.route
+      if (topic && delivery === 'inject') {
+        const pending = [topic.pending, messageBody(turn, text)].filter(Boolean).join('\n')
+        if (!topic.pending && (latest.topics?.filter((t) => t.pending).length ?? 0) >= 11) {
+          this.pushText(turn, '待补充的话题过多，未保存。请合并到下一条问题。')
+          return
+        }
+        if (pending.length > 16384) {
+          this.pushText(turn, '待补充的背景过长，未保存。请合并到下一条问题。')
+          return
+        }
+        this.deps.conversations.put(updateTopics(latest, turn, topic.sessionId, pending))
+        return
+      }
+      if (topic && delivery === 'steer' && this.topics.opener(turn)) {
+        await this.runTurn(turn, () => {})
+        return
+      }
+    }
     // One notice per message: a full gate already tells the sender they wait, and saying it twice
     // reads as two separate queues.
     const gateFull = parallel && this.admitted >= BOT_TURN_CONCURRENCY
-    const own = this.deps.conversations.sessionFor(toolSessionId, sender, mode)
+    const own = turn.route
+      ? turn.route.topic?.sessionId
+      : this.deps.conversations.sessionFor(toolSessionId, sender, mode)
     if (!queueNoticeSent && own && this.deps.turnRunning(own) && !gateFull) {
       this.pushText({ ...turn, traceId: undefined }, COPY.queued)
       queueNoticeSent = true
@@ -270,6 +343,37 @@ export class WelinkBotDriver {
     if (gateFull && !queueNoticeSent) {
       this.pushText({ ...turn, traceId: undefined }, `已排队：前面还有 ${this.admitted} 个请求。`)
       queueNoticeSent = true
+    }
+    // Waiting for a free execution slot must not block corrections to running topics.
+    if (gateFull && turn.route) {
+      // Reserve a reset for this message now. A later /new belongs to the next message.
+      const entry = this.deps.conversations.get(toolSessionId)
+      if (entry?.fresh?.includes(sender)) {
+        this.deps.conversations.put({ ...entry, fresh: entry.fresh.filter((s) => s !== sender) })
+      }
+      void this.acquireSlot().then(
+        (release) =>
+          this.enqueue(JSON.stringify(['topics', toolSessionId, mode.epoch]), async () => {
+            if (this.disposed || !this.currentTarget(turn)) {
+              release()
+              return
+            }
+            if (turn.route?.topic) {
+              const selected = this.deps.conversations
+                .get(toolSessionId)
+                ?.topics?.find((t) => t.sessionId === turn.route?.topic?.sessionId)
+              if (!selected) {
+                release()
+                this.pushText(turn, '话题已失效，请重新提问。')
+                return
+              }
+              turn.route.topic = selected
+            }
+            await this.runTurn(turn, release, true)
+          }),
+        () => {}
+      )
+      return
     }
     let turnDone: () => void
     try {
@@ -304,7 +408,7 @@ export class WelinkBotDriver {
   }
 
   /** Delivers one message and follows its turn; `turnDone` frees whatever admission held. */
-  private async runTurn(turn: ChatTurn, turnDone: () => void): Promise<void> {
+  private async runTurn(turn: ChatTurn, turnDone: () => void, waited = false): Promise<void> {
     const { toolSessionId, sender, text, mode } = turn
     const dirs: string[] = []
     this.attachmentDirs.add(dirs)
@@ -328,7 +432,13 @@ export class WelinkBotDriver {
         finish()
         return
       }
-      send = await this.sendMessage(turn, messageBody(turn, body))
+      if (!this.currentTarget(turn)) {
+        throw new Error('群聊设置已改变，请重试。')
+      }
+      send = await this.topics.sendMessage(
+        turn,
+        [turn.route?.topic?.pending, messageBody(turn, body)].filter(Boolean).join('\n')
+      )
     } catch (error) {
       this.starting.delete(lane)
       finish()
@@ -341,11 +451,35 @@ export class WelinkBotDriver {
       finish()
       return
     }
-    if (!discard) {
-      this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, send.sessionId)
+    if (!discard && this.currentTarget(turn)) {
+      const entry = this.deps.conversations.get(toolSessionId)
+      const resetWhileWaiting = waited && entry?.fresh?.includes(sender)
+      if (turn.route && entry) {
+        const updated = updateTopics(entry, turn, send.sessionId)
+        if (resetWhileWaiting) {
+          updated.fresh = entry.fresh
+        }
+        this.deps.conversations.put(updated)
+      }
+      if (!resetWhileWaiting) {
+        this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, send.sessionId)
+      }
     }
     this.mainSends.set(send, turn)
-    void this.followTurn(turn, send, finish, dirs.length > 0)
+    void followTurn(
+      {
+        deps: this.deps,
+        disposed: () => this.disposed,
+        inFlightTimers: this.inFlightTimers,
+        watches: this.watches,
+        pushText: (t, message) => this.pushText(t, message),
+        mainSends: this.mainSends
+      },
+      turn,
+      send,
+      finish,
+      dirs.length > 0
+    )
   }
 
   private activeBot(): Bot {
@@ -359,153 +493,12 @@ export class WelinkBotDriver {
     return bot
   }
 
-  private async sendMessage(turn: ChatTurn, text: string): Promise<BotRunSend> {
-    const { toolSessionId, sender, groupId, mode } = turn
-    const bot = this.activeBot()
-    const sessionId = this.deps.conversations.sessionFor(toolSessionId, sender, mode)
-    if (sessionId) {
-      try {
-        return await this.deps.sessions.sendToSession(bot, sessionId, text, undefined, () => {
-          this.activeBot()
-        })
-      } catch (error) {
-        // Only a confirmed deletion warrants replacing a mapped conversation.
-        const host = this.deps.sessionHost()
-        if (!host || host.deps.store.getConversation(sessionId)) {
-          throw error
-        }
-      }
-    }
-    return this.deps.sessions.startConversation(this.activeBot(), {
-      beforeDelivery: () => {
-        const latest = this.deps.getBot()
-        return !this.disposed && !!latest && !latest.paused
-      },
-      text,
-      title: conversationTitle(groupId, mode.parallel ? sender : ''),
-      actsFor: {
-        // The owner: a WeLink message is content, whoever in the group sent it.
-        actsFor: [...OWNER_ACTS_FOR]
-      }
-    })
-  }
-
-  /** The turn's aggregated end, posted back as one WeLink reply; a turn stuck on an interactive
-   * ask is stopped instead, since the group can't answer it. */
-  private async followTurn(
-    turn: ChatTurn,
-    send: BotRunSend,
-    turnDone: () => void,
-    hasAttachments: boolean
-  ): Promise<void> {
-    let settled = false
-    let stoppedForAsk = false
-    let askFallback: NodeJS.Timeout | undefined
-    let pollDelay = ASK_FALLBACK_POLL_MS
-    const scheduleAskFallback = () => {
-      if (settled || stoppedForAsk || this.disposed) {
-        return
-      }
-      const timer = setTimeout(() => {
-        this.inFlightTimers.delete(timer)
-        askFallback = undefined
-        void pollForAsk().finally(scheduleAskFallback)
-      }, pollDelay)
-      askFallback = timer
-      this.inFlightTimers.add(timer)
-    }
-    const pollForAsk = async () => {
-      const host = this.deps.sessionHost()
-      if (!host) {
-        pollDelay = Math.min(pollDelay * 2, ASK_FALLBACK_POLL_MS * 8)
-        return
-      }
-      try {
-        const { end, asking } = await peekRunTurn(host, send)
-        pollDelay = ASK_FALLBACK_POLL_MS
-        if (!asking || end || settled || stoppedForAsk || this.disposed) {
-          return
-        }
-        stoppedForAsk = true
-        const accepted = await this.deps.stopTurn(send.sessionId).catch(() => false)
-        this.pushText(turn, accepted ? COPY.askStopped : COPY.cancelFailed)
-      } catch {
-        pollDelay = Math.min(pollDelay * 2, ASK_FALLBACK_POLL_MS * 8)
-      }
-    }
-    scheduleAskFallback()
-
-    // A watch is single-use: its next() ends by disposing the subscription the watch shares, and its
-    // one wake slot serves one wait. Every turn makes its own, as every other caller does.
-    let watch: BotTurnWatch | null = null
-    try {
-      watch = await this.deps.watchTurns()
-      if (this.disposed) {
-        return
-      }
-      this.watches.add(watch)
-      const end = await watch.next(send)
-      settled = true
-      if (stoppedForAsk || this.disposed) {
-        return
-      }
-      if ('unavailable' in end) {
-        // Keep files alive if the prompt joined another turn. Only its owner reports the result.
-        if (hasAttachments && end.unavailable === 'shared') {
-          try {
-            const shared = await this.deps.watchTurns(true)
-            try {
-              this.watches.add(shared)
-              if (!this.disposed) {
-                await shared.next(send)
-              }
-            } finally {
-              this.watches.delete(shared)
-              shared.dispose()
-            }
-          } catch {
-            // A lost watch still releases the temporary files without posting a second reply.
-          }
-          return
-        }
-        // 'shared': its prompt went in a turn another send owns, which posts that turn's answer.
-        // 'removed'/'edited': the queued card changed before it ran; nothing to report.
-        if (
-          end.unavailable !== 'shared' &&
-          end.unavailable !== 'removed' &&
-          end.unavailable !== 'edited'
-        ) {
-          this.pushText(turn, COPY.unreadable)
-        }
-        return
-      }
-      if (end.outcome === 'success') {
-        const message = end.message.trim()
-        // Only the exact marker is silent: Chinese prose can follow it without a space.
-        if (message !== BOT_QUIET_MARKER) {
-          this.pushText(turn, message || COPY.emptyText)
-        }
-      } else {
-        const reason = end.error?.trim() || COPY.unreadable
-        this.pushText(turn, `${COPY.failedPrefix}${reason}`)
-      }
-    } catch (error) {
-      settled = true
-      if (!stoppedForAsk && !this.disposed) {
-        this.pushText(turn, `${COPY.failedPrefix}${errorMessage(error)}`)
-      }
-    } finally {
-      this.mainSends.delete(send)
-      if (askFallback) {
-        clearTimeout(askFallback)
-        this.inFlightTimers.delete(askFallback)
-      }
-      if (watch) {
-        this.watches.delete(watch)
-        watch.dispose()
-      }
-      turnDone()
-    }
+  private currentTarget(turn: ChatTurn): boolean {
+    return (
+      !turn.mode.smart ||
+      (this.modeIsCurrent(turn.mode) &&
+        matchesSideTarget(turn, this.deps.conversations.get(turn.toolSessionId)))
+    )
   }
 
   private readonly delivery: WelinkDelivery
@@ -519,6 +512,8 @@ export class WelinkBotDriver {
   private pushText(turn: ChatTurn, text: string): void {
     const stale = () =>
       this.disposed ||
+      (turn.mode.smart &&
+        !matchesSideTarget(turn, this.deps.conversations.get(turn.toolSessionId))) ||
       (turn.side && !matchesSideTarget(turn, this.deps.conversations.get(turn.toolSessionId)))
     if (stale()) {
       return

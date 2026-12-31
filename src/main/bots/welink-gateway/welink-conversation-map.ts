@@ -1,3 +1,5 @@
+import type { Topic } from './welink-topics'
+import { validTopics } from './welink-topics'
 // The bot's WeLink conversations and the Orca session a message continues: persisted per bot so a
 // restart finds the same conversation on the same sessions. Serial mode gives the whole conversation
 // one session, as it always did; parallel mode gives each sender their own, so their questions run at
@@ -25,6 +27,8 @@ export type WelinkConversationEntry = {
   serialSessionId: string | null
   /** Parallel mode's session per sender, keyed by the account WeLink reports. */
   senderSessions: Record<string, string>
+  topics?: Topic[]
+  fresh?: string[]
   createdAt: number
   lastUsedAt: number
 }
@@ -57,6 +61,9 @@ function isEntry(value: unknown): value is WelinkConversationEntry {
     typeof entry.parallel === 'boolean' &&
     typeof entry.modeEpoch === 'number' &&
     (entry.serialSessionId === null || typeof entry.serialSessionId === 'string') &&
+    (entry.topics === undefined || validTopics(entry.topics)) &&
+    (entry.fresh === undefined ||
+      (Array.isArray(entry.fresh) && entry.fresh.every((s) => typeof s === 'string'))) &&
     isSenderSessions(entry.senderSessions)
   )
 }
@@ -175,6 +182,8 @@ export class WelinkConversationStore {
     }
     entries.set(toolSessionId, {
       ...entry,
+      topics: undefined,
+      fresh: undefined,
       parallel: mode.parallel,
       modeEpoch: mode.epoch,
       serialSessionId: null,
@@ -225,7 +234,11 @@ export class WelinkConversationStore {
       return
     }
     const next: WelinkConversationEntry = mode.parallel
-      ? { ...entry, senderSessions: omitSender(entry.senderSessions, sender) }
+      ? {
+          ...entry,
+          ...(mode.smart ? { fresh: [...new Set([...(entry.fresh ?? []), sender])] } : {}),
+          senderSessions: omitSender(entry.senderSessions, sender)
+        }
       : { ...entry, serialSessionId: null }
     this.put(next)
   }

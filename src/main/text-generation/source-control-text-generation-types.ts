@@ -53,6 +53,7 @@ export type TextGenerationOperation =
   | 'branch-name'
   | 'jira-issue-summary'
   | 'conversation-name'
+  | 'welink-route'
   | 'bot-suggestions'
   | 'dictation-cleanup'
 

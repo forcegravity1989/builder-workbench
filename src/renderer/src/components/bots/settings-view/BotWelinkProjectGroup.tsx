@@ -1,3 +1,4 @@
+import { supportsWelinkSmart } from '../../../../../shared/workbench/welink-project-bot'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FolderGit2, RadioTower, Save, Users } from 'lucide-react'
@@ -10,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -87,7 +88,7 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   const [saving, setSaving] = useState(false)
   const [bindingBusy, setBindingBusy] = useState(false)
   // Null until main answers: an unread mode is unknown, not "off", so the switch stays out of reach.
-  const [parallel, setParallel] = useState<boolean | null>(null)
+  const [parallel, setParallel] = useState<boolean | 'smart' | null>(null)
   const [modeBusy, setModeBusy] = useState(false)
 
   const refreshStatus = useCallback(async () => {
@@ -245,22 +246,24 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
   }
 
   // Either direction starts every sender over, so the toast says what the group gets next.
-  const switchMode = async (next: boolean): Promise<void> => {
+  const switchMode = async (next: boolean | 'smart'): Promise<void> => {
     setModeBusy(true)
     try {
       setParallel(
         await window.api.welinkProjectBot.setGroupParallel({ botId: bot.id, parallel: next })
       )
       toast.success(
-        next
-          ? t(
-              'bots.settingsView.welink.parallelOn',
-              'Parallel: each sender gets their own conversation, starting fresh'
-            )
-          : t(
-              'bots.settingsView.welink.parallelOff',
-              'Serial: the group shares one conversation, starting fresh'
-            )
+        next === 'smart'
+          ? t('bots.settingsView.welink.smartOn', 'Smart parallel: starting fresh by topic')
+          : next
+            ? t(
+                'bots.settingsView.welink.parallelOn',
+                'Parallel: each sender gets their own conversation, starting fresh'
+              )
+            : t(
+                'bots.settingsView.welink.parallelOff',
+                'Serial: the group shares one conversation, starting fresh'
+              )
       )
     } catch (error) {
       // Read back what main really holds, so a failed switch is visible as no switch.
@@ -449,16 +452,42 @@ export function BotWelinkProjectGroup({ bot }: { bot: Bot }): React.JSX.Element 
       ) : null}
       <SettingsInsetRow
         icon={<Users />}
-        title={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
+        title={t('bots.settingsView.welink.groupParallel', 'Group chat mode')}
+        wrapDetail
+        detail={
+          supportsWelinkSmart(bot.agent)
+            ? t(
+                'bots.settingsView.welink.smartHint',
+                'Smart mode shares topics within a group. Switching modes starts everyone fresh.'
+              )
+            : t(
+                'bots.settingsView.welink.smartUnavailable',
+                'Smart mode requires Claude, Codex, DSH or Antigravity. Switching modes starts everyone fresh.'
+              )
+        }
         end={
-          <Switch
-            size="compact"
-            className="after:absolute after:-inset-2"
-            checked={parallel === true}
+          <Select
+            value={parallel === null ? '' : String(parallel)}
             disabled={parallel === null || modeBusy}
-            aria-label={t('bots.settingsView.welink.groupParallel', 'Parallel group chats')}
-            onCheckedChange={(next) => void switchMode(next)}
-          />
+            onValueChange={(v) => void switchMode(v === 'smart' ? 'smart' : v === 'true')}
+          >
+            <SelectTrigger
+              aria-label={t('bots.settingsView.welink.groupParallel', 'Group chat mode')}
+            >
+              <SelectValue placeholder="…" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="false">
+                {t('bots.settingsView.welink.serial', 'Serial')}
+              </SelectItem>
+              <SelectItem value="true">
+                {t('bots.settingsView.welink.parallel', 'Parallel')}
+              </SelectItem>
+              <SelectItem value="smart" disabled={!supportsWelinkSmart(bot.agent)}>
+                {t('bots.settingsView.welink.smart', 'Smart parallel')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         }
       />
     </SettingsInsetGroup>
