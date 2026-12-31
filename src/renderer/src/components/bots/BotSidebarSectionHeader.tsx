@@ -1,10 +1,7 @@
 import React from 'react'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Bot } from '../../../../shared/bot-types'
-import type { BotGroup } from '../../../../shared/bots/bot-group'
-import type { BotSidebarEntry } from '../../../../shared/bots/bot-sidebar-entries'
-import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import type { HostedEntry } from '../../../../shared/bots/bot-sidebar-host-filter'
 import { BotCollapsedPreview } from './BotCollapsedPreview'
 import { BotsCollapseAllButton } from './BotsCollapseAllButton'
 import { BotSidebarHeaderTools } from './BotSidebarHeaderTools'
@@ -47,7 +44,7 @@ export function BotSidebarSectionHeader({
   onOpenBot: () => void
   onRenameBot: (entryKey: string) => void
   hasEntries: boolean
-  savedEntries: readonly BotSidebarEntry<Bot, BotGroup, FolderWorkspace>[]
+  savedEntries: readonly HostedEntry[]
   searchButtonRef: React.RefObject<HTMLButtonElement | null>
   onToggleSearch: () => void
   showSearch: boolean
