@@ -1,0 +1,36 @@
+src/main/bots/welink-gateway/welink-topics.ts
+  s_75b6bff5cd65e1::t_fbba9dbfb2a131 3
+src/renderer/src/components/bots/settings-view/BotWelinkProjectGroup.tsx
+  s_0494e585bc2378::t_3b6a2d5c11dc0d 461,481,484,487
+src/main/bots/welink-gateway/welink-conversation-map.ts
+  h_d0d195a8c70989 11-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.10",
+  "base_commit_sha": "93dd4f8dc72ad009336b228f868f0594eac38a0e",
+  "prompts": {},
+  "humans": {
+    "h_d0d195a8c70989": {
+      "author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0494e585bc2378": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c1-5e2c-7b01-bca0-1508e33da773",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    },
+    "s_75b6bff5cd65e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9b4-6930-7af0-ac22-00d11b2ba923",
+        "model": "unknown"
+      },
+      "human_author": "forcegravity1989 <forcegravity1989@gmail.com>"
+    }
+  }
+}
