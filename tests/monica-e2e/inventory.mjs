@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { catalog } from '../../.claude/skills/orca-sync/scripts/catalog.mjs'
 
 import { caseIndexAt, snapshotIdentity, snapshotText } from './case-index.mjs'
+import { readGuides } from './guides.mjs'
 import { matrixPage } from './matrix.mjs'
 import { reviewCounts } from './review-counts.mjs'
 
@@ -24,20 +25,7 @@ const { release, behaviors } = view
 for (const id of selection) {
   assert(behaviors.has(id), `未知行为 ${id}`)
 }
-function validateAssisted(behaviors) {
-  const source = readFileSync('tests/monica-e2e/cases/sharing/assisted.js', 'utf8')
-    .trim()
-    .replaceAll('\r', '')
-  const tick = String.fromCharCode(96)
-  const parts = source.split(tick)
-  assert(
-    parts.length === 3 &&
-      parts[0] === 'globalThis.monicaSharingChecks = JSON.parse(String.raw' &&
-      parts[2] === ')' &&
-      !parts[1].includes('$' + '{'),
-    '需要静态的共享主机复验步骤'
-  )
-  const checks = JSON.parse(parts[1])
+function validateAssisted(behaviors, checks) {
   const present = (s) => typeof s === 'string' && s.trim().length > 0
   const index = new Map()
   for (const [id, items] of Object.entries(checks)) {
@@ -97,7 +85,8 @@ function validateAssisted(behaviors) {
   }
   return index
 }
-const assisted = validateAssisted(behaviors)
+const guides = readGuides()
+const assisted = validateAssisted(behaviors, guides)
 const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
 const discovery = JSON.parse(
   execFileSync(
@@ -185,6 +174,7 @@ function visit(suite) {
     }
     assert(
       [
+        '普通脚本',
         '本机工作树',
         '本机终端',
         '双工作树终端',
@@ -192,16 +182,36 @@ function visit(suite) {
         '本机双进程',
         '本机三进程',
         '自然到期',
+        '隔离安装版',
+        '离线命令行专机',
+        '专用剪贴板',
+        '本机克隆',
+        '企业网络专机',
         '本机重启'
       ].includes(entry.环境),
       `${id} 仅支持隔离的本地环境`
     )
+    const plain = spec.file.replaceAll('\\', '/').startsWith('scripts/')
+    assert.equal(plain, entry.环境 === '普通脚本', `${id} 文件位置与验证方式不符`)
+    const installed = spec.file.replaceAll('\\', '/').startsWith('isolated/')
+    assert.equal(
+      installed,
+      ['隔离安装版', '离线命令行专机'].includes(entry.环境),
+      `${id} 断网专机入口不符`
+    )
+    if (plain || installed) {
+      assert(
+        points.every((p) => Object.keys(conditions).some((c) => c === p || c.startsWith(`${p}/`))),
+        `${id} 独立执行的脚本必须关联到具体验收条件`
+      )
+    }
     cases.set(id, entry)
   }
   suite.suites?.forEach(visit)
 }
 visit(discovery)
 assert(cases.size, '未发现用例')
+const plainIds = [...cases.values()].filter((c) => c.环境 === '普通脚本').map((c) => c.id)
 const index = new Map()
 for (const { id, points, conditions } of cases.values()) {
   for (const point of new Set([...points, ...Object.keys(conditions)])) {
@@ -240,19 +250,19 @@ for (const id of focus) {
 }
 if (args[0] !== '-') {
   console.log(
-    `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 自动脚本 ${counts.auto} · 仅分步复验 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
+    `${selection.length ? '所选' : '全部'}已核实行为的验收要求 · 有脚本 ${counts.auto} · 仅有步骤 ${counts.guided} · 待补 ${counts.missing}（登记情况，不含独立同步评测）`
   )
 }
 if (mode === '--snapshot') {
   assert.deepEqual(snapshotIdentity(), start, '发现用例期间版本已变化')
-  const output = snapshotText(start, bindings)
+  const output = snapshotText(start, bindings, plainIds)
   if (args[0] === '-') {
     process.stdout.write(output)
   } else {
     writeFileSync(args[0], output)
   }
 } else if (mode === '--matrix') {
-  const page = matrixPage(view, bindings)
+  const page = matrixPage(view, bindings, plainIds, guides)
   if (args[0] === '-') {
     process.stdout.write(page)
   } else {
@@ -269,7 +279,7 @@ if (mode === '--snapshot') {
   )
   for (const [type, { auto, guided, missing }] of byType) {
     console.log(
-      `${type} · 有脚本 ${auto}/${auto + guided + missing} · 仅分步 ${guided} · 待补 ${missing}`
+      `${type} · 有脚本 ${auto}/${auto + guided + missing} · 仅有步骤 ${guided} · 待补 ${missing}`
     )
   }
   const { cases: sync } = await import('../../.claude/skills/orca-sync-eval/cases.mjs')
@@ -335,7 +345,7 @@ if (mode === '--snapshot') {
       }
     }
     for (const c of linked) {
-      console.log(c.id, c.title, `· cases/${c.file}`, '·', c.范围)
+      console.log(c.id, c.title, c.环境, `· cases/${c.file}`, '·', c.范围)
     }
   }
 } else {
@@ -346,5 +356,14 @@ if (mode === '--snapshot') {
   }
 }
 if (args[0] !== '-') {
-  console.log('已发现', cases.size, '例，未启动真机。', mode ? '' : `${dir}/inventory.json`)
+  console.log(
+    '已发现',
+    cases.size,
+    '例，普通脚本',
+    plainIds.length,
+    '例，真机',
+    cases.size - plainIds.length,
+    '例。仅登记，未运行。',
+    mode ? '' : `${dir}/inventory.json`
+  )
 }

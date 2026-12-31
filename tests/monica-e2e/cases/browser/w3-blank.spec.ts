@@ -17,8 +17,10 @@ import { W3_ACCOUNT_STATUS_CHANGED_CHANNEL } from '../../../../src/shared/w3-acc
 import { evidence, test } from '../../support/evidence'
 import { pointNotes } from '../../support/point-notes'
 
-// Keep an unexpected third partition from reaching a real host.
+// Keep an unmonitored partition from reaching a real host.
 test.use({
+  // Disable the real login bridge so it cannot supersede the isolated sign-in event.
+  workbenchAppExtraEnv: { ORCA_W3_LOGIN_URL: 'invalid-for-isolated-test' },
   workbenchAppExtraArgs: [
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
     '--no-proxy-server'
@@ -38,27 +40,44 @@ const pages: Record<string, string> = {
   [chat]: '聊天资料'
 }
 
-async function prepareBrowser(page: Page, electronApp: ElectronApplication) {
+async function prepareBrowser(page: Page, electronApp: ElectronApplication, worktreeId?: string) {
   await ensureTerminalVisible(page)
+  expect(await page.evaluate(async () => (await window.api.w3Account.status()).state)).toBe(
+    'unconfigured'
+  )
   const profile = await page.evaluate(() =>
     window.api.browser.sessionCreateProfile({ scope: 'isolated', label: 'W3 测试账户' })
   )
   if (!profile || profile.partition === ORCA_BROWSER_PARTITION) {
     throw new Error('需要独立的测试配置')
   }
+  const managed = worktreeId
+    ? await page.evaluate(
+        (id) =>
+          window.api.browser.sessionEnsureManagedProfile({
+            owner: { kind: 'worktree', id },
+            label: '工作树测试配置'
+          }),
+        worktreeId
+      )
+    : null
+  if (managed) {
+    expect(managed.owner).toEqual({ kind: 'worktree', id: worktreeId })
+    expect([ORCA_BROWSER_PARTITION, profile.partition]).not.toContain(managed.partition)
+  }
   const win = await electronApp.browserWindow(page)
-  // Both partitions serve the same local document. Only the main process records which was used.
+  // All partitions serve the same local document. Only the main process records which was used.
   const probe = await electronApp.evaluateHandle(
-    ({ session }, { normal, w3, pages }) => {
+    ({ session }, { partitions, pages }) => {
       const requests: { url: string; account: string }[] = []
-      const protocols = [normal, w3].map((id) => session.fromPartition(id).protocol)
+      const protocols = partitions.map(({ id }) => session.fromPartition(id).protocol)
       for (const [index, protocol] of protocols.entries()) {
         protocol.handle('https', (request) => {
           const content = pages[request.url]
           if (!content) {
             return new Response('', { status: 404 })
           }
-          requests.push({ url: request.url, account: index === 0 ? '默认' : 'W3' })
+          requests.push({ url: request.url, account: partitions[index].account })
           return new Response(`<meta charset="utf-8"><main>${content}</main>`, {
             headers: { 'content-type': 'text/html', 'cache-control': 'no-store' }
           })
@@ -69,7 +88,14 @@ async function prepareBrowser(page: Page, electronApp: ElectronApplication) {
         close: () => protocols.forEach((protocol) => protocol.unhandle('https'))
       }
     },
-    { normal: ORCA_BROWSER_PARTITION, w3: profile.partition, pages }
+    {
+      partitions: [
+        { id: ORCA_BROWSER_PARTITION, account: '默认' },
+        { id: profile.partition, account: 'W3' },
+        ...(managed ? [{ id: managed.partition, account: '工作树' }] : [])
+      ],
+      pages
+    }
   )
   try {
     await win.evaluate(
@@ -85,6 +111,7 @@ async function prepareBrowser(page: Page, electronApp: ElectronApplication) {
     const pane = page.locator('[data-browser-overlay-tab-id]:visible')
     return {
       profile,
+      managed,
       pane,
       requests: (target: string) =>
         probe.evaluate(
@@ -137,7 +164,7 @@ test(
             id: tab?.id,
             page: tab?.activePageId,
             profile: tab?.sessionProfileId,
-            partition: tab?.sessionPartition
+            partition: tab?.sessionPartition ?? null
           }
         })
       expect((await current()).count).toBe(0)
@@ -204,11 +231,12 @@ test(
 const external = '从终端打开域名相似的外站'
 const follow = '在外站正文点击内网手册'
 const terminal = '回终端从同一网址另开内网手册'
+const scoped = '在工作树独立配置下从终端再开同一内网手册'
 const repository = '项目绑定默认配置后从终端打开仓库资料'
 const message = '取消仓库绑定后从聊天回复打开内网资料'
 
 test(
-  'M192-02 · 从终端和聊天新开内网页使用 W3，网页内跳转与仓库绑定保留原配置',
+  'M192-02 · 从终端和聊天新开内网页使用 W3，页内跳转、独立工作树和仓库绑定保留各自配置',
   {
     annotation: [
       ...pointNotes('M192', {
@@ -216,23 +244,24 @@ test(
         'priority/page': [external, follow],
         'links/terminal': terminal,
         'links/reuse': [follow, terminal],
+        'priority/private': [terminal, scoped],
         'priority/repository': [terminal, repository],
         'links/chat': message
       }),
       {
         type: '场景',
-        description: '先从外站跳转到内网，再从终端打开同一地址，比较两个标签的配置。'
+        description: '先从外站跳转到内网，再从终端打开同一地址，对照共享和工作树独立配置下的请求。'
       },
       { type: '环境', description: '本机工作树' },
       {
         type: '前提',
         description:
-          '空白工作树使用共享范围。隔离配置模拟 W3 登录通知，网页本机应答，终端输出和聊天记录使用合成数据。'
+          '起初使用共享范围。测试预建工作树配置，通过设置切换范围。隔离配置模拟 W3 登录通知，网页本机应答，终端输出和聊天记录使用合成数据。'
       },
       {
         type: '范围',
         description:
-          '核对跨配置不误用已有标签和仓库绑定优先级。未验同配置主动复用、显式选择、非共享范围、真实登录与模型回复。'
+          '核对同网址在默认、W3、独立工作树配置下分开打开及仓库绑定优先级。未验按仓库隔离、同配置主动复用、显式选择、真实登录与模型回复。'
       }
     ]
   },
@@ -240,10 +269,15 @@ test(
     { workbenchPage: page, electronApp, seededRepoPath, registerPostElectronShutdownCleanup },
     info
   ) => {
-    const { profile, pane, requests, close } = await prepareBrowser(page, electronApp)
+    await ensureTerminalVisible(page)
+    const { paneKey, worktreeId } = await waitForActivePaneHookDescriptor(page)
+    const { profile, managed, pane, requests, close } = await prepareBrowser(
+      page,
+      electronApp,
+      worktreeId
+    )
     const proof = await evidence(page, info)
     try {
-      const { paneKey, worktreeId } = await waitForActivePaneHookDescriptor(page)
       const [tabId] = paneKey.split(':')
       const original = page.locator(`[data-tab-id="${tabId}"]`)
       const click = await terminalLinks(page, [outside, inside, bound])
@@ -280,10 +314,11 @@ test(
         }, worktreeId)
       const verify = async (target: string, text: string, expected: string[]) => {
         await expect.poll(() => requests(target)).toEqual(expected)
-        const w3 = expected.at(-1) === 'W3'
+        const account = expected.at(-1)
+        const selected = account === '工作树' ? managed : account === 'W3' ? profile : null
         await expect(web).toHaveAttribute(
           'partition',
-          w3 ? profile.partition : ORCA_BROWSER_PARTITION
+          selected?.partition ?? ORCA_BROWSER_PARTITION
         )
         await expect
           .poll(() => web.evaluate((guest: Electron.WebviewTag) => guest.getURL()))
@@ -298,7 +333,7 @@ test(
         const active = async () => (await tabs()).find((t) => t.active)
         await expect.poll(active).toMatchObject({
           url: target,
-          profile: w3 ? profile.id : null,
+          profile: selected?.id ?? null,
           page: expect.any(String)
         })
         const row = (await active())!
@@ -348,8 +383,42 @@ test(
           expect(await tabs()).toContainEqual({ ...outer, url: inside, active: false })
           return '两个标签均为内网手册，原标签保留默认配置，新标签的请求使用 W3。'
         },
-        ['M192/links/terminal', 'M192/links/reuse', 'M192/priority/repository']
+        [
+          'M192/links/terminal',
+          'M192/links/reuse',
+          'M192/priority/private',
+          'M192/priority/repository'
+        ]
       )
+      const setScope = async (scope: 'shared' | 'worktree') => {
+        const actual = await page.evaluate(async (browserProfileScope) => {
+          await window.__store!.getState().updateSettingsOrThrow({ browserProfileScope })
+          return window.__store!.getState().settings?.browserProfileScope
+        }, scope)
+        expect(actual).toBe(scope)
+      }
+      const existing = await tabs()
+      await setScope('worktree')
+      await proof.check(
+        scoped,
+        '新标签使用工作树配置请求手册，已有默认和 W3 标签保持原样。',
+        pane,
+        async () => {
+          await original.click()
+          await click(inside)
+          await chooseBrowser(inside)
+          const row = await verify(inside, '内网手册', ['默认', 'W3', '工作树'])
+          expect(row.profile).toBe(managed!.id)
+          const after = await tabs()
+          expect(after).toHaveLength(3)
+          for (const tab of existing) {
+            expect(after).toContainEqual({ ...tab, active: false })
+          }
+          return '手册的三次请求依次使用默认、W3、工作树配置，原两个标签及其页面和配置未变。'
+        },
+        ['M192/priority/private']
+      )
+      await setScope('shared')
       const bind = async (browserProfileId: string | null) => {
         await page.evaluate(async (browserProfileId) => {
           const state = window.__store!.getState()

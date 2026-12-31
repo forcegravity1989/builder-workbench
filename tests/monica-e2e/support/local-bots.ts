@@ -75,3 +75,23 @@ export async function withLocalBots(
     throw new AggregateError(errors, '助手操作或清理失败')
   }
 }
+
+export async function chooseBotHost(page: Page, host: string | null) {
+  const options = page.getByRole('button', { name: /^Bot (选项|options)/i })
+  await options.hover()
+  await options.click()
+  const hosts = page.getByRole('menuitem').filter({ has: page.getByText(/^(主机|Hosts)$/i) })
+  await hosts.focus()
+  await page.keyboard.press('ArrowRight')
+  const row = page.getByRole('menuitemcheckbox', {
+    name: host ?? /所有主机|All hosts/i
+  })
+  await row.click()
+  await expect(row).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  await expect(row).toBeHidden()
+  if (await hosts.isVisible()) {
+    await page.keyboard.press('Escape')
+  }
+  await expect(hosts).toBeHidden()
+}

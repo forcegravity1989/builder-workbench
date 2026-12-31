@@ -1,5 +1,5 @@
 {
-  "revision": "49d92cc4c5da54a15e4320c547df9ded2a23b2566b9a382cae27280d689a6f27",
+  "revision": "3d0456a9b8df47a1aa6dcb8d3f036d08002efdb37535a5f41fe50895154aaf9d",
   "id": "M094",
   "group": "工作树交接",
   "title": "只带走会话，从目标分支重新开始",
@@ -72,6 +72,10 @@
       "exit": "上游同一交接方式提供等效中文引导并保留来源原文时移除本地文案。",
       "dependencies": {
         "buildAgentSessionContinuationPrompt": "共用提示词生成逻辑按构建版本选择说明语言。"
+      },
+      "conditions": {
+        "launch": "交给聊天和终端启动入口的说明为中文，保留英文原文",
+        "received": "跨机后核对目标智能体实际收到的引导和来源原文"
       }
     }
   }

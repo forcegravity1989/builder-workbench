@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/ThemeStep.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "双方相对共同祖先均有变化",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/75120187e06",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 6a51ab5ca73f → Monica b9034e05f30d，主干提交 75120187e06",
+  "journey": "已关联场景",
+  "reason": "首装选择主题与进入工作区时保留已有偏好，卡片说明不与正在进行的引导同时遮挡操作。"
+}

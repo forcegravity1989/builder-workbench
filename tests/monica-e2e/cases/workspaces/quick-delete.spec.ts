@@ -37,6 +37,7 @@ test(
         'delete/hover': '悬停普通工作树',
         'delete/main': '悬停主工作树',
         'delete/confirm': [open, cancel],
+        'delete/pending': remove,
         'delete/remove': remove
       }),
       { type: '场景', description: '悬停两张卡片核对删除入口，先取消，再确认只移除「审阅草稿」。' },
@@ -48,7 +49,7 @@ test(
       {
         type: '范围',
         description:
-          '核对侧栏、磁盘目录和 Git 工作树列表，未验聚焦、右键、改名中、删除中、强制删除或远端操作。'
+          '核对侧栏、磁盘目录和 Git 工作树列表，删除中只读卡片变化，截图为删除后。未验聚焦、右键、改名中、强制删除或远端操作。'
       }
     ]
   },
@@ -115,23 +116,54 @@ test(
       )
       await proof.check(
         remove,
-        '仅「审阅草稿」从侧栏、Git 和磁盘移除。',
+        '删除中不能再次快捷删除，最终仅「审阅草稿」从侧栏、Git 和磁盘移除。',
         sidebar,
         async () => {
           await ask()
-          await dialog
-            .getByRole('button', {
-              name: /^(删除|删除工作区|删除工作树|Delete|Delete workspace|Delete worktree)$/i
+          // A clean worktree may disappear between Playwright polls. Observe the real busy
+          // state without delaying deletion or issuing a second destructive click.
+          const probe = await card.evaluateHandle((row) => {
+            const busy = '[data-worktree-card-surface][aria-busy=true]'
+            const count = () =>
+              [...row.querySelectorAll('button')].filter((el) =>
+                /^(删除工作区|Delete workspace)$/i.test(el.getAttribute('aria-label') ?? '')
+              ).length
+            const before = count()
+            const samples: number[] = []
+            const observer = new MutationObserver(() => {
+              if (row.querySelector(busy)) {
+                samples.push(count())
+              }
             })
-            .click()
-          await expect(card).toHaveCount(0)
+            observer.observe(row, {
+              childList: true,
+              subtree: true,
+              attributeFilter: ['aria-busy', 'aria-label']
+            })
+            return { before, samples, observer }
+          })
+          try {
+            expect(await probe.evaluate((p) => p.before)).toBe(1)
+            await dialog
+              .getByRole('button', {
+                name: /^(删除|删除工作区|删除工作树|Delete|Delete workspace|Delete worktree)$/i
+              })
+              .click()
+            await expect(card).toHaveCount(0)
+            const samples = await probe.evaluate((p) => p.samples)
+            expect(samples.length, '目标卡片未观察到删除中状态').toBeGreaterThan(0)
+            expect(Math.max(...samples), '删除中仍有快捷删除按钮').toBe(0)
+          } finally {
+            await probe.evaluate((p) => p.observer.disconnect())
+            await probe.dispose()
+          }
           await expect(main).toBeVisible()
           await expect.poll(rows).toEqual([initial[0]])
           await expect.poll(() => existsSync(secondary(repo))).toBe(false)
           expect(git(repo, 'rev-parse', 'HEAD')).toBe(head)
-          return '侧栏与 Git 均只剩主工作树，原提交未变，目标目录已移除。'
+          return '删除中快捷删除按钮为零。侧栏与 Git 均只剩主工作树，原提交未变，目标目录已移除。'
         },
-        ['M039/delete/remove']
+        ['M039/delete/pending', 'M039/delete/remove']
       )
     } finally {
       await proof.close()

@@ -1,3 +1,4 @@
+import { relative } from 'node:path'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { projectLinks } from '../../support/project-links'
@@ -9,19 +10,15 @@ import type { Page } from '@playwright/test'
 const test = taskTest()
 
 async function register(page: Page, projects: { A: string; B: string }) {
-  // Reuse the two-project helper's actual repo registration and main-tree check.
-  await projectLinks(page, projects)
-  return page.evaluate(async (paths) => {
-    const repos = await window.api.repos.list()
-    const id = (dir: string) => {
-      const repo = repos.find((item) => item.path === dir)
-      if (!repo) {
-        throw new Error('隔离项目未登记')
-      }
-      return repo.id
+  const { repoIds } = await projectLinks(page, projects)
+  const repos = await page.evaluate(() => window.api.repos.list())
+  for (const key of ['A', 'B'] as const) {
+    const repo = repos.find((item) => item.id === repoIds[key])
+    if (!repo || relative(projects[key], repo.path) !== '') {
+      throw new Error(`隔离项目 ${key} 的登记路径不符`)
     }
-    return { A: id(paths.A), B: id(paths.B) }
-  }, projects)
+  }
+  return repoIds
 }
 
 test(
@@ -166,12 +163,14 @@ test(
             }
           }
           await expect(picker).toContainText(/所有项目|All projects/)
+          const search = filters.locator('[data-github-items-search-input]')
+          await filters.getByRole('button', { name: /^(议题|Issues)$/ }).click()
+          await expect(search).toHaveValue(/\bis:issue\b/)
           // Wait for both unfiltered rows before marking the first search. Initial loads cannot
           // supply either the titles or the request evidence for the three subsequent rounds.
           await expect(gh(0)).toBeVisible()
           await expect(ch(0)).toBeVisible()
           await expect(refresh).toBeEnabled()
-          const search = filters.locator('[data-github-items-search-input]')
           await service.evaluate((s) => {
             s.revision = 1
           })
@@ -356,6 +355,7 @@ test(
         async () => {
           await tasks.click()
           await expect(picker).toContainText('project-A')
+          await filters.getByRole('button', { name: /^(议题|Issues)$/ }).click()
           await githubSearch.fill('is:issue is:open needle')
           await githubSearch.press('Enter')
           await expect(gh).toBeVisible()

@@ -1,5 +1,5 @@
 {
-  "revision": "d04d1387ac0965eeefd39590edda7bb3da7bbdbeb12b73d1db58a186062541d6",
+  "revision": "7eaae0e9d887ebc8f5ccaac04989a5cdbc8e5ba89b02782ad4fcf11598342506",
   "id": "M158",
   "group": "外观与反馈",
   "title": "预览并上传诊断包",
@@ -40,7 +40,8 @@
       "exit": "上游支持同一收集端、编号回执和取消保护时可撤掉适配。",
       "conditions": {
         "confirm": "确认后核对编号和文件",
-        "cancel": "取消确认后检查收集端"
+        "cancel": "取消确认后检查收集端",
+        "approval": "确认前不得调用上传，确认后只提交所选内容并保存对应文件回执"
       }
     }
   }

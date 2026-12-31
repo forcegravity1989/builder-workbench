@@ -13,7 +13,13 @@ export const test = projectTest.extend<{
   desktopBins: { host: string; guest: string } | undefined
 }>({
   desktopBins: undefined,
-  pair: async ({ browserName, desktopBins }, provideFixture, info) => {
+  pair: async (
+    { browserName, desktopBins, registerPostElectronShutdownCleanup },
+    provideFixture,
+    info
+  ) => {
+    // Keep project cleanup outside both desktops even when a test requests pair before projects.
+    void registerPostElectronShutdownCleanup
     test.skip(
       process.platform !== 'win32' || process.env.MONICA_E2E_PAIRED !== '1',
       '需显式选择 Windows 本机双进程用例'
@@ -32,7 +38,8 @@ export const test = projectTest.extend<{
             await verifyRuntimeListener(guest.userDataDir, guest.pid)
             await provideFixture({ host, guest })
           },
-          desktopBins?.guest
+          desktopBins?.guest,
+          info.tags.includes('@headful')
         )
       },
       desktopBins?.host

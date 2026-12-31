@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/sidebar/index.tsx",
+  "scenes": ["全局能力与项目侧栏分区"],
+  "comparison": "双方相对共同祖先均有变化",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/0cb2384125b",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 23926bbd5f85 → Monica f94876511702，主干提交 0cb2384125b",
+  "journey": "已关联场景",
+  "reason": "Monica 保留最左导航及底部入口，切换全局页和工作区时核对焦点、返回操作和看板宽度。"
+}

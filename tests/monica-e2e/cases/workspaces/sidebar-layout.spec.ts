@@ -33,7 +33,7 @@ test(
     try {
       await proof.check(
         '查看左侧导航',
-        '项目墙和版本工作区在列表左侧，显示当前项在同一栏。',
+        '项目墙和版本工作区在列表左侧，显示当前项在同一栏，活动入口可见，主进程两项均已开启。',
         ui.rail,
         ui.left,
         ['M036/layout/rail']
@@ -74,12 +74,13 @@ test(
       {
         type: '范围',
         description:
-          '仅查本机工作区两区，核对前四个数字键，未验版本区、跨主机、活动、文件夹或其余数字键。'
+          '向隔离主窗口发送组合键，核对本机两区前四个数字键，未验系统级按键、版本区、跨主机、活动、文件夹或其余数字键。'
       }
     ]
   },
-  async ({ workbenchPage: page, projects }, info) => {
+  async ({ workbenchPage: page, projects, electronApp }, info) => {
     const ui = await twoProjectRows(page, projects)
+    const win = await electronApp.browserWindow(page)
     const proof = await evidence(page, info)
     const both = ['M038/rows/pinned', 'M038/rows/ordinary']
     async function jumpThrough(count: number) {
@@ -98,13 +99,47 @@ test(
       await rowAt(count - 1).click()
       await expect(rowAt(count - 1)).toHaveAttribute('aria-current', 'page')
       for (let index = 0; index < count; index++) {
-        await options.focus()
-        await expect(options).toBeFocused()
         expect(await order()).toEqual(ids)
         const target = rowAt(index)
         await expect(target).not.toHaveAttribute('aria-current', 'page')
         const key = `${process.platform === 'darwin' ? 'Meta' : 'Control'}+${index + 1}`
-        await page.keyboard.press(key)
+        await expect
+          .poll(() => page.evaluate(() => window.__store!.getState().activeView))
+          .toBe('terminal')
+        // A newly mounted terminal can reclaim focus. Reacquire only the starting focus,
+        // never replay the shortcut or retry the resulting selection.
+        await expect(async () => {
+          await options.focus({ timeout: 1000 })
+          await expect(options).toBeFocused({ timeout: 500 })
+        }).toPass({ timeout: 8000 })
+        // CDP keyboard events can bypass Electron's before-input-event shortcut routing.
+        const delivered = await win.evaluate(
+          async ({ webContents }, digit) => {
+            const mac = process.platform === 'darwin'
+            const modifiers: Electron.KeyboardInputEvent['modifiers'] = [mac ? 'meta' : 'control']
+            let finish!: (received: boolean) => void
+            const pressed = new Promise<boolean>((resolve) => {
+              finish = resolve
+            })
+            const record = (_event: Electron.Event, input: Electron.Input) => {
+              if (input.type === 'keyDown' && input.key === digit) {
+                finish(input.meta === mac && input.control === !mac && !input.shift && !input.alt)
+              }
+            }
+            webContents.on('before-input-event', record)
+            const timer = setTimeout(() => finish(false), 5000)
+            try {
+              webContents.sendInputEvent({ type: 'keyDown', keyCode: digit, modifiers })
+              webContents.sendInputEvent({ type: 'keyUp', keyCode: digit, modifiers })
+              return await pressed
+            } finally {
+              clearTimeout(timer)
+              webContents.removeListener('before-input-event', record)
+            }
+          },
+          String(index + 1)
+        )
+        expect(delivered, `${key} 应送达主窗口`).toBe(true)
         await expect(target).toHaveAttribute('aria-current', 'page')
         await expect(rows.and(page.locator('[aria-current=page]'))).toHaveCount(1)
         await expect
@@ -127,7 +162,7 @@ test(
       )
       await proof.check(
         '只选项目甲',
-        '两个区域各剩项目甲一张卡片，项目乙两张均消失。',
+        '两个区域各剩项目甲一张卡片，项目乙两张均消失，两项目均仍只固定草稿。',
         ui.sidebar,
         ui.select,
         [...both, 'M038/rows/clear']
@@ -139,9 +174,13 @@ test(
         () => jumpThrough(2),
         ['M038/keys/selected']
       )
-      await proof.check('清除项目筛选', '原先四张卡片都回到各自区域。', ui.sidebar, ui.clear, [
-        'M038/rows/clear'
-      ])
+      await proof.check(
+        '清除项目筛选',
+        '四张卡片回到各自原分组，只有两张草稿仍固定。',
+        ui.sidebar,
+        ui.clear,
+        ['M038/rows/clear']
+      )
       await proof.check(
         '清除筛选后按顺序切换四张卡片',
         '数字快捷键 1 至 4 依次选中屏幕从上到下的四张卡片，活动工作区与高亮行一致。',

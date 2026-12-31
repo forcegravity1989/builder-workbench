@@ -1,0 +1,11 @@
+{
+  "path": "config/host-list-render-baseline.txt",
+  "scenes": ["研发门禁与验收入口"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/72819c5bf85",
+  "category": "engineering",
+  "source": "Orca v1.4.310 7a8bcc4f4f26 → Monica 0e93e73015f0，主干提交 72819c5bf85",
+  "journey": "已关联场景",
+  "reason": "回归检查。主机列表已移除旧渲染豁免，升级后不能放宽逐行订阅检查。"
+}

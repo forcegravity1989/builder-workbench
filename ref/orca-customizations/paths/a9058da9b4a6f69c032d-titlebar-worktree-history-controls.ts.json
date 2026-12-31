@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/app-shell/chrome/titlebar-worktree-history-controls.ts",
+  "scenes": ["全局能力与项目侧栏分区"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/0cb2384125b",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 7fe26509fc17 → Monica 5b4369f449fc，主干提交 0cb2384125b",
+  "journey": "已关联场景",
+  "reason": "Monica 保留最左导航及底部入口，切换全局页和工作区时核对焦点、返回操作和看板宽度。"
+}

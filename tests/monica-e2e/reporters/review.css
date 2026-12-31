@@ -127,6 +127,12 @@ img {
 details {
   margin-top: 12px;
 }
+figure.text {
+  grid-template-columns: 1fr;
+}
+figure.text > div:empty {
+  display: none;
+}
 figure > div {
   min-width: 0;
 }

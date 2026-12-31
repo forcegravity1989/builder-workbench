@@ -1,0 +1,11 @@
+{
+  "path": "src/main/text-generation/policies/source-control-read-only-policy.ts",
+  "scenes": ["本机 Bot 接入 WeLink"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/1eb77313458",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 0c905d2e34dd → Monica 7f97e0e9956d，主干提交 1eb77313458",
+  "journey": "已关联场景",
+  "reason": "WeLink 群聊按话题区分指令、追问和背景，分类请求不能执行工具，只有已接纳的补充可共享本轮回答。"
+}

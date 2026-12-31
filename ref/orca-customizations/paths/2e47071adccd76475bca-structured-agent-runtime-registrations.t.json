@@ -1,0 +1,11 @@
+{
+  "path": "src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts",
+  "scenes": ["Cursor 聊天文件夹信任"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/5c99c150edb",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 791103596340 → Monica f8472e8ee1dd，主干提交 5c99c150edb",
+  "journey": "已关联场景",
+  "reason": "按全局信任、项目偏好和版本决定 Cursor 聊天的信任参数，不能把旧版参数传给统一版 2.x。"
+}

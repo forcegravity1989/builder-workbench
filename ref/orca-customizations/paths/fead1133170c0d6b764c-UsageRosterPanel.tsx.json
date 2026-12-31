@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/status-bar/usage/UsageRosterPanel.tsx",
+  "scenes": ["智能体模型接入"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/00b1befaeae",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 e4837be79009 → Monica e44d9ae74d26，主干提交 00b1befaeae",
+  "journey": "已关联场景",
+  "reason": "精简和完整用量区域均需读回当前 Claude 上游额度，刷新和错误提示不能覆盖为其他账户读数。"
+}

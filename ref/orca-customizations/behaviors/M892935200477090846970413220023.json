@@ -1,0 +1,33 @@
+{
+  "revision": "7d13cea31be2fea15c53f3793cf296441e67d65c814c3326f9d5e53fa99daf28",
+  "id": "M892935200477090846970413220023",
+  "group": "Bots 与自动化",
+  "title": "固定 Bot 侧聊，保留 Home 首位",
+  "action": "在 Bot 右侧标签栏固定第二个侧聊，批量关闭其他标签，再取消侧聊固定并检查 Home。",
+  "environment": "同一 Bot 的 Home 和两个未固定侧聊在一个标签组。",
+  "gap": "",
+  "sources": ["7e3d7efa23b"],
+  "scenes": ["原生 Bots 与内外部连接"],
+  "orca": "Orca 限制固定 Bot 侧聊，Monica 允许单独调整侧聊的固定状态，保留 Home 保护。",
+  "feature": "Bot 侧聊标签固定",
+  "intent": "批量清理临时聊天时留下常用侧聊，随时能从首位回到 Home。",
+  "changes": {
+    "pin": {
+      "label": "固定或取消固定侧聊",
+      "type": "Orca 原生改造",
+      "origin": "放开侧聊的固定菜单和宿主限制，重新排列 Home 时保留侧聊的固定状态。",
+      "expected": "侧聊可固定到 Home 之后、普通标签之前，也可取消固定。Home 始终固定在首位，批量关闭跳过已固定标签。",
+      "source": "7e3d7efa23b",
+      "owner": "Monica",
+      "exit": "原生标签菜单、布局恢复和批量关闭都能保留侧聊的固定选择及 Home 首位保护。",
+      "conditions": {
+        "menu": "从侧聊标签菜单固定、取消固定，对照 Home 菜单",
+        "order": "固定和取消固定时重排标签，宿主重新下发布局",
+        "close": "从 Home 关闭其他标签或右侧标签"
+      },
+      "dependencies": {
+        "withBotHomePins": "宿主归整 Home 时不能抹掉侧聊固定状态，渲染端重排也要保留这一选择。"
+      }
+    }
+  }
+}

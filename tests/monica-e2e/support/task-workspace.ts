@@ -10,7 +10,10 @@ export async function blankTerminal(page: Page, dialog: Locator) {
   await expect(picker).toBeEnabled()
   if (!blank.test(await picker.innerText())) {
     await picker.click()
-    await page.getByRole('tab', { name: blank }).click()
+    await page
+      .getByRole('menuitem', { name: blank })
+      .or(page.getByRole('tab', { name: blank }))
+      .click()
   }
   await expect(picker).toContainText(blank)
 }

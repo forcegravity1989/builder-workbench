@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/ui/sonner.tsx",
+  "scenes": ["弹窗与通知提示的共用交互"],
+  "comparison": "双方相对共同祖先均有变化",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/4bff1eaf167",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 18230a742b4c → Monica 79b621ae186d，主干提交 4bff1eaf167",
+  "journey": "已关联场景",
+  "reason": "连接团队时的通知不能挡住弹窗主操作，特别是保存到群空间。"
+}

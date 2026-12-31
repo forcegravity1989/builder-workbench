@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/bot-home-tab-placement.ts",
+  "scenes": ["原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/7e3d7efa23b",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 bf583a8f8b3c → Monica e268500870ea，主干提交 7e3d7efa23b",
+  "journey": "已关联场景",
+  "reason": "允许固定和取消固定 Bot 侧聊，主页仍在首位，不能被普通标签操作关闭或移走。"
+}

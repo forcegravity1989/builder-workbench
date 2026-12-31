@@ -1,5 +1,5 @@
 {
-  "revision": "b8018c423ef69dfba828a8ed4d2c374f340fa3e6e9585407447fb8e80ba37e17",
+  "revision": "1e730fae6c680357dd931692a01bbf0abea33fd9422aad1a40b0df837efb5080",
   "id": "M117",
   "group": "Cursor 与 Claude",
   "title": "Windows 上 Cursor 沿用企业证书",
@@ -21,6 +21,7 @@
       "owner": "Monica",
       "exit": "原生默认使用受信证书且不覆盖用户选择时可接管。",
       "conditions": {
+        "default": "只给全新 Windows 配置写入默认系统证书变量，非 Windows 不写",
         "first": "新配置启动并实际回复",
         "legacy": "旧配置已有大小写不同的同名变量",
         "deleted": "删除默认值后重启"

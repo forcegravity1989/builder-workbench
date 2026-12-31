@@ -1,10 +1,10 @@
 {
-  "revision": "82b9f42da6b662ddca5d0d00ab501909a4f941d456424d5cf23a84e279c3c151",
+  "revision": "66851314eb6c881448da8f9b0c5f994d232887bdb1f732d5fa05aae2dd10d5d3",
   "id": "M236",
   "group": "安装与升级",
   "title": "Windows 上区分 Monica 与 Orca 窗口",
-  "action": "启动 Windows 安装版 Monica，打开副窗口并刷新标题，对照本安装和其他目标的旧快捷方式。",
-  "environment": "Windows",
+  "action": "先退出应用，记下开始菜单和任务栏两处快捷方式的目标、参数、图标和标识。启动 Monica 后对比，再重启一次。依次用指向其他安装和自定义标识的快捷方式重复，对照两者未被改动。再同时打开 Orca，在 Monica 新开副窗口，核对标题和任务栏分组。",
+  "environment": "隔离 Windows 账号，已安装 Monica 和 Orca。每轮启动前在两个位置准备 Monica.lnk，依次用本安装的旧 Orca 标识、其他安装、自定义标识。",
   "gap": "",
   "sources": ["4a89a1b4615"],
   "scenes": ["桌面构建、包身份与签名", "Monica 显示名与版本身份"],

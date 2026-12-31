@@ -1,8 +1,10 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 import type { Page } from '@playwright/test'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
-import { writeWindowsCliLaunchers } from '../../../e2e/app-fixtures/windows-cli-launchers'
+import { writeOfflineProviders } from '../../support/local-desktop'
+import { getTerminalContentForPtyId } from '../../../e2e/terminal/lifecycle/terminal-pty-readiness'
 import { evidence } from '../../support/evidence'
 import { fullDesktopPair } from '../../support/full-desktop-pair'
 import { selectMain } from '../../support/paired-worktree'
@@ -14,30 +16,41 @@ const restore = '重启两端，重连原主机并逐台读回分支前缀'
 const localCards = '在协作项目里选本机，对照两端工具检查四张集成卡'
 const remoteCards = '切到协作主机，再次比对四张集成卡'
 const cards = [localCards, remoteCards]
+const prepareLogin = '保持选中协作主机，点击 CodeHub 登录，先不按回车'
+const login = '在卡内终端按回车，等待 CodeHub 自动复查'
 const remoteName = '协作主机乙'
 const localName = /^(本地 Windows|Local Windows)$/i
 
 // Only the external CLI replies differ. The desktop runs its own discovery, auth probes and IPC.
 function tools(root: string, local: boolean) {
   const bin = join(root, local ? 'desktop-a' : 'desktop-b')
-  mkdirSync(bin)
+  writeOfflineProviders(bin)
   const replies: Record<string, string> = {
     gh: local ? 'Logged in' : '',
     'codehub-cli': local ? '' : 'LOGIN yes',
     'welink-cli': local ? 'User Token' : '',
     cb: local ? '' : 'Token Expires'
   }
-  writeWindowsCliLaunchers(bin, Object.keys(replies))
   for (const [command, reply] of Object.entries(replies)) {
     writeFileSync(
       join(bin, `${command}-fixture.cjs`),
       `
-const args=process.argv.slice(2).join(' ')
+const fs = require('node:fs')
+const args = process.argv.slice(2).join(' ')
+const codehub = '${command}' === 'codehub-cli'
+const receipt = __dirname+'/login.txt'
 if (args==='--version' || args==='version') console.log('2.51.0')
-else if (args==='auth status') {
-  require('node:fs').appendFileSync(__dirname+'/checks.txt', '${command}\\n')
+else if (codehub && args==='auth login --all') {
+  fs.appendFileSync(receipt, 'login\\n')
+} else if (args==='auth status') {
+  if (codehub && fs.existsSync(receipt)) {
+    fs.appendFileSync(receipt, 'checked\\n')
+    console.log('LOGIN yes')
+    process.exit(0)
+  }
+  fs.appendFileSync(__dirname+'/checks.txt', '${command}\\n')
   console.log('${reply}')
-  process.exitCode=${reply ? 0 : 1}
+  process.exitCode=codehub ? 0 : ${reply ? 0 : 1}
 } else process.exitCode=1
 `
     )
@@ -104,7 +117,7 @@ async function checkTools(page: Page, bin: string, local: boolean) {
 }
 
 test(
-  'M140-01 · 分别保存两台主机的 Git 前缀，重连后切换主机，四张集成卡仍显示本机状态',
+  'M140-01 · 分别保存两台主机的 Git 前缀，重连后切换主机，四张集成卡和 CodeHub 登录仍在本机',
   {
     annotation: [
       ...pointNotes(
@@ -115,7 +128,8 @@ test(
             'desktop/github': cards,
             'desktop/codehub': cards,
             'desktop/welink': cards,
-            'desktop/cloudbuild': cards
+            'desktop/cloudbuild': cards,
+            'desktop/login': [prepareLogin, login]
           }
         }
       ),
@@ -127,12 +141,13 @@ test(
       },
       {
         type: '场景',
-        description: '在本机打开协作项目，切换设置主机写入不同前缀，重启两端后核对偏好和集成。'
+        description:
+          '在本机打开协作项目，切换设置主机写入不同前缀，重启两端后核对偏好和集成，再从协作主机设置登录本机 CodeHub。'
       },
       {
         type: '范围',
         description:
-          '只验本机双进程的 Git 偏好与四张卡，不安装工具、不登录、不接入真实服务，未验物理双机、W3、Bot 或历史偏好。'
+          '本机双进程，真实卡内终端执行离线 CodeHub 登录并自动复查。未验真实账号、安装、物理双机、其他卡登录、W3、Bot 或历史偏好。'
       }
     ]
   },
@@ -188,6 +203,8 @@ test(
       await guest.restart(async () => {
         await host.restart()
       })
+      // Leave the landing page before counting checks. It periodically refreshes CLI status.
+      await selectMain(host.page, repo, null)
       const page = guest.page
       expect(await pairing.connect(true)).toBe(environment)
       await selectMain(page, repo, environment)
@@ -214,6 +231,10 @@ test(
           .locator('[data-settings-sidebar]')
           .getByText(/^(集成|Integrations)$/i)
           .click()
+        const codehubChecks = (bin: string) =>
+          readFileSync(join(bin, 'checks.txt'), 'utf8')
+            .split(/\r?\n/)
+            .filter((name) => name === 'codehub-cli').length
         for (const local of [true, false]) {
           await after.check(
             local ? localCards : remoteCards,
@@ -233,11 +254,9 @@ test(
               if (await expand.isVisible()) {
                 await expand.click()
               }
-              const checks = () =>
-                readFileSync(join(desktopBins.guest, 'checks.txt'), 'utf8')
-                  .split(/\r?\n/)
-                  .filter((name) => name === 'codehub-cli').length
+              const checks = () => codehubChecks(desktopBins.guest)
               const count = checks()
+              const hostBefore = codehubChecks(desktopBins.host)
               await codehub.getByRole('button', { name: /^(重新检查|Re-check)$/i }).click()
               await expect.poll(checks, { timeout: 30000 }).toBeGreaterThan(count)
               for (const id of ['github', 'codehub', 'welink', 'cloudbuild']) {
@@ -249,7 +268,8 @@ test(
                   section.locator(`#integrations-${id}`).getByText(expected)
                 ).toBeVisible({ timeout: 30000 })
               }
-              return 'GitHub、WeLink 已连接，CodeHub、CloudBuild 未通过身份验证，与本机四项检测相符。'
+              expect(codehubChecks(desktopBins.host)).toBe(hostBefore)
+              return 'GitHub、WeLink 已连接，CodeHub、CloudBuild 未通过身份验证，与本机四项检测相符。协作主机没有新增 CodeHub 查询。'
             },
             [
               'M140/accounts/desktop',
@@ -260,6 +280,61 @@ test(
             ]
           )
         }
+        const codehub = section.locator('#integrations-codehub')
+        const terminal = codehub.locator('[data-pty-id]')
+        const hostBeforeLogin = codehubChecks(desktopBins.host)
+        const receipt = join(desktopBins.guest, 'login.txt')
+        const remoteReceipt = join(desktopBins.host, 'login.txt')
+        const selected = page.getByRole('combobox', { name: /^(主机|Host)$/i })
+        await after.check(
+          prepareLogin,
+          '选中的仍是协作主机。CodeHub 卡内预填完整登录命令，两端都还没有执行。',
+          codehub,
+          async () => {
+            await expect(selected.getByText(remoteName, { exact: true })).toBeVisible()
+            await codehub.getByRole('button', { name: /^(登录|Log in)$/i }).click()
+            await expect(terminal).toHaveAttribute('data-pty-id', /.+/, { timeout: 30000 })
+            const id = await terminal.getAttribute('data-pty-id')
+            if (!id) {
+              throw new Error('CodeHub 卡内没有可核对的终端')
+            }
+            await expect
+              .poll(
+                async () => {
+                  const text = await getTerminalContentForPtyId(page, id, 8192)
+                  return stripVTControlCharacters(text)
+                    .replace(/[\r\n]/g, '')
+                    .trimEnd()
+                    .endsWith('codehub-cli auth login --all')
+                },
+                { timeout: 30000 }
+              )
+              .toBe(true)
+            expect(existsSync(receipt)).toBe(false)
+            expect(existsSync(remoteReceipt)).toBe(false)
+            return '卡内终端已填 codehub-cli auth login --all，两端登录记录均为空。'
+          },
+          ['M019/desktop/login']
+        )
+        await after.check(
+          login,
+          '只有本机执行一次登录并重新检测，卡片自动变为已连接，协作主机没有登录请求。',
+          codehub,
+          async () => {
+            await terminal.locator('.xterm-helper-textarea').press('Enter')
+            await expect(codehub.getByText(/^(已连接|Connected)$/i)).toBeVisible({ timeout: 30000 })
+            await expect(terminal).toHaveCount(0)
+            await expect(selected.getByText(remoteName, { exact: true })).toBeVisible()
+            const log = readFileSync(receipt, 'utf8').trim().split(/\r?\n/)
+            expect(log[0]).toBe('login')
+            expect(log.filter((entry) => entry === 'login')).toHaveLength(1)
+            expect(log).toContain('checked')
+            expect(codehubChecks(desktopBins.host)).toBe(hostBeforeLogin)
+            expect(existsSync(remoteReceipt)).toBe(false)
+            return '本机执行一次登录并重新检测，CodeHub 已连接，卡内终端已关闭，协作主机无登录记录。'
+          },
+          ['M019/desktop/login']
+        )
       } finally {
         await after.close()
       }

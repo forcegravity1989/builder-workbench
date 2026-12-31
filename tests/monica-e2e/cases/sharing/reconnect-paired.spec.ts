@@ -255,7 +255,7 @@ test(
           const start = Date.now()
           await second.getByRole('button', { name: /^(设置|Settings)$/i }).click()
           const sidebar = second.locator('[data-settings-sidebar]')
-          await sidebar.getByText(/^(实验性|Experimental)$/i).click()
+          await sidebar.getByRole('button', { name: /^(实验性|Experimental)$/i }).click()
           await expect(
             second.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
           ).toBeVisible()
