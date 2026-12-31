@@ -1,0 +1,19 @@
+src/main/workbench/lulu-models.ts
+  s_d55f25fdc3b800::t_40b19dbc0317ad 11-15,31,122,140,157,170,205,212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "c3fb96a474e5dc4388c5b4bb5ee6cd38659a97fd",
+  "prompts": {},
+  "sessions": {
+    "s_d55f25fdc3b800": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca69-cd0c-7442-a7bc-066c1fcb6263",
+        "model": "unknown"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
