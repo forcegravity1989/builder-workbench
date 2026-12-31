@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7fa;color:#142c40;font:16px/1.68 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
-main{width:min(100% - 48px,1080px);margin:auto;padding:32px 0}
+main{width:min(100% - 48px,1080px);margin:auto;padding:21px 0}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;font-size:14px;font-weight:600;color:#354860}
 header{border-bottom:2px solid #17364b;padding-bottom:12px}
 h1,h2,p,dl,dd{margin:0}
@@ -45,21 +45,22 @@ code{font: .95em Consolas,monospace}
 <main>
 <header><span>Monica　/　验证报告</span><span>Issue #1419　·　PR #1423</span></header>
 <h1>WeLink 助手发送图片与文件</h1>
-<p class="lead">普通助手和项目助手共用发送脚本。先检查本机工具，再核实个人 OneBox 副本的访问权限。本轮已验证到本机网关，收件端仍待实测。</p>
+<p class="lead">仅当个人 OneBox 副本已确认允许访客查看且权限恰为 viewer 时发送。本轮使用实际脚本和本机网关，模拟云端与收件人。</p>
 <section aria-label="本轮结果"><dl>
-<div><dt>READY</dt><dd>本机 welink-cli 能访问个人空间</dd></div>
-<div><dt>51 / 51</dt><dd>脚本、网关与技能安装等相关测试通过</dd></div>
-<div><dt>208 / 208</dt><dd>独立重跑通过，测试数量符合基线</dd></div>
+<div><dt>12 / 12</dt><dd>权限场景符合预期，10 种情况拦截</dd></div>
+<div><dt>51 / 51</dt><dd>发送脚本、网关与技能安装等测试通过</dd></div>
+<div><dt>8 / 8</dt><dd>持续集成检查通过，含 Electron 回归</dd></div>
 </dl></section>
 <section>
-<h2>发送前后分别验证了什么</h2>
-<article><h3>工具不可用</h3><p>在隔离进程隐藏工具，或模拟未登录，均返回 <code>CLI_UNAVAILABLE</code>。未上传。按提示词，用户要求发送时应给出配置指引，助手主动附带时应保留文字并提醒附件未发。</p></article>
-<article><h3>检查上传与分享</h3><p>模拟个人空间。核对新副本后，禁止访客的链接改为 <code>viewer</code> 并回读。已有查看权限时不改权。文件身份不符、链接异常或授权未确认时，均不提交消息。</p></article>
-<article><h3>提交原生附件</h3><p>本机网关收到一次图片提交。尺寸、文件名和 MD5 与测试输入一致。断言确认提醒单独组帧，文件、图文与视频的类型正确。云端与接收方均使用测试替身。</p></article>
-<article><h3>此前的 14 号图片</h3><p>同一条个人空间直链，禁止访客时匿名下载返回 403，改为可查看后返回 200。用户确认图片随之显示。此记录用于说明授权的作用，早于本次脚本改动。</p></article>
+<h2>什么情况下会提交附件</h2>
+<article><h3>允许发送的 2 种情况</h3><p>首次就是 <code>viewer</code>，不改权限。首次禁止访客且已获分享授权，只改一次，回读确认仍是同一条直链且权限为 <code>viewer</code>。两种情况各提交一次图片。</p></article>
+<article><h3>首次取链拦截 4 种情况</h3><p>旧版误发了可编辑链接。修订版遇到编辑、预览、未知或缺失角色，均未改权、未提交。</p></article>
+<article><h3>回读时拦截 6 种情况</h3><p>改权后回读到上述四种情况、仍禁止访客，或权限为查看但直链改变，均未再次改权，未提交附件。</p></article>
+<article><h3>缺少依赖</h3><p>本机 <code>welink-cli</code> 可读取个人空间。缺工具或模拟未登录，均在上传前停止。提示词要求说明如何配置，主动附带失败时保留文字答复并提醒附件未发。</p></article>
+<article><h3>历史对照</h3><p>此前14 号图片使用同一条个人空间直链，开放查看后匿名下载由 403 变为 200，用户确认恢复显示。该次验证早于新版脚本。</p></article>
 </section>
-<aside><h2>仍需在真实会话中核对</h2><p>本轮未用新版脚本上传、改权或向群发送。需分别观察两种助手的实际文字答复，并由收件端核对图片预览、文件下载、视频播放与提醒。脚本返回已提交，不能据此认定对方已收到。</p></aside>
-<footer><span>2026-12-31　·　Windows　·　Node.js 24.18.0</span><span>提交 08a63741dc　·　专项用例 M187</span></footer>
+<aside><h2>真实会话仍待验证</h2><p>新版未实际上传、改权或发群。普通助手与项目助手均需核对依赖失败时的答复、个人与群空间变化、图片与图文预览、文件下载、视频播放、引用提醒及拒绝分享后的提示。</p></aside>
+<footer><span>2026-12-31　·　Windows　·　Node.js 24.18.0</span><span>提交 25723491e1　·　专项用例 M187</span></footer>
 </main>
 </body>
 </html>
