@@ -1,0 +1,55 @@
+src/renderer/src/workbench/version-cycle/material-merge.ts
+  s_ea4c08b09a80b7::t_9646bec64b8a04 60
+services/bw-share/src/project-documents.mjs
+  s_ea4c08b09a80b7::t_1a3ccce6304af9 358
+services/bw-share/test/project.test.mjs
+  s_ea4c08b09a80b7::t_1a3ccce6304af9 221-222
+src/renderer/src/workbench/INVENTORY.md
+  s_ea4c08b09a80b7::t_e0ca687bd3d082 26
+src/renderer/src/workbench/version-planning/use-prior-carryovers.ts
+  s_ea4c08b09a80b7::t_7fe4da07031cf0 159-160,164,173-174,192,200-202,225-230,233,240,245,281,285-286,294
+  s_ea4c08b09a80b7::t_dbddc910998fdd 241-244,246-251,254-255,257-260,262-264,282-284,287-289
+  s_ea4c08b09a80b7::t_487cdf53c6fb3e 239,252-253,256,261,265,267,270
+services/bw-share/src/project-store.mjs
+  s_ea4c08b09a80b7::t_1a3ccce6304af9 179,181,186-188
+services/bw-share/README.md
+  s_ea4c08b09a80b7::t_e0ca687bd3d082 31
+src/renderer/src/workbench/version-planning/use-planning-prior-review.ts
+  s_ea4c08b09a80b7::t_7fe4da07031cf0 6,13,34-35,37,95
+src/main/workbench/team-collaboration/project-service.ts
+  s_ea4c08b09a80b7::t_dbddc910998fdd 394-397
+standard/skills/week-planning/references/data-and-runtime.md
+  s_ea4c08b09a80b7::t_e0ca687bd3d082 15,17,19,23,25
+src/renderer/src/workbench/version-planning/PlanningBoard.tsx
+  s_ea4c08b09a80b7::t_7fe4da07031cf0 182,337,341,344
+standard/references/version-records.md
+  s_ea4c08b09a80b7::t_e0ca687bd3d082 47
+docs/05-features/version-planning/spec.md
+  s_ea4c08b09a80b7::t_e0ca687bd3d082 25,27,59
+src/renderer/src/workbench/version-planning/PlanningPriorReview.tsx
+  s_ea4c08b09a80b7::t_dbddc910998fdd 64
+standard/skills/week-planning/SKILL.md
+  s_ea4c08b09a80b7::t_e0ca687bd3d082 43-44
+src/renderer/src/workbench/version-acceptance/use-acceptance-board.ts
+  s_ea4c08b09a80b7::t_9646bec64b8a04 2
+src/main/workbench/team-collaboration/publish-project-documents.ts
+  s_ea4c08b09a80b7::t_1a3ccce6304af9 24-31,39-40,43-51,53-54,56,75-76,79,88,91-92
+src/main/workbench/team-collaboration/project-material-sync.ts
+  s_ea4c08b09a80b7::t_1a3ccce6304af9 74,178-181,184-186,188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6+huawei.7",
+  "base_commit_sha": "a098046387b1ba45c2daa91228e86b219ae0e64b",
+  "prompts": {},
+  "sessions": {
+    "s_ea4c08b09a80b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9c3-a600-7271-8943-e77519c79a36",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "z30026659 <zhuyu55@h-partners.com>"
+    }
+  }
+}
