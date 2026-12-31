@@ -57,5 +57,6 @@ function merge(
 
 export function mergeMaterial<T>(base: T, local: T, remote: T, preferLocal = false): T | null {
   const result = merge(base, local, remote, '', preferLocal)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: merge retains the document shape of the three inputs and the save boundary validates the result.
   return result === conflict ? null : (result as T)
 }

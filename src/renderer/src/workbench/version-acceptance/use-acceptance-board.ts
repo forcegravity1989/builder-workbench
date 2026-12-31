@@ -1,6 +1,5 @@
-import { useEffectEvent } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffectEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AcceptanceMaterialSchema,
   type AcceptanceMaterial

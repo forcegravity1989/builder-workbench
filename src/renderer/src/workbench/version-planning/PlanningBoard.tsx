@@ -179,11 +179,10 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
     }
   }
   const disabled = !plan || Boolean(context.syncing)
-  const { prior, progressSource, priorError, priorLive, openingSource, openAcceptance } =
+  const { prior, progressSource, priorLive, openingSource, openAcceptance } =
     usePlanningPriorReview({
       context,
       material,
-      disabled,
       selectionKey,
       currentSelection,
       onAct: act
@@ -335,14 +334,14 @@ function PlanningBoardContent({ context, prepareMetrics, entry }: PlanningBoardP
           ) : undefined
         }
       />
-      {(material.error || notice || context.error || entry.notice || priorError) && (
+      {(material.error || notice || context.error || entry.notice) && (
         <div className="vp-notice" role="status">
           {notice && <p>{notice}</p>}
           {entry.notice && <p>{entry.notice}</p>}
-          {(material.error || context.error || priorError) && (
+          {(material.error || context.error) && (
             <ErrorDetails
               summary="计划材料或工作区未就绪 · 查看详情"
-              detail={material.error || context.error || priorError}
+              detail={material.error || context.error}
             />
           )}
         </div>
