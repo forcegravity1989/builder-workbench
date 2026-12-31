@@ -1,4 +1,5 @@
-import { useRef, useCallback, useState } from 'react'
+import { useRef, useCallback, useState, useEffect } from 'react'
+import { LuluStatus, useLuluMeter, freshMeter } from './LuluStatus'
 import { useAppStore } from '@/store'
 import { useAudioCapture } from '@/components/dictation/use-audio-capture'
 import { DictationIndicator } from './DictationIndicator'
@@ -46,6 +47,7 @@ import {
 import { appStoreActions } from '@/store/actions'
 
 export function DictationController() {
+  const meter = useLuluMeter()
   const dictationState = useAppStore((s) => s.dictationState)
   const setDictationState = appStoreActions.setDictationState
   const setLiveText = appStoreActions.setLiveText
@@ -189,6 +191,31 @@ export function DictationController() {
     void stoppedSessions.wait(previous.sessionId)
   }, [dispatch, stopCapture, stoppedSessions, invalidatePendingStart, interruptCleanup])
 
+  useEffect(() => {
+    if (voice?.sttModel !== 'lulu-r2t2') {
+      return
+    }
+    const currentTab = (state: ReturnType<typeof useAppStore.getState>) => {
+      const id = state.activeWorktreeId
+      if (!id) {
+        return state.activeTabId
+      }
+      const groups = state.groupsByWorktree[id] ?? []
+      return (
+        (groups.find((g) => g.id === state.activeGroupIdByWorktree[id]) ?? groups[0])
+          ?.activeTabId ?? state.activeTabId
+      )
+    }
+    return useAppStore.subscribe((next, prev) => {
+      if (
+        next.activeWorktreeId !== prev.activeWorktreeId ||
+        currentTab(next) !== currentTab(prev)
+      ) {
+        cancelDictation()
+      }
+    })
+  }, [voice?.sttModel, cancelDictation])
+
   const stopDictation = useCallback(async () => {
     invalidatePendingStart()
     const previous = sessionRef.current
@@ -204,6 +231,20 @@ export function DictationController() {
     await finishDictationSession(next)
   }, [dispatch, finishCapture, finishDictationSession, invalidatePendingStart])
 
+  useEffect(() => {
+    if (
+      voice?.sttModel !== 'lulu-r2t2' ||
+      dictationState === 'idle' ||
+      dictationState === 'stopping'
+    ) {
+      return
+    }
+    const timeout = setTimeout(
+      () => void stopDictation(),
+      Math.max(0, meter.current.started + 120000 - Date.now())
+    )
+    return () => clearTimeout(timeout)
+  }, [dictationState, voice?.sttModel, stopDictation, meter])
   const startDictation = useCallback(async () => {
     if (!canStartDictation(sessionRef.current.phase)) {
       return
@@ -224,14 +265,29 @@ export function DictationController() {
       return
     }
 
+    const lulu = modelId === 'lulu-r2t2'
+    if (lulu) {
+      meter.current = freshMeter()
+    }
     const { run, sessionId } = dispatch({ type: 'start' })
     if (sessionId === null) {
       return
     }
     const isCurrent = (): boolean => sessionRef.current.run === run
     const insertionTarget = captureInsertionTarget()
-    const deliver = createDictationTranscriptDelivery(shouldHoldForCleanup())
-    deliverRef.current = (text) => deliver(text, insertionTarget)
+    const deliver = createDictationTranscriptDelivery(!lulu && shouldHoldForCleanup(), !lulu)
+    deliverRef.current = (text) => {
+      const m = meter.current
+      deliver(text, insertionTarget)
+      if (lulu) {
+        m.result = '已出字，正在写入'
+        void deliver.settled().then((ok) => {
+          m.result =
+            ok && deliver.landedText() ? '已出字，已写入草稿' : '已出字，未写入，请检查原聊天'
+          m.until = Date.now() + 8500
+        })
+      }
+    }
     const context = captureDictationContext()
     const kept = createDictationKeptRecording(insertionTarget, deliver, context)
     keptRef.current = kept
@@ -262,7 +318,23 @@ export function DictationController() {
         sessionId,
         microphoneDeviceId: preferredMicrophoneDeviceId,
         microphoneDeviceLabel: voice?.microphoneDeviceLabel ?? null,
-        onFrame: kept.keep,
+        onFrame: (samples) => {
+          if (!lulu) {
+            kept.keep(samples)
+          }
+          if (lulu && isCurrent()) {
+            const m = meter.current
+            m.last = Date.now()
+            m.peak = samples.reduce((v, x) => Math.max(v, Math.abs(x)), 0)
+
+            if (m.peak > 0) {
+              m.signal = m.last
+            }
+            if (m.peak >= 0.01) {
+              m.sound = m.last
+            }
+          }
+        },
         onCaptureLost: () => {
           if (isCurrent()) {
             showMicrophoneDisconnectedToast()
@@ -325,10 +397,18 @@ export function DictationController() {
         dispatch({ type: 'cancel' })
         return
       }
+      if (lulu) {
+        meter.current.problem = captureStarted
+          ? '噜噜启动失败，请在语音设置中检查模型后重试'
+          : /NotAllowed|permission|denied/i.test(message)
+            ? '麦克风权限被拒绝，请在 Windows 隐私设置中允许桌面应用访问后重试'
+            : '麦克风打开失败，请连接设备并检查是否被占用后重试'
+      }
       showFailure(dictationStartFailureKind(message), () => showDictationStartErrorToast(message))
     }
   }, [
     voice,
+    meter,
     dispatch,
     startCapture,
     flushBufferedAudio,
@@ -404,6 +484,9 @@ export function DictationController() {
     },
     onStopped: (sessionId) => stoppedSessions.record(sessionId),
     onError: (sessionId, error) => {
+      if (voice?.sttModel === 'lulu-r2t2') {
+        meter.current.problem = error
+      }
       const { run } = dispatch({ type: 'abandon' })
       stopCapture()
       discardBufferedAudio()
@@ -419,15 +502,18 @@ export function DictationController() {
   })
 
   return (
-    <DictationIndicator
-      key={recordingKey}
-      captureLive={captureLive}
-      anchor={pillAnchor}
-      failure={failure}
-      queued={queuedSend.queuedKind}
-      cleanup={cleanup}
-      setup={setupTarget}
-      onSetupClose={closeSetup}
-    />
+    <>
+      {voice?.sttModel === 'lulu-r2t2' && <LuluStatus meter={meter} phase={dictationState} />}
+      <DictationIndicator
+        key={recordingKey}
+        captureLive={captureLive}
+        anchor={pillAnchor}
+        failure={failure}
+        queued={queuedSend.queuedKind}
+        cleanup={cleanup}
+        setup={setupTarget}
+        onSetupClose={closeSetup}
+      />
+    </>
   )
 }
