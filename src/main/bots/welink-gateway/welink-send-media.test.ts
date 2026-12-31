@@ -106,7 +106,9 @@ it('verifies one new personal copy and sends one image through the Bot gateway b
     expect(env.pause).toHaveBeenLastCalledWith(6400)
     expect(basename(env.copy())).toMatch(/^monica-[\da-f-]+\.png$/)
     expect(existsSync(env.copy())).toBe(false)
-    expect(readFileSync(join(dir, '示例.png'))).toEqual(png)
+    const original = readFileSync(join(dir, '示例.png'))
+    expect(original).toHaveLength(png.length)
+    expect(original.equals(png)).toBe(true)
     expect(push).toHaveBeenCalledExactlyOnceWith('test', '123', expect.any(String), ['alice'])
     const text = push.mock.calls[0][2]
     const hash = createHash('md5').update(png).digest('hex')
