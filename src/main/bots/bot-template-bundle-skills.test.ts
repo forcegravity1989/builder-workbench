@@ -111,12 +111,18 @@ describe('bots made from Workbench templates', () => {
       expect(entry).toContain('恢复技能')
       expect(entry).toContain('读取无需群空间')
       expect(entry).toContain('个人账号')
+      expect(entry).toContain('welink-cli')
+      expect(entry).toContain('主动附带时正常回答文字')
+      expect(entry).toContain('附件未发送')
+      expect(entry).toContain('个人 OneBox')
       expect(entry).toContain('不重复投递')
       expect(entry).not.toMatch(/atAccountList|\/group-space|history\.mjs|X-Monica-Push/)
     }
     const blankSkills = join(root, blank.folder, 'skills')
     const pushDir = join(blankSkills, 'welink-push')
     const defaultPush = await readFile(join(pushDir, 'SKILL.md'), 'utf8')
+    expect(defaultPush).toContain('scripts/send-media.mjs --check')
+    expect(defaultPush).toContain('SHARE_UNCONFIRMED')
     const resolver = 'scripts/resolve-member.mjs'
     expect(defaultPush).toContain(resolver)
     expect(await readFile(join(pushDir, resolver), 'utf8')).toContain('query-group-member')
@@ -350,6 +356,9 @@ describe('bots made from Workbench templates', () => {
       expect(await readFile(join(skills, 'welink-push', 'scripts', 'push.ps1'), 'utf8')).toContain(
         'X-Monica-Push'
       )
+      const installed = join(skills, 'welink-push', 'scripts', 'send-media.mjs')
+      const { sendMedia } = await import(/* @vite-ignore */ pathToFileURL(installed).href)
+      expect(await sendMedia(['--check'], { run: () => ({ status: 1 }) })).toBe('CLI_UNAVAILABLE')
       // Simulate an interruption with the new tree staged and the intact old tree backed up.
       const interrupted = await mkdtemp(join(root, bot.folder, '.monica-upgrade-'))
       await mkdir(join(interrupted, 'skills'))
