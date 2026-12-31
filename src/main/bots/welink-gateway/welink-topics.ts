@@ -51,11 +51,26 @@ ${JSON.stringify({ candidates, input: withoutAttachments(turn.text).slice(0, 409
   return { topic, delivery: !topic || turn.text.includes('/:um_begin{') ? 'followup' : delivery }
 }
 
+// The map keeps immutable message objects while this driver lives. Intersect by identity so
+// repeated text, a later injection or an intervening steer cannot change a queued turn's input.
+export function background(turn: ChatTurn, current?: Topic) {
+  const snapshot = new Set(turn.route?.topic?.pending)
+  const pending = current?.pending ?? []
+  const remaining = pending.filter((item) => !snapshot.has(item))
+  return {
+    text: pending
+      .filter((item) => snapshot.has(item))
+      .map((item) => item.text)
+      .join('\n'),
+    remaining: remaining.length ? remaining : undefined
+  }
+}
+
 export function updateTopics(
   entry: WelinkConversationEntry,
   turn: ChatTurn,
   sessionId: string,
-  pending?: string
+  pending?: Topic['pending']
 ): WelinkConversationEntry {
   const previous = turn.route?.topic
   const last = withoutAttachments(turn.text).slice(0, 512)
@@ -74,4 +89,20 @@ export function updateTopics(
     )
   }
   return { ...entry, topics, fresh: entry.fresh?.filter((s) => s !== turn.sender) }
+}
+
+export function appendBackground(
+  entry: WelinkConversationEntry,
+  turn: ChatTurn,
+  topic: Topic,
+  text: string
+) {
+  const pending = [...(topic.pending ?? []), { text }]
+  if (!topic.pending && (entry.topics?.filter((t) => t.pending).length ?? 0) >= 11) {
+    return '待补充的话题过多，未保存。请合并到下一条问题。'
+  }
+  if (pending.map((item) => item.text).join('\n').length > 16384) {
+    return '待补充的背景过长，未保存。请合并到下一条问题。'
+  }
+  return updateTopics(entry, turn, topic.sessionId, pending)
 }

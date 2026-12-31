@@ -38,7 +38,7 @@ function setup() {
     driver.dispose()
     rmSync(folder, { recursive: true, force: true })
   }
-  return { ask, route, start, deliver, folder, sent, restart, finishes }
+  return { deps, ask, route, start, deliver, folder, sent, restart, finishes }
 }
 let clean: () => void
 afterEach(() => clean())
@@ -106,4 +106,51 @@ it('a waiting followup cannot consume a later /new', async () => {
   route.mockClear()
   await ask('fresh')
   expect(route).not.toHaveBeenCalled()
+})
+
+it('requeues the fifth question in the new mode when a slot opens', async () => {
+  const { ask, folder, start, finishes } = setup()
+  for (const q of ['a', 'b', 'c', 'd', 'fifth']) {
+    await ask(q)
+  }
+  writeWelinkGroupParallel('bot-1', false, folder)
+  finishes[0]!()
+  await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(5))
+  expect(start).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({ text: expect.stringContaining('fifth') })
+  )
+})
+
+it('targets cancellation at the topic that just received background', async () => {
+  const { ask, route, deps } = setup()
+  const stop = vi.spyOn(deps, 'stopTurn')
+  await ask('a')
+  await ask('b')
+  route.mockResolvedValueOnce('{"destination":"2","delivery":"inject"}')
+  await ask('background for a')
+  await ask('/cancel')
+  expect(stop).toHaveBeenCalledWith('s1')
+})
+
+it('only consumes background present when a waiting followup arrived', async () => {
+  const { ask, route, finishes, deliver } = setup()
+  for (const q of ['a', 'b', 'c', 'd']) {
+    await ask(q)
+  }
+  route.mockResolvedValue('{"destination":"1","delivery":"followup"}')
+  route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
+  await ask('early')
+  await ask('continue d')
+  route.mockResolvedValueOnce('{"destination":"1","delivery":"inject"}')
+  await ask('late')
+  finishes[0]!()
+  await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(1))
+  expect(deliver.mock.calls[0]?.[2]).toContain('early')
+  expect(deliver.mock.calls[0]?.[2]).not.toContain('late')
+  await ask('continue again')
+  finishes[1]!()
+  await vi.waitFor(() => expect(deliver).toHaveBeenCalledTimes(2))
+  expect(deliver.mock.calls[1]?.[2]).toContain('late')
+  expect(deliver.mock.calls[1]?.[2]).not.toContain('early')
 })

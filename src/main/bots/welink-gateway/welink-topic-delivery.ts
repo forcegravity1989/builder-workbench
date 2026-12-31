@@ -11,6 +11,16 @@ export class TopicDelivery {
     private readonly activeBot: () => Bot,
     private readonly currentTarget: (turn: ChatTurn) => boolean
   ) {}
+  current(turn: ChatTurn) {
+    const topic = turn.route?.topic
+    return (
+      topic &&
+      this.deps.conversations
+        .get(turn.toolSessionId)
+        ?.topics?.find((t) => t.sessionId === topic.sessionId)
+    )
+  }
+
   opener(turn: ChatTurn) {
     const id = turn.route?.topic?.sessionId
     if (!id || !this.deps.turnRunning(id)) {

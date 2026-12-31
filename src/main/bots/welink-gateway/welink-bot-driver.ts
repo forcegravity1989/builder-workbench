@@ -1,5 +1,5 @@
 import { followTurn } from './welink-follow-turn'
-import { selectTopic, updateTopics } from './welink-topics'
+import { appendBackground, background, selectTopic, updateTopics } from './welink-topics'
 // Turns WeLink invokes into turns of the bot's own Orca sessions. Serial mode sends the whole
 // conversation to one session, as it always did. Parallel mode gives each sender their own session,
 // so their questions run at once and stay out of each other's context; the turn's aggregated answer
@@ -289,6 +289,9 @@ export class WelinkBotDriver {
         this.pushText(turn, '智能分流失败，消息未投递。请重试或发送 /new 后重新提问。')
         return
       }
+      if (!this.disposed && !this.modeIsCurrent(mode)) {
+        return this.enqueueChat(input, queueNoticeSent)
+      }
       const latest = this.deps.conversations.get(toolSessionId)
       if (!latest || !this.currentTarget(turn)) {
         return
@@ -298,16 +301,13 @@ export class WelinkBotDriver {
       }
       const { topic, delivery } = turn.route
       if (topic && delivery === 'inject') {
-        const pending = [topic.pending, messageBody(turn, text)].filter(Boolean).join('\n')
-        if (!topic.pending && (latest.topics?.filter((t) => t.pending).length ?? 0) >= 11) {
-          this.pushText(turn, '待补充的话题过多，未保存。请合并到下一条问题。')
+        const result = appendBackground(latest, turn, topic, messageBody(turn, text))
+        if (typeof result === 'string') {
+          this.pushText(turn, result)
           return
         }
-        if (pending.length > 16384) {
-          this.pushText(turn, '待补充的背景过长，未保存。请合并到下一条问题。')
-          return
-        }
-        this.deps.conversations.put(updateTopics(latest, turn, topic.sessionId, pending))
+        this.deps.conversations.put(result)
+        this.deps.conversations.setOrcaSession(toolSessionId, sender, mode, topic.sessionId)
         return
       }
       if (topic && delivery === 'steer' && this.topics.opener(turn)) {
@@ -348,20 +348,18 @@ export class WelinkBotDriver {
       void this.acquireSlot().then(
         (release) =>
           this.enqueue(JSON.stringify(['topics', toolSessionId, mode.epoch]), async () => {
+            if (!this.disposed && !this.modeIsCurrent(mode)) {
+              release()
+              return this.enqueueChat(input, queueNoticeSent)
+            }
             if (this.disposed || !this.currentTarget(turn)) {
               release()
               return
             }
-            if (turn.route?.topic) {
-              const selected = this.deps.conversations
-                .get(toolSessionId)
-                ?.topics?.find((t) => t.sessionId === turn.route?.topic?.sessionId)
-              if (!selected) {
-                release()
-                this.pushText(turn, '话题已失效，请重新提问。')
-                return
-              }
-              turn.route.topic = selected
+            if (turn.route?.topic && !this.topics.current(turn)) {
+              release()
+              this.pushText(turn, '话题已失效，请重新提问。')
+              return
             }
             await this.runTurn(turn, release, true)
           }),
@@ -411,6 +409,7 @@ export class WelinkBotDriver {
       releaseAttachments(dirs)
       turnDone()
     }
+    const context = background(turn, this.topics.current(turn))
     let send: BotRunSend
     // Creating a first session takes time, and /new rides its own lane: remember this one is on its
     // way, so a reset typed meanwhile is not undone by the session that was already being made.
@@ -431,7 +430,7 @@ export class WelinkBotDriver {
       }
       send = await this.topics.sendMessage(
         turn,
-        [turn.route?.topic?.pending, messageBody(turn, body)].filter(Boolean).join('\n')
+        [context.text, messageBody(turn, body)].filter(Boolean).join('\n')
       )
     } catch (error) {
       this.starting.delete(lane)
@@ -449,7 +448,7 @@ export class WelinkBotDriver {
       const entry = this.deps.conversations.get(toolSessionId)
       const resetWhileWaiting = waited && entry?.fresh?.includes(sender)
       if (turn.route && entry) {
-        const updated = updateTopics(entry, turn, send.sessionId)
+        const updated = updateTopics(entry, turn, send.sessionId, context.remaining)
         if (resetWhileWaiting) {
           updated.fresh = entry.fresh
         }

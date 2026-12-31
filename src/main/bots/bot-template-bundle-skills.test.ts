@@ -45,7 +45,7 @@ function deps(root: string): BotTemplateCreateDeps {
   return {
     bots: {
       create: async (input, origin) => {
-        const draft = { ...makeBot(), name: input.name, ...origin }
+        const draft = { ...makeBot(), agent: input.agent ?? 'claude', name: input.name, ...origin }
         const home = await allocateBotHome(
           {
             filesystem: fs,
@@ -82,6 +82,11 @@ describe('bots made from Workbench templates', () => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
     await rm(root, { recursive: true, force: true })
+  })
+
+  it('keeps agents without a routing model usable in serial mode', async () => {
+    const bot = await deps(root).bots.create({ name: 'Other', agent: 'grok' })
+    expect(readWelinkGroupParallel(bot.id)).toBe(false)
   })
 
   it('gets the whole welink-meeting skill folder from the BW skill package', async () => {

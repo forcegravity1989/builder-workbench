@@ -13,7 +13,7 @@ export type Topic = {
   first: string
   last: string
   sender: string
-  pending?: string
+  pending?: { text: string }[]
 }
 function validTopics(value: unknown): boolean {
   return (
@@ -26,7 +26,9 @@ function validTopics(value: unknown): boolean {
         typeof t.first === 'string' &&
         typeof t.last === 'string' &&
         typeof t.sender === 'string' &&
-        (t.pending === undefined || typeof t.pending === 'string')
+        (t.pending === undefined ||
+          (Array.isArray(t.pending) &&
+            t.pending.every((item: { text?: unknown } | null) => typeof item?.text === 'string')))
     )
   )
 }
