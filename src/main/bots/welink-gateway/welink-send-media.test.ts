@@ -30,7 +30,11 @@ function source(name = '示例.png') {
 }
 
 // Emulate only OneBox and the remote recipient. Route actual HTTP requests to a loopback gateway.
-function fixture(roles = ['prohibitVisitors', 'viewer'], failEdit = false, direct = link) {
+function fixture(
+  roles = ['prohibitVisitors', 'viewer'],
+  failEdit = false,
+  direct: string | string[] = link
+) {
   let copy = ''
   const run = vi.fn((args: string[]) => {
     const ok = (stdout: string, stderr = '') => ({ status: 0, stdout, stderr })
@@ -52,7 +56,7 @@ function fixture(roles = ['prohibitVisitors', 'viewer'], failEdit = false, direc
       case 'file-share-link-get':
         return ok(
           JSON.stringify({ role: roles.shift(), plainAccessCode: 'code' }),
-          JSON.stringify({ links: [{ url: direct }] })
+          JSON.stringify({ links: [{ url: typeof direct === 'string' ? direct : direct.shift() }] })
         )
       case 'file-share-link-edit':
         return failEdit ? { status: 1, stdout: '', stderr: `429 ${link}` } : ok('updated')
@@ -206,12 +210,24 @@ it('does not publish after a mismatched upload or unverified guest permission', 
   expect(await sendMedia(args, denied)).toBe('SHARE_UNCONFIRMED')
   expect(denied.run).toHaveBeenCalledTimes(5)
   expect(denied.request).toHaveBeenCalledTimes(1)
-  for (const roles of [['unknown'], ['prohibitVisitors', 'prohibitVisitors']]) {
-    const env = fixture(roles)
-    expect(await sendMedia(args, env)).toBe('SHARE_UNCONFIRMED')
-    expect(env.request).toHaveBeenCalledTimes(1)
-    expect(existsSync(env.copy())).toBe(false)
+  async function expectStopped(env: ReturnType<typeof fixture>, edits: number, scenario: string) {
+    expect(await sendMedia(args, env), scenario).toBe('SHARE_UNCONFIRMED')
+    const calls = env.run.mock.calls.filter(([args]) => args.includes('file-share-link-edit'))
+    expect(calls, scenario).toHaveLength(edits)
+    expect(
+      env.request.mock.calls.map(([, init]) => init.method),
+      scenario
+    ).toEqual(['HEAD'])
+    expect(existsSync(env.copy()), scenario).toBe(false)
   }
+  for (const roles of [['editor'], ['previewer'], ['unknown'], []]) {
+    const label = roles[0] ?? 'missing'
+    await expectStopped(fixture([...roles]), 0, `initial: ${label}`)
+    await expectStopped(fixture(['prohibitVisitors', ...roles]), 1, `readback: ${label}`)
+  }
+  await expectStopped(fixture(['prohibitVisitors', 'prohibitVisitors']), 1, 'still prohibited')
+  const changed = `https://clouddrive.huawei.com/f/${'b'.repeat(32)}`
+  await expectStopped(fixture(undefined, false, [link, changed]), 1, 'changed link')
 })
 
 it('keeps a partial 409 result and never retries a write or exposes diagnostic text', async () => {

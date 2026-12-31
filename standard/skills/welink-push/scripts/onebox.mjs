@@ -92,15 +92,12 @@ export function personalSpace({ run = invoke, pause = wait }) {
     },
     async authorize(file) {
       const initial = await share(file)
-      if (['viewer', 'previewer', 'editor'].includes(initial.role)) {
-        return initial
+      let verified = initial
+      if (initial.role === 'prohibitVisitors') {
+        await cli('file-share-link-edit', [...file, '--role', 'viewer'])
+        // Only this read refers to an existing share. The first get may create it.
+        verified = await share(file, true)
       }
-      if (initial.role !== 'prohibitVisitors') {
-        throw new Error('unknown role')
-      }
-      await cli('file-share-link-edit', [...file, '--role', 'viewer'])
-      // Only this read refers to an existing share. The first get may create it.
-      const verified = await share(file, true)
       if (verified.role !== 'viewer' || verified.link !== initial.link) {
         throw new Error('unverified permission')
       }
