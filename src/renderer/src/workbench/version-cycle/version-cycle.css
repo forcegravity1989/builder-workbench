@@ -218,3 +218,13 @@
   margin-top: 3px;
   flex: none;
 }
+
+.vc-minutes-comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

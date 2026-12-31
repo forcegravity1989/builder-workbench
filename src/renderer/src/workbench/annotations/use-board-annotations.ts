@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { CycleTaskReference } from '../version-cycle/ports'
 import {
@@ -20,17 +21,6 @@ type AnnotationSession = {
   popover: AnnotationPopoverTarget | null
 }
 
-/**
- * Module-level session store keyed by board identity. 第九轮 made the session
- * module-level so notes survive board unmounts (glancing at the other screen
- * mid-meeting is normal); 验收对齐轮 added the key: a single global session let
- * the two boards fight — mounting acceptance cleared the plan board's unsent
- * notes on its own identity change, and identical goalIds bled markers across
- * screens. Each board now reads and writes its own session; switching version or
- * scope is simply a different key (naturally empty), so no board runs an
- * imperative clearAll on identity change. Memory-only on purpose: a renderer
- * restart drops the module per decision D, with no storage cleanup to forget.
- */
 const EMPTY_SESSION: AnnotationSession = {
   annotations: [],
   annotating: false,
@@ -40,12 +30,52 @@ const EMPTY_SESSION: AnnotationSession = {
 const sessions = new Map<string, AnnotationSession>()
 const listeners = new Map<string, Set<() => void>>()
 
-// Unkeyed boards must get a stable snapshot object, or useSyncExternalStore
-// re-renders forever. Entries are created only by patches.
-const getSession = (boardId: string): AnnotationSession => sessions.get(boardId) ?? EMPTY_SESSION
+const storedNotes = z.array(
+  z.object({
+    id: z.string(),
+    text: z.string(),
+    ref: z.object({
+      kind: z.enum(['goal', 'goal-title', 'acceptance', 'metrics', 'issue', 'board']),
+      label: z.string(),
+      goalId: z.string().optional(),
+      repository: z.string().optional(),
+      issueNumber: z.number().optional()
+    })
+  })
+)
+
+// Only material boards opt into recovery. Popovers and panel state stay transient.
+const getSession = (boardId: string): AnnotationSession => {
+  const current = sessions.get(boardId)
+  if (current) {
+    return current
+  }
+  let initial = EMPTY_SESSION
+  if (boardId.startsWith('material-notes:')) {
+    try {
+      const annotations = storedNotes.parse(JSON.parse(localStorage.getItem(boardId) ?? '[]'))
+      initial = { ...EMPTY_SESSION, annotations }
+    } catch {
+      /* Storage may be unavailable. Keep editing in memory. */
+    }
+  }
+  sessions.set(boardId, initial)
+  return initial
+}
 
 const patchSession = (boardId: string, patch: Partial<AnnotationSession>) => {
   sessions.set(boardId, { ...getSession(boardId), ...patch })
+  if (patch.annotations && boardId.startsWith('material-notes:')) {
+    try {
+      if (patch.annotations.length) {
+        localStorage.setItem(boardId, JSON.stringify(patch.annotations))
+      } else {
+        localStorage.removeItem(boardId)
+      }
+    } catch {
+      /* The session is still available in memory. */
+    }
+  }
   listeners.get(boardId)?.forEach((listener) => listener())
 }
 
@@ -66,7 +96,7 @@ const subscribeBoard = (boardId: string, listener: () => void) => {
 }
 
 /**
- * Memory-only annotation state for one board (decision D): ordered records,
+ * Annotation state for one board: ordered records,
  * order-based global numbering shared by board markers and panel cards, mode
  * and popover lifecycle. Esc only collapses the popover; exiting the mode is
  * exclusively the toggle shortcut / header button (#444, 2026-10-29).
@@ -180,7 +210,7 @@ export function useBoardAnnotations(boardId: string) {
     patchSession(boardId, { annotations: [], popover: null })
   }, [boardId])
 
-  /** Model-side material edits may remove annotated objects: drop orphan records. */
+  /** Model-side material edits may remove annotated objects: keep notes when anchors disappear. */
   const pruneMissing = useCallback(
     (hasGoal: (goalId: string) => boolean, references: readonly CycleTaskReference[] | null) => {
       const survives = (ref: AnnotationRef): boolean => {
@@ -204,7 +234,6 @@ export function useBoardAnnotations(boardId: string) {
       }
       const current = getSession(boardId)
       patchSession(boardId, {
-        annotations: current.annotations.filter((item) => survives(item.ref)),
         popover: current.popover && !survives(current.popover.ref) ? null : current.popover
       })
     },
@@ -253,6 +282,7 @@ export function useBoardAnnotations(boardId: string) {
   }, [annotating, boardId])
 
   return {
+    boardId,
     annotations,
     numbered,
     annotating,

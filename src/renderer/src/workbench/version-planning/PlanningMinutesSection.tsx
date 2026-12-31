@@ -133,7 +133,8 @@ function MinutesCard({
 }) {
   const managed = useManagedProject()
   const reviewDiff = usePlanningReviewDiff()
-  const [editing, setEditing] = useState(false)
+  const [editorOpen, setEditing] = useState(false)
+  const editing = editorOpen && !minutes.confirmed
   const patchMinutes = (next: PlanMeetingMinutes) => edit({ ...plan, minutes: next })
   const patchBody = (patch: Partial<PlanMeetingMinutes>) =>
     patchMinutes({ ...minutes, ...patch, updatedAt: new Date().toISOString() })
@@ -162,6 +163,7 @@ function MinutesCard({
             <span className="g3-minutes-actions">
               <BoardIconButton
                 label={editing ? '结束编辑纪要' : '编辑纪要'}
+                disabled={minutes.confirmed}
                 onClick={() => setEditing(!editing)}
               >
                 {editing ? (
@@ -264,13 +266,14 @@ function MinutesCard({
           <div className="g3-minutes-foot">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setEditing(false)
                 patchMinutes(
                   minutes.confirmed
                     ? { ...minutes, confirmed: false, confirmedAt: undefined }
                     : { ...minutes, confirmed: true, confirmedAt: new Date().toISOString() }
                 )
-              }
+              }}
             >
               {minutes.confirmed ? '已人工确认 · 撤销' : '标记人工确认'}
             </button>

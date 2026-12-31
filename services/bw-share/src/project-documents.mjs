@@ -348,9 +348,6 @@ export function validateDocument(path, raw, repositories) {
   const belongs = (ref) => repositories.includes(projectRepositoryKey(ref.repository))
   if (parts[2] === 'data') {
     check(plan(data) && unique(data.goals, 'goalId') && (data.tasks ?? []).every(belongs))
-    if (data.summary.progressSource) {
-      return { ref: data.summary.progressSource, type: 'acceptance' }
-    }
   } else {
     check(
       acceptance(data) &&
@@ -358,6 +355,6 @@ export function validateDocument(path, raw, repositories) {
         unique(data.results, 'goalId') &&
         data.taskSnapshot.every((row) => belongs(row.reference))
     )
-    return { ref: data.planRef, type: 'data', results: data.results }
+    return { ref: data.planRef, results: data.results }
   }
 }

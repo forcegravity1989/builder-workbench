@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto'
-import {
-  AcceptanceMaterialSchema,
-  PlanningMaterialSchema
-} from '../../shared/workbench/version-material'
+import { displayMaterial } from './material-display'
 
 export class HistorySourceError extends Error {
   constructor(
@@ -47,14 +44,7 @@ export function decodeHistorySnapshot(
         '此记录使用旧版材料格式，需明确迁移后才能按本版口径读取'
       )
     }
-    const document =
-      workflow === 'plan'
-        ? PlanningMaterialSchema.parse(value)
-        : // Acceptance material written before the v10 retirement still carries
-          // rounds, directives, risk marks and per-goal deliveries. Those keys stay
-          // in the schema as read-only legacy fields, so history parses as-is and
-          // nothing human-written is dropped on the way through.
-          AcceptanceMaterialSchema.parse(value)
+    const document = displayMaterial(value, workflow)
     if (document.version !== version) {
       throw new Error('Material version differs from its path')
     }

@@ -3,43 +3,38 @@ import { useAppStore } from '@/store'
 import { useManagedProject } from '../ManagedProjectContext'
 import { nativeTaskPort } from '../native-task-port'
 import { projectExecutionRepos } from '../shared-project-versions'
-import { useEffect, useState, type RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import type { VersionCycleContext } from '../version-cycle/cycle-context'
 import { openAcceptanceSource } from '../version-cycle/open-acceptance-source'
 import type { usePlanningMaterial } from './use-planning-material'
 import { usePriorCarryovers } from './use-prior-carryovers'
 import { usePriorLiveOpen } from './use-prior-live-open'
 
-/** Read/adopt one prior source and open its fixed snapshot without changing editable material. */
+/** Read one prior source and open its fixed snapshot without changing editable material. */
 export function usePlanningPriorReview({
   context,
   material,
-  disabled,
   selectionKey,
   currentSelection,
   onAct
 }: {
   context: VersionCycleContext
   material: ReturnType<typeof usePlanningMaterial>
-  disabled: boolean
   selectionKey: string
   currentSelection: RefObject<string>
   onAct: (operation: () => Promise<unknown>) => Promise<void>
 }) {
   const { scope, worktreeId } = context
-  const { edit: editMaterial, liveDraft } = material
   const plan = material.draft?.document
-  const startVersion = context.version
   const prior = usePriorCarryovers(
     scope,
     worktreeId,
     plan?.summary.progressSource,
     context.materialRefresh,
-    plan?.version
+    plan?.version,
+    plan?.cycleId
   )
-  const progressSource =
-    plan?.summary.progressSource ?? (prior.state.kind === 'ready' ? prior.state.source : undefined)
-  const priorError = prior.state.kind === 'error' ? prior.state.reason : null
+  const progressSource = prior.state.kind === 'ready' ? prior.state.source : undefined
   // Live state supplements an unmarked frozen record; it never asserts carryover.
   const liveRefs =
     prior.state.kind === 'ready' ? prior.state.carryovers.openReadbackReferences : null
@@ -65,43 +60,6 @@ export function usePlanningPriorReview({
     liveEnabled,
     context.materialRefresh
   )
-  const resolvedSource = prior.state.kind === 'ready' ? prior.state.source : undefined
-  const canAdoptSource =
-    !material.busy &&
-    !material.draft?.dirty &&
-    !material.draft?.error &&
-    material.draft?.remote === undefined
-  useEffect(() => {
-    if (
-      plan &&
-      plan.version === startVersion &&
-      !plan.summary.progressSource &&
-      resolvedSource &&
-      !disabled &&
-      canAdoptSource
-    ) {
-      // The closure guards above can be stale: a same-commit re-select clears
-      // the controller before this effect runs. Re-check the live draft with
-      // the same conditions as canAdoptSource, or skip this round — the
-      // re-read's next commit retries naturally (#767).
-      const live = liveDraft()
-      if (
-        !live ||
-        live.document.version !== plan.version ||
-        live.document.summary.progressSource ||
-        live.dirty ||
-        live.error ||
-        live.remote !== undefined
-      ) {
-        return
-      }
-      editMaterial({
-        ...live.document,
-        summary: { ...live.document.summary, progressSource: resolvedSource }
-      })
-    }
-  }, [plan, startVersion, resolvedSource, disabled, canAdoptSource, editMaterial, liveDraft])
-
   const [openingSource, setOpeningSource] = useState(false)
   const openAcceptance = () =>
     void onAct(async () => {
@@ -134,5 +92,5 @@ export function usePlanningPriorReview({
         setOpeningSource(false)
       }
     })
-  return { prior, progressSource, priorError, priorLive, openingSource, openAcceptance }
+  return { prior, progressSource, priorLive, openingSource, openAcceptance }
 }

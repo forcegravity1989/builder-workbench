@@ -1,3 +1,7 @@
+import { displayMaterial } from './material-display'
+import { isDeepStrictEqual } from 'node:util'
+import { committedPlan } from './committed-plan'
+import { runReadOnlyHistoryGit } from './history-git-core'
 import { readdir, readFile, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -108,7 +112,9 @@ export function createVersionMaterialWorkspace(
     const root = await authorize(scope)
     return createVersionDocumentStore<VersionMaterial>({
       trustedWorkspacePath: root,
+      backupDirectory: await resolveGitDir(root),
       workflow: scope.workflow,
+      decodeDisplay: (value) => displayMaterial(value, scope.workflow),
       decode: (value) =>
         scope.workflow === 'plan'
           ? PlanningMaterialSchema.parse(value)
@@ -152,6 +158,7 @@ export function createVersionMaterialWorkspace(
       const root = await assertTreeGitIdentity(target, expectedBranch, reauthorize)
       const store = createVersionDocumentStore<PlanningMaterial>({
         trustedWorkspacePath: root,
+        backupDirectory: await resolveGitDir(root),
         workflow: 'plan',
         decode: (value) => PlanningMaterialSchema.parse(value),
         beforeCommit: async () => {
@@ -256,7 +263,45 @@ export function createVersionMaterialWorkspace(
     async save(input: VersionMaterialSave) {
       const request = VersionMaterialSaveSchema.parse(input)
       assertBindingVersion(request, request.version)
-      return (await storeFor(request)).save(request)
+      const store = await storeFor(request)
+      if (request.workflow === 'acceptance') {
+        const incoming = AcceptanceMaterialSchema.parse(request.document)
+        const stored = await store.read(request.version)
+        const previous = stored && AcceptanceMaterialSchema.parse(stored.document)
+        if (!isDeepStrictEqual(previous?.planRef, incoming.planRef)) {
+          const root = await authorize(request)
+          const resolve = async (ref: AcceptanceMaterial['planRef']) => {
+            if (ref.kind !== 'committed') {
+              throw new WorkspaceScopeError('invalid-scope', '验收需要已提交的计划。')
+            }
+            const git = async (args: string[]) => {
+              const result = await runReadOnlyHistoryGit(root, args)
+              if (!result.ok) {
+                throw new Error(result.message)
+              }
+              return result.stdout
+            }
+            return committedPlan(ref, git, async () => [
+              (await git(['rev-parse', 'HEAD'])).toString().trim()
+            ])
+          }
+          const selected = await resolve(incoming.planRef)
+          if (previous) {
+            const original = await resolve(previous.planRef)
+            if (
+              original.document.cycleId !== selected.document.cycleId ||
+              !isDeepStrictEqual(original.document.goals, selected.document.goals)
+            ) {
+              throw new WorkspaceScopeError(
+                'invalid-scope',
+                '目标或标准已变，请保留原记录并由人重新确认。'
+              )
+            }
+          }
+          request.document = { ...incoming, planRef: selected.planRef }
+        }
+      }
+      return store.save(request)
     },
     /**
      * #516 制品登记：读当前文档 → 在工作树内核对制品文件真实存在（mtime 作
@@ -275,6 +320,7 @@ export function createVersionMaterialWorkspace(
       const generatedAtMs = await statArtifactFile(root, request.location)
       const store = createVersionDocumentStore<AcceptanceMaterial>({
         trustedWorkspacePath: root,
+        backupDirectory: await resolveGitDir(root),
         workflow: 'acceptance',
         decode: (value) => AcceptanceMaterialSchema.parse(value),
         beforeCommit: async () => {

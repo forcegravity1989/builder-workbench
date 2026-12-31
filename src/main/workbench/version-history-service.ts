@@ -1,3 +1,4 @@
+import { committedPlan } from './committed-plan'
 import { readCurrentVersionCatalog, withVersionTreeAlignment } from './version-current-catalog'
 import {
   planEntryLogArgs,
@@ -62,14 +63,17 @@ export function createVersionHistoryService(host: VersionHistoryHost): VersionHi
     return decodeHistorySnapshot(raw, version, workflow)
   }
 
-  async function listTreePlans(scope: MetricScope): Promise<{
+  async function listTreePlans(
+    scope: MetricScope,
+    version?: string
+  ): Promise<{
     head: string
     plans: VersionTreePlan[]
     problems: { version: string; code: string; message: string }[]
   }> {
     const head = await host.worktreeHead(scope)
     SourceCommit.parse(head)
-    const names = await host.listPlanningDirs(scope, head)
+    const names = version ? [version] : await host.listPlanningDirs(scope, head)
     const plans: VersionTreePlan[] = []
     const problems: { version: string; code: string; message: string }[] = []
     for (const name of names) {
@@ -213,8 +217,13 @@ export function createVersionHistoryService(host: VersionHistoryHost): VersionHi
       return { records, problems }
     },
     async listTreePlans(input) {
-      const { scope, adoptedCommit } = VersionTreePlansSchema.parse(input)
-      return withVersionTreeAlignment(scope, adoptedCommit, await listTreePlans(scope), host.git)
+      const { scope, adoptedCommit, version } = VersionTreePlansSchema.parse(input)
+      return withVersionTreeAlignment(
+        scope,
+        adoptedCommit,
+        await listTreePlans(scope, version),
+        host.git
+      )
     },
     async read(input) {
       const request = VersionHistoryReadSchema.parse(input)
@@ -239,10 +248,22 @@ export function createVersionHistoryService(host: VersionHistoryHost): VersionHi
       const { scope, planRef } = VersionHistoryReadPlanSchema.parse(input)
       // The baseline is display metadata only; whether the plan commit is
       // reachable from trunk decides nothing here.
-      const baseline = planRef.kind === 'committed' ? await host.baseline(scope) : null
+      const baseline =
+        planRef.kind === 'committed' ? await host.baseline(scope).catch(() => null) : null
+      const committed =
+        planRef.kind === 'committed'
+          ? await committedPlan(
+              planRef,
+              (args) => host.git(scope, args),
+              async () =>
+                [await host.worktreeHead(scope).catch(() => ''), baseline?.commit ?? ''].filter(
+                  Boolean
+                )
+            )
+          : null
       const snapshot =
         planRef.kind === 'committed'
-          ? await readSnapshot(scope, planRef.sourceCommit, planRef.version, 'plan')
+          ? committed
           : await host.readDraft(
               { ...scope, worktreeId: planRef.sourceWorktreeId, hostId: planRef.sourceHostId },
               planRef.version
@@ -263,14 +284,14 @@ export function createVersionHistoryService(host: VersionHistoryHost): VersionHi
       return {
         document: PlanningMaterialSchema.parse(snapshot.document),
         revision: snapshot.revision,
-        planRef,
+        planRef: committed?.planRef ?? planRef,
         source:
           planRef.kind === 'committed'
             ? {
                 kind: 'committed',
-                sourceCommit: planRef.sourceCommit,
-                baselineCommit: baseline!.commit,
-                baselineRef: baseline!.ref
+                sourceCommit: committed?.planRef.sourceCommit ?? planRef.sourceCommit,
+                baselineCommit: baseline?.commit ?? '',
+                baselineRef: baseline?.ref ?? ''
               }
             : {
                 kind: 'draft',

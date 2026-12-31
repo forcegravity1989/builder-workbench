@@ -345,6 +345,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
     avatar?: string
     accessMode?: RuntimeAccessMode
     teamBinding?: RuntimeTeamBinding
+    teamLinkDeviceId?: string
     rotate?: boolean
     scope?: DeviceScope
     // Persist local-only policy on grants so reconnect cannot expose every interface; other callers default to network reach (STA-2370).
@@ -387,7 +388,12 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
           offerTtlMs: args.offerTtlMs,
           createdByDeviceId: args.createdByDeviceId,
           ...(scope === 'runtime'
-            ? { avatar: args.avatar, accessMode: args.accessMode, teamBinding: args.teamBinding }
+            ? {
+                avatar: args.avatar,
+                accessMode: args.accessMode,
+                teamBinding: args.teamBinding,
+                teamLinkDeviceId: args.teamLinkDeviceId
+              }
             : {}),
           ...(args.deviceId ? { deviceId: args.deviceId } : {})
         }

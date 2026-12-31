@@ -1,3 +1,4 @@
+import { mergeMaterial } from '../version-cycle/material-merge'
 import type { AcceptanceMaterial } from '../../../../shared/workbench/version-material'
 import { emptyGoalResult } from './acceptance-model'
 import { replaceGoalTaskEvidence } from './acceptance-task-evidence'
@@ -86,4 +87,20 @@ export function mergeAcceptanceMaterial(
   }
   merged.results = results
   return merged
+}
+
+export function mergeConcurrentAcceptance(
+  base: AcceptanceMaterial,
+  local: AcceptanceMaterial,
+  remote: AcceptanceMaterial
+) {
+  if (!same(base.planRef, remote.planRef)) {
+    return null
+  }
+  const owned = mergeAcceptanceMaterial(base, local, remote)
+  const checked = mergeMaterial(base, { ...local, taskSnapshot: base.taskSnapshot }, remote)
+  if (!checked) {
+    return null
+  }
+  return { ...checked, taskSnapshot: owned.taskSnapshot }
 }

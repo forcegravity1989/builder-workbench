@@ -1,4 +1,5 @@
 import { ErrorDetails } from '../error-feedback'
+import { MinutesComparison } from '../version-cycle/MinutesComparison'
 import type { usePlanningMaterial } from './use-planning-material'
 
 /** Normal saves stay quiet; conflicts require explicit comparison before any replacement. */
@@ -22,6 +23,12 @@ export function PlanningPersistenceNotice({
       {draft.remote !== undefined ? (
         <details className="vp-conflict">
           <summary>核对当前输入与文件内容</summary>
+          {draft.remote && (
+            <MinutesComparison
+              local={draft.document.minutes}
+              remote={draft.remote.document.minutes}
+            />
+          )}
           <div className="vp-compare">
             <div>
               <h3>当前输入</h3>

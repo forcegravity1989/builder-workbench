@@ -35,11 +35,13 @@ import { botGroupMemberBots } from '../../../../shared/bots/bot-sidebar-entries'
 import {
   botSidebarEntryKey,
   getHostKeyedBotSidebarEntries,
-  poppedOutBotEntryKeys
+  poppedOutBotEntryKeys,
+  withTeamBotCards
 } from './bot-sidebar-entry-keys'
 import { duplicateNameOrdinals } from '../../../../shared/bots/bot-name-disambiguation'
 import { readBotHostIds, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { BotSidebarDragFrame, BotSidebarEntry, type BotSidebarEntryDrag } from './BotSidebarEntry'
+import { TeamBotCardRow } from '@/workbench/bots/TeamBotCardRow'
 import { BotGroupRow } from './BotGroupRow'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
 import { useBotGroupDelete } from './use-bot-group-delete'
@@ -134,6 +136,10 @@ export function SidebarBotsSection({
     () => getHostKeyedBotSidebarEntries(bots, groups, folderWorkspaces),
     [bots, groups, folderWorkspaces]
   )
+  const directoryEntries = useMemo(
+    () => (windowScoped || tabScoped ? savedEntries : withTeamBotCards(savedEntries, bots)),
+    [windowScoped, tabScoped, savedEntries, bots]
+  )
   const unresolvedClaims = useMemo(
     () => (windowScoped ? collectUnresolvedBotWindowClaims(windowClaims, bots, savedEntries) : []),
     [windowScoped, windowClaims, bots, savedEntries]
@@ -143,11 +149,11 @@ export function SidebarBotsSection({
   const hostFilteredEntries = useMemo(
     () =>
       filterBotSidebarEntriesByHost(
-        savedEntries,
+        directoryEntries,
         tabScoped ? null : visibleHostIds,
         (hostId) => sharedBotHosts.length > 0 && isSharedBotHost(hostId)
       ),
-    [savedEntries, sharedBotHosts, tabScoped, visibleHostIds]
+    [directoryEntries, sharedBotHosts, tabScoped, visibleHostIds]
   )
   const { hostOptions } = useSidebarHostScopeOptions()
   const botHostIds = useSyncExternalStore(subscribeToBotChanges, readBotHostIds, readBotHostIds)
@@ -217,13 +223,18 @@ export function SidebarBotsSection({
       homeWorkersByHostIdentity
     ]
   )
-  const entries = useBotSidebarArrangement(
-    savedEntries,
+  const visibleEntries = useBotSidebarArrangement(
+    directoryEntries,
     savedHomeWorkers,
     asleepIds,
     sortSignals,
     poppedOutEntryKeys,
     { ignoreFilters: tabScoped }
+  )
+  // Workspace actions apply only to rows with an accessible Home.
+  const entries = useMemo(
+    () => visibleEntries.filter((entry) => entry.home !== null),
+    [visibleEntries]
   )
   const selectionForEntry = useBotSidebarSelection({
     entries,
@@ -253,10 +264,10 @@ export function SidebarBotsSection({
     useAppStore((s) => s.botSidebarView.sortBy === 'manual') && !searchOpen && !visibleHostIds
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
   // with no bot: a list loading or kept from before, a failed read or a homeless bot never offers it.
-  const knownNoBot = useKnownNoBot(!windowScoped && savedEntries.length === 0)
+  const knownNoBot = useKnownNoBot(!windowScoped && directoryEntries.length === 0)
   const rows = useMemo(
-    () => entries.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
-    [entries]
+    () => visibleEntries.flatMap((entry) => (entry.kind === 'bot' ? [entry] : [])),
+    [visibleEntries]
   )
   // A row whose name another listed bot shares shows its place among them, so lookalikes read apart.
   const nameOrdinals = useMemo(
@@ -283,10 +294,10 @@ export function SidebarBotsSection({
     const factById = new Map(savedFacts.map((fact) => [botSidebarEntryKey(fact.bot), fact]))
     return entries.flatMap((entry) => factById.get(entry.id) ?? [])
   }, [savedFacts, entries])
-  const preview = summarizeBotPreview(facts)
+  const preview = { ...summarizeBotPreview(facts), total: rows.length }
   // Bots reorder through the project-group header drag: one root bucket, each bot's order saved on its host.
   const drag = useBotSidebarReorder(entries, listRef)
-  const listShown = !collapsed && entries.length > 0
+  const listShown = !collapsed && visibleEntries.length > 0
   const singleBotExpanded =
     windowScoped && savedEntries.length === 1 && unresolvedClaims.length === 0
   const reveal = useBotsSidebarReveal(listRef, listShown, savedEntries, search.endForReveal)
@@ -348,8 +359,8 @@ export function SidebarBotsSection({
           facts={facts}
           onOpenBot={onOpenBot}
           onRenameBot={handleRenameEntry}
-          hasEntries={savedEntries.length > 0 || Boolean(visibleHostIds)}
-          savedEntries={savedEntries}
+          hasEntries={directoryEntries.length > 0 || Boolean(visibleHostIds)}
+          savedEntries={directoryEntries}
           searchButtonRef={search.buttonRef}
           onToggleSearch={search.toggleOpen}
           showSearch={showSearch}
@@ -366,7 +377,7 @@ export function SidebarBotsSection({
         search={search}
         fillHeight={windowScoped}
         panel={{
-          entries,
+          entries: visibleEntries,
           allEntries: hostFilteredEntries,
           bots,
           onRenameEntry: handleRenameEntry,
@@ -381,7 +392,8 @@ export function SidebarBotsSection({
             className={cn(
               'bot-sidebar-scrollbar relative flex min-h-0 flex-col overflow-y-auto overscroll-y-contain [overflow-anchor:none]',
               windowScoped && 'flex-1',
-              (entries.length > 0 || hasRequests || unresolvedClaims.length > 0) && 'pb-1 px-1',
+              (visibleEntries.length > 0 || hasRequests || unresolvedClaims.length > 0) &&
+                'pb-1 px-1',
               collapsed && 'hidden'
             )}
           >
@@ -392,25 +404,33 @@ export function SidebarBotsSection({
               <div className="px-4 text-xs text-muted-foreground">
                 {t('bots.options.noBotsOnSelectedHosts', 'No bots on the selected hosts.')}
               </div>
-            ) : savedEntries.length > 0 && entries.length === 0 ? (
+            ) : directoryEntries.length > 0 && visibleEntries.length === 0 ? (
               collapsed ? null : (
                 <div className="px-4 text-xs text-muted-foreground">
                   {t('bots.options.noneMatch', 'No bots match these filters.')}
                 </div>
               )
-            ) : entries.length === 0 && unresolvedClaims.length === 0 ? (
+            ) : visibleEntries.length === 0 && unresolvedClaims.length === 0 ? (
               collapsed || hasRequests || windowScoped || !knownNoBot ? null : (
                 <SidebarBotsEmptyState onNewBot={openNewBot} />
               )
             ) : collapsed ? null : (
               <>
-                {entries.length > 0 ? (
+                {visibleEntries.length > 0 ? (
                   <BotSidebarVirtualRows
-                    entries={entries}
+                    entries={visibleEntries}
                     draggingId={drag.state.draggingGroupId}
                     revealId={pendingRenameKey ?? reveal.request?.target.entryKey}
                     previewId={keyboardPreview?.botEntryKey}
                     renderEntry={(entry, index) => {
+                      if (entry.home === null) {
+                        return (
+                          <TeamBotCardRow
+                            entry={entry}
+                            nameOrdinal={nameOrdinals.get(entry.id) ?? null}
+                          />
+                        )
+                      }
                       const entryDrag: BotSidebarEntryDrag | undefined = draggable
                         ? {
                             index,

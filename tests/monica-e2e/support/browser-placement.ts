@@ -16,7 +16,7 @@ export const test = projectTest.extend<{ manual: { url: string; heading: string 
   }
 })
 
-async function snapshot(page: Page) {
+export async function snapshot(page: Page) {
   return page.evaluate(() => {
     const state = window.__store!.getState()
     const tree = state.activeWorktreeId

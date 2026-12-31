@@ -68,7 +68,6 @@ export function AcceptanceEmptyBoard({
       <AcceptanceNotices
         error={board.error}
         recoveryError={board.recoveryError}
-        recoveryText={board.recoveryText}
         draft={board.draft}
         controller={board.controller}
         setError={board.setError}
