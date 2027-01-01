@@ -112,13 +112,22 @@ function parseSpTreeShapes({
   zOrderRef: { value: number }
   out: SlideShape[]
 }): void {
-  for (const child of container.children) {
-    if (child.localName === 'sp') {
+  // Office stores equations as an unsupported Choice plus a rasterized Fallback.
+  // Read only one branch so the same shape never appears twice.
+  const children = container.children.flatMap((node) =>
+    node.localName === 'AlternateContent' ? (findChild(node, 'Fallback')?.children ?? []) : [node]
+  )
+  for (const child of children) {
+    const isShape = child.localName === 'sp'
+    const spPr = findChild(child, 'spPr')
+    const pictureFill = findChild(isShape ? spPr : child, 'blipFill')
+    const paragraphs = isShape ? extractParagraphs(findChild(child, 'txBody'), theme) : []
+    const textSummary = summarizeParagraphs(paragraphs)
+    if (isShape && (!pictureFill || textSummary || !findChild(spPr, 'xfrm'))) {
       const nvSpPr = findChild(child, 'nvSpPr')
       const cNvPr = findChild(nvSpPr, 'cNvPr')
       const id = cNvPr?.attrs.id ?? String(zOrderRef.value + 1)
       const name = cNvPr?.attrs.name ?? `Shape ${id}`
-      const spPr = findChild(child, 'spPr')
       const xfrm = extractTransform(findChild(spPr, 'xfrm'))
       let rect = xfrm?.rect
       if (!rect) {
@@ -131,8 +140,6 @@ function parseSpTreeShapes({
         continue
       }
       const mappedRect = applyGroupTransform(rect, groupTransform)
-      const paragraphs = extractParagraphs(findChild(child, 'txBody'), theme)
-      const textSummary = summarizeParagraphs(paragraphs)
       const fill = extractFillColor(spPr, theme)
       const ln = findChild(spPr, 'ln')
       const stroke = extractFillColor(ln, theme)
@@ -155,17 +162,16 @@ function parseSpTreeShapes({
         textSummary,
         parentGroupId: groupTransform?.parentGroupId
       })
-    } else if (child.localName === 'pic') {
-      const nvPicPr = findChild(child, 'nvPicPr')
+    } else if (child.localName === 'pic' || isShape) {
+      const nvPicPr = findChild(child, isShape ? 'nvSpPr' : 'nvPicPr')
       const cNvPr = findChild(nvPicPr, 'cNvPr')
       const id = cNvPr?.attrs.id ?? String(zOrderRef.value + 1)
       const name = cNvPr?.attrs.name ?? `Image ${id}`
-      const spPr = findChild(child, 'spPr')
       const xfrm = extractTransform(findChild(spPr, 'xfrm'))
       if (!xfrm) {
         continue
       }
-      const blip = findDescendant(findChild(child, 'blipFill'), 'blip')
+      const blip = findDescendant(pictureFill, 'blip')
       const rId = blip?.attrs['r:embed'] ?? blip?.attrs.embed
       const rel = rId ? rels.get(rId) : undefined
       let imageDataUrl: string | undefined
