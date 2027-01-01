@@ -1,8 +1,8 @@
 name = "monica"
 kind = ""
-brief = "1、所有项目都一样。 2、加速并规范项目运作。3、一张工作台打通所有系统，集成各种好用组件和工作流"
+brief = "Monica 是给组织里负责一条产品线的 Builder 使用的 AI 研发工作台。"
 benchmark = "workbuddy"
-opportunity = "更多的项目纳入到workbench管理"
+opportunity = "做得快，也交代得清。"
 
 owner = "神盾局"
 [chat]
