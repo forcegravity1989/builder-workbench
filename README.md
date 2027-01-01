@@ -48,6 +48,22 @@ pnpm run dev:workbench
 
 **启动窗口与实际开工是两件事。** 执行 Issue 还需要所选工具、会话宿主以及对应仓库的访问权限；具体依赖与失败处理见 [会话与执行](docs/06-module/会话与执行.md)。完整开发、深链、测试与门禁命令只在 [AGENTS.md](AGENTS.md) 维护。
 
+### macOS 打包
+
+Monica 使用 Electron + electron-builder 生成 macOS 安装包。依赖安装和桌面构建完成后，可在 macOS 上运行：
+
+```bash
+pnpm run package:mac
+```
+
+该入口复用仓库现有的 `build:mac` 流程，输出本机未签名的测试包，并按当前提交生成本地版本号。正式签名与公证包需要 Apple Developer ID 证书及公证凭据，使用：
+
+```bash
+pnpm run package:mac:release
+```
+
+正式入口会在构建前校验 `CSC_LINK`、`CSC_KEY_PASSWORD`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID` 环境变量。凭据只应通过本地环境或 CI secrets 提供，不能写入仓库。未配置签名凭据时，使用 `package:mac` 进行本地验证；它不会代表可发布的签名或公证版本。
+
 ## 继续阅读
 
 | 想了解什么             | 入口                                                                         |
