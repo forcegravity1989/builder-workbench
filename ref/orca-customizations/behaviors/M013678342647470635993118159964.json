@@ -1,0 +1,34 @@
+{
+  "revision": "96f5cd2afad098c4510be31d1f49766251266ef965bc1c08307c5e8fe7c3f511",
+  "id": "M013678342647470635993118159964",
+  "group": "智能体与历史",
+  "title": "本机 DSH TUI 安装与升级",
+  "action": "在可安装列表选择 DSH TUI，安装后打开智能体设置检查并确认更新。",
+  "environment": "Windows 或 macOS 本机默认命令，分别准备未安装和已初始化旧版环境。",
+  "gap": "",
+  "sources": ["f3890a003d", "a24bb9cb65"],
+  "scenes": ["本机 DSH TUI 安装与升级"],
+  "orca": "原生提供 DSH 后端安装和手动更新提示，未提供本机 TUI 安装和更新复查。",
+  "feature": "本机 DSH TUI 安装与升级",
+  "intent": "我想直接在 Monica 安装终端智能体并确认升级是否生效。",
+  "changes": {
+    "manage": {
+      "label": "本机 DSH TUI 安装与升级",
+      "type": "Monica 功能扩展",
+      "origin": "原生安装入口未覆盖 TUI。",
+      "expected": "缺少命令时确认执行 npm 全局安装并显示失败原因。已有旧版时显示目标和备份提示，确认后运行 dsh-tui update，复查后端以及启动器和运行版本。退出码为零但版本未变仍报告失败。",
+      "source": "a24bb9cb65",
+      "owner": "Monica",
+      "exit": "原生支持同等安装、确认和复查后撤销挂载。",
+      "conditions": {
+        "offers": "无可用智能体时从安装列表打开命令确认",
+        "prompt": "从安装提示打开同一命令确认",
+        "installFailure": "npm 失败时显示错误并保留结果",
+        "settings": "设置中检测本机版本和最新版本",
+        "update": "确认备份提示后执行更新并复查三个命令读数",
+        "unchanged": "退出码为零但版本未变时报告失败",
+        "restricted": "远端和 WSL 不提供本机安装"
+      }
+    }
+  }
+}

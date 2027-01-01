@@ -89,6 +89,9 @@ export function registerAgentModelConnectionHandlers(
   store: Store,
   rateLimits: ModelConnectionRateLimits
 ) {
+  register('dsh-tui', z.enum(['inspect', 'check', 'install', 'update']), async (action) =>
+    (await import('./manage-dsh')).manageDsh(action, store.getSettings())
+  )
   // The native config is shared by all profiles, so its ownership journal must be shared too.
   const root = join(app.getPath('home'), '.monica', 'agent-model-connection')
   const providers = createModelProviderStore(join(root, 'providers.json'))

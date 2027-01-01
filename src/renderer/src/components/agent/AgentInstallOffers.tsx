@@ -1,4 +1,6 @@
 import type { JSX, ReactNode } from 'react'
+import { DshTuiButton } from '@/workbench/DshTuiButton'
+import { useDshTuiControl } from '@/workbench/use-dsh-tui-control'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { AgentSettingsMenuItem } from '@/components/agent/AgentSettingsMenuItem'
 import { OpenAgentSettingsMenuItem } from '@/components/agent/launch-menu/OpenAgentSettingsMenuItem'
@@ -89,7 +91,22 @@ export function AgentInstallOffers({
         : hostTarget?.kind === 'environment'
           ? hostSettings?.disabledTuiAgents
           : undefined
-  const candidates = agentInstallOfferCandidates(effectiveDisabled)
+  const disabledAgents = Array.from(effectiveDisabled ?? [])
+  const candidates = agentInstallOfferCandidates(disabledAgents)
+  const workspace = settledContext?.workspace
+  const worktreeId = workspace?.worktreeId ?? entries?.[0]?.worktreeId
+  const showDsh = useDshTuiControl(
+    hostTarget?.kind === 'local' &&
+      (!executionHostId || executionHostId === 'local') &&
+      !disabledAgents.includes('dsh') &&
+      !disabled &&
+      !(
+        model?.state === 'settled' &&
+        model.rows.some((row) => row.kind === 'chat-unavailable' && row.reason === 'wsl')
+      ),
+    worktreeId,
+    workspace?.repoId
+  )
   const target = hostTarget ?? LOCAL_TARGET
   const observations: Record<'claude' | 'codex', ManagedRuntimeInstallObservation> = {
     claude: useManagedRuntimeInstall(
@@ -194,6 +211,28 @@ export function AgentInstallOffers({
     .filter((node): node is JSX.Element => node !== null)
 
   const hasLeading = Boolean(leading) || Boolean(leadingChoices?.length)
+  if (showDsh) {
+    offers.push(
+      <DshTuiButton
+        key="dsh"
+        worktreeId={worktreeId}
+        renderTrigger={(label, busy, open) => (
+          <DropdownMenuItem
+            variant={variant}
+            disabled={busy}
+            onSelect={(event) => {
+              event.preventDefault()
+              open()
+            }}
+          >
+            <AgentIcon agent="dsh" size={14} />
+            <span className="min-w-0 flex-1 truncate">{getAgentLabel('dsh')}</span>
+            <span className="text-xs">{label}</span>
+          </DropdownMenuItem>
+        )}
+      />
+    )
+  }
   return (
     <>
       {leading}

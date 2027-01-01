@@ -2,6 +2,7 @@ import { ipcRenderer } from 'electron'
 import type { ModelConnectionApi } from '../../shared/workbench/agent-model-connection'
 
 export const agentModelConnectionApi = {
+  dshTui: (action) => ipcRenderer.invoke('workbench:agent-model-connection:dsh-tui', action),
   list: (scope) => ipcRenderer.invoke('workbench:agent-model-connection:list', scope),
   retryProviderKey: (id) =>
     ipcRenderer.invoke('workbench:agent-model-connection:retry-provider-key', id),
