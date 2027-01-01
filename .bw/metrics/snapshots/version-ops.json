@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "version-ops",
-  "generatedAt": "2026-12-31T10:15:16+08:00",
+  "generatedAt": "2027-01-01T10:31:06+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:b4b6b3f8a2b78b3a36f0d2a73ebed9b3c8f90f70225547cd18adfbc992e07822",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/52884736514"
+    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/53076167226"
   },
   "dataTarget": {
     "repository": "forcegravity1989/monica",
-    "dataCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274",
-    "configurationCommit": "7fe90bc2572cb8e56dacee0b1cc580c5dbabb274"
+    "dataCommit": "c1373cc6d2a0a0536705c514208f6878b1050f0d",
+    "configurationCommit": "c1373cc6d2a0a0536705c514208f6878b1050f0d"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -28,8 +28,8 @@
           {
             "week": "2026-W42",
             "value": 2.4,
-            "sub": "全流程闭环 100.0% · 开发 1.4天/验收 0.9天",
-            "detail": "v0.6 端到端 2.4天 · 闭环 1/1 · 开发 1.4天/验收 0.9天 · 来源：.bw/planning + GitHub PR"
+            "sub": "全流程闭环 100.0%",
+            "detail": "v0.6 端到端 2.4天 · 闭环 1/1 · 来源：.bw/planning + GitHub PR"
           },
           {
             "week": "2026-W43",
@@ -87,8 +87,8 @@
           {
             "week": "2026-W42",
             "value": 91.7,
-            "sub": "首 PR 合入 0.1天 · 留痕 11/12",
-            "detail": "v0.4、v0.5、v0.6 留痕率 91.7%（11/12） · 制定→首 PR 合入 0.1天 · 来源：.bw/planning + GitHub PR"
+            "sub": "关键节点留痕 11/12",
+            "detail": "v0.4、v0.5、v0.6 留痕率 91.7%（11/12） · 来源：.bw/planning + GitHub PR"
           },
           {
             "week": "2026-W43",
@@ -151,7 +151,7 @@
             "detail": "v1.6.0 留痕率 75.0%（3/4） · 来源：.bw/planning + GitHub PR",
             "coverage": {
               "start": "2026-12-28T00:00:00+08:00",
-              "end": "2026-12-31T10:16:43+08:00"
+              "end": "2027-01-01T10:32:29+08:00"
             }
           }
         ]
