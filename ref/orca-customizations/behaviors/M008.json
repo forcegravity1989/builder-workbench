@@ -1,5 +1,5 @@
 {
-  "revision": "2ac70b697f774513fa04a3f599a3eea7fd05837a8758b1f4c08b45d4b3efd700",
+  "revision": "8db48eb930c98f27c70d771af9c168a26bdbeaaf814e2959a9c04578231b47f2",
   "id": "M008",
   "group": "入门与帮助",
   "title": "初始设置里查看 CodeHub 和 WeLink，入门清单里核对连接状态",
@@ -31,7 +31,8 @@
         "installed": "两种代码托管工具都已安装",
         "github": "首装登录 GitHub",
         "codehub": "首装登录 CodeHub",
-        "welink": "首装登录 WeLink"
+        "welink": "首装登录 WeLink",
+        "queue": "三种工具各排入正确的登录命令，复查后只更新对应工具的状态"
       }
     },
     "skip": {

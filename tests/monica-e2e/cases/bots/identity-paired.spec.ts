@@ -1,7 +1,7 @@
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { fullDesktopPair } from '../../support/full-desktop-pair'
-import { withLocalBots } from '../../support/local-bots'
+import { chooseBotHost, withLocalBots } from '../../support/local-bots'
 import { pointNotes } from '../../support/point-notes'
 import { test } from '../../support/read-only-pair'
 
@@ -72,25 +72,7 @@ test(
             return `${await machine.innerText()} 的 Review 无编号，协作主机乙的 review 显示 2。`
           }
           const choose = async (all: boolean) => {
-            const options = page.getByRole('button', { name: /^Bot (选项|options)/i })
-            await options.hover()
-            await options.click()
-            const hosts = page
-              .getByRole('menuitem')
-              .filter({ has: page.getByText(/^(主机|Hosts)$/i) })
-            await hosts.focus()
-            await page.keyboard.press('ArrowRight')
-            const row = page.getByRole('menuitemcheckbox', {
-              name: all ? /所有主机|All hosts/i : /协作主机乙/
-            })
-            await row.click()
-            await expect(row).toHaveAttribute('aria-checked', 'true')
-            await page.keyboard.press('Escape')
-            await expect(row).toBeHidden()
-            if (await hosts.isVisible()) {
-              await page.keyboard.press('Escape')
-            }
-            await expect(hosts).toBeHidden()
+            await chooseBotHost(page, all ? null : remoteName)
             return verify(!all)
           }
           await proof.check(

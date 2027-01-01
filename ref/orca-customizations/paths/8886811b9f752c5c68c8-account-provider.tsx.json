@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/settings/accounts/account-provider.tsx",
+  "scenes": ["智能体模型接入"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/395e73b59e4",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 42e2caa53684 → Monica 0e625707619c，主干提交 395e73b59e4",
+  "journey": "已关联场景",
+  "reason": "账户设置中保留模型提供商入口、展开操作和导航层级，核对编辑配置可返回账户列表。"
+}

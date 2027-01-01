@@ -4,11 +4,12 @@ import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { catalogAt, behaviorScript } from '../orca-sync/scripts/catalog.mjs'
-import { caseIndexAt, caseScript } from '../../../tests/monica-e2e/case-index.mjs'
+import { guideDirectory, readGuides, guideScript } from '../../../tests/monica-e2e/guides.mjs'
+import { caseScriptAt } from '../../../tests/monica-e2e/case-index.mjs'
 import { cases } from './cases.mjs'
 import { assessment, retention } from './outcomes.mjs'
 import { seal } from './seal.mjs'
-import { review } from './review.mjs'
+import { review, sourceReview } from './review.mjs'
 
 const args = process.argv.slice(2)
 const freeze = args.at(-1) === '--freeze'
@@ -103,7 +104,7 @@ function supervisionEvidence(stage, run) {
   }
   return { file, digest, remainingGrants: cleanup.remaining, releasedPorts: cleanup.releasedPorts }
 }
-const versions = versionsFile ? read(versionsFile) : {}
+const { target, ...versions } = versionsFile ? read(versionsFile) : {}
 if (
   versionsFile &&
   (!versions?.base ||
@@ -116,13 +117,29 @@ if (
 const source = (file) => git('show', `${revision}:${file}`)
 const cwd = path.resolve(import.meta.dirname, '../../..')
 const view = catalogAt(revision, cwd)
+const tool = git('rev-parse', 'HEAD').trim()
 const template = 'ref/orca-customizations/matrix.template.html'
 const modern = !!git('ls-tree', '--full-tree', revision, '--', template).trim()
 const matrix = source(modern ? template : 'ref/orca-customizations/matrix.html')
 const behaviors = modern ? behaviorScript(view) : source('ref/orca-customizations/behaviors.js')
 const caseSlot = modern ? '<!-- monica-cases -->' : '<script src="case-index.js"></script>'
 const behaviorSlot = modern ? '<!-- monica-behaviors -->' : '<script src="behaviors.js"></script>'
-const caseData = caseScript(caseIndexAt(revision, snapshot))
+const caseData = caseScriptAt(revision, snapshot)
+const guideSlot = '<!-- monica-guides -->'
+const legacyGuides = '<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>'
+function inlineGuides() {
+  if (matrix.includes(guideSlot)) {
+    const files = git('ls-tree', '--full-tree', '--name-only', `${revision}:${guideDirectory}`)
+      .trim()
+      .split('\n')
+    return `<script>${guideScript(readGuides(files, source))}</script>`
+  }
+  const steps = source('tests/monica-e2e/cases/sharing/assisted.js').replace(
+    /<\/script/gi,
+    '<\\/script'
+  )
+  return `<script>${steps}</script>`
+}
 const css = source('docs/04-design-system/styles.css')
 if (
   !matrix.includes('class="expected"') ||
@@ -132,12 +149,10 @@ if (
   !matrix.includes('id="q"') ||
   !matrix.includes(caseSlot) ||
   !matrix.includes(behaviorSlot) ||
-  (modern &&
-    !matrix.includes('<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>'))
+  (modern && !matrix.includes(guideSlot) && !matrix.includes(legacyGuides))
 ) {
   throw new Error('矩阵入口已变更，请复核渲染接口')
 }
-const tool = git('rev-parse', 'HEAD').trim()
 for (const id of ids) {
   if (!view.behaviors.has(id)) {
     throw new Error(`矩阵缺少 ${id}`)
@@ -337,9 +352,17 @@ function summarize(stage, scope) {
   }
 }
 const reviews = review({ root, revision, tool, versions, ids, runs, view })
-const hasScope =
-  reviews.priorityOutsidePilot !== null ||
-  (reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0)
+const hasScope = reviews.inventory?.total > 0 && reviews.inventory.missing.length === 0
+const code = sourceReview(
+  root,
+  revision,
+  versions,
+  target,
+  view,
+  reviews.inventory,
+  runs,
+  reviews.results
+)
 const assessments = Object.fromEntries(
   Object.keys(versions).map((stage) => [stage, assessment(reviews, runs, stage)])
 )
@@ -360,6 +383,8 @@ const timing = Object.fromEntries(
 )
 const data = {
   frozenAt: freeze ? new Date().toISOString() : null,
+  code,
+  target,
   assessments,
   reviews,
   timing,
@@ -423,13 +448,7 @@ const evaluationCss = `
 }
 `
 const html = matrix
-  .replace('<script src="../../tests/monica-e2e/cases/sharing/assisted.js"></script>', () => {
-    const steps = source('tests/monica-e2e/cases/sharing/assisted.js').replace(
-      /<\/script/gi,
-      '<\\/script'
-    )
-    return `<script>${steps}</script>`
-  })
+  .replace(matrix.includes(guideSlot) ? guideSlot : legacyGuides, inlineGuides)
   .replace(caseSlot, () => `<script>${caseData}</script>`)
   .replace(behaviorSlot, '<script src="behaviors.js"></script>')
   .replace('../../docs/04-design-system/styles.css', 'styles.css')

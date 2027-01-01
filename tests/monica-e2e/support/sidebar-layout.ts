@@ -30,6 +30,11 @@ export async function navigationLayout(page: Page) {
     await expect(reveal).toBeInViewport()
     await expect(reveal).toBeEnabled()
     const panel = left ? rail : footer
+    const inbox = page.locator('[data-app-rail-item="activity"]')
+    await (left ? expect(inbox).toBeInViewport() : expect(inbox).toHaveCount(0))
+    await expect
+      .poll(() => page.evaluate(() => window.api.settings.get()))
+      .toMatchObject({ experimentalAppRail: left, experimentalActivityCenter: left })
     const bounds = await panel.boundingBox()
     const rows = await list.boundingBox()
     const tool = await reveal.boundingBox()
@@ -45,7 +50,7 @@ export async function navigationLayout(page: Page) {
       expect(tool.y + tool.height / 2).toBeGreaterThanOrEqual(bounds.y)
       expect(tool.y + tool.height / 2).toBeLessThanOrEqual(bounds.y + bounds.height)
     }
-    return `项目墙和版本工作区可见。导航左上角 (${bounds.x}, ${bounds.y})，列表左上角 (${rows.x}, ${rows.y})，显示当前项位于 (${tool.x}, ${tool.y})。`
+    return `项目墙和版本工作区可见。活动入口 ${await inbox.count()} 个，主进程读回两项均${left ? '开启' : '关闭'}。导航左上角 (${bounds.x}, ${bounds.y})，列表左上角 (${rows.x}, ${rows.y})，显示当前项位于 (${tool.x}, ${tool.y})。`
   }
 
   return {
@@ -66,7 +71,7 @@ export async function navigationLayout(page: Page) {
       await expect(list).toBeVisible()
       await nav.getByRole('button', { name: /^(设置|Settings)$/i }).click()
       const settings = page.locator('[data-settings-sidebar]')
-      await settings.getByText(/^(实验性|Experimental)$/i).click()
+      await settings.getByRole('button', { name: /^(实验性|Experimental)$/i }).click()
       const appRail = page.getByRole('switch', { name: /^(切换应用栏|Toggle app rail)$/i })
       await expect(appRail).toBeChecked()
       const activityWasOn = await page.evaluate(
@@ -174,10 +179,23 @@ export async function twoProjectRows(page: Page, projects: { A: string; B: strin
   const trigger = page.getByRole('button', { name: /^(工作区选项|Workspace options)/i })
   const menu = page.getByRole('menu').filter({ hasText: /分组依据|Group by/i })
   const filters = () => page.evaluate(() => window.__store!.getState().filterRepoIds)
+  const originalSections = new Map<string, string>()
   async function check(filtered: boolean) {
     await expect.poll(filters).toEqual(filtered ? [repos[0].id] : [])
     const rows = sidebar.locator('[role=option][data-worktree-id]')
     await expect(rows).toHaveCount(filtered ? 2 : 4)
+    const allIds = repos.flatMap(({ main, draft }) => [main, draft])
+    await expect
+      .poll(() =>
+        page.evaluate((ids) => {
+          const state = window.__store!.getState()
+          return ids.map((id) => {
+            const tree = state.getKnownWorktreeById(id)
+            return tree && Boolean(tree.isPinned)
+          })
+        }, allIds)
+      )
+      .toEqual(repos.flatMap(() => [false, true]))
     const labels: string[] = []
     for (const repo of repos) {
       for (const id of [repo.main, repo.draft]) {
@@ -192,14 +210,19 @@ export async function twoProjectRows(page: Page, projects: { A: string; B: strin
           'data-worktree-section-key',
           pinned ? /^pinned$/ : /^(?!pinned$).+/
         )
+        const section = (await row.getAttribute('data-worktree-section-key'))!
+        if (!originalSections.has(id)) {
+          originalSections.set(id, section)
+        }
+        expect(section, `${repo.name} 应保留原分组`).toBe(originalSections.get(id))
         labels.push(
-          `${repo.name + (pinned ? ' 已固定' : ' 普通')}「${await row
+          `${repo.name}${pinned ? ' 已固定' : ' 普通'}「${await row
             .locator('[data-worktree-title-inline-rename]')
             .innerText()}」`
         )
       }
     }
-    return `列表共 ${await rows.count()} 行，${labels.join('、')}。`
+    return `两项目均仅固定草稿。列表共 ${await rows.count()} 行，${labels.join('、')}。`
   }
   async function choose(clear: boolean) {
     await trigger.click()

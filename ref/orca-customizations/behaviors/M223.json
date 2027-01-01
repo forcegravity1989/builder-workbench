@@ -1,9 +1,9 @@
 {
-  "revision": "ff2d98afa929fb579db70ce827af2cd0be13df12bf23617f98406bd81bd6e041",
+  "revision": "26a172bac6fc73fa7838a5e46bef53436ab5ccb149a7c633894c44825ed4de9b",
   "id": "M223",
   "group": "任务与开工",
   "title": "成员仓任务刷新和改写不串仓",
-  "action": "在 A、B 准备同号测试 Issue，B 仅登记为父目录成员。分别在 GitHub 和 CodeHub 中切换筛选，打开详情、编辑测试标题、刷新列表，再恢复原题。移除 B 后重新打开任务页并刷新。",
+  "action": "在前端仓和后端仓准备同号测试任务，后端仓只随父项目导入。切换到后端仓，修改 GitHub 任务的正文或 CodeHub 任务的标题。刷新后分别读回两仓，再恢复原文。移除后端仓后重新打开任务页并刷新。",
   "environment": "桌面 / 内网",
   "gap": "",
   "sources": ["1248"],

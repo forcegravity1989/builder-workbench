@@ -1,0 +1,6 @@
+{
+  "name": "演示文稿预览与图形批注",
+  "scope": "编辑器打开 PPTX、定位图形、生成给智能体的批注意见，以及设置中的演示文稿选项。",
+  "acceptance": "打开两页带重叠图形的 PPTX，选中前景图形并在另一页框选。核对发送前的文件、页码、对象和意见。设置页切换预览模式、关闭热点并清除测试缓存，重开核对。",
+  "references": "[图形定位](../../src/shared/presentation/pptx-hit-test.ts) · [设置](../../src/renderer/src/components/settings/editor/PresentationSettingsSection.tsx) · [原始改动](https://github.com/forcegravity1989/monica/pull/1282)"
+}

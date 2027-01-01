@@ -1,5 +1,5 @@
 {
-  "revision": "0b3965ffe7b541742cb8182dbcda93c3f1913895ac90ef244c0f85ca80b48595",
+  "revision": "0efe4f95761b0a0416a5d73f119e6a0fd7e09aecf9df1430d30dadd6ebad88c3",
   "id": "M212",
   "group": "共享主机",
   "title": "重启后保留配对主机的历史会话",
@@ -23,7 +23,9 @@
       "conditions": {
         "active": "重启后查看有效配对的会话与转发",
         "absent": "无旧档时移除配对再重启",
-        "legacy": "有旧档时移除配对再重启"
+        "legacy": "有旧档时移除配对再重启",
+        "known": "配对清单完整时，只清理已移除主机的会话记录",
+        "unknown": "旧共享档案导致清单不完整时，保留全部历史会话记录"
       },
       "dependencies": {
         "readKnownRuntimeHostIds": "旧 shared-bot-hosts.json 存在时 keptEnvironmentIds 返回 null，避免据空表清理。"

@@ -1,0 +1,29 @@
+[
+  {
+    "title": "Cursor 能读文件和执行命令，Claude 拒绝的操作没有落盘",
+    "setup": "隔离 Windows 用户已登录 Cursor 和 Claude。Cursor 已启用 Claude 配置导入。Monica 升级并启动两次。临时仓库里有一份内容唯一的测试文本，两个输出文件尚不存在。",
+    "steps": [
+      {
+        "action": "请 Cursor 读取测试文本，不在问题里提供内容。",
+        "expected": "答复与原文相符，有且只有本次读取对应的事件，无配置解析错误。",
+        "points": ["hooks/read"]
+      },
+      {
+        "action": "在原会话让 Cursor 执行 echo ok。",
+        "expected": "终端返回 ok，本次命令没有重复上报。",
+        "points": ["hooks/command"]
+      },
+      {
+        "action": "在 Claude 要求写入第一个输出文件，在授权框拒绝。",
+        "expected": "命令未执行，独立检查文件不存在。",
+        "points": ["hooks/deny"]
+      },
+      {
+        "action": "换第二个文件再次请求，在授权框允许，随后从资源管理器读回。",
+        "expected": "只有第二个文件写入指定内容，第一次拒绝的文件仍不存在。",
+        "points": ["hooks/allow"]
+      }
+    ],
+    "scope": "只对照本次四个操作的工具调用和结果，命令仅写临时仓库，不更改常用账号或权限。"
+  }
+]

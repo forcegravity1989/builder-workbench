@@ -94,7 +94,7 @@ pnpm run typecheck
 pnpm exec vitest run --config config/vitest.config.ts src/main/workbench/skill-install.test.ts
 ```
 
-PR 检查以 [`.github/workflows/pr.yml`](.github/workflows/pr.yml) 为准。测试入库、数量控制、失败分诊、真实验收与检视要求统一在[开发规范](docs/development.md)。相关检查入口包括 `pnpm run check:vitest-count-ratchet` 和 `pnpm run check:max-lines-ratchet`；文件行数配置以 [`.oxlintrc.json`](.oxlintrc.json) 为准。按职责边界组织代码，不以机械抽取或增加豁免来掩盖结构问题。
+PR 检查以 [`.github/workflows/pr.yml`](.github/workflows/pr.yml) 为准。测试入库、数量控制、失败分诊、真实验收与检视要求统一在[开发规范](docs/development.md)。相关检查入口包括 `pnpm run test:workbench:contracts` 和 `pnpm run check:max-lines-ratchet`；文件行数配置以 [`.oxlintrc.json`](.oxlintrc.json) 为准。按职责边界组织代码，不以机械抽取或增加豁免来掩盖结构问题。
 
 ## 修改与交付
 

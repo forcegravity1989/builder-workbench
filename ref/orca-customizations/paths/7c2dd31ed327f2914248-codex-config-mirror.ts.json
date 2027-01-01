@@ -1,0 +1,11 @@
+{
+  "path": "src/main/codex/configuration/settings/codex-config-mirror.ts",
+  "scenes": ["Codex 托管配置与历史读取"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/2f7c091edac",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 b2c2dd7b6546 → Monica a083323bb8c2，主干提交 2f7c091edac",
+  "journey": "已关联场景",
+  "reason": "归并 Codex 用户钩子时保留个人配置并尊重禁用开关，刷新托管配置不能重复执行。"
+}

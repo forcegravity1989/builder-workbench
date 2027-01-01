@@ -1,9 +1,13 @@
+import { dirname } from 'node:path'
+import { withGroupProvider } from './group-new-member'
+import { chat, mention, history, verifyRoom } from './group-paired-replies'
+import { z } from 'zod'
 import type { Page } from '@playwright/test'
 import { BotGroupSchema } from '../../../../src/shared/bots/bot-group-record-schema'
 import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { evidence } from '../../support/evidence'
 import { fullDesktopPair } from '../../support/full-desktop-pair'
-import { withLocalBots } from '../../support/local-bots'
+import { chooseBotHost, withLocalBots } from '../../support/local-bots'
 import { pointNotes } from '../../support/point-notes'
 import { test } from '../../support/read-only-pair'
 
@@ -11,6 +15,10 @@ const create = '在本机新建群组，选择本机助手和配对主机助手'
 const restart = '重启建群桌面，重新连接原主机'
 const edit = '在群组菜单管理成员，追加本机复核助手'
 const name = '跨主机核对组'
+const remoteHost = '协作主机乙'
+const compare = '在助手侧栏对照群和校对助手的主机名'
+const remoteOnly = '只看协作主机乙，核对校对助手和本机的群'
+const restore = '切回所有主机，重新核对原群'
 
 async function groups(page: Page) {
   const records = await page.evaluate(async () => {
@@ -61,21 +69,30 @@ test(
   'M206-01 · 跨主机建群后重启并追加成员，原群编号和远端身份不变',
   {
     annotation: [
-      ...pointNotes('M206', {
-        'create/one': create,
-        'create/restart': [create, restart],
-        'create/edit': [create, edit]
-      }),
+      ...pointNotes(
+        'M206',
+        {
+          'create/one': create,
+          'create/restart': [create, restart],
+          'create/edit': [create, edit]
+        },
+        { M123: { 'hosts/group': compare, 'hosts/filter': [compare, remoteOnly, restore] } }
+      ),
       { type: '环境', description: '本机双进程' },
       {
         type: '场景',
-        description: '建群桌面通过普通配对加入另一桌面的助手，重启后从同一个群管理成员。'
+        description: '建群时加入另一台电脑的助手，重启后追加成员，按主机筛选群和助手。'
       },
       {
         type: '前提',
-        description: '两份空白 Windows 配置，仅回环配对，助手延后问候，不发送消息。'
+        description:
+          '两份空白 Windows 配置，仅回环配对，助手延后问候。协作机先打开一次校对助手的空白会话，不发送消息。'
       },
-      { type: '范围', description: '仅验本机加一台配对主机，未验多台远端、物理双机或消息转发。' }
+      {
+        type: '范围',
+        description:
+          '只验本机群和一台配对主机的普通助手。未验共享给我的助手、别名、物理双机或消息转发。'
+      }
     ]
   },
   async ({ pair }, info) => {
@@ -85,7 +102,28 @@ test(
       ['本机起草助手', '本机复核助手'],
       async ([local, extra]) => {
         await withLocalBots(host.page, ['远端校对助手'], async ([remote]) => {
-          const pairing = await fullDesktopPair(pair, '协作主机乙')
+          // Group membership on another host requires an existing chat identity.
+          const home = await host.page.evaluate(async (botId) => {
+            const created = await window.api.runtime.call({
+              method: 'bots.chat.open',
+              params: { botId }
+            })
+            if (!created.ok) {
+              throw new Error('远端助手尚未建立会话')
+            }
+            const list = await window.api.runtime.call({ method: 'bots.list' })
+            if (!list.ok) {
+              throw new Error('无法读取远端助手清单')
+            }
+            return { open: created.result, list: list.result }
+          }, remote.id)
+          const { sessionId } = z.object({ sessionId: z.string().min(1) }).parse(home.open)
+          expect(home.list).toMatchObject({
+            bots: expect.arrayContaining([
+              expect.objectContaining({ id: remote.id, chatSessionId: sessionId })
+            ])
+          })
+          const pairing = await fullDesktopPair(pair, remoteHost)
           let id = ''
           try {
             const environment = await pairing.connect(false)
@@ -178,6 +216,56 @@ test(
                 },
                 ['M206/create/edit']
               )
+              const bots = page.locator('[data-bot-sidebar-list]')
+              const groupRow = bots.locator(`[data-bot-sidebar-entry="local/${id}"]`)
+              const remoteRow = bots.locator(
+                `[data-bot-sidebar-entry="runtime:${encodeURIComponent(environment)}/${remote.id}"]`
+              )
+              const verifyHosts = async () => {
+                for (const bot of [local, extra]) {
+                  await expect(
+                    bots
+                      .locator(`[data-bot-sidebar-entry="local/${bot.id}"]`)
+                      .getByText(bot.name, { exact: true })
+                  ).toBeVisible()
+                }
+                const machine = groupRow.getByText(/^(本地 Windows|Local Windows)$/i)
+                await expect(groupRow.getByText(name, { exact: true })).toBeVisible()
+                await expect(machine).toBeVisible()
+                await expect(remoteRow.getByText(remote.name, { exact: true })).toBeVisible()
+                await expect(remoteRow.getByText(remoteHost, { exact: true })).toBeVisible()
+                return `「${name}」属于${await machine.innerText()}，「${remote.name}」属于${remoteHost}。`
+              }
+              await next.check(
+                compare,
+                '群里虽然有远端助手，群仍标为本机，校对助手标为协作主机乙。',
+                bots,
+                verifyHosts,
+                ['M123/hosts/group', 'M123/hosts/filter']
+              )
+              await next.check(
+                remoteOnly,
+                '校对助手仍在，本机的群和两位本机助手都不显示。',
+                bots,
+                async () => {
+                  await chooseBotHost(page, remoteHost)
+                  await expect(remoteRow.getByText(remote.name, { exact: true })).toBeVisible()
+                  await expect(bots.locator('[data-bot-sidebar-entry^="local/"]')).toHaveCount(0)
+                  await expect(row(page)).toHaveCount(0)
+                  return `列表保留「${remote.name}」，本机条目为 0 个。`
+                },
+                ['M123/hosts/filter']
+              )
+              await next.check(
+                restore,
+                '同一个群和两位本机助手重新出现，校对助手仍在原主机。',
+                bots,
+                async () => {
+                  await chooseBotHost(page, null)
+                  return `${await verifyHosts()} ${await check(true)}`
+                },
+                ['M123/hosts/filter']
+              )
             } finally {
               await next.close()
             }
@@ -200,3 +288,44 @@ test(
     )
   }
 )
+
+test.describe('只读群的问答与收回', () => {
+  test.use({
+    desktopBins: async ({ projects }, provide) => {
+      test.skip(
+        process.platform !== 'win32' || process.env.MONICA_E2E_PAIRED !== '1',
+        '仅限单独指定的 Windows 本机双进程'
+      )
+      await withGroupProvider(dirname(projects.A), () => provide(undefined))
+    }
+  })
+  test(
+    'M206-04 · 起草收回后旧提及被拒，校对可回复，两端重启仍见原群历史',
+    {
+      annotation: [
+        ...pointNotes('M206', {
+          'membership/chat': chat,
+          'membership/mention': mention,
+          'membership/history': history
+        }),
+        { type: '环境', description: '本机双进程' },
+        {
+          type: '场景',
+          description:
+            '只读配对群中先提及起草，保留第二条草稿。收回起草后发送草稿，再提及校对，重启两端。'
+        },
+        {
+          type: '前提',
+          description:
+            'Windows 两份隔离配置，仅回环配对。无 Claude 凭据，使用 Orca 离线助手程序。主机逐条批准有效请求。'
+        },
+        {
+          type: '范围',
+          description:
+            '群窗口实际发送，核对两端聊天、待办、收件和回复。离线助手生成固定文本，由主机桌面按原请求调用回复接口。未验模型自主调用、外部服务或物理双机。'
+        }
+      ]
+    },
+    async ({ pair, projects }, info) => verifyRoom(pair, info, dirname(projects.A), projects.A)
+  )
+})

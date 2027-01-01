@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/native-chat/tools/native-chat-diff.ts",
+  "scenes": ["智能体模型接入"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/42fa327ec4e",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 01529b57e2af → Monica d833a05d64a3，主干提交 42fa327ec4e",
+  "journey": "已关联场景",
+  "reason": "模型提供商设置的差异预览与聊天复用截断标记，长配置不能把省略部分显示成实际改动。"
+}

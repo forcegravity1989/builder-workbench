@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/onboarding/OnboardingStepper.tsx",
+  "scenes": ["首次设置与项目接入引导"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/e25df63f36c",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 4bff2a2ab532 → Monica 81fad1eea88d，主干提交 e25df63f36c",
+  "journey": "已关联场景",
+  "reason": "完成首装或从帮助重新进入后，按当前引导状态显示下一步，不重复遮挡工作区。"
+}

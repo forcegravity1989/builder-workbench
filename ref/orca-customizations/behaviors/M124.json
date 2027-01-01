@@ -1,10 +1,10 @@
 {
-  "revision": "6f278f5f1073ec10d88b21381dee68d54b6918418b0901359a46cf9b15361403",
+  "revision": "67471f9e5023214821fdecbdc8dd651c676984a918538ad352cbafdeb5f732d7",
   "id": "M124",
   "group": "Bots 与自动化",
   "title": "从 Bot 连接器进入本机集成",
   "action": "打开 Bot 设置，分别从「连接器」和空的「谁可以提问」打开本机集成。再查看 Bot 侧面板的连接器。",
-  "environment": "桌面。准备可编辑的本机 Bot，远端和只读场景另需配对或共享。",
+  "environment": "桌面。准备本机可编辑的 Bot 和配对主机上的 Bot。",
   "gap": "",
   "sources": ["822", "892"],
   "scenes": ["Bot 连接器与集成映射"],
@@ -16,7 +16,7 @@
       "label": "从本机 Bot 打开集成设置",
       "type": "Orca 原生改造",
       "origin": "Bot 使用执行机上的集成，远端配置不能引向本机账号。",
-      "expected": "显示 Bot 沿用执行机集成的说明。本机可编辑时点击「打开集成设置」进入代码托管等本机集成，不显示原生添加连接器按钮。其他主机或只读时不提供本机跳转。",
+      "expected": "显示 Bot 沿用执行机集成的说明。本机可编辑时点击「打开集成设置」进入代码托管等本机集成，不显示原生添加连接器按钮。配对主机上的 Bot 不提供本机跳转。",
       "source": "822",
       "owner": "Monica",
       "exit": "原生连接器各入口都能按执行机和编辑权限引导到正确集成页。",
@@ -24,11 +24,10 @@
         "settings": "本机 Bot 设置中的连接器",
         "empty": "本机 Bot 的「谁可以提问」尚无可用连接器",
         "panel": "本机 Bot 右侧面板的连接器",
-        "remote": "配对主机上的 Bot",
-        "readonly": "共享助手的只读连接器面板"
+        "remote": "配对主机上的 Bot"
       },
       "dependencies": {
-        "MonicaIntegrations": "BotNoConnectors 和 BotConnectorsSection 共用说明，依据执行机和只读状态决定是否显示跳转。"
+        "MonicaIntegrations": "BotNoConnectors 和 BotConnectorsSection 共用说明，只有可编辑的本机 Bot 显示本机集成跳转。"
       }
     },
     "catalog": {

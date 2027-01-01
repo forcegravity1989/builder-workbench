@@ -1,5 +1,5 @@
 {
-  "revision": "8bb6a826b41bdf77a191ca768761ce6c8ea8f7625261c9a36ae222713a8e9b27",
+  "revision": "450a6fe35ef10fb4a5e73f09a608d7bc9a5720458de8e5d514eacfc12a1f8ebd",
   "id": "M107",
   "group": "发布与评审工件",
   "title": "首次分享与更新成功后自动复制本次链接",
@@ -26,7 +26,8 @@
         "replace": "旧地址失效换链",
         "missing": "缺图后继续",
         "clipboard": "剪贴板写入失败",
-        "failed": "发布失败保留对照文字"
+        "failed": "发布失败保留对照文字",
+        "request": "生成或更新成功时把本次地址交给复制功能，发布失败不发起复制"
       },
       "dependencies": {
         "copyArtifactLink": "复制须取本次成功返回的地址。"

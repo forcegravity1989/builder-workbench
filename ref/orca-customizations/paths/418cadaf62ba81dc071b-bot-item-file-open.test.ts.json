@@ -1,0 +1,11 @@
+{
+  "path": "src/renderer/src/components/bots/items/bot-item-file-open.test.ts",
+  "scenes": ["链接和文件预览的侧边标签页"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/56fe4d7b955",
+  "category": "engineering",
+  "source": "Orca v1.4.310 435b195fe571 → Monica 361c1ec88007，主干提交 56fe4d7b955",
+  "journey": "已关联场景",
+  "reason": "回归检查。从终端、聊天、差异页或 Bot 打开链接与文件时遵循当前窗格或分屏偏好，旧设置和新设置保持一致。"
+}

@@ -1,5 +1,5 @@
 {
-  "revision": "88d04f1416e231d16db7a37ac80a5ac2495ca9d6ffea6b543aa5a731cbad38d5",
+  "revision": "4f9fd6b19f2c81e339379e892341782506462a03bac0e81db36dc16ec4cb55cd",
   "id": "M092",
   "group": "共享主机",
   "title": "只读操作被拒时，在原处说明结果",
@@ -22,6 +22,10 @@
       "exit": "原生聊天在只读拒绝时准确提示未发送，保留原文且不重复投递。",
       "dependencies": {
         "readTeamReadDenialMessage": "结构化聊天发送收到只读拒绝时，须走未发送分支并由输入处提示。"
+      },
+      "conditions": {
+        "returned": "发送被拒时仅请求一次，原会话收到只读说明和完整原文",
+        "edit": "回到输入框仍能修改原文，宿主没有收到消息"
       }
     },
     "pending": {
@@ -35,7 +39,9 @@
       "conditions": {
         "approve": "审批待授权请求",
         "answer": "提交待回答的问题",
-        "queue": "操作已排队的消息"
+        "queue": "操作已排队的消息",
+        "denied": "只读成员同意审批或回答待办，均在进入处理前被宿主拒绝",
+        "cards": "发送全部被拒后，原队列卡片保持顺序并退出发送状态"
       }
     },
     "workspace": {

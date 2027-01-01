@@ -2,6 +2,7 @@ import { expect } from '../../../e2e/app-fixtures/workbench-app'
 import { test, evidence, FailedObservation } from '../../support/evidence'
 import { withLocalBots } from '../../support/local-bots'
 import { pointNotes } from '../../support/point-notes'
+import { checkCopyPreview } from './copy-preview'
 
 const control = '文档助手'
 const enabled = ['Google', 'GitHub', 'Slack']
@@ -80,20 +81,26 @@ test(
   }
 )
 
-const open = '打开文档助手，在右侧选择连接器'
+const menuAction = '打开文档助手右侧面板的更多菜单'
+const preview = '在更多菜单中选择分享助手或发送副本，查看预览'
+const open = '在文档助手右侧选择连接器'
 const jump = '从面板打开集成设置'
 test(
-  'M124-04 · 从助手右侧连接器面板进入本机集成，看到 GitHub 和 CodeHub',
+  'M124-04 · 从助手更多菜单预览副本，再从连接器面板进入本机集成核对 GitHub 和 CodeHub',
   {
     annotation: [
-      ...pointNotes('M124', { 'open/panel': [open, jump] }),
+      ...pointNotes(
+        'M124',
+        { 'open/panel': [open, jump] },
+        { M138: { 'entry/panel': [menuAction, preview] } }
+      ),
       { type: '场景', description: '在助手页面查看连接器，再进入本机集成。' },
       { type: '环境', description: '本机工作树' },
       { type: '前提', description: '文档助手在本机创建，未连接外部服务。' },
-      { type: '范围', description: '仅查看本机入口，不配置账号，不触发模型对话。' }
+      { type: '范围', description: '隔离模拟自建服务列表，只打开副本预览，不发布、不配置账号。' }
     ]
   },
-  async ({ workbenchPage: page }, info) => {
+  async ({ workbenchPage: page, electronApp }, info) => {
     await withLocalBots(page, ['文档助手'], async ([bot]) => {
       const list = page.locator('[data-bot-sidebar-list]')
       const unfold = page.getByRole('button', { name: /展开 Bots|Expand Bots/i })
@@ -104,12 +111,37 @@ test(
       const button = page.getByRole('button', { name: /^(打开集成设置|Open Integrations)$/i })
       const proof = await evidence(page, info)
       try {
+        const header = page.locator('[data-bot-panel-gear]').locator('xpath=../..')
+        const menu = page.getByRole('menu')
+        const copy = menu.getByRole('menuitem', {
+          name: /^(分享 bot|发送副本|Share bot|Send a copy)(…|\.\.\.)?$/i
+        })
+        await proof.check(
+          menuAction,
+          '显示暂停或恢复助手的操作，只有一个副本分享入口，没有与队友分享。',
+          menu,
+          async () => {
+            await list.getByText(bot.name, { exact: true }).click()
+            await expect(header.getByText(bot.name, { exact: true })).toBeVisible()
+            await header.getByRole('button', { name: /^(更多|More)$/i }).click()
+            await expect(
+              menu.getByRole('menuitem', { name: /^(暂停 bot|恢复 bot|Pause bot|Resume bot)$/i })
+            ).toBeVisible()
+            await expect(copy).toBeVisible()
+            await expect(
+              menu.getByRole('menuitem', { name: /分享|Share|发送副本|Send a copy/i })
+            ).toHaveCount(1)
+            return `「${bot.name}」菜单只有「${await copy.innerText()}」一个分享入口。`
+          },
+          ['M138/entry/panel']
+        )
+        await checkCopyPreview(electronApp, proof, copy, bot.name, preview, 'M138/entry/panel')
         await proof.check(
           open,
           '面板说明沿用助手执行机的集成，提供打开集成设置入口。',
           button.locator('..'),
           async () => {
-            await list.getByText(bot.name, { exact: true }).click()
+            await expect(header.getByText(bot.name, { exact: true })).toBeVisible()
             await page.getByRole('button', { name: /^(连接器|Connectors)$/i }).click()
             await expect(
               page.getByText(/Bot 沿用其执行机上的集成|Bots use the integrations on their computer/)

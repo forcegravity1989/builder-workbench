@@ -18,6 +18,17 @@ const links = {
 export const projectTest = test.extend<{ projects: Projects }>({
   minimumSeededWorktreeCount: 1,
   projects: async ({ registerPostElectronShutdownCleanup }, provideFixture) => {
+    // Git applies these variables even to commands scoped with -C. Check before the first init.
+    const redirected = [
+      'GIT_DIR',
+      'GIT_WORK_TREE',
+      'GIT_INDEX_FILE',
+      'GIT_COMMON_DIR',
+      'GIT_OBJECT_DIRECTORY'
+    ].find((name) => process.env[name])
+    if (redirected) {
+      throw new Error(`请在没有设置 ${redirected} 的独立终端运行临时仓库用例。`)
+    }
     const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'monica-links-')))
     registerPostElectronShutdownCleanup(async () => {
       // On Windows a child may hold the project directory briefly after Electron exits.
@@ -181,6 +192,7 @@ export async function projectLinks(page: Page, projects: Projects, read?: SavedL
   }
   return {
     panel,
+    repoIds,
     defaults,
     async migrated(id: string) {
       await select('A')

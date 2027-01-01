@@ -1,5 +1,5 @@
 {
-  "revision": "19f74394e2a86a6eed9fbecaa395df3284b820425828e2ee226f9b1a3bca3274",
+  "revision": "2232d64e1ab22f0bcf3c82dbdc787e08c426744a61fb30cc37be4d28bdb294f7",
   "id": "M003",
   "group": "安装与升级",
   "title": "Windows 首次配置时的工作区文件夹与新建项目位置",
@@ -56,7 +56,8 @@
         "custom": "其他绝对路径",
         "fallback": "相对路径或安装冲突",
         "empty": "没有安全候选",
-        "remote": "远端主机位置对照"
+        "remote": "远端主机位置对照",
+        "remoteAfterRestart": "本机安装目录冲突纠正并重启后，远端项目推荐位置和设置仍不变"
       }
     }
   }

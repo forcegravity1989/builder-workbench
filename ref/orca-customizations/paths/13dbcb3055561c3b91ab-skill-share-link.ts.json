@@ -1,0 +1,11 @@
+{
+  "path": "src/shared/skills/sharing/skill-share-link.ts",
+  "scenes": ["Monica 壳的产品入口与服务出口", "原生 Bots 与内外部连接"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/4e6877c2172",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 e7d38daa0160 → Monica 8bf2c4f9134a，主干提交 4e6877c2172",
+  "journey": "已关联场景",
+  "reason": "分享 Bot 副本和打开链接均走自建服务，保留链接识别与导入检查，不要求 Orca 登录。"
+}

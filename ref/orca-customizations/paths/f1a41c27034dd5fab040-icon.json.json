@@ -1,0 +1,11 @@
+{
+  "path": "resources/icon-source/icon.icon/icon.json",
+  "scenes": ["Monica 显示名与版本身份"],
+  "comparison": "Orca 与共同祖先一致",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/b5d81421d56",
+  "category": "confirmed_product_change",
+  "source": "Orca v1.4.310 c26e6d3c6823 → Monica 3dfcb562b13d，主干提交 b5d81421d56",
+  "journey": "已关联场景",
+  "reason": "应用图形与图标缩放沿用 Monica 资源，在系统和桌面入口核对比例。"
+}

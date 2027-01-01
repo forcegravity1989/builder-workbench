@@ -1,0 +1,11 @@
+{
+  "path": "src/main/acp/acp-dialects/antigravity-executor-error.test.ts",
+  "scenes": ["Antigravity 请求优化"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/229cd635311",
+  "category": "engineering",
+  "source": "Orca v1.4.310 8bd52d1f0724 → Monica 7858d6c144f6，主干提交 229cd635311",
+  "journey": "已关联场景",
+  "reason": "回归检查。代理拒绝认证后限制重试次数，停止时说明代理认证失败，避免把它当成模型错误。"
+}

@@ -1,5 +1,5 @@
 {
-  "revision": "b8c6f25574cb4c7a38af25efa10bc098bed167c2be3fcf371fb6709310e37a1b",
+  "revision": "c35c7346ceb594137af76e0accaec5a027b2eb1c23c689e301fbdca2c6efb0f5",
   "id": "M195",
   "group": "智能体与历史",
   "title": "不重启 Monica，让新终端和智能体读到 Windows 环境变化",
@@ -24,7 +24,8 @@
         "terminal": "本机新终端",
         "chat": "新结构化智能体",
         "removed": "变量已删除后再启动",
-        "running": "仍运行的原进程"
+        "running": "仍运行的原进程",
+        "launch": "准备新终端和聊天时读取更新值，不把已删除的变量从旧环境带回来"
       }
     }
   }

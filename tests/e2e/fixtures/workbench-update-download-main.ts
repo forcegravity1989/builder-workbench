@@ -1,8 +1,10 @@
 import { app, net } from 'electron'
 import { NsisUpdater } from 'electron-updater'
 import { DownloadedUpdateHelper } from 'electron-updater/out/DownloadedUpdateHelper'
+import { rejects } from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { on } from 'node:events'
+import { mkdirSync, readdirSync, watch } from 'node:fs'
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -11,7 +13,9 @@ import { artifactCacheKey } from '../../../src/main/network/resumable-artifact-d
 import { startRecoverableUpdateFeed } from '../../../src/main/updater/recoverable-update-feed'
 
 const root = process.env.WORKBENCH_UPDATE_EVIDENCE_DIR!
-const damaged = process.env.WORKBENCH_UPDATE_DAMAGED_PREFIX === '1'
+const nativeUpdater = `electron-updater@${require('electron-updater/package.json').version}`
+const corruptRange = process.env.WORKBENCH_UPDATE_CORRUPT_RANGE === '1'
+const damaged = corruptRange || process.env.WORKBENCH_UPDATE_DAMAGED_PREFIX === '1'
 mkdirSync(join(root, 'profile'), { recursive: true })
 app.setPath('userData', join(root, 'profile'))
 const payload = Buffer.from('Workbench real Electron transport verification\n'.repeat(32_768))
@@ -34,7 +38,7 @@ const server = createServer((request, response) => {
     )
   } else if (path === `/release/${filename}`) {
     const offset = Number(request.headers.range?.match(/^bytes=(\d+)-$/)?.[1] ?? 0)
-    if (damaged) {
+    if (damaged && !corruptRange) {
       // The server ignores Range. A full response must replace the corrupt prefix.
       response.writeHead(200, { 'Content-Length': payload.length })
       response.end(payload)
@@ -48,7 +52,7 @@ const server = createServer((request, response) => {
     } else {
       response.writeHead(200, { 'Content-Length': payload.length })
     }
-    if (!interrupted) {
+    if (!damaged && !interrupted) {
       interrupted = true
       response.write(payload.subarray(0, 262_144))
       setTimeout(() => retireFeed?.(), 50)
@@ -60,6 +64,33 @@ const server = createServer((request, response) => {
     response.writeHead(404).end()
   }
 })
+
+// The updater can reject before the feed removes the corrupt prefix. Subscribe before
+// reading the directory so removal immediately before or after this check is observable.
+async function waitForDiscard(dir: string, part: string): Promise<void> {
+  const watcher = watch(dir)
+  const signal = AbortSignal.timeout(5000)
+  try {
+    if (!readdirSync(dir).includes(part)) {
+      return
+    }
+    for await (const _event of on(watcher, 'change', { signal })) {
+      if (!readdirSync(dir).includes(part)) {
+        return
+      }
+    }
+  } catch (error) {
+    if (!signal.aborted) {
+      throw error
+    }
+  } finally {
+    watcher.close()
+  }
+  // A dropped directory notification must not hide the final state on disk.
+  if (readdirSync(dir).includes(part)) {
+    throw new Error('Corrupt prefix was not removed before retry')
+  }
+}
 
 async function verify(): Promise<void> {
   await app.whenReady()
@@ -91,9 +122,12 @@ async function verify(): Promise<void> {
     updater.autoDownload = false
     updater.autoInstallOnAppQuit = false
     updater.disableDifferentialDownload = true
+    let rejectedProgress: number[] | undefined
     const progress: number[] = []
     updater.on('download-progress', (event) => progress.push(event.transferred))
     updater.on('error', (error) => console.error('[native updater]', error.message))
+    const staged: string[] = []
+    updater.on('update-downloaded', (event) => staged.push(event.version))
     const check = await updater.checkForUpdates()
     if (!check?.isUpdateAvailable) {
       throw new Error('The native updater did not find the fixture release')
@@ -102,7 +136,17 @@ async function verify(): Promise<void> {
       const key = artifactCacheKey(`${upstream}/${filename}`, sha512, payload.length)
       const dir = join(root, 'downloads')
       await mkdir(dir, { recursive: true })
-      await writeFile(join(dir, `${key}.part`), Buffer.alloc(262144))
+      const part = `${key}.part`
+      await writeFile(join(dir, part), Buffer.alloc(262144))
+      if (corruptRange) {
+        await rejects(updater.downloadUpdate(), { code: 'ERR_CHECKSUM_MISMATCH' })
+        await waitForDiscard(dir, part)
+        const first = requests.filter((r) => r.path === `/release/${filename}`)
+        if (first.length !== 1 || first[0]?.range !== 'bytes=262144-' || staged.length) {
+          throw new Error('Expected one rejected range download and no staged update')
+        }
+        rejectedProgress = progress.splice(0)
+      }
     }
     const files = await updater.downloadUpdate()
     if (!(await readFile(files[0]!)).equals(payload)) {
@@ -112,7 +156,13 @@ async function verify(): Promise<void> {
     if (!downloads.some((request) => request.range === 'bytes=262144-')) {
       throw new Error('No resumed HTTP Range was observed')
     }
-    if (damaged && downloads.length !== 1) {
+    if (corruptRange && (downloads.length !== 2 || downloads[1]?.range !== null)) {
+      throw new Error('Retry must request the complete package without a Range header')
+    }
+    if (staged.length !== 1 || staged[0] !== check.updateInfo.version) {
+      throw new Error('Expected only the verified release to be ready for installation')
+    }
+    if (damaged && !corruptRange && downloads.length !== 1) {
       throw new Error('Expected one complete response without a second download')
     }
     if (!progress.length || progress.at(-1) !== payload.length) {
@@ -125,14 +175,18 @@ async function verify(): Promise<void> {
           passed: true,
           damaged,
           electron: process.versions.electron,
-          nativeUpdater: 'electron-updater@6.8.9',
-          cases: damaged
-            ? ['damaged-prefix-replaced-by-full-response', 'native-staging-sha512-and-progress']
-            : [
-                'feed-retirement-preserves-inflight-transfer',
-                'mid-body-disconnect-range-resume',
-                'native-staging-sha512-and-progress'
-              ],
+          nativeUpdater,
+          rejectedProgress,
+          staged,
+          cases: corruptRange
+            ? ['corrupt-range-rejected-and-removed', 'full-retry-staged-and-verified']
+            : damaged
+              ? ['damaged-prefix-replaced-by-full-response', 'native-staging-sha512-and-progress']
+              : [
+                  'feed-retirement-preserves-inflight-transfer',
+                  'mid-body-disconnect-range-resume',
+                  'native-staging-sha512-and-progress'
+                ],
           requests,
           progress,
           bytes: payload.length,
@@ -161,7 +215,15 @@ void verify()
       await writeFile(
         join(root, 'result.json'),
         JSON.stringify(
-          { passed: false, damaged, electron: process.versions.electron, requests, reason },
+          {
+            passed: false,
+            damaged,
+            corruptRange,
+            electron: process.versions.electron,
+            nativeUpdater,
+            requests,
+            reason
+          },
           null,
           2
         )

@@ -1,5 +1,5 @@
 {
-  "revision": "55f3ee9f68552f7291b6f2cb6672a8e818fe7af22d873f277d2be7b868594bee",
+  "revision": "bc5c0729a2f5787fce693230d23bbb7046820e8830f9df1d376aa0931b50ab88",
   "id": "M116",
   "group": "Cursor 与 Claude",
   "title": "Windows 上 Cursor 和 Claude 共用工具钩子",
@@ -22,6 +22,7 @@
       "exit": "原生能在导入模式下正确调用、去重且保留权限和个人钩子时可接管。",
       "conditions": {
         "upgrade": "升级并连续启动两次，核对托管和个人钩子",
+        "cursorUpgrade": "Cursor 旧钩子升级后保留个人命令，缺失脚本可修复，卸载只清理托管项",
         "read": "Cursor 读取文件",
         "command": "Cursor 执行命令",
         "deny": "Claude 拒绝执行",

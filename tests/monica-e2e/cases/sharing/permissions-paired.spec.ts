@@ -8,6 +8,7 @@ import { withLocalDesktop } from '../../support/local-desktop'
 import { checkMode, grants, withMembers, type Member } from '../../support/permission-pair'
 import { pointNotes } from '../../support/point-notes'
 import { test, label, hostName, type Pair } from '../../support/read-only-pair'
+import { checkRemoteParent, remoteProject } from './remote-project-location'
 
 const grant = '主人在线给甲完全访问'
 const restore = '主人把甲改回只读'
@@ -24,12 +25,14 @@ const stages = ['首次只读', '在线升权后', '在线收权后']
 const addActions = stages.map((stage) => `${stage}从项目墙添加项目，查看可用主机`)
 const cloneActions = stages.map((stage) => `${stage}选择从 URL 克隆，核对目标主机`)
 
+const skillActions = stages.map((stage) => `${stage}从技能库打开管理安装并查看可选主机`)
 const accountActions = stages.map((stage) => `${stage}在设置中查看 AI 提供商账户的主机`)
 
 async function checkAdmission(
   page: Page,
   proof: Awaited<ReturnType<typeof evidence>>,
-  stage: number
+  stage: number,
+  pair: Pair
 ) {
   const fullAccess = stage === 1
   const open = page.locator('[data-workbench-onboard]')
@@ -99,6 +102,9 @@ async function checkAdmission(
     await page.keyboard.press('Escape')
   }
   await expect(add).toBeHidden()
+  if (fullAccess) {
+    await checkRemoteParent(pair, proof)
+  }
   await page.getByRole('button', { name: '关闭项目墙', exact: true }).click()
   await expect(open).toBeHidden()
   const sidebar = page.locator('[data-settings-sidebar]')
@@ -137,6 +143,50 @@ async function checkAdmission(
     },
     ['M091/picker/account']
   )
+  const installs = page.getByRole('dialog', {
+    name: /由 (Orca|Monica) 安装|Installed by (Orca|Monica)/i
+  })
+  const machines = installs.getByRole('combobox')
+  await proof.check(
+    skillActions[stage],
+    fullAccess ? '管理安装可以从本机切换到原共享主机。' : '管理安装只显示本机结果，没有只读目标。',
+    installs,
+    async () => {
+      await sidebar.getByText(/^(技能|Skills)$/i).click()
+      const bar = page.locator('[data-rail-page-header]').filter({
+        has: page.getByRole('heading', { name: /^(技能|Skills)$/i })
+      })
+      await bar.locator('[data-rail-page-more]').click()
+      await page.getByRole('menuitem', { name: /^(管理安装|Manage installs)$/i }).click()
+      const empty = installs.getByText(
+        /尚未在此计算机上安装任何技能|has not installed any skills on this machine yet/i
+      )
+      await expect(empty).toBeVisible()
+      if (!fullAccess) {
+        await expect(machines).toHaveCount(0)
+        await expect(installs).not.toContainText(hostName)
+        return '管理安装加载完成，当前没有已安装的技能，不显示主机切换。'
+      }
+      await expect(machines).toContainText(local)
+      await machines.click()
+      await expect(option).toBeEnabled()
+      await option.click()
+      await expect(machines).toContainText(hostName)
+      await expect(empty).toBeVisible()
+      return `管理安装已选中${await machines.innerText()}。`
+    },
+    ['M091/picker/skills']
+  )
+  if (fullAccess) {
+    await machines.click()
+    await page
+      .getByRole('option')
+      .filter({ has: page.getByText(local) })
+      .click()
+    await expect(machines).toContainText(local)
+  }
+  await page.keyboard.press('Escape')
+  await expect(installs).toBeHidden()
   await sidebar.getByRole('button', { name: /^(返回应用|Back to app)$/i }).click()
   await expect(sidebar).toBeHidden()
   const skip = page.getByRole('button', { name: '跳过导览', exact: true })
@@ -152,17 +202,19 @@ async function checkAdmission(
 
 test.use({ trace: 'off' })
 test(
-  'M089-02 · 在线升降权后，只读标识与添加、克隆和账户页的可选主机同步变化',
+  'M089-02 · 在线升降权后，只读标识与添加、克隆、账户和技能安装管理页的可选主机同步变化',
   {
     annotation: [
       ...pointNotes(
         'M089',
         { 'status/grant': grant, 'status/revoke': restore },
         {
+          M003: { 'project/remote': remoteProject },
           M091: {
             'picker/add': addActions,
             'picker/clone': cloneActions,
-            'picker/account': accountActions
+            'picker/account': accountActions,
+            'picker/skills': skillActions
           }
         }
       ),
@@ -175,12 +227,12 @@ test(
       {
         type: '场景',
         description:
-          '主人从共享此电脑修改在线成员权限，成员核对原工作区底栏，再查看添加、克隆和账户管理的可选主机。'
+          '主人从共享此电脑修改在线成员权限，成员核对原工作区底栏，再查看添加、克隆、新建项目、账户及技能安装管理的可选主机。'
       },
       {
         type: '范围',
         description:
-          '仅核对本机回环配对、底栏和目标选择，不修改账户，不提交添加或克隆，不验真实群目录和跨机传输。'
+          '使用隔离配置比较两端新建项目位置，不验正式包安装目录冲突，仅验技能的管理安装窗口，不打开分享链接安装预览，不修改账户，不提交添加或克隆，不验真实群目录和跨机传输。'
       }
     ]
   },
@@ -202,7 +254,7 @@ test(
       }, first.target.environmentId)
       try {
         await checkMode(pair, first, 'team-read')
-        await checkAdmission(page, proof, 0)
+        await checkAdmission(page, proof, 0, pair)
         await expect(label(page).locator('span')).toHaveText(hostName, { timeout: 35000 })
         for (const enabled of [true, false]) {
           await proof.check(
@@ -230,7 +282,7 @@ test(
             },
             [enabled ? 'M089/status/grant' : 'M089/status/revoke']
           )
-          await checkAdmission(page, proof, enabled ? 1 : 2)
+          await checkAdmission(page, proof, enabled ? 1 : 2, pair)
           expect(await watch.evaluate((w) => w.interruptions)).toBe(0)
         }
       } finally {
@@ -516,12 +568,16 @@ test(
 )
 
 test(
-  'M091-02 · 给在线的甲升权再收回，访问日志只记录甲的两次变化',
+  'M091-02 · 临时授权仅甲能写，收权后两人只能读，日志中只有甲的两次改权',
   {
     annotation: [
       ...pointNotes('M091', ['audit']),
       ...prerequisites,
-      { type: '场景', description: '主人只调整甲的权限，对照两次操作时间与主机日志，乙始终只读。' }
+      {
+        type: '场景',
+        description:
+          '主人只调整甲的权限，两人通过原连接读写同一份临时文件，对照主机磁盘、拒绝记录和两次改权时间。'
+      }
     ]
   },
   async ({ pair, projects }, info) => {
@@ -533,6 +589,78 @@ test(
       ] as const
       const row = memberRow(list, a)
       const times: { start: number; end: number }[] = []
+      const relativePath = 'member-access-check.txt'
+      const file = join(projects.A, relativePath)
+      writeFileSync(file, '原始内容', { flag: 'wx' })
+      const clients = [
+        { page: pair.guest.page, member: a },
+        { page: other.guest.page, member: b }
+      ]
+      // Repeated denials for the same device and method are coalesced for a minute.
+      const audited = new Set<string>()
+      async function checkFileAccess(granted: boolean) {
+        const expected = '甲获授权后写入'
+        expect(readFileSync(file, 'utf8')).toBe(granted ? '原始内容' : expected)
+        for (const { page, member } of clients) {
+          const allowed = granted && member === a
+          const response = await page.evaluate(
+            async ({ selector, worktree, relativePath, content }) => {
+              const reply = await window.api.runtimeEnvironments.call({
+                selector,
+                method: 'files.write',
+                // The selected runtime owns this temporary repository on its local disk.
+                params: { worktree, relativePath, content, expectedExecutionHostId: 'local' }
+              })
+              return { id: reply.id, status: reply.ok ? 'saved' : reply.error.code }
+            },
+            {
+              selector: member.target.environmentId,
+              worktree: `id:${member.tree}`,
+              relativePath,
+              content: allowed ? expected : `${member.name}只读写入尝试`
+            }
+          )
+          expect(response.status, member.name).toBe(allowed ? 'saved' : 'forbidden')
+          if (!allowed && !audited.has(member.target.deviceId)) {
+            await expect
+              .poll(() =>
+                host.evaluate(
+                  async ({ requestId, deviceId, memberId }) => {
+                    // Match the exact RPC instead of comparing guest/renderer time to host log time.
+                    const { entries } = await window.api.mobile.listRuntimeAccessAudit()
+                    return entries
+                      .filter(
+                        (e) =>
+                          e.requestId === requestId &&
+                          e.deviceId === deviceId &&
+                          e.memberId === memberId &&
+                          e.method === 'files.write'
+                      )
+                      .map((e) => [e.accessMode, e.result])
+                  },
+                  {
+                    requestId: response.id,
+                    deviceId: member.target.deviceId,
+                    memberId: member.memberId
+                  }
+                )
+              )
+              .toEqual([['team-read', 'denied']])
+            audited.add(member.target.deviceId)
+          }
+          expect(readFileSync(file, 'utf8')).toBe(expected)
+        }
+        for (const { page, member } of clients) {
+          const readBack = await callEnvironment(page, member.target.environmentId, 'files.read', {
+            worktree: `id:${member.tree}`,
+            relativePath
+          })
+          expect(readBack).toMatchObject({ content: expected })
+        }
+        return granted
+          ? '主机保存甲的内容，乙的写入被主机只读拒绝，两人均读到甲的新内容。'
+          : '主机拒绝甲乙的写入，磁盘未变，两人仍能读到甲此前写入的内容。'
+      }
       for (const action of actions) {
         await proof.check(
           `在甲的成员行${action.text}`,
@@ -547,6 +675,15 @@ test(
             times.push({ start, end: await host.evaluate(() => Date.now()) })
             return `主机与甲确认${action.text}，乙保持只读。`
           }
+        )
+        const granted = action.mode === 'full'
+        await proof.check(
+          granted ? '升权后甲乙依次写入并读回同一份主机文件' : '收权后甲乙再次写入并读回原文件',
+          granted
+            ? '只有甲写入成功，乙被主机只读拒绝，两人均能读到新内容。'
+            : '主机分别拒绝甲乙的写入，两人均能读到原文，主机文件保持不变。',
+          list,
+          () => checkFileAccess(granted)
         )
       }
       const section = dialog

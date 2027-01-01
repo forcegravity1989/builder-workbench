@@ -1,0 +1,11 @@
+{
+  "path": "src/main/ipc/runtime-environments/shared-host-session-retention.test.ts",
+  "scenes": ["团队配对、重连与访问等级"],
+  "comparison": "共同祖先无同路径",
+  "status": "已按采用版与主干差异定位",
+  "evidence": "https://github.com/forcegravity1989/monica/commit/91a8f3a398f",
+  "category": "engineering",
+  "source": "Orca v1.4.310 58ab83503459 → Monica ff72d5721588，主干提交 91a8f3a398f",
+  "journey": "已关联场景",
+  "reason": "回归检查。共享电脑断开、重连和应用重启后复核会话保留范围，避免复用错误的连接或转发。"
+}

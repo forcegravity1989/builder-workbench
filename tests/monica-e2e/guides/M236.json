@@ -1,0 +1,29 @@
+[
+  {
+    "title": "启动后仅修正本安装的旧标识，窗口和 Orca 分组独立",
+    "setup": "在隔离 Windows 测试账户安装 Monica 和 Orca。记录新安装器生成的应用标识。每轮退出两款程序，保存当前用户开始菜单 Programs 和任务栏 User Pinned/TaskBar 中的 Monica.lnk。用系统属性读取目标、参数、图标和 System.AppUserModel.ID。",
+    "steps": [
+      {
+        "action": "两处都准备指向本安装的链接，标识设为 com.stablyai.orca，保留不同参数和图标。从程序文件启动 Monica，再退出重启。",
+        "expected": "两处标识都改为安装器标识，目标、参数、图标均与各自原值相同，再启动后不变。",
+        "points": ["shortcuts"]
+      },
+      {
+        "action": "两处恢复旧标识，但都指向另一安装路径。启动当前 Monica 两次。",
+        "expected": "两个链接的目标、参数、图标和旧标识均原样保留。",
+        "points": ["shortcuts"]
+      },
+      {
+        "action": "改为指向本安装但采用自定义标识，再启动两次。",
+        "expected": "两处自定义标识和其他字段均不改变。",
+        "points": ["shortcuts"]
+      },
+      {
+        "action": "恢复本安装正常链接，同时打开 Orca 和 Monica，在 Monica 将有独特标题的项目打开为副窗。核对任务栏分组、窗口标题和运行进程标识。",
+        "expected": "运行标识等于 Monica 安装器标识，应用名和主窗基础标题为 Monica。副窗保留原题，以 Monica 结尾。两个 Monica 窗口与 Orca 分组不同。",
+        "points": ["identity"]
+      }
+    ],
+    "scope": "只改测试账号的两个链接。每轮启动与再启动后分别读回，最后还原快照。不能读取运行标识时不能只按图标通过。"
+  }
+]
