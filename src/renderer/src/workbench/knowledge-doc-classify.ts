@@ -77,7 +77,7 @@ export function classifyKbDocGroup(relativePath: string): string | null {
 
 export function kbDocIdFromPath(relativePath: string): string {
   const norm = normalizeKbRelativePath(relativePath)
-  return registryMetaForPath(norm)?.id ?? norm.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return registryMetaForPath(norm)?.id ?? `file:${norm}`
 }
 
 export function ledeFromMarkdownBody(body: string): string {

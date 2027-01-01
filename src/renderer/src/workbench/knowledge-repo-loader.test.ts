@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { classifyKbDocGroup } from './knowledge-doc-classify'
+import { classifyKbDocGroup, kbDocIdFromPath } from './knowledge-doc-classify'
 
-// 环 4 ratchet 对冲（#516）：同一纯函数的三条薄用例合并为一条，全部断言原样保留。
-describe('classifyKbDocGroup', () => {
-  it('classifies user/engineering roles and principles, and excludes non-KB paths', () => {
+describe('knowledge document paths', () => {
+  it('classifies supported paths and keeps their document identities distinct', () => {
     expect(classifyKbDocGroup('docs/site/content/docs/activity.mdx')).toBe('user-docs')
     expect(classifyKbDocGroup('docs/readme/README.zh-CN.md')).toBe('user-readme')
     expect(classifyKbDocGroup('README.md')).toBe('user-readme')
@@ -25,5 +24,15 @@ describe('classifyKbDocGroup', () => {
     expect(classifyKbDocGroup('tests/AGENTS.md')).toBeNull()
     expect(classifyKbDocGroup('docs/site/README.md')).toBeNull()
     expect(classifyKbDocGroup('docs/review-evidence/pr-19217/README.md')).toBeNull()
+    const files = [
+      'docs/06-module/产品使用遥测.md',
+      'docs/06-module/关键信息维护.md',
+      'docs/a-b.md',
+      'docs/a/b.md',
+      'docs/A-b.md'
+    ]
+    expect(new Set(files.map(kbDocIdFromPath)).size).toBe(files.length)
+    expect(kbDocIdFromPath('docs\\06-module\\关键信息维护.md')).toBe(kbDocIdFromPath(files[1]))
+    expect(kbDocIdFromPath('AGENTS.md')).toBe('agents')
   })
 })
