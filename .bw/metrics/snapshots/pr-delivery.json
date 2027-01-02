@@ -1,18 +1,18 @@
 {
   "schema": "bw/metrics-snapshot/v1",
   "sourceDomain": "pr-delivery",
-  "generatedAt": "2027-01-01T10:31:06+08:00",
+  "generatedAt": "2027-01-02T10:28:37+08:00",
   "timezone": "Asia/Shanghai",
   "generator": {
     "mode": "github-actions",
     "scriptRevision": "sha256:cc7f3e8ba0e8c64b95100207e6f8edb9d859464b5bbcffbaf18a8b1d1a85f3b7",
     "workflow": ".github/workflows/metrics-snapshot.yml",
-    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/53076167226"
+    "runUrl": "https://github.com/forcegravity1989/monica/actions/runs/53235847304"
   },
   "dataTarget": {
     "repository": "forcegravity1989/monica",
-    "dataCommit": "c1373cc6d2a0a0536705c514208f6878b1050f0d",
-    "configurationCommit": "c1373cc6d2a0a0536705c514208f6878b1050f0d"
+    "dataCommit": "85be4ee3702be63f2eb000de8c7fa56e4ebf18f9",
+    "configurationCommit": "85be4ee3702be63f2eb000de8c7fa56e4ebf18f9"
   },
   "freshnessPolicy": {
     "staleAfterHours": 36
@@ -98,7 +98,7 @@
             "detail": "计划/验收 PR P50 2.1h · 周合入计划/验收 1 个 PR · 来源：GitHub PR (forcegravity1989/monica)",
             "coverage": {
               "start": "2026-12-28T00:00:00+08:00",
-              "end": "2027-01-01T10:31:06+08:00"
+              "end": "2027-01-02T10:28:37+08:00"
             }
           }
         ]
@@ -173,7 +173,7 @@
             "detail": "首检/首评 P50 0.6h（样本 50） · 一次过检 98.0%（49/50） · 来源：GitHub PR Checks & Reviews (forcegravity1989/monica)",
             "coverage": {
               "start": "2026-12-28T00:00:00+08:00",
-              "end": "2027-01-01T10:32:01+08:00"
+              "end": "2027-01-02T10:29:29+08:00"
             }
           }
         ]
