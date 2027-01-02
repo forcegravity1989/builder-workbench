@@ -170,7 +170,11 @@ export function createBuiltInProviders(
       return null
     }
     // Reconfirm a cached authenticated identity before using its credential in a native plan or probe.
-    if (keys.current(id).key && (await account.status()).kind !== 'signed-in') {
+    const status = keys.current(id).key ? await account.status() : undefined
+    if (status && status.kind !== 'signed-in') {
+      if (status.kind === 'proxy-auth-failed') {
+        throw new ProviderStoreError('proxy-auth-failed')
+      }
       const current = keys.current(id)
       if (current.key) {
         throw new ProviderStoreError('credential-unverified')
@@ -232,6 +236,9 @@ export function createBuiltInProviders(
       }
       const prepared = keys.prepared(id)
       if (prepared?.value.status !== 'ready' || !prepared.value.key) {
+        if (prepared?.value.status === 'proxy-auth-failed') {
+          throw new ProviderStoreError('proxy-auth-failed')
+        }
         throw new ProviderStoreError('credential-unverified')
       }
       return {

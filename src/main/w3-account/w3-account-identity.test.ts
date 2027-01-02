@@ -50,3 +50,20 @@ it('stops an in-flight identity check when the caller aborts', async () => {
   abort.abort()
   expect(await pending).toEqual({ state: 'unavailable' })
 })
+
+it('returns a proxy-authentication failure instead of treating it as a transient network blip', async () => {
+  expect(
+    await checkW3AccountIdentity(
+      async (_partition, url) => ({
+        status: 0,
+        url,
+        networkError: true,
+        proxyAuthenticationFailed: true,
+        text: async () => ''
+      }),
+      CONFIG,
+      'persist:w3-account',
+      8000
+    )
+  ).toEqual({ state: 'proxy-auth-failed' })
+})

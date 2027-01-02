@@ -156,6 +156,7 @@ describe('claude upstream quota protocol', () => {
 
     for (const [reason, failureKind] of [
       ['auth', 'usage-unavailable'],
+      ['proxy-auth-failed', 'network'],
       ['network', 'network'],
       ['server', 'server'],
       ['parse', 'parse'],

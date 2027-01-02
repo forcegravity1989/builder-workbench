@@ -249,6 +249,7 @@ export type ProviderProbeResult =
         | 'missing-key'
         | 'provider-changed'
         | 'auth'
+        | 'proxy-auth-failed'
         | 'no-list'
         | 'rate-limit'
         | 'unavailable'
@@ -443,6 +444,7 @@ export type ModelConnectionError =
   | 'unavailable'
   | 'stale-preview'
   | 'credential-unverified'
+  | 'proxy-auth-failed'
   | 'dsh-selection-unknown'
   | 'dsh-selection-dependent'
   | 'not-found'
@@ -469,7 +471,7 @@ export type ModelConnectionOverview = {
 export type AxodendronAccountStatus =
   | { kind: 'signed-in'; name: string }
   | { kind: 'signed-out'; expired?: true }
-  | { kind: 'cancelled' | 'unavailable' }
+  | { kind: 'cancelled' | 'unavailable' | 'proxy-auth-failed' }
 
 export type AxodendronOpenWebResult =
   | { ok: true }

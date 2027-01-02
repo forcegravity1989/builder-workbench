@@ -1,5 +1,8 @@
 import type { Session } from 'electron'
 import { readFetchResponseJsonWithinLimit } from '../../../shared/network/fetch-response-body'
+import { getMainHttpClient } from '../../network/http-client'
+import { readNetworkProxySettings } from '../../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { isProxyAuthenticationError } from '../../network/electron-proxy-credentials'
 import { AXODENDRON_BASE, isAxodendronUrl } from './axodendron-login-window'
 
 export const AXODENDRON_REQUEST_TIMEOUT_MS = 30_000
@@ -15,6 +18,7 @@ export type AxodendronAccountResponse = {
   body?: unknown
   error?: string
   timedOut?: boolean
+  proxyAuthenticationFailed?: true
 }
 
 type InflightByokFetch = {
@@ -87,16 +91,28 @@ async function executeRequest(
   const timeout = AbortSignal.timeout(timeoutMs)
   let response: globalThis.Response
   try {
-    response = await partition.fetch(href, {
-      method: 'GET',
-      credentials: 'include',
-      redirect: 'error',
-      cache: 'no-store',
-      referrerPolicy: 'no-referrer',
-      signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
-      headers: { Accept: 'application/json' }
-    })
+    const client = getMainHttpClient()
+    if (!client.fetchFromSession) {
+      return { status: 0 }
+    }
+    response = await client.fetchFromSession(
+      partition,
+      href,
+      {
+        method: 'GET',
+        credentials: 'include',
+        redirect: 'error',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+        headers: { Accept: 'application/json' }
+      },
+      readNetworkProxySettings() ?? {}
+    )
   } catch (error) {
+    if (isProxyAuthenticationError(error)) {
+      return { status: 0, proxyAuthenticationFailed: true }
+    }
     if (signal?.aborted) {
       return { status: 0 }
     }
@@ -119,7 +135,10 @@ async function executeRequest(
       status: response.status,
       body: await readFetchResponseJsonWithinLimit(response, 2 * 1024 * 1024)
     }
-  } catch {
+  } catch (error) {
+    if (isProxyAuthenticationError(error)) {
+      return { status: 0, proxyAuthenticationFailed: true }
+    }
     if (signal?.aborted) {
       return { status: 0 }
     }

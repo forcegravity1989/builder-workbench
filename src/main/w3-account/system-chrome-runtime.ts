@@ -3,6 +3,10 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { buildProxyApplyTarget } from '../network/proxy-policy-resolution'
+import { normalizeProxyUrl } from '../../shared/network/network-proxy'
+import type { W3ChromeProxy } from './system-chrome-proxy'
 import type {
   W3CdpSocket,
   W3ChromeProcess,
@@ -12,7 +16,30 @@ import type {
 const liveChromeProcesses = new Set<{ kill(): void }>()
 
 export function createSystemChromeSourceDeps(signal?: AbortSignal): W3ChromeSourceDeps {
+  const settings = readNetworkProxySettings()
+  const configuredProxy = normalizeProxyUrl(settings?.httpProxyUrl)
+  const proxyTarget =
+    configuredProxy.ok && configuredProxy.value && settings
+      ? buildProxyApplyTarget('settings', configuredProxy.value, settings.httpProxyBypassRules)
+      : undefined
+  const proxy: W3ChromeProxy | undefined = proxyTarget
+    ? {
+        proxyRules: proxyTarget.result.proxyRules,
+        ...(proxyTarget.result.proxyBypassRules
+          ? { proxyBypassRules: proxyTarget.result.proxyBypassRules }
+          : {}),
+        ...(proxyTarget.credentials
+          ? {
+              credentials: {
+                username: proxyTarget.credentials.username,
+                password: proxyTarget.credentials.password
+              }
+            }
+          : {})
+      }
+    : undefined
   return {
+    proxy,
     spawnChrome: (chromePath, args) => {
       const child = spawnProcess({ program: chromePath, args, stdio: 'ignore' })
       let spawnError = false
@@ -100,3 +127,4 @@ export function stopSystemChromeProcesses(): void {
   }
   liveChromeProcesses.clear()
 }
+

@@ -18,6 +18,7 @@ export type W3AccountPollResult =
   | { state: 'authenticated'; identity: W3Identity | null; subject?: string }
   | { state: 'unauthenticated' }
   | { state: 'unavailable' }
+  | { state: 'proxy-auth-failed' }
   | { state: 'login-failed' }
   | { state: 'parse-failed' }
 
@@ -26,6 +27,7 @@ export type W3FetchResponse = {
   url?: string
   /** True when the request failed at the network level (transient). */
   networkError?: boolean
+  proxyAuthenticationFailed?: boolean
   text: () => Promise<string>
 }
 
@@ -96,6 +98,9 @@ export async function checkW3AccountIdentity(
       return { state: 'unavailable' }
     }
     if (response.networkError || response.status === 0) {
+      if (response.proxyAuthenticationFailed) {
+        return { state: 'proxy-auth-failed' }
+      }
       // Why: a transient network blip is not a login failure — keep waiting
       // (the caller's bounded total timeout still applies).
       return { state: 'unavailable' }

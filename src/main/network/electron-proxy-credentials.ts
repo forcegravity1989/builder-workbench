@@ -13,6 +13,17 @@ export type ElectronProxyConfig = {
   credentials: ElectronProxyCredentials | null
 }
 
+export class ProxyAuthenticationError extends Error {
+  constructor() {
+    super('Proxy authentication failed')
+    this.name = 'ProxyAuthenticationError'
+  }
+}
+
+export function isProxyAuthenticationError(error: unknown): error is ProxyAuthenticationError {
+  return error instanceof ProxyAuthenticationError
+}
+
 const DEFAULT_PROXY_PORTS: Record<string, number> = {
   'http:': 80,
   'https:': 443,
@@ -131,9 +142,17 @@ type ProxyLoginRequest = {
 }
 
 /** A bare Electron ClientRequest cancels proxy auth challenges it has no listener for. */
-export function answerProxyLoginOnce(request: ProxyLoginRequest, proxySession: ProxySession): void {
+export function answerProxyLoginOnce(
+  request: ProxyLoginRequest,
+  proxySession: ProxySession,
+  onRejected?: () => void
+): void {
   let challenged = false
   request.on('login', (authInfo, callback) => {
+    if (!authInfo.isProxy) {
+      callback()
+      return
+    }
     // A repeat challenge means the proxy rejected the credentials; cancel rather than loop.
     const credentials = challenged
       ? null
@@ -142,6 +161,7 @@ export function answerProxyLoginOnce(request: ProxyLoginRequest, proxySession: P
     if (credentials) {
       callback(credentials.username, credentials.password)
     } else {
+      onRejected?.()
       callback()
     }
   })

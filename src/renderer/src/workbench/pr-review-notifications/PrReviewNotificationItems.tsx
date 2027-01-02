@@ -39,9 +39,7 @@ function formatTime(iso: string): string {
 
 function formatReviewErrorSummary(error: string, checkedAt?: string | null): string {
   const reason = summarizeReviewReadbackError(error)
-  return checkedAt
-    ? `${reason} · 查看详情 · ${formatTime(checkedAt)}`
-    : `${reason} · 查看详情`
+  return checkedAt ? `${reason} · 查看详情 · ${formatTime(checkedAt)}` : `${reason} · 查看详情`
 }
 
 function ProjectLabel({ path }: { path: string }): React.JSX.Element {

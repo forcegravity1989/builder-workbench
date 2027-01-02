@@ -140,6 +140,14 @@ export class W3AutoSessionKeeper {
         schedule()
         return
       }
+      if (result.state === 'proxy-auth-failed') {
+        this.announce(session.orcaProfileId, {
+          state: 'failed',
+          reason: 'proxy-auth-failed'
+        })
+        schedule()
+        return
+      }
       this.clearRecovery()
       if (result.state === 'authenticated') {
         const renewed = { ...session, identity: result.identity }
@@ -181,6 +189,10 @@ export class W3AutoSessionKeeper {
     handle: { profileId: string; partition: string },
     forRenderer: boolean | 'settings'
   ): W3AccountStatus {
+    if (state === 'proxy-auth-failed') {
+      this.clearRecovery()
+      return { state: 'failed', reason: 'proxy-auth-failed' }
+    }
     const previous = confirmed ?? this.recoveringSession()
     if (
       state === 'unavailable' &&

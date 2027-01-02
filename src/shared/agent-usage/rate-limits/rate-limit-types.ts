@@ -136,6 +136,7 @@ export type UpstreamQuotaError =
   | 'signed-out'
   | 'auth'
   | 'account-changed'
+  | 'proxy-auth-failed'
   | 'network'
   | 'server'
   | 'parse'

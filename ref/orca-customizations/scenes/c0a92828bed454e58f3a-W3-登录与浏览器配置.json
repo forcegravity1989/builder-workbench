@@ -1,6 +1,6 @@
 {
   "name": "W3 登录与浏览器配置",
   "scope": "账号和浏览器的横向能力",
-  "acceptance": "在本机登录 W3，在普通空白新标签的地址栏首次提交内网地址并核对首个请求的配置。另从工作区终端或 Chat 分别打开内网（`*.huawei.com`）与外站链接，核对配置选择与工具栏标签。对文档预览、配对与 SSH 入口分别读回来源，退出并重启核对 W3 清理。",
-  "references": "[入口与接线](../../src/main/ipc/w3-account-ipc.ts) · [实现或消费者](../../src/renderer/src/lib/browser/workspace/workspace-browser-link-open.ts) · [稳定依据](../../docs/05-features/w3-account/spec.md)"
+  "acceptance": "在本机登录 W3 并通过正确/错误 HTTP 代理核对账户 API；验证受控 Chrome 会话桥接沿代理地址及绕过规则运行、凭据不进启动参数、重复代理挑战失败。在普通空白新标签的地址栏首次提交内网地址并核对首个请求的配置。另从工作区终端或 Chat 分别打开内网（`*.huawei.com`）与外站链接，核对配置选择与工具栏标签。对文档预览、配对与 SSH 入口分别读回来源，退出并重启核对 W3 清理。",
+  "references": "[入口与接线](../../src/main/ipc/w3-account-ipc.ts) · [共享 HTTP 客户端](../../src/main/network/http-client.ts) · [受控 Chrome 代理](../../src/main/w3-account/system-chrome-runtime.ts) · [代理认证](../../src/main/w3-account/system-chrome-proxy.ts) · [实现或消费者](../../src/renderer/src/lib/browser/workspace/workspace-browser-link-open.ts) · [稳定依据](../../docs/05-features/w3-account/spec.md)"
 }

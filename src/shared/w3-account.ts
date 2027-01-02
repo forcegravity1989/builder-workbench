@@ -15,6 +15,7 @@ export type W3FailureReason =
   | 'login-failed'
   | 'account-parse-failed'
   | 'sync-failed'
+  | 'proxy-auth-failed'
   | 'sign-out-failed'
 
 /**

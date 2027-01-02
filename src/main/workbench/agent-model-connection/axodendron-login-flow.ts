@@ -1,7 +1,7 @@
 import type {
+  AxodendronIdentityCheck,
   AxodendronLinkResult,
-  AxodendronLoginCandidate,
-  AxodendronLoginIdentity
+  AxodendronLoginCandidate
 } from './axodendron-w3-login'
 
 export type AxodendronCandidateResult =
@@ -15,7 +15,7 @@ export async function installAndConfirmAxodendronCandidate(options: {
   isCurrent(): boolean
   snapshotCookie(): Promise<AxodendronLoginCandidate['cookie'] | undefined>
   writeCookie(cookie: AxodendronLoginCandidate['cookie']): Promise<void>
-  readIdentity(signal: AbortSignal): Promise<AxodendronLoginIdentity | undefined>
+  readIdentity(signal: AbortSignal): Promise<AxodendronIdentityCheck>
   restoreCookie(cookie: AxodendronLoginCandidate['cookie'] | undefined): Promise<void>
   flushStore(): Promise<void>
 }): Promise<AxodendronLinkResult> {
@@ -47,6 +47,8 @@ export async function installAndConfirmAxodendronCandidate(options: {
       const identity = await options.readIdentity(options.signal)
       if (options.signal.aborted || !options.isCurrent()) {
         result = 'cancelled'
+      } else if (identity && 'proxyAuthenticationFailed' in identity) {
+        result = 'proxy-auth-failed'
       } else if (
         !identity ||
         identity.id !== options.candidate.identity.id ||
@@ -77,3 +79,4 @@ export async function installAndConfirmAxodendronCandidate(options: {
   }
   return rollbackFailed ? 'rollback-failed' : result
 }
+

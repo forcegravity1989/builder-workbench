@@ -8,6 +8,7 @@ import {
   type ProviderProtocol
 } from '../../../shared/workbench/agent-model-connection'
 import { getMainHttpClient } from '../../network/http-client'
+import { isProxyAuthenticationError } from '../../network/electron-proxy-credentials'
 import type { createModelProviderStore } from './provider-store'
 
 const PROBE_TIMEOUT_MS = 15_000
@@ -199,7 +200,13 @@ export async function probeModelEndpoint(
   cancellation?: AbortSignal
 ): Promise<ProviderProbeResult> {
   const first = await sendProbe(probe, key, cancellation)
-  if (probe.model || key === null || first.kind === 'model-list' || first.kind === 'cancelled') {
+  if (
+    probe.model ||
+    key === null ||
+    first.kind === 'model-list' ||
+    first.kind === 'cancelled' ||
+    first.kind === 'proxy-auth-failed'
+  ) {
     return first
   }
   const fallback = await sendProbe(probe, null, cancellation)
@@ -223,9 +230,17 @@ async function sendProbe(
   let response: Response
   try {
     const request = requestForProbe(url, probe, key)
-    response = await getMainHttpClient().fetch(url.href, { ...request, signal })
-  } catch {
-    return { kind: cancellation?.aborted ? 'cancelled' : 'unavailable' }
+    const client = getMainHttpClient()
+    const init = { ...request, signal }
+    response = client.fetchWithProxyAuthentication
+      ? await client.fetchWithProxyAuthentication(url.href, init)
+      : await client.fetch(url.href, init)
+  } catch (error) {
+    return cancellation?.aborted
+      ? { kind: 'cancelled' }
+      : isProxyAuthenticationError(error)
+        ? { kind: 'proxy-auth-failed' }
+        : { kind: 'unavailable' }
   }
   if (cancellation?.aborted) {
     await response.body?.cancel().catch(() => {})

@@ -21,7 +21,7 @@ import type {
 import { checkW3AccountIdentity } from './w3-account-identity'
 import { canRetryLink } from './w3-account-link-retry'
 import { waitForLinkedSync } from './w3-account-link-wait'
-import { failedW3Status } from './w3-account-status'
+import { failedW3BridgeStatus, failedW3IdentityStatus, failedW3Status } from './w3-account-status'
 import { signedInStatus, W3AutoSessionKeeper, type W3SignedInSession } from './w3-auto-session'
 import { confirmW3SessionBridge } from './w3-session-bridge-identity'
 
@@ -407,7 +407,7 @@ export class W3AccountService {
       this.deps.broadcast(signedInStatus(this.signedIn))
       return
     }
-    this.deps.broadcast(failedW3Status(outcome.state === 'cancelled' ? 'cancelled' : 'sync-failed'))
+    this.deps.broadcast(failedW3BridgeStatus(outcome.state, outcome.reason))
   }
 
   private cancelSync(): void {
@@ -568,12 +568,11 @@ export class W3AccountService {
       this.deps.broadcast(signedInStatus(this.signedIn))
       return
     }
-    if (result.state === 'login-failed' || result.state === 'parse-failed') {
+    const failedIdentity = failedW3IdentityStatus(result.state)
+    if (failedIdentity) {
       this.cancelPoller()
       this.generation += 1
-      this.deps.broadcast(
-        failedW3Status(result.state === 'parse-failed' ? 'account-parse-failed' : 'login-failed')
-      )
+      this.deps.broadcast(failedIdentity)
       return
     }
     // 421 (not logged in yet) or transient network: keep waiting.

@@ -48,7 +48,12 @@ const StoreSchema = lazyZodSchema(() =>
 export type StoredBuiltIn = z.infer<typeof StoredBuiltInSchema>
 
 type StoredProvider = z.infer<typeof StoredProviderSchema>
-type ProviderStoreErrorCode = 'conflict' | 'invalid-input' | 'credential-unverified' | 'unknown'
+type ProviderStoreErrorCode =
+  | 'conflict'
+  | 'invalid-input'
+  | 'credential-unverified'
+  | 'proxy-auth-failed'
+  | 'unknown'
 
 export class ProviderStoreError extends Error {
   constructor(readonly code: ProviderStoreErrorCode) {

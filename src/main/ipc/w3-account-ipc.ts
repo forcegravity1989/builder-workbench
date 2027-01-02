@@ -1,5 +1,8 @@
 import { getObservedActiveProfileId } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { app, BrowserWindow, ipcMain, session } from 'electron'
+import { readNetworkProxySettings } from '../browser/network/execution-routes/browser-network-proxy-settings-source'
+import { getMainHttpClient } from '../network/http-client'
+import { isProxyAuthenticationError } from '../network/electron-proxy-credentials'
 import {
   W3_ACCOUNT_STATUS_CHANGED_CHANNEL,
   type W3AccountStatus,
@@ -229,11 +232,26 @@ function getService(): W3AccountService {
       // cookies are visible to the account-API poll.
       fetch: async (partition, url, init: W3FetchInit): Promise<W3FetchResponse> => {
         try {
-          const response = await session.fromPartition(partition).fetch(url, init)
+          const client = getMainHttpClient()
+          if (!client.fetchFromSession) {
+            return { status: 0, url, networkError: true, text: async () => '' }
+          }
+          const response = await client.fetchFromSession(
+            session.fromPartition(partition),
+            url,
+            init,
+            readNetworkProxySettings() ?? {}
+          )
           return { status: response.status, url: response.url, text: () => response.text() }
-        } catch {
+        } catch (error) {
           // Network-level failure: the service treats this as transient.
-          return { status: 0, url: '', networkError: true, text: async () => '' }
+          return {
+            status: 0,
+            url: '',
+            networkError: true,
+            proxyAuthenticationFailed: isProxyAuthenticationError(error),
+            text: async () => ''
+          }
         }
       },
       clearDedicatedStorage: async (partition) => {
