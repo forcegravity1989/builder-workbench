@@ -31,10 +31,17 @@ import { withResolvedNextCommands } from '../recovery/orchestration-mutation-rec
 import { readTextOrFileFlag } from '../../arguments/command-body-input'
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
+import { launchBackgroundWorkerStart } from './worker-start-background'
 
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
   'orchestration worker-start': async (ctx) => {
-    const { flags, client, cwd, json } = ctx
+    const { flags, cwd, json } = ctx
+    if (flags.get('background') === true) {
+      const queued = await launchBackgroundWorkerStart(ctx)
+      printResult(queued, json, (value) => `${value.message}\nStart log: ${value.logPath}`)
+      return
+    }
+    const { client } = ctx
     // Read first, while the starting turn still runs, so a later turn this start wakes is told where
     // it came from.
     const wakeNote = await readWorkerStartWakeNote(client)

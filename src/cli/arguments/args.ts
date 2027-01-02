@@ -118,9 +118,20 @@ export function parseArgs(
     i += 1
   }
 
-  const repeatable = new Set(specForPathPrefix(specs, commandPath)?.repeatableFlags)
+  const spec = specForPathPrefix(specs, commandPath)
+  const repeatable = new Set(spec?.repeatableFlags)
   const flags = new Map<string, string | boolean>()
   for (const [name, value] of flagEntries) {
+    if (typeof value === 'string' && spec?.booleanValueFlags?.includes(name)) {
+      if (value === 'true' || value === '1') {
+        flags.set(name, true)
+        continue
+      }
+      if (value === 'false' || value === '0') {
+        flags.delete(name)
+        continue
+      }
+    }
     if (typeof value === 'string') {
       setFlagValue(flags, name, value, repeatable)
     } else if (value) {

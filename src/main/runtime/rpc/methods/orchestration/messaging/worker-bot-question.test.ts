@@ -3,6 +3,7 @@ import { createOrchestrationRpcHarness } from '../rpc-test-harness'
 import { isDeliberateRest } from '../../../../orchestration/workers/turn-stops/worker-turn-stop-report'
 import {
   DOCS_CHAT,
+  RANGER_THREAD,
   WORKER,
   dispatchWorker,
   serveLiveChats,
@@ -46,6 +47,25 @@ afterEach(() => {
 function askDocs(body: string, threadId?: string) {
   return mail.sent(WORKER, { to: 'bot:Docs', type: 'question', body, threadId })
 }
+
+it('routes the review reply to the worker dispatch mailbox, not the coordinator chat', async () => {
+  const dispatch = dispatchWorker(mail.db)
+  const question = await askDocs('Review the PR')
+
+  vi.mocked(mail.runtime.notifyMessageArrived).mockClear()
+  await mail.reply(DOCS_CHAT, { id: question.message.id, body: 'Approved' })
+
+  const workerMail = mail.db.getAllMessages(`dispatch:${dispatch.id}`)
+  const coordinatorMail = mail.db.getAllMessages(`orca_session_id:${RANGER_THREAD}`)
+  const runMail = mail.db.getAllMessages(`run:${dispatch.run_id}`)
+  expect(workerMail.map((message) => message.body)).toContain('Approved')
+  expect(coordinatorMail.map((message) => message.body)).not.toContain('Approved')
+  expect(runMail.map((message) => message.body)).not.toContain('Approved')
+  expect(mail.runtime.notifyMessageArrived).toHaveBeenCalledExactlyOnceWith(
+    `dispatch:${dispatch.id}`,
+    'status'
+  )
+})
 
 it('warns about a newer bot question only when it follows up on the same thread', async () => {
   dispatchWorker(mail.db)
